@@ -1,0 +1,34 @@
+// Viewer pictures for docs/PIPELINE.md: the exported cells seen from above and from the street, without
+// and with the look pass. Usage: npm run build && node scripts/stages.mjs   (the maps: python -m pipeline.figures)
+import { mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import { preview } from 'vite';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const out = resolve(root, '../docs/stages');
+mkdirSync(out, { recursive: true });
+const VIEWS = [
+  { file: '13_cells_above.png', x: 30, y: -190, yaw: 8, pitch: -32, eye: 95, fov: 55, look: 0 },
+  { file: '14_look_above.png', x: 30, y: -190, yaw: 8, pitch: -32, eye: 95, fov: 55, look: 1 },
+  { file: '15_street_grey.png', x: -2.5, y: 0.8, yaw: 163.5, pitch: 4, look: 0 },
+  { file: '16_street_look.png', x: -2.5, y: 0.8, yaw: 163.5, pitch: 4, look: 1 },
+];
+const server = await preview({ root, preview: { port: 4181, strictPort: true }, logLevel: 'error' });
+const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
+try {
+  const context = await browser.newContext({ viewport: { width: 1100, height: 700 }, deviceScaleFactor: 1 });
+  for (const { file, ...v } of VIEWS) {
+    const page = await context.newPage();
+    await page.goto(`http://localhost:4181/?${new URLSearchParams({ ...v, shot: 1, area: 'popincourt' })}`);
+    await page.waitForFunction(() => window.__state?.ready === true, null, { timeout: 60000 });
+    await page.waitForTimeout(4000);
+    await page.screenshot({ path: resolve(out, file) });
+    console.log(file);
+    await page.close();
+  }
+} finally {
+  await browser.close();
+  await server.close();
+}

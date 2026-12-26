@@ -29,7 +29,7 @@ config/     areas/<name>.yaml (one per neighbourhood), sources.yaml (data source
 pipeline/   Python package, one module per step
 web/        Vite + TypeScript + PlayCanvas viewer
 data/       downloads, intermediate files and viewer data, per area (gitignored, never committed)
-docs/       PIPELINE.md: the steps, the area config, how to build another neighbourhood
+docs/       PIPELINE.md: the steps (with a picture of each), the area config, how to build another neighbourhood
 reports/    markdown reports and small figures
 ```
 
