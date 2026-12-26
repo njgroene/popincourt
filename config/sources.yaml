@@ -119,6 +119,30 @@ sources:
     retrieved: 2026-12-26
     verified: true
 
+  - id: paris-terraces
+    title: "Terrasses et étalages : Autorisations (Ville de Paris)"
+    used_for: where café terraces, counter-terraces and shop displays stand, with their permitted length and width
+    address: https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/terrasses-autorisations/exports/geojson
+    dataset_id: terrasses-autorisations
+    fields: [typologie, longueur, largeur, nom_enseigne, geo_point_2d]
+    notes: "One point per permit at the address; the layout on the street is by rule (pipeline/streetlife.py). Queried once with the build-area bounding box."
+    licence: ODbL 1.0
+    attribution: "Ville de Paris - opendata.paris.fr (ODbL)"
+    retrieved: 2026-12-26
+    verified: true
+
+  - id: paris-on-street-parking
+    title: Stationnement sur voie publique - emplacements (Ville de Paris)
+    used_for: where parked cars, bicycle hoops and hire-bicycle docks stand
+    address: https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/stationnement-voie-publique-emplacements/exports/geojson
+    dataset_id: stationnement-voie-publique-emplacements
+    fields: [regpri, regpar, typsta, locsta, placal, lon, lar, geo_point_2d]
+    notes: "One point per bay, no outline; bays are snapped to the drawn kerb. Which places are taken is drawn by lot, not surveyed. Queried once with the build-area bounding box."
+    licence: ODbL 1.0
+    attribution: "Ville de Paris - opendata.paris.fr (ODbL)"
+    retrieved: 2026-12-26
+    verified: true
+
   - id: ign-bd-ortho
     title: BD ORTHO aerial orthophotos, true colour and colour infrared (IGN)
     used_for: classifying ground cover only (grass, sand); never shipped, no pixel reaches the cells

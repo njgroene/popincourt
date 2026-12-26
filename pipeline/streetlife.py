@@ -1,0 +1,512 @@
+"""Street life: café terraces, parked bicycles and parked cars, placed from two City registers.
+
+Terraces come from "Terrasses et étalages : Autorisations": one point per permit, with the permitted
+length and width. The point is the address, not the terrace, so each one is laid out by rule:
+
+  open terrace          against the nearest street front, tables in rows along the wall
+  counter-terrace       at the kerb: on a timber deck in the carriageway when the permit says "sur
+                        stationnement", otherwise on the pavement beside the kerb; both get parasols
+  display (étalage)     a trestle with crates against the front
+  closed terrace        not drawn (a glazed room, not street furniture)
+Summer-only permits are drawn like the others: the drawing shows the street in season.
+
+Parking comes from "Stationnement sur voie publique - emplacements": one point per bay, with its
+regime, length, width, number of places and layout. A bay has no outline in the open data, so it is
+snapped to the nearest kerb of the drawn carriageway and laid out along it. Cars stand in a share of
+the places that depends on the regime (paid bays are mostly full, delivery bays mostly empty);
+bicycle bays get hoops with bicycles on some of them; hire-bicycle stations get docks. Motorcycle
+bays stay empty. Which places are taken is drawn by lot from the bay's id, so it is the same on every
+run; it is not a survey. Cars are one plain shape in a few muted paints, not models of real cars.
+
+An object is left out when it would not fit the drawn street: off the carriageway, on top of another
+object, or leaving too little room to pass. The drawn carriageway is itself an estimate from road
+class, so "does not fit" says nothing about the real street.
+"""
+from __future__ import annotations
+
+import json
+import zlib
+
+import geopandas as gpd
+import numpy as np
+import shapely
+from shapely.geometry import Point, Polygon
+
+from . import grid, test_area
+from .common import INTERIM, RAW, TO_WGS, download
+from .furniture import API
+
+TERRACES = "terrasses-autorisations"
+PARKING = "stationnement-voie-publique-emplacements"
+OUT = INTERIM / "streetlife.gpkg"
+STATS = INTERIM / "streetlife_stats.json"
+PLACED = INTERIM / "streetlife_placed.json"
+
+DARK, CAR = 28, 186            # COLOR_0 alpha: tyres and saddles; car paint (the viewer picks the paint from the hash)
+SNAP_KERB = 8.0                # a bay further than this from any drawn kerb is not drawn
+SNAP_FRONT = 12.0              # a terrace further than this from any street front is not drawn
+LANE = 2.6                     # carriageway left free beside a parked car or a deck
+PASS = 0.9                     # pavement left free outside a terrace
+UNIT = 1.9                     # chair, table, chair along the wall: pitch
+ROW = 1.15                     # between rows of tables
+CAR_W = 1.72
+FILL = {"PAYANT MIXTE": 0.82, "PAYANT ROTATIF": 0.78, "GRATUIT": 0.9, "ELECTRIQUE": 0.6, "GIG/GIC": 0.45,
+        "LIVRAISON": 0.12, "LOCATION": 0.5}
+BIKE_FILL, DOCK_FILL = 0.3, 0.5
+
+
+def _fetch(key: str, dataset: str):
+    x0, y0, x1, y1 = grid.build_area().buffer(20).bounds
+    lo, hi = TO_WGS.transform(x0, y0), TO_WGS.transform(x1, y1)
+    f = download(API.format(dataset), RAW / "paris" / f"streetlife_{key}.geojson", tag="paris-opendata", timeout=900,
+                 params={"where": f"in_bbox(geo_point_2d, {lo[1]:.6f}, {lo[0]:.6f}, {hi[1]:.6f}, {hi[0]:.6f})"})
+    g = gpd.read_file(f).to_crs(2154)
+    return g[g.intersects(grid.build_area())]
+
+
+def _terrace_kind(t: str) -> str | None:
+    t = t.upper()
+    if "TALAGE" in t:
+        return None if "CONTRE" in t else "stall"
+    if "FERM" in t:
+        return None
+    if "CONTRE" in t:
+        return "deck" if "STATIONNEMENT" in t else "kerbside"
+    return "terrace"
+
+
+def load() -> gpd.GeoDataFrame:
+    if OUT.exists():
+        return gpd.read_file(OUT)
+    rows, skipped = [], {}
+    t = _fetch("terraces", TERRACES)
+    for r in t.itertuples():
+        k = _terrace_kind(r.typologie or "")
+        if k is None:
+            skipped[r.typologie] = skipped.get(r.typologie, 0) + 1
+            continue
+        rows.append((k, "", float(r.longueur or 0), float(r.largeur or 0), 0, "", r.nom_enseigne or "", r.geometry))
+    # one place can hold several permits of a kind (renewals, a summer extension): keep the largest
+    rows.sort(key=lambda r: -r[2] * r[3])
+    seen, kept = {}, []
+    for r in rows:
+        key = (r[0], round(r[7].x), round(r[7].y))
+        if key not in seen:
+            seen[key] = 1
+            kept.append(r)
+    rows = kept
+    p = _fetch("parking", PARKING)
+    for r in p.itertuples():
+        regime, sub = r.regpri or "", r.regpar or ""
+        if sub in ("Vélos", "Vélo-cargo"):
+            k = "bikes"
+        elif sub == "Vélib'":
+            k = "docks"
+        elif regime in FILL and r.typsta == "Longitudinal" and sub not in ("Travaux", "Inaccessible", "Station Service", "Trilib'"):
+            k = "cars"
+        else:
+            skipped[f"{regime} / {sub}"] = skipped.get(f"{regime} / {sub}", 0) + 1
+            continue
+        on_road = "" if (r.locsta or "") in ("Trottoir", "Terre plein", "Place") else "road"
+        rows.append((k, regime, float(r.lon or 0), float(r.lar or 0), int(r.placal or 0), f"{r.typsta}|{on_road}", "", r.geometry))
+    f = gpd.GeoDataFrame(rows, columns=["kind", "regime", "length", "width", "places", "layout", "name", "geometry"],
+                         geometry="geometry", crs=2154)
+    f["in_test_area"] = f.intersects(test_area.polygon()).values
+    STATS.write_text(json.dumps({"build_area": f.kind.value_counts().to_dict(), "test_area": f[f.in_test_area].kind.value_counts().to_dict(),
+                                 "not_drawn": skipped}, indent=1, ensure_ascii=False))
+    f.to_file(OUT, driver="GPKG")
+    return f
+
+
+# ---------------------------------------------------------------- placement
+
+class _Line:
+    """Closed or open lines with a nearest-point lookup and positions along them."""
+
+    def __init__(self, geom):
+        self.rings = [g for g in getattr(geom, "geoms", [geom]) if g.length > 1.0]
+        self.tree = shapely.STRtree(self.rings)
+
+    def snap(self, pt, reach):
+        i = self.tree.nearest(pt)
+        ring = self.rings[int(i)]
+        if ring.distance(pt) > reach:
+            return None
+        return ring, ring.project(pt)
+
+    @staticmethod
+    def at(ring, s):
+        L = ring.length
+        if ring.is_ring:
+            s = s % L
+            a, b = ring.interpolate((s - 0.4) % L), ring.interpolate((s + 0.4) % L)
+        else:
+            if not 0.4 <= s <= L - 0.4:
+                return None
+            a, b = ring.interpolate(s - 0.4), ring.interpolate(s + 0.4)
+        c = ring.interpolate(s)
+        u = np.array([b.x - a.x, b.y - a.y])
+        n = np.hypot(*u)
+        if n < 0.5:      # a corner: no clear direction
+            return None
+        return np.array([c.x, c.y]), u / n
+
+
+class _Taken:
+    def __init__(self):
+        self.cells: dict = {}
+
+    def _keys(self, g):
+        x0, y0, x1, y1 = g.bounds
+        return [(i, j) for i in range(int(x0 // 8), int(x1 // 8) + 1) for j in range(int(y0 // 8), int(y1 // 8) + 1)]
+
+    def hits(self, g):
+        return any(g.intersects(o) for k in self._keys(g) for o in self.cells.get(k, ()))
+
+    def add(self, g):
+        for k in self._keys(g):
+            self.cells.setdefault(k, []).append(g)
+
+
+def _box(c, u, a, b, off=(0.0, 0.0)):
+    v = np.array([-u[1], u[0]])
+    c = c + u * off[0] + v * off[1]
+    return Polygon([c - u * a / 2 - v * b / 2, c + u * a / 2 - v * b / 2, c + u * a / 2 + v * b / 2, c - u * a / 2 + v * b / 2])
+
+
+def place(items, roadway, open_ground, built, blockers, fronts):
+    """Lay every item out on the drawn street. Returns (objects, stats); an object is a dict with a kind,
+    a centre `c`, a unit direction `u`, whether it stands on the carriageway, and what it needs to be drawn."""
+    shapely.prepare(roadway); shapely.prepare(open_ground); shapely.prepare(built)
+    kerb, front = _Line(roadway.boundary), _Line(fronts)
+    block = shapely.STRtree(blockers) if len(blockers) else None
+    blocked = lambda g: block is not None and len(block.query(g, predicate="intersects")) > 0
+    taken, out = _Taken(), []
+    stats = {k: 0 for k in ("cars", "bicycles", "hoops", "docks", "tables", "terraces", "decks", "stalls", "parasols",
+                            "bay_far_from_kerb", "place_does_not_fit", "terrace_far_from_front", "terrace_no_room")}
+
+    def side(c, u, inside):
+        """Unit normal at c pointing into `inside` (a prepared area), or None."""
+        v = np.array([-u[1], u[0]])
+        for n in (v, -v):
+            if inside.contains(Point(*(c + n * 0.6))):
+                return n
+        return None
+
+    order = {"deck": 0, "cars": 1, "bikes": 2, "docks": 2, "kerbside": 3, "terrace": 4, "stall": 5}
+    for r in sorted(items.itertuples(), key=lambda r: order[r.kind]):
+        rng = np.random.default_rng(zlib.crc32(f"{r.kind}{r.geometry.x:.1f}{r.geometry.y:.1f}".encode()))
+        h = int(rng.integers(0, 65536))
+        hs = (h & 255, h >> 8)
+        if r.kind in ("cars", "bikes", "docks", "deck", "kerbside"):
+            sn = kerb.snap(r.geometry, SNAP_KERB)
+            if sn is None:
+                stats["bay_far_from_kerb"] += 1
+                continue
+            ring, s0 = sn
+        if r.kind == "cars":
+            n = max(1, r.places or int(round(r.length / 5.0)))
+            slot = float(np.clip(r.length / n if r.length > 0 else 5.0, 4.6, 6.0))
+            for k in range(n):
+                take = rng.random() < FILL[r.regime]
+                scale, jit, paint = 0.9 + 0.16 * rng.random(), (rng.random() - 0.5) * 0.5, int(rng.integers(0, 65536))
+                if not take:
+                    continue
+                at = kerb.at(ring, s0 + (k - (n - 1) / 2) * slot + jit)
+                nrm = at and side(at[0], at[1], roadway)
+                if nrm is None:
+                    stats["place_does_not_fit"] += 1
+                    continue
+                c, u = at
+                L = 4.1 * scale
+                c = c + nrm * (0.22 + CAR_W / 2)
+                body, lane = _box(c, u, L + 0.3, CAR_W), _box(c + nrm * (CAR_W / 2 + LANE / 2), u, L, LANE - 0.1)
+                if not roadway.contains(body) or not roadway.contains(lane) or taken.hits(body) or taken.hits(lane):
+                    stats["place_does_not_fit"] += 1
+                    continue
+                taken.add(body)
+                out.append({"kind": "car", "c": c, "u": u if rng.random() < 0.5 else -u, "road": True, "h": (paint & 255, paint >> 8),
+                            "scale": scale, "solid": _box(c, u, L, CAR_W)})
+                stats["cars"] += 1
+        elif r.kind in ("bikes", "docks"):
+            lay, on_road = r.layout.split("|")
+            n = max(2, r.places or 6)
+            hoops = n if r.kind == "docks" else (n + 1) // 2
+            pitch = float(np.clip(r.length / hoops if r.length > 0 else 0.9, 0.7, 1.4))
+            depth = 1.9
+            area, level = (roadway, True) if on_road else (open_ground, False)
+            for k in range(hoops):
+                fill = rng.random(2), rng.random(2), rng.integers(0, 65536, 2)
+                at = kerb.at(ring, s0 + (k - (hoops - 1) / 2) * pitch)
+                nrm = at and side(at[0], at[1], area)
+                if nrm is None:
+                    stats["place_does_not_fit"] += 1
+                    continue
+                c, t = at
+                c = c + nrm * (0.25 + depth / 2)
+                u = nrm if lay.startswith("Bat") else (nrm + t) / np.sqrt(2) if lay == "Epi" else nrm
+                foot = _box(c, u, depth, 0.5)
+                if not area.contains(foot) or taken.hits(foot) or (not level and blocked(foot)):
+                    stats["place_does_not_fit"] += 1
+                    continue
+                taken.add(_box(c, u, depth, 0.2))
+                bikes = []
+                if r.kind == "docks":
+                    if fill[0][0] < DOCK_FILL:
+                        bikes.append((0.0, 0.0, int(fill[2][0])))
+                    stats["docks"] += 1
+                else:
+                    for j, off in enumerate((-0.17, 0.17)):
+                        if fill[0][j] < BIKE_FILL:
+                            bikes.append((off, (fill[1][j] - 0.5) * 0.3, int(fill[2][j])))
+                    stats["hoops"] += 1
+                stats["bicycles"] += len(bikes)
+                out.append({"kind": "dock" if r.kind == "docks" else "hoop", "c": c, "u": u, "road": level, "h": hs, "bikes": bikes,
+                            "solid": _box(c, u, 1.0 if not bikes else depth - 0.2, 0.45 if bikes else 0.12)})
+        elif r.kind == "deck":
+            at = kerb.at(ring, s0)
+            nrm = at and side(at[0], at[1], roadway)
+            if nrm is None:
+                stats["place_does_not_fit"] += 1
+                continue
+            c, u = at
+            L, W = float(np.clip(r.length, 3.0, 10.0)), float(np.clip(r.width, 1.6, 2.0))
+            c = c + nrm * (W / 2 + 0.02)
+            foot = _box(c, u, L, W)
+            if not roadway.contains(foot.buffer(-0.05)) or not roadway.contains(_box(c + nrm * (W / 2 + LANE / 2), u, L, LANE - 0.1)) or taken.hits(foot):
+                stats["place_does_not_fit"] += 1
+                continue
+            taken.add(foot)
+            units = [(c + u * ((k - (m - 1) / 2) * UNIT), u) for m in [max(1, int((L - 0.5) // UNIT))] for k in range(m)]
+            out.append({"kind": "deck", "c": c, "u": u, "n": nrm, "road": True, "h": hs, "L": L, "W": W, "units": units, "solid": foot})
+            stats["decks"] += 1; stats["tables"] += len(units); stats["parasols"] += max(1, len(units) // 2)
+        else:  # terrace, kerbside, stall
+            if r.kind == "kerbside":
+                line, lring, ls = kerb, ring, s0
+                near = 0.55
+            else:
+                sn = front.snap(r.geometry, SNAP_FRONT)
+                if sn is None:
+                    stats["terrace_far_from_front"] += 1
+                    continue
+                line, (lring, ls) = front, sn
+                near = 0.45
+            L = float(np.clip(r.length, 1.9, 14.0))
+            if r.kind == "stall":
+                at = line.at(lring, ls)
+                nrm = at and side(at[0], at[1], open_ground)
+                if nrm is None:
+                    stats["terrace_no_room"] += 1
+                    continue
+                c, u = at
+                L, W = min(L, 4.0), float(np.clip(r.width, 0.5, 0.9))
+                c = c + nrm * (0.08 + W / 2)
+                foot = _box(c, u, L, W)
+                if not open_ground.contains(foot) or blocked(foot) or taken.hits(foot) or not open_ground.contains(Point(*(c + nrm * (W / 2 + PASS)))):
+                    stats["terrace_no_room"] += 1
+                    continue
+                taken.add(foot)
+                out.append({"kind": "stall", "c": c, "u": u, "n": nrm, "road": False, "h": hs, "L": L, "W": W, "solid": foot})
+                stats["stalls"] += 1
+                continue
+            rows = 1 if r.width < 1.5 else int(min(3, r.width // ROW))
+            cols = max(1, int(L // UNIT))
+            units = []
+            for k in range(cols):
+                at = line.at(lring, ls + (k - (cols - 1) / 2) * UNIT)
+                nrm = at and side(at[0], at[1], open_ground)
+                if nrm is None:
+                    continue
+                c, u = at
+                for j in range(rows):
+                    cc = c + nrm * (near + j * ROW)
+                    foot = _box(cc, u, 1.7, 0.72)
+                    if not open_ground.contains(foot) or blocked(foot) or taken.hits(foot):
+                        break
+                    if r.kind == "terrace" and not open_ground.contains(Point(*(cc + nrm * (0.36 + PASS)))):
+                        break
+                    if r.kind == "kerbside" and built.intersects(_box(cc + nrm * 0.8, u, 1.7, 1.6)):
+                        break
+                    units.append((cc, u, foot, j == rows - 1 or r.kind == "kerbside"))
+            if not units:
+                stats["terrace_no_room"] += 1
+                continue
+            for cc, u, foot, _ in units:
+                taken.add(foot)
+            shade = [cc for i, (cc, u, foot, outer) in enumerate(units) if r.kind == "kerbside" and i % 2 == 0]
+            out.append({"kind": "terrace", "c": units[0][0], "u": units[0][1], "road": False, "h": hs,
+                        "units": [(cc, u) for cc, u, _, _ in units], "shade": shade,
+                        "solids": [foot for _, _, foot, _ in units]})
+            stats["terraces"] += 1; stats["tables"] += len(units); stats["parasols"] += len(shade)
+    return out, stats
+
+
+# ---------------------------------------------------------------- shapes
+
+def _plate(m, c, u, prof, w0, w1, z, col):
+    """A flat outline `prof` (distance along u, height above z; any winding) standing in the vertical plane
+    through u, given a thickness from w0 to w1 across it."""
+    from .export import _triangulate
+    prof = np.asarray(prof, float)
+    v = np.array([-u[1], u[0]])
+    P = lambda w: np.column_stack([c[0] + u[0] * prof[:, 0] + v[0] * w, c[1] + u[1] * prof[:, 0] + v[1] * w, z + prof[:, 1]])
+    a, b = P(w0), P(w1)
+    verts, tri = _triangulate(Polygon(prof))
+    if len(tri):
+        # _triangulate reorders the outline counter-clockwise; rebuild the two faces from its vertices
+        Q = lambda w: np.column_stack([c[0] + u[0] * verts[:, 0] + v[0] * w, c[1] + u[1] * verts[:, 0] + v[1] * w, z + verts[:, 1]])
+        t = np.asarray(tri).reshape(-1, 3)
+        m.add(Q(w0), (-v[0], -v[1], 0), col, verts * 0.0, (0, 0), t.ravel())            # seen from -v the outline is counter-clockwise
+        m.add(Q(w1), (v[0], v[1], 0), col, verts * 0.0, (0, 0), t[:, ::-1].ravel())
+    k = len(prof)
+    area = 0.5 * np.sum(prof[:, 0] * np.roll(prof[:, 1], -1) - np.roll(prof[:, 0], -1) * prof[:, 1])
+    pos, nrm, idx = [], [], []
+    for i in range(k):
+        j = (i + 1) % k
+        d = prof[j] - prof[i]
+        ln = np.hypot(*d)
+        if ln < 1e-4:
+            continue
+        o = np.array([d[1], -d[0]]) / ln * (1 if area > 0 else -1)   # outward, in the outline's plane
+        n3 = (u[0] * o[0], u[1] * o[0], o[1])
+        q = np.array([a[i], a[j], b[j], b[i]])
+        g = np.cross(q[1] - q[0], q[2] - q[0])
+        base = len(pos)
+        pos += list(q); nrm += [n3] * 4
+        idx += [base + x for x in ((0, 1, 2, 0, 2, 3) if g @ np.array(n3) > 0 else (0, 2, 1, 0, 3, 2))]
+    if pos:
+        m.add(np.array(pos), np.array(nrm), col, np.zeros((len(pos), 2)), (0, 0), idx)
+
+
+def _disc(r, s, h, sides=8):
+    a = np.arange(sides) / sides * 2 * np.pi + np.pi / sides
+    return np.column_stack([s + r * np.cos(a), h + r * np.sin(a)])
+
+
+def _wheel(m, c, u, s, r, z, col, sides=8, rim=0.07, w=0.02):
+    """A wheel seen as its tyre: a flat ring either side and the tread, open in the middle."""
+    v = np.array([-u[1], u[0]])
+    a = np.arange(sides) / sides * 2 * np.pi + np.pi / sides
+    ring = lambda rad, off: np.column_stack([c[0] + u[0] * (s + rad * np.cos(a)) + v[0] * off, c[1] + u[1] * (s + rad * np.cos(a)) + v[1] * off,
+                                             z + r + rad * np.sin(a)])
+    i = np.arange(sides); j = (i + 1) % sides
+    for off, sgn in ((-w, -1.0), (w, 1.0)):
+        quad = np.column_stack([i, j, j + sides, i, j + sides, i + sides] if sgn < 0 else [i, j + sides, j, i, i + sides, j + sides]).ravel()
+        m.add(np.concatenate([ring(r, off), ring(r - rim, off)]), (v[0] * sgn, v[1] * sgn, 0), col, np.zeros((2 * sides, 2)), (0, 0), quad)
+    out = np.concatenate([ring(r, -w), ring(r, w)])
+    nrm = np.column_stack([u[0] * np.cos(a), u[1] * np.cos(a), np.sin(a)])
+    m.add(out, np.concatenate([nrm, nrm]), col, np.zeros((2 * sides, 2)), (0, 0), np.column_stack([i, j + sides, j, i, i + sides, j + sides]).ravel())
+
+
+def _bar(p, q, t):
+    p, q = np.asarray(p, float), np.asarray(q, float)
+    d = q - p
+    o = np.array([-d[1], d[0]]) / np.hypot(*d) * t / 2
+    return np.array([p - o, q - o, q + o, p + o])
+
+
+CAR_BODY = np.array([(-2.0, 0.26), (2.0, 0.26), (2.05, 0.62), (1.30, 0.84), (0.62, 1.42), (-1.05, 1.42), (-1.78, 0.90), (-2.05, 0.72)])
+CAR_GLASS = np.array([(1.14, 0.88), (0.56, 1.34), (-1.0, 1.34), (-1.62, 0.92)])
+
+
+def add_car(m, c, u, z, hsh, scale=1.0):
+    """One plain car: a side outline given a width, glass let into the cabin, two axles of wheels."""
+    k = np.array([scale, 0.96 + 0.08 * (hsh[0] % 5) / 4])
+    _plate(m, c, u, CAR_BODY * k, -CAR_W / 2, CAR_W / 2, z, (6, hsh[0], hsh[1], CAR))
+    _plate(m, c, u, CAR_GLASS * k, -CAR_W / 2 - 0.012, CAR_W / 2 + 0.012, z, (6, hsh[0], hsh[1], 120))
+    for s in (-1.28, 1.26):
+        _plate(m, c, u, _disc(0.31, s * scale, 0.31), -CAR_W / 2 - 0.02, CAR_W / 2 + 0.02, z, (6, hsh[0], hsh[1], DARK))
+
+
+def add_bicycle(m, c, u, z, hsh, paint):
+    """A bicycle 1.7 m long standing along u: two wheels, a frame of four tubes, saddle and handlebar."""
+    col = (6, hsh[0], hsh[1], (40, 160, 120, 200, DARK, 40)[paint % 6])
+    dark = (6, hsh[0], hsh[1], DARK)
+    for s in (-0.52, 0.52):
+        _wheel(m, c, u, s, 0.33, z, dark)
+    for p, q in (((-0.52, 0.33), (-0.18, 0.92)), ((-0.2, 0.82), (0.38, 0.84)), ((-0.08, 0.3), (0.38, 0.8)), ((0.52, 0.33), (0.34, 1.02))):
+        _plate(m, c, u, _bar(p, q, 0.045), -0.02, 0.02, z, col)
+    _plate(m, c, u, [(-0.32, 0.92), (-0.06, 0.92), (-0.06, 0.97), (-0.32, 0.97)], -0.07, 0.07, z, dark)
+    _plate(m, c, u, [(0.31, 1.0), (0.37, 1.0), (0.37, 1.05), (0.31, 1.05)], -0.24, 0.24, z, dark)
+
+
+def add_hoop(m, c, u, z, hsh):
+    w, h, t = 0.42, 0.82, 0.05
+    _plate(m, c, u, [(-w, -0.1), (-w + t, -0.1), (-w + t, h - t), (w - t, h - t), (w - t, -0.1), (w, -0.1), (w, h), (-w, h)],
+           -t / 2, t / 2, z, (6, hsh[0], hsh[1], 40))
+
+
+def add_unit(m, c, u, z, hsh, chair):
+    """A café table with a chair either side of it, along u."""
+    from .export import _rect, add_prism, add_slab
+    v = np.array([-u[1], u[0]])
+    col = lambda mat: (6, hsh[0], hsh[1], mat)
+    add_prism(m, c[0], c[1], 0.035, z - 0.05, z + 0.70, 4, col(40))
+    add_prism(m, c[0], c[1], 0.31, z + 0.70, z + 0.735, 8, col(120))
+    add_slab(m, Point(c[0], c[1]).buffer(0.2, quad_segs=1), z - 0.02, z + 0.025, col(40))
+    for sgn in (-1.0, 1.0):
+        cc = c + u * (0.60 * sgn)
+        add_slab(m, _rect(cc, u, v, 0.40, 0.40), z + 0.43, z + 0.47, col(chair), bottom=True)
+        add_slab(m, _rect(cc, u, v, 0.035, 0.40, (0.20 * sgn, 0)), z + 0.47, z + 0.86, col(chair))
+        for a in (-0.17, 0.17):
+            for b in (-0.17, 0.17):
+                p = cc + u * a + v * b
+                add_prism(m, p[0], p[1], 0.022, z - 0.05, z + 0.43, 3, col(40))
+
+
+def add_parasol(m, c, z, hsh, mat):
+    from .export import add_prism, add_slab
+    col = lambda k: (6, hsh[0], hsh[1], k)
+    add_prism(m, c[0], c[1], 0.03, z - 0.05, z + 2.55, 4, col(40))
+    add_slab(m, Point(c[0], c[1]).buffer(1.35, quad_segs=2), z + 2.10, z + 2.14, col(mat), bottom=True)
+    add_prism(m, c[0], c[1], 1.35, z + 2.14, z + 2.55, 8, col(mat), taper=0.04, turn=np.pi / 8)
+
+
+def add(m, o, z):
+    """Draw one placed object on ground altitude z."""
+    from .export import _rect, add_prism, add_slab
+    c, u, hsh = o["c"], o["u"], o["h"]
+    v = np.array([-u[1], u[0]])
+    col = lambda mat: (6, hsh[0], hsh[1], mat)
+    chair = (80, 80, 160, 40, 200)[hsh[1] % 5]         # rattan twice as likely as red, green or yellow
+    if o["kind"] == "car":
+        add_car(m, c, u, z, hsh, o["scale"])
+    elif o["kind"] in ("hoop", "dock"):
+        if o["kind"] == "hoop":
+            add_hoop(m, c, u, z, hsh)
+        else:
+            add_prism(m, *(c + u * 0.55), 0.09, z - 0.05, z + 0.8, 5, col(120), taper=0.8)
+        for off, along, paint in o["bikes"]:
+            bh = (paint & 255, paint >> 8)
+            add_bicycle(m, c + v * off + u * (along - (0.25 if o["kind"] == "dock" else 0.0)), u if paint % 2 or o["kind"] == "dock" else -u, z, bh,
+                        5 if o["kind"] == "dock" else paint >> 3)
+    elif o["kind"] == "terrace":
+        for cc, uu in o["units"]:
+            add_unit(m, cc, uu, z, hsh, chair)
+        for cc in o["shade"]:
+            add_parasol(m, cc, z, hsh, (120, 160, 200)[hsh[0] % 3])
+    elif o["kind"] == "deck":
+        n, L, W = o["n"], o["L"], o["W"]
+        add_slab(m, _rect(c, u, v, L, W), z - 0.02, z + 0.16, col(80))
+        for g in (_rect(c + n * (W / 2 - 0.04), u, v, L, 0.07), _rect(c + u * (L / 2 - 0.04), u, v, 0.07, W), _rect(c - u * (L / 2 - 0.04), u, v, 0.07, W)):
+            add_slab(m, g, z + 0.16, z + 1.0, col(80))
+        add_slab(m, _rect(c + n * (W / 2 - 0.2), u, v, L - 0.3, 0.22), z + 1.0, z + 1.22, (6, hsh[0], hsh[1], 255))   # planting along the rail
+        for i, (cc, uu) in enumerate(o["units"]):
+            cc = cc - n * 0.12
+            add_unit(m, cc, uu, z + 0.16, hsh, chair)
+            if i % 2 == 0:
+                add_parasol(m, cc, z + 0.16, hsh, (120, 160, 200)[hsh[0] % 3])
+    elif o["kind"] == "stall":
+        L, W = o["L"], o["W"]
+        for s in (-L / 2 + 0.15, L / 2 - 0.15):
+            add_slab(m, _rect(c + u * s, u, v, 0.05, W - 0.1), z - 0.05, z + 0.72, col(80))
+        add_slab(m, _rect(c, u, v, L, W), z + 0.72, z + 0.76, col(80), bottom=True)
+        k = max(1, int(L // 0.62))
+        for i in range(k):
+            cc = c + u * ((i - (k - 1) / 2) * 0.62)
+            add_slab(m, _rect(cc, u, v, 0.54, W - 0.12), z + 0.76, z + 0.92, col(80))
+            add_slab(m, _rect(cc, u, v, 0.46, W - 0.2), z + 0.92, z + 0.99, col((255, 160, 200, 255, 120)[(hsh[0] + i * 3) % 5]))
+
+
+def solids(o):
+    return o["solids"] if "solids" in o else [o["solid"]]

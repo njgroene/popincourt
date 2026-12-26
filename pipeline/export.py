@@ -27,7 +27,7 @@ import shapely.affinity
 from shapely.geometry import LineString, Polygon
 from shapely.geometry.polygon import orient
 
-from . import church, furniture, grid, groundcover, heights, infill, lettering, lidar, metro, osm, roofs, shops, test_area, trees
+from . import church, furniture, grid, groundcover, heights, infill, lettering, lidar, metro, osm, roofs, shops, streetlife, test_area, trees
 from .common import CELL, OUT, ROOT, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -958,6 +958,20 @@ def run(force: bool = False) -> dict:
     # the street plan draws the railings of the same entrances; keep one set
     fu = fu[~fu.intersects(wells.buffer(0.6))] if not wells.is_empty else fu
 
+    # street life: terraces, bicycles and cars, laid out on the drawn street around what already stands there
+    soft = shapely.union_all([g for k, g in covers.items() if k != "gravel"] or [Polygon()])
+    blockers = [g.buffer(0.25) for g in fu.geometry.values] + [r.geometry.buffer(r.trunk_r + 0.35) for r in tr.itertuples()]
+    life, life_stats = streetlife.place(streetlife.load(), roadway, open_ground.difference(soft).difference(wells.buffer(0.5)),
+                                        shapely.union_all(b.geometry.values), blockers, shape[3])
+    for o in life:
+        o["ix"], o["iy"] = int(np.floor((o["c"][0] - ox) / CELL)), int(np.floor((o["c"][1] - oy) / CELL))
+        o["z"] = float(zfun(o["c"][0], o["c"][1])) + (0.0 if o["road"] else KERB)
+        solids += streetlife.solids(o)
+    streetlife.PLACED.write_text(json.dumps(life_stats, indent=1))
+    (streetlife.PLACED.parent / "streetlife_objects.json").write_text(json.dumps(
+        [[o["kind"], round(o["c"][0] - ox, 1), round(o["c"][1] - oy, 1), round(float(o["u"][0]), 3), round(float(o["u"][1]), 3),
+          len(o.get("units", o.get("bikes", [])))] for o in life]))
+
     # real shops: each place goes to the nearest building within 8 m
     sh = shops.load()
     near = b.sindex.nearest(sh.geometry.values, max_distance=8.0, return_all=False)
@@ -1019,6 +1033,9 @@ def run(force: bool = False) -> dict:
                     posts.append([round(sol[1] - ox, 2), round(sol[2] - oy, 2), round(sol[3], 2)])
                 else:
                     solids.append(sol[1])
+        for o in life:
+            if (o["ix"], o["iy"]) == (ix, iy):
+                streetlife.add(m, o, o["z"])
         for k, e in enumerate(entrances):
             if box.contains(shapely.Point(e["top"])):
                 hsh = zlib.crc32(f"m{k}".encode())
@@ -1075,7 +1092,7 @@ def run(force: bool = False) -> dict:
         "classes": {"wall": 0, "roof": 1, "roadway": 2, "pavement": 3, "ground": 4, "kerb": 5, "tree": 6},
         "class_0": "walls; COLOR_0.a 255 = street or courtyard front (the shader draws windows on it), 100 = party wall",
         "class_4": "ground, cover told by COLOR_0.a: 255 plain, 40 grass, 80 planting, 120 gravel or sand, 160 water, 200 play surface",
-        "class_6": "trees and street furniture, told apart by COLOR_0.a: 0 trunk, 255 foliage, 40 metal, 80 wood, 120 pale, 160 red glass, 200 yellow enamel",
+        "class_6": "trees and street furniture, told apart by COLOR_0.a: 0 trunk, 255 foliage, 28 dark rubber, 40 metal, 80 wood, 120 pale, 160 red glass, 186 car paint (picked by COLOR_0.g), 200 yellow enamel, 212 and 222 lettering",
         "class_encoding": "COLOR_0.r * 255 / 40",
         "start": start_point(ox, oy),
         "ground": {"file": "ground.bin", "format": "int16 little-endian, centimetres, row-major from south-west",

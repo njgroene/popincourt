@@ -72,6 +72,13 @@ vec3 wallColour(float k) {
     return vec3(0.935, 0.865, 0.800);                // rose sand
 }
 
+vec3 carPaint(float h) {
+    float k = mod(h, 7.0);
+    return k < 0.5 ? vec3(0.860, 0.865, 0.850) : k < 1.5 ? vec3(0.600, 0.630, 0.670) : k < 2.5 ? vec3(0.400, 0.430, 0.520)
+         : k < 3.5 ? vec3(0.730, 0.760, 0.690) : k < 4.5 ? vec3(0.760, 0.520, 0.450) : k < 5.5 ? vec3(0.880, 0.840, 0.740)
+         : vec3(0.520, 0.600, 0.640);
+}
+
 void main(void) {
     float cls = floor(vColor.r * 255.0 / 40.0 + 0.5);
     float h1 = floor(vColor.g * 255.0 + 0.5);
@@ -385,10 +392,12 @@ void main(void) {
             wuv = vWorld.xz + vWorld.y * 0.7 + vec2(h1, h2);
         } else if (prop) {
             base = letter ? (vColor.a > 0.85 ? vec3(0.300, 0.310, 0.400) : vec3(0.975, 0.960, 0.915))   // lettering, dark or pale
+                 : vColor.a < 0.135 ? vec3(0.330, 0.340, 0.400)   // tyres, saddles: ink blue-grey
                  : vColor.a < 0.235 ? vec3(0.470, 0.560, 0.520)   // painted metal: grey-green
                  : vColor.a < 0.39 ? vec3(0.760, 0.640, 0.500)    // wood
                  : vColor.a < 0.55 ? vec3(0.830, 0.870, 0.880)    // glass, stone, signs: pale blue-grey
                  : vColor.a < 0.71 ? vec3(0.860, 0.380, 0.260)    // red glass of a lamp
+                 : vColor.a < 0.76 ? carPaint(h1)                 // parked car: one of seven muted paints
                  : vec3(0.930, 0.830, 0.450);                     // yellow enamel of a sign
             wuv = vWorld.xz * 3.0 + vWorld.y;
         } else {
