@@ -26,7 +26,7 @@ import shapely
 from shapely.geometry import LineString, Polygon
 from shapely.geometry.polygon import orient
 
-from . import furniture, grid, heights, infill, lidar, osm, test_area, trees
+from . import furniture, grid, heights, infill, lidar, metro, osm, test_area, trees
 from .common import CELL, OUT, ROOT, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -383,6 +383,40 @@ def add_furniture(m: Mesh, kind, geom, z, height, radius, to_road, hsh):
             add_prism(m, *(c + u * o + v * (S / 2 - 0.1)), 0.05, z - 0.1, z + height - 0.12, 4, col(METAL))
 
 
+def metro_well(e):
+    """Frame and outline of an entrance: street end T, unit vector u down the stairs, v across, run, well polygon."""
+    T, B = np.asarray(e["top"]), np.asarray(e["bottom"])
+    run = float(np.hypot(*(B - T)))
+    u = (B - T) / max(run, 1e-6)
+    v = np.array([-u[1], u[0]])
+    L = run + metro.LANDING
+    return T, u, v, run, L, _rect(T, u, v, L, metro.WIDTH, (L / 2, 0))
+
+
+def add_metro(m: Mesh, e, z, hsh):
+    """Stair well open at the street end, railing on the other three sides, a sign mast beside the opening.
+    A generic entrance: no station has its own ironwork drawn."""
+    T, u, v, run, L, _ = metro_well(e)
+    W, D = metro.WIDTH, e["depth"]
+    col = lambda mat: (CLASS_TREE, hsh[0], hsh[1], mat)
+    n = max(6, int(round(D / 0.3)))
+    for i in range(n):  # each tread is a block standing on the bottom of the well
+        add_slab(m, _rect(T, u, v, run / n, W, ((i + 0.5) * run / n, 0)), z - D - 0.3, z - (i + 1) * D / n, col(PALE))
+    add_slab(m, _rect(T, u, v, L - run, W, (run + (L - run) / 2, 0)), z - D - 0.3, z - D, col(PALE))
+    # the sides of the well are blocks set just outside it; their inner faces are what is seen
+    sides = [_rect(T, u, v, L + 0.3, 0.15, (L / 2 + 0.15, s * (W / 2 + 0.075))) for s in (-1, 1)]
+    sides.append(_rect(T, u, v, 0.15, W, (L + 0.075, 0)))
+    for p in sides:
+        add_slab(m, p, z - D - 0.3, z - 0.02, col(PALE))
+        add_slab(m, p.buffer(-0.04, join_style="mitre"), z + 0.12, z + 1.0, col(METAL), bottom=True)
+    for s in (-1, 1):  # posts at the open end, then the mast with its sign and lamp
+        add_prism(m, *(T + v * s * (W / 2 + 0.075)), 0.07, z - 0.05, z + 1.12, 5, col(METAL))
+    c = T + v * (W / 2 + 0.075)
+    add_prism(m, c[0], c[1], 0.07, z + 1.0, z + 3.5, 5, col(METAL), taper=0.7)
+    add_slab(m, _rect(c, v, u, 0.95, 0.08, (-0.3, 0)), z + 2.75, z + 3.2, col(PALE), bottom=True)
+    add_prism(m, c[0], c[1], 0.17, z + 3.5, z + 3.85, 6, col(PALE), taper=1.25)
+
+
 def furniture_solids(kind, geom, radius, to_road):
     """What the player walks into: ('post', x, y, r) or ('ring', polygon)."""
     if geom.geom_type == "Point":
@@ -519,6 +553,12 @@ def run(force: bool = False) -> dict:
     fu["iy"] = np.floor((fc.y - oy) / CELL).astype(int)
     fu["z"] = zfun(fc.x.values, fc.y.values) + KERB
     posts, solids = [], []
+    entrances = metro.load()
+    wells = shapely.union_all([metro_well(e)[5].buffer(0.15, join_style="mitre") for e in entrances]) if entrances else Polygon()
+    roadway, pavement, ground = roadway.difference(wells), pavement.difference(wells), ground.difference(wells)
+    solids += [metro_well(e)[5].buffer(0.15, join_style="mitre") for e in entrances]  # the stairs are not walkable
+    # the street plan draws the railings of the same entrances; keep one set
+    fu = fu[~fu.intersects(wells.buffer(0.6))] if not wells.is_empty else fu
 
     cent = b.geometry.representative_point()
     b["ix"] = np.floor((cent.x - ox) / CELL).astype(int)
@@ -564,6 +604,10 @@ def run(force: bool = False) -> dict:
                     posts.append([round(sol[1] - ox, 2), round(sol[2] - oy, 2), round(sol[3], 2)])
                 else:
                     solids.append(sol[1])
+        for k, e in enumerate(entrances):
+            if box.contains(shapely.Point(e["top"])):
+                hsh = zlib.crc32(f"m{k}".encode())
+                add_metro(m, e, float(zfun(*e["top"])) + KERB, (hsh & 255, (hsh >> 8) & 255))
         add_surface(m, roadway, box, CLASS_ROAD, 0.0, zfun)
         add_surface(m, pavement, box, CLASS_PAVEMENT, KERB, zfun)
         add_surface(m, ground, box, CLASS_GROUND, KERB, zfun)
@@ -625,6 +669,7 @@ def run(force: bool = False) -> dict:
            "trees": [[round(r.geometry.x - ox, 2), round(r.geometry.y - oy, 2), round(r.trunk_r, 2), round(r.crown_r, 1)]
                      for r in tr.itertuples()],
            "posts": posts,
+           "metro": [[round(e["top"][0] - ox, 2), round(e["top"][1] - oy, 2), e["name"]] for e in entrances],
            "solids": [rings(p)[0] for p in solids if not p.is_empty],
            "buildings": [{"id": r.bid, "rings": rings(p.simplify(0.05))} for r in b.itertuples()
                          for p in (_polys(r.geometry.difference(cut)) if r.geometry.intersects(cut) else [r.geometry])]}

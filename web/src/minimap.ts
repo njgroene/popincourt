@@ -8,7 +8,7 @@ export interface MapData {
   streets: { name: string; pts: Ring }[];
   stations: { name: string; x: number; y: number }[];
 }
-interface Shapes { bounds: Ring[][]; buildings: { rings: Ring[] }[]; trees?: [number, number, number, number][]; solids?: Ring[] }
+interface Shapes { bounds: Ring[][]; buildings: { rings: Ring[] }[]; trees?: [number, number, number, number][]; solids?: Ring[]; metro?: [number, number, string][] }
 
 const SCALE = 1.5;          // pixels per metre in the prerendered map
 const RADIUS_M = 85;        // metres from the player to the rim of the disc
@@ -252,6 +252,10 @@ export class MiniMap {
     c.setLineDash([7, 6]); c.lineWidth = 1.6; c.strokeStyle = ACCENT;
     for (const poly of shapes.bounds) { c.beginPath(); this.trace(c, poly); c.stroke(); }
     c.setLineDash([]);
+    for (const [x, y] of shapes.metro ?? []) { // entrances: small accent squares
+      c.fillStyle = ACCENT; c.fillRect(this.px(x) - 2.2, this.py(y) - 2.2, 4.4, 4.4);
+      c.strokeStyle = PAPER; c.lineWidth = 0.8; c.strokeRect(this.px(x) - 2.2, this.py(y) - 2.2, 4.4, 4.4);
+    }
     for (const s of this.map.stations) {
       c.beginPath(); c.arc(this.px(s.x), this.py(s.y), 5, 0, 7); c.fillStyle = PAPER; c.fill();
       c.lineWidth = 2; c.strokeStyle = ACCENT; c.stroke();

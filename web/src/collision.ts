@@ -5,7 +5,7 @@ type Ring = [number, number][];
 /** trees: x, y, trunk radius, crown radius; posts: x, y, radius; solids: outlines of other street furniture (metres) */
 interface CollisionFile {
   bounds: Ring[][]; buildings: { id: string; rings: Ring[] }[];
-  trees?: [number, number, number, number][]; posts?: [number, number, number][]; solids?: Ring[];
+  trees?: [number, number, number, number][]; posts?: [number, number, number][]; solids?: Ring[]; metro?: [number, number, string][];
 }
 
 const GRID = 16; // metres per bucket
