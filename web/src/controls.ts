@@ -10,8 +10,9 @@ export class Controls {
   onToggleHud = () => {};
   onToggleLook = () => {};
   private keys = new Set<string>();
-  private stick = { id: -1, ox: 0, oy: 0, x: 0, y: 0 };
-  private look = { id: -1, x: 0, y: 0 };
+  // a finger's identifier is any integer (Safari hands out large and negative ones), so "no finger" is null
+  private stick: { id: number | null; ox: number; oy: number; x: number; y: number } = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
+  private look: { id: number | null; x: number; y: number } = { id: null, x: 0, y: 0 };
   private taps: number[] = [];
   private touchStart = new Map<number, { t: number; x: number; y: number }>();
   private fourDown = 0;
@@ -52,10 +53,10 @@ export class Controls {
     const now = performance.now();
     for (const t of Array.from(e.changedTouches)) {
       this.touchStart.set(t.identifier, { t: now, x: t.clientX, y: t.clientY });
-      if (t.clientX < window.innerWidth * 0.5 && this.stick.id < 0) {
+      if (t.clientX < window.innerWidth * 0.5 && this.stick.id === null) {
         this.stick = { id: t.identifier, ox: t.clientX, oy: t.clientY, x: 0, y: 0 };
         this.showStick(true);
-      } else if (this.look.id < 0) {
+      } else if (this.look.id === null) {
         this.look = { id: t.identifier, x: t.clientX, y: t.clientY };
       }
     }
@@ -86,8 +87,8 @@ export class Controls {
       const s = this.touchStart.get(t.identifier);
       this.touchStart.delete(t.identifier);
       if (s && now - s.t < TAP_MS && Math.hypot(t.clientX - s.x, t.clientY - s.y) < TAP_MOVE) tapped = true;
-      if (t.identifier === this.stick.id) { this.stick.id = -1; this.stick.x = this.stick.y = 0; this.showStick(false); }
-      if (t.identifier === this.look.id) this.look.id = -1;
+      if (t.identifier === this.stick.id) { this.stick.id = null; this.stick.x = this.stick.y = 0; this.showStick(false); }
+      if (t.identifier === this.look.id) this.look.id = null;
     }
     if (e.touches.length > 0) return;
     // all fingers are up: one gesture is judged per release, not per finger
@@ -119,7 +120,7 @@ export class Controls {
     let forward = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
     let strafe = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
     let run = k.has('ShiftLeft') || k.has('ShiftRight');
-    if (this.stick.id >= 0) {
+    if (this.stick.id !== null) {
       const m = Math.hypot(this.stick.x, this.stick.y);
       if (m > 0.12) {
         forward = -this.stick.y / m; strafe = this.stick.x / m;
