@@ -2,11 +2,22 @@
 
 # popincourt
 
-A walkable, illustrated 3D model of a Paris neighbourhood, for web and mobile browsers.
-Layout is faithful (public geodata); the look is ink and watercolour on paper.
+A walkable, illustrated 3D model of a Paris neighbourhood, for web and mobile browsers. The layout is
+faithful, built from public geodata; the look is ink and watercolour on paper, drawn by shaders.
 
-Built first for Popincourt, round the Richard-Lenoir métro in the 11th arrondissement. The pipeline now
-runs for any neighbourhood of Paris from one config file: see [docs/PIPELINE.md](docs/PIPELINE.md).
+![A street in Popincourt as the viewer draws it](docs/screenshot.png)
+
+- **Real streets.** Buildings, roofs, kerbs, crossings, trees, street furniture, métro entrances,
+  terraces, parked cars and bicycle stands sit where the open data says they are. Shopfronts carry the
+  names OpenStreetMap records.
+- **Drawn, not photographed.** No photo textures, no photogrammetry. Photographs are never shipped.
+- **Runs in a browser.** PlayCanvas on WebGL2, first person on foot, with touch controls, a mini map
+  and a menu to switch between neighbourhoods.
+- **Reusable.** One config file per neighbourhood. Two are built so far, both in the 11th
+  arrondissement: Popincourt (round the Richard-Lenoir métro) and Charonne. See
+  [docs/PIPELINE.md](docs/PIPELINE.md) to build another.
+
+The repository holds code only. The data is downloaded by the pipeline and never committed.
 
 ## Layout
 
@@ -39,14 +50,25 @@ node scripts/smoke.mjs             # scripted check of controls, collision and g
 Downloads are cached under `data/raw` and are never fetched twice; a failed step can simply be re-run.
 
 Viewer controls: click to look, WASD to walk, Shift to run, `H` for the readout, `L` to switch between the
-look pass and grey-box shading. On touch: left thumb walks (push to the rim to run), right thumb looks,
-triple tap for the readout, four-finger tap for grey-box. URL parameters `x`, `y`, `yaw`, `pitch` place the
-camera (metres east and north of the area's origin, degrees).
+look pass and grey-box shading, `M` for the full map. On touch: left thumb walks (push to the rim to run),
+right thumb looks, triple tap for the readout, four-finger tap for grey-box. Hold the map to aim and let
+go to jump there. The button top left switches neighbourhood. URL parameters `area`, `x`, `y`, `yaw`,
+`pitch` choose the area and place the camera (metres east and north of the area's origin, degrees).
 
 ## Reports
 
-- `reports/STATUS.md`: what is built, every check with its measured value, and what is still open.
-- `reports/coverage.md`: street-by-street photo coverage of the test area.
+- `reports/STATUS.md`: the build log. What is built, every check with its measured value, what is open.
+- `reports/coverage.md`: street-by-street photo coverage of the first test area.
 - `reports/predictions.md`: district-wide estimates recorded before any data was fetched.
+
+## Licence and data
+
+The code is under the [MIT licence](LICENSE).
+
+The data is not part of this repository and keeps its own licences: OpenStreetMap and Ville de Paris
+under ODbL 1.0, IGN under Licence Ouverte 2.0. Sources and credits are in
+[ATTRIBUTION.md](ATTRIBUTION.md) and `config/sources.yaml`. Files the pipeline derives from that data,
+including the cells a built viewer serves, carry the same terms, so the viewer shows a credit line.
+Keep it if you host a build.
 
 Created in [T3 Code](https://t3.codes).

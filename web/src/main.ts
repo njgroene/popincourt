@@ -102,7 +102,8 @@ async function main() {
   hint.textContent = touch
     ? 'Left thumb: walk (push to the rim to run) · right thumb: look · triple tap: readout · four-finger tap: grey-box · tap the map to open it, hold it to aim, let go to jump there'
     : 'Click to look · WASD to walk · Shift to run · H: readout · L: look pass / grey-box · M: map · hold the map to aim, release to jump there';
-  if (params.has('shot')) hint.style.display = 'none';
+  const credit = document.getElementById('credit')!;   // the data's attribution stays on screen
+  if (params.has('shot')) hint.style.display = credit.style.display = 'none';
   setTimeout(() => (hint.style.opacity = '0'), 9000);
 
   const onResize = () => { app.resizeCanvas(); look.resize(); };
@@ -119,6 +120,7 @@ async function main() {
   if (fly) {
     minimap.hide();
     menu?.remove();
+    credit.style.display = 'none';
     hint.style.display = 'none';
     veil = document.createElement('div');
     veil.style.cssText = `position:fixed;inset:0;pointer-events:none;background:rgb(${PAPER.map((v) => Math.round(v * 255)).join(',')})`;

@@ -3,6 +3,10 @@
 This project uses open-licence data only. The authoritative list, with addresses and retrieval dates,
 is `config/sources.yaml`. Nothing from Google is used. No photograph is shipped.
 
+The code is MIT-licensed (`LICENSE`). The data is not: it keeps the licences below, and so does anything
+the pipeline derives from it, including the cell files a built viewer serves. The viewer shows a credit
+line for that reason; keep it if you host a build.
+
 - **Ville de Paris** (opendata.paris.fr): arrondissement boundaries; "Volumes bâtis" (buildings missing from
   BD TOPO); "Les arbres" (tree positions, genus and trunk girth).
   "Plan de voirie - mobiliers urbains" and "Éclairage public" (street furniture and street lamps).
