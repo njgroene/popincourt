@@ -1,6 +1,7 @@
 // First-person input: WASD + mouse on desktop; left-thumb joystick + right-thumb drag-look on touch.
 
-export interface Intent { forward: number; strafe: number; run: boolean }
+/** `pace`: 0 is a walk, 1 a full run. */
+export interface Intent { forward: number; strafe: number; pace: number }
 
 const TAP_MS = 280, TAP_MOVE = 14, MULTI_TAP_GAP = 420, STICK_RADIUS = 55;
 
@@ -119,16 +120,16 @@ export class Controls {
     const k = this.keys;
     let forward = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
     let strafe = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
-    let run = k.has('ShiftLeft') || k.has('ShiftRight');
+    let pace = k.has('ShiftLeft') || k.has('ShiftRight') ? 1 : 0;
     if (this.stick.id !== null) {
       const m = Math.hypot(this.stick.x, this.stick.y);
       if (m > 0.12) {
         forward = -this.stick.y / m; strafe = this.stick.x / m;
-        run = m > 0.92; // push the stick to its rim to run
+        pace = Math.min(1, Math.max(0, (m - 0.45) / 0.45)); // the further out the thumb, the faster; a run well before the rim
       }
     }
     const len = Math.hypot(forward, strafe);
     if (len > 1) { forward /= len; strafe /= len; }
-    return { forward, strafe, run };
+    return { forward, strafe, pace };
   }
 }

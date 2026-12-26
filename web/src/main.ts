@@ -8,7 +8,7 @@ import { FAR, Look, PAPER } from './look';
 import { MiniMap, type MapData } from './minimap';
 import { World } from './world';
 
-const EYE = 1.65, WALK = 1.4, RUN = 4.0, RADIUS = 0.3;
+const EYE = 1.65, WALK = 1.4, RUN = 8.0, RADIUS = 0.3;
 const params = new URLSearchParams(location.search);
 const num = (k: string, d: number) => (params.has(k) ? Number(params.get(k)) : d);
 
@@ -135,7 +135,7 @@ async function main() {
 
   const touch = 'ontouchstart' in window;
   hint.textContent = touch
-    ? 'Left thumb: walk (push to the rim to run) · right thumb: look · tap the map to open it, pinch it to zoom, drag it to move it, hold it to aim and let go to jump there'
+    ? 'Left thumb: walk, push further to run · right thumb: look · tap the map to open it, pinch it to zoom, drag it to move it, hold it to aim and let go to jump there'
     : 'Click to look · WASD to walk · Shift to run · H: readout · L: look pass / grey-box · M: map · wheel on the map to zoom, drag to move it, hold to aim and release to jump there';
   const credit = document.getElementById('credit')!;   // the data's attribution stays on screen
   if (params.has('shot')) hint.style.display = credit.style.display = 'none';
@@ -174,7 +174,7 @@ async function main() {
     dt = Math.min(dt, 0.1);
     look.resize();
     const i = controls.intent();
-    const speed = i.run ? RUN : WALK;
+    const speed = WALK + (RUN - WALK) * i.pace;
     // yaw 0 faces north (+y); forward = (-sin yaw, cos yaw), right = (cos yaw, sin yaw)
     const s = Math.sin(controls.yaw), c = Math.cos(controls.yaw);
     const dx = (-s * i.forward + c * i.strafe) * speed * dt;
