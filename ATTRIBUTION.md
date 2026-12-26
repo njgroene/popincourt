@@ -6,6 +6,7 @@ is `config/sources.yaml`. Nothing from Google is used. No photograph is shipped.
 - **Ville de Paris** (opendata.paris.fr): arrondissement boundaries; "Volumes bâtis" (buildings missing from
   BD TOPO); "Les arbres" (tree positions, genus and trunk girth).
   "Plan de voirie - mobiliers urbains" and "Éclairage public" (street furniture and street lamps).
+  "Plan de voirie" pavements, central reservations and traffic islands (surveyed kerbs).
   "Terrasses et étalages : Autorisations" and "Stationnement sur voie publique - emplacements" (where
   terraces, parked cars and bicycle stands are).
   Open Database License (ODbL) 1.0.

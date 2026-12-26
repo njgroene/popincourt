@@ -27,7 +27,7 @@ import shapely.affinity
 from shapely.geometry import LineString, Polygon
 from shapely.geometry.polygon import orient
 
-from . import church, furniture, grid, groundcover, heights, infill, lettering, lidar, metro, osm, roofs, shops, streetlife, test_area, trees
+from . import church, furniture, kerbs, grid, groundcover, heights, infill, lettering, lidar, metro, osm, roofs, shops, streetlife, test_area, trees
 from .common import CELL, OUT, ROOT, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -43,6 +43,8 @@ ROAD_WIDTH = {"primary": 10.5, "secondary": 9.0, "tertiary": 7.0, "unclassified"
               "busway": 3.5, "cycleway": 1.8}
 ONEWAY_WIDTH = {"primary": 7.0, "secondary": 6.0, "tertiary": 5.0}
 PASSAGE_WIDTH, PASSAGE_OVERRUN, PASSAGE_CLEARANCE = 3.5, 2.0, 3.8  # metres; OSM gives none of them
+KERB_REACH = {"primary": 17.0, "secondary": 13.0, "primary_link": 9.0, "secondary_link": 9.0}  # how far from a road's line its carriageway can reach
+KERB_NEAR = 14.0       # the survey is trusted this close to a surveyed pavement
 PAVEMENT_REACH = 14.0  # street space this close to any OSM highway way counts as pavement
 
 
@@ -125,6 +127,7 @@ def ground_classes(buildings: gpd.GeoDataFrame, cut=None):
     closed = blocks_raw.buffer(1.5, join_style="mitre").buffer(-1.5, join_style="mitre")
     blocks = shapely.union_all([Polygon(p.exterior) for p in _polys(closed)])  # courtyards belong to the block
     roadway = roadway.difference(blocks).intersection(area)
+    estimate = roadway
     ways = osm.ways(lambda t: "highway" in t)
     ways = ways[ways.intersects(area)]
     areas = [Polygon(g.coords) for g, c, t in zip(ways.geometry, ways.closed, ways.tags)
@@ -134,6 +137,23 @@ def ground_classes(buildings: gpd.GeoDataFrame, cut=None):
     street = area.difference(blocks)
     if cut is not None and not cut.is_empty:
         street = street.union(cut.intersection(blocks_raw).intersection(area))
+    # surveyed kerbs: the carriageway is the street space the City's plan leaves between pavements,
+    # reservations and islands, kept within reach of a road OpenStreetMap maps for vehicles. The widths
+    # above are a guess from road class and stand only where the plan has no pavement nearby.
+    raised = kerbs.raised()
+    drive = roads[[t["highway"] not in ("cycleway", "service") for t in roads.tags]]
+    axes = shapely.union_all(drive.geometry.values)
+    corridor = shapely.union_all([g.buffer(KERB_REACH.get(t["highway"], 9.0), cap_style="flat", join_style="round", quad_segs=3)
+                                  for g, t in zip(drive.geometry, drive.tags)])
+    corridor = corridor.buffer(1.0, quad_segs=2).buffer(-1.0, quad_segs=2)
+    known = raised.buffer(KERB_NEAR, quad_segs=2)
+    between = street.intersection(corridor).intersection(known).difference(raised).difference(kerbs.mixed())
+    between = between.buffer(-0.4, join_style="mitre").buffer(0.4, join_style="mitre")      # slivers between outlines
+    between = shapely.union_all([p for p in _polys(between) if p.intersects(axes)] or [Polygon()])
+    service = roads[[t["highway"] == "service" for t in roads.tags]]
+    lanes = shapely.union_all([g.buffer(road_width(t) / 2, cap_style="flat") for g, t in zip(service.geometry, service.tags)] or [Polygon()])
+    roadway = shapely.union_all([between, estimate.difference(known), lanes.intersection(street).difference(raised)])
+    roadway = roadway.difference(blocks).intersection(area)
     pavement = street.intersection(near).difference(roadway)
     ground = area.difference(roadway).difference(pavement).difference(blocks_raw.buffer(-0.5))
     clean = lambda g: shapely.union_all([p for p in _polys(g.buffer(0)) if p.area > 0.5])
@@ -284,6 +304,7 @@ SHOP_REACH = 14.0     # a place further than this from any front of its building
 SHOP_SIDE = 2         # a shop takes at most this many bays either side of the one it stands in
 COURT_PENALTY = 6.0   # a street front is preferred to a courtyard front this much nearer
 BAY_MARGIN = 0.55
+FURNITURE_ON_ROAD: dict = {}
 SHOP_PLACED = {"placed": 0, "no_front": 0, "low_or_short": 0, "same_bay": 0}
 SIGN_CAP, SIGN_MIN = 0.32, 0.17   # height of a capital on a fascia, and the least it may shrink to
 SIGN_LIGHT, SIGN_DARK = 212, 222  # COLOR_0 alpha of lettering (class 6): pale letters, dark letters
@@ -957,6 +978,15 @@ def run(force: bool = False) -> dict:
     pavement, ground = pavement.difference(taken), ground.difference(taken)
     # the street plan draws the railings of the same entrances; keep one set
     fu = fu[~fu.intersects(wells.buffer(0.6))] if not wells.is_empty else fu
+    # furniture against the surveyed kerbs: what stands on the carriageway stands at its level. The plan's
+    # low blocks out on the carriageway come in tight rows inside bicycle bays: they are its symbol for
+    # cycle hoops, which the parking register already supplies, so they are not drawn twice.
+    shapely.prepare(roadway)
+    fc = fu.geometry.representative_point()
+    on_road = np.array([roadway.contains(p) for p in fc])
+    fu.loc[on_road, "z"] -= KERB
+    FURNITURE_ON_ROAD.update({"on_carriageway": int(on_road.sum()), "blocks_dropped": int((on_road & (fu.kind == "block").values).sum())})
+    fu = fu[~(on_road & (fu.kind == "block").values)]
 
     # street life: terraces, bicycles and cars, laid out on the drawn street around what already stands there
     soft = shapely.union_all([g for k, g in covers.items() if k != "gravel"] or [Polygon()])
@@ -967,6 +997,7 @@ def run(force: bool = False) -> dict:
         o["ix"], o["iy"] = int(np.floor((o["c"][0] - ox) / CELL)), int(np.floor((o["c"][1] - oy) / CELL))
         o["z"] = float(zfun(o["c"][0], o["c"][1])) + (0.0 if o["road"] else KERB)
         solids += streetlife.solids(o)
+    life_stats["furniture"] = FURNITURE_ON_ROAD
     streetlife.PLACED.write_text(json.dumps(life_stats, indent=1))
     (streetlife.PLACED.parent / "streetlife_objects.json").write_text(json.dumps(
         [[o["kind"], round(o["c"][0] - ox, 1), round(o["c"][1] - oy, 1), round(float(o["u"][0]), 3), round(float(o["u"][1]), 3),

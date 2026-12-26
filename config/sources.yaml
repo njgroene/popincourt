@@ -119,6 +119,23 @@ sources:
     retrieved: 2026-12-26
     verified: true
 
+  - id: paris-street-plan-kerbs
+    title: Plan de voirie - trottoirs, terre-pleins, îlots directionnels, aires mixtes, pistes cyclables (Ville de Paris)
+    used_for: surveyed kerbs; the carriageway is the street space left between these outlines
+    address: https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/<dataset_id>/exports/geojson
+    dataset_ids:
+      - plan-de-voirie-trottoirs-emprises
+      - plan-de-voirie-terre-pleins
+      - plan-de-voirie-ilots-directionnels
+      - plan-de-voirie-aires-mixtes-vehicules-et-pietons
+      - plan-de-voirie-pistes-cyclables-et-couloirs-de-bus
+    fields: [lib_classe, geo_shape]
+    notes: "Closed outlines, used as they come (pipeline/kerbs.py). Queried once each with the build-area bounding box; 3.4 MB together. The cycle-track layer is downloaded but only read for checks."
+    licence: ODbL 1.0
+    attribution: "Ville de Paris - opendata.paris.fr (ODbL)"
+    retrieved: 2026-12-26
+    verified: true
+
   - id: paris-terraces
     title: "Terrasses et étalages : Autorisations (Ville de Paris)"
     used_for: where café terraces, counter-terraces and shop displays stand, with their permitted length and width

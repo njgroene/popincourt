@@ -43,13 +43,13 @@ STATS = INTERIM / "streetlife_stats.json"
 PLACED = INTERIM / "streetlife_placed.json"
 
 DARK, CAR = 28, 186            # COLOR_0 alpha: tyres and saddles; car paint (the viewer picks the paint from the hash)
-SNAP_KERB = 8.0                # a bay further than this from any drawn kerb is not drawn
+SNAP_KERB = 5.0                # a bay further than this from any drawn kerb is not drawn
 SNAP_FRONT = 12.0              # a terrace further than this from any street front is not drawn
 LANE = 2.6                     # carriageway left free beside a parked car or a deck
 PASS = 0.9                     # pavement left free outside a terrace
 UNIT = 1.9                     # chair, table, chair along the wall: pitch
 ROW = 1.15                     # between rows of tables
-CAR_SIZE = 0.85                # cars are drawn under life size: the drawn streets are narrower than the real ones
+CAR_SIZE = 1.0                 # life size; 0.85 was used while the carriageways were a narrow guess
 CAR_W = 1.64 * CAR_SIZE
 FILL = {"PAYANT MIXTE": 0.82, "PAYANT ROTATIF": 0.78, "GRATUIT": 0.9, "ELECTRIQUE": 0.6, "GIG/GIC": 0.45,
         "LIVRAISON": 0.12, "LOCATION": 0.5}
@@ -247,7 +247,9 @@ def place(items, roadway, open_ground, built, blockers, fronts):
                 c = c + nrm * (0.25 + depth / 2)
                 u = nrm if lay.startswith("Bat") else (nrm + t) / np.sqrt(2) if lay == "Epi" else nrm
                 foot = _box(c, u, depth, 0.5)
-                if not area.contains(foot) or taken.hits(foot) or (not level and blocked(foot)):
+                # a rack on the carriageway leaves a lane free beyond it, like a car
+                if not area.contains(foot) or taken.hits(foot) or (not level and blocked(foot)) or (
+                        level and not roadway.contains(_box(c + nrm * (depth / 2 + LANE / 2), t, 0.5, LANE - 0.1))):
                     stats["place_does_not_fit"] += 1
                     continue
                 taken.add(_box(c, u, depth, 0.2))
