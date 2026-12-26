@@ -232,7 +232,7 @@ ICO_V, ICO_F = _icosphere()
 
 
 def add_tree(m: Mesh, x, y, ground, height, crown_r, crown_base, trunk_r, hsh):
-    """A tapering trunk and one lumpy crown. COLOR_0 alpha tells them apart: 255 crown, 0 trunk.
+    """A tapering trunk and a crown of overlapping blobs. COLOR_0 alpha tells them apart: 255 crown, 0 trunk.
     The lumps are a fixed function of the tree's hash, so a tree keeps its shape between runs."""
     rng = np.random.default_rng(hsh[0] + 256 * hsh[1])
     cz, rz = ground + (crown_base + height) / 2, (height - crown_base) / 2
@@ -245,15 +245,27 @@ def add_tree(m: Mesh, x, y, ground, height, crown_r, crown_base, trunk_r, hsh):
     i = np.arange(TRUNK_SIDES); j = (i + 1) % TRUNK_SIDES
     tri = np.column_stack([i, j, j + TRUNK_SIDES, i, j + TRUNK_SIDES, i + TRUNK_SIDES]).ravel()
     m.add(pos, nrm, (CLASS_TREE, hsh[0], hsh[1], 0), np.zeros((len(pos), 2)), (0, 0), tri)
-    # crown: an ellipsoid pushed in and out along a few random directions
-    s = np.ones(len(ICO_V))
-    for _ in range(4):
-        d = rng.normal(size=3); d /= np.linalg.norm(d)
-        s += 0.11 * np.sin(rng.uniform(2.2, 3.6) * (ICO_V @ d) + rng.uniform(0, 6.28))
-    p = ICO_V * s[:, None] * np.array([crown_r, crown_r, rz])
-    nrm = ICO_V / np.array([crown_r, crown_r, rz])  # ellipsoid normals: smooth, so no facet edges get inked
-    nrm /= np.linalg.norm(nrm, axis=1)[:, None]
-    m.add(p + np.array([x, y, cz]), nrm, (CLASS_TREE, hsh[0], hsh[1], 255), np.zeros((len(p), 2)), (crown_r, rz), ICO_F.ravel())
+    # crown: a few overlapping lumpy blobs, a middle one and smaller ones set around it, more for wider trees.
+    # Together they reach crown_r from the trunk and fill the height between crown base and tree top.
+    n_side = 1 if crown_r < 2.0 else 2 if crown_r < 3.5 else 3
+    turn = rng.uniform(0, 2 * np.pi)
+    blobs = [(0.0, 0.0, rng.uniform(0.05, 0.2), 0.78, 0.88)]  # dx, dy, dz, horizontal and vertical size (fractions)
+    for k in range(n_side):
+        a = turn + (k + rng.uniform(-0.2, 0.2)) * 2 * np.pi / n_side
+        size = rng.uniform(0.52, 0.64)
+        off = 1.0 - size  # the outside of the blob touches the measured crown radius
+        blobs.append((np.cos(a) * off, np.sin(a) * off, rng.uniform(-0.38, 0.05), size, rng.uniform(0.5, 0.62)))
+    for dx, dy, dz, sh, sv in blobs:
+        s = np.ones(len(ICO_V))
+        for _ in range(3):
+            d = rng.normal(size=3); d /= np.linalg.norm(d)
+            s += 0.07 * np.sin(rng.uniform(2.0, 3.2) * (ICO_V @ d) + rng.uniform(0, 6.28))
+        rad = np.array([crown_r * sh, crown_r * sh, rz * sv])
+        p = ICO_V * s[:, None] * rad
+        nrm = ICO_V / rad  # ellipsoid normals: smooth, so no facet edges get inked
+        nrm /= np.linalg.norm(nrm, axis=1)[:, None]
+        m.add(p + np.array([x + dx * crown_r, y + dy * crown_r, cz + dz * rz]), nrm, (CLASS_TREE, hsh[0], hsh[1], 255),
+              np.zeros((len(p), 2)), (crown_r, rz), ICO_F.ravel())
 
 
 def add_surface(m: Mesh, geom, box, cls, dz, zfun):
