@@ -306,6 +306,8 @@ SHOP_SIDE = 2         # a shop takes at most this many bays either side of the o
 COURT_PENALTY = 6.0   # a street front is preferred to a courtyard front this much nearer
 BAY_MARGIN = 0.55
 FURNITURE_ON_ROAD: dict = {}
+FOOT_LIMIT = 4.0      # a front is not moved further than this from the building's ground altitude (bad ground under a bridge or a wall)
+FOOT = {"runs": 0, "moved_over_30cm": 0}
 SHOP_PLACED = {"placed": 0, "no_front": 0, "low_or_short": 0, "same_bay": 0}
 SIGN_CAP, SIGN_MIN = 0.32, 0.17   # height of a capital on a fascia, and the least it may shrink to
 SIGN_LIGHT, SIGN_DARK = 212, 222  # COLOR_0 alpha of lettering (class 6): pale letters, dark letters
@@ -366,7 +368,7 @@ def _shop_bays(rings, pois, hq, hsh):
             SHOP_PLACED["no_front"] += 1
             continue
         _, ri, i, u = best
-        nb, w = _bays(rings[ri][3][i], hq, hsh)
+        nb, w = _bays(rings[ri][3][i], hq(ri, rings[ri][4][i]), hsh)
         if nb == 0:
             SHOP_PLACED["low_or_short"] += 1
             continue
@@ -386,7 +388,7 @@ def _shop_bays(rings, pois, hq, hsh):
     for key, slot in found.items():
         ri, r = key
         i = int(np.where(rings[ri][4] == r)[0][0])
-        nb, w = _bays(rings[ri][3][i], hq, hsh)
+        nb, w = _bays(rings[ri][3][i], hq(ri, r), hsh)
         arr, bays, door = [None] * nb, sorted(slot), hsh[1] % nb
         for j, bay in enumerate(bays):
             lo = max(bay - SHOP_SIDE, 0 if j == 0 else (bays[j - 1] + bay) // 2 + 1)
@@ -448,7 +450,7 @@ def add_sign(m: Mesh, ring, u0, u1, text, dark, z, hsh):
     SIGNS["lettered"] += 1
 
 
-def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, prof=None, shape=None, pois=None):
+def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, prof=None, shape=None, pois=None, zfun=None):
     """Extrude a footprint from `base` to `roof`. With `soffit`, also close it underneath (a part that
     bridges a passage). With `prof` = (eave, z1, z2) the walls stop at the eave and the roof is shaped."""
     poly = orient(poly.simplify(0.05), 1.0)
@@ -471,7 +473,25 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, 
         front = np.array([L[i] >= 1e-3 and (ol is None or (not ol.is_empty and mid[i].distance(ol) < 0.35)) for i in range(len(v))])
         street = np.array([bool(front[i]) and st is not None and not st.is_empty and mid[i].distance(st) < 0.35 for i in range(len(v))])
         rings.append((v, L, off, tot, rid, front, street))
-    coded, signs = _shop_bays(rings, pois, hq, hsh) if pois and not soffit else ({}, [])
+    # a front stands on the ground in front of it, not on the building's one ground altitude: on a sloping
+    # street, or where the courtyard is lower than the street, that altitude buried the ground floor.
+    # One level per run of wall (the median of the ground 1 m out); a long run on a slope is still one level.
+    foot = {}
+    if zfun is not None and not soffit:
+        for ri, (v, L, off, tot, rid, front, street) in enumerate(rings):
+            for k in np.unique(rid[front]):
+                pts = []
+                for i in np.where((rid == k) & front)[0]:
+                    a, b = v[i], v[(i + 1) % len(v)]
+                    n = np.array([(b[1] - a[1]), -(b[0] - a[0])]) / L[i]
+                    pts += [a + (b - a) * t + n for t in np.linspace(0.0, 1.0, max(2, int(L[i] // 2) + 1))]
+                z = float(np.median(zfun(*np.array(pts).T))) + KERB
+                if abs(z - ground) < FOOT_LIMIT and roof - z > 2.5:
+                    foot[(ri, int(k))] = z
+                    FOOT["runs"] += 1; FOOT["moved_over_30cm"] += abs(z - ground) > 0.3
+    gof = lambda ri, k: foot.get((ri, int(k)), ground)
+    hof = lambda ri, k: float(np.floor((roof - gof(ri, k)) * 8) / 8)
+    coded, signs = _shop_bays(rings, pois, hof, hsh) if pois and not soffit else ({}, [])
     for ri, (v, L, off, tot, rid, front, street) in enumerate(rings):
         for i in range(len(v)):
             a, b = v[i], v[(i + 1) % len(v)]
@@ -489,11 +509,13 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, 
                     code = arr[int(np.clip(np.floor((off[i] + (s0 + s1) / 2 - BAY_MARGIN) / w), 0, len(arr) - 1))]
                     alpha, seg = code if code else (alpha, seg)
                 p0, p1 = a + (b - a) * (s0 / L[i]), a + (b - a) * (s1 / L[i])
+                gr = gof(ri, rid[i]) if front[i] else ground
                 pos = [(p0[0], p0[1], base), (p1[0], p1[1], base), (p1[0], p1[1], roof), (p0[0], p0[1], roof)]
-                uv0 = [(off[i] + s0, base - ground), (off[i] + s1, base - ground), (off[i] + s1, h), (off[i] + s0, h)]
-                m.add(pos, (nx, ny, 0), (CLASS_WALL, hsh[0], hsh[1], alpha), uv0, (tot[i], hq + 128.0 * seg), [0, 1, 2, 0, 2, 3])
+                uv0 = [(off[i] + s0, base - gr), (off[i] + s1, base - gr), (off[i] + s1, roof - gr), (off[i] + s0, roof - gr)]
+                m.add(pos, (nx, ny, 0), (CLASS_WALL, hsh[0], hsh[1], alpha), uv0,
+                      (tot[i], (hof(ri, rid[i]) if front[i] else hq) + 128.0 * seg), [0, 1, 2, 0, 2, 3])
     for ri, run, u0, u1, text, dark in signs:  # the fascia is centred 0.47 m under a 3.7 m ground floor
-        add_sign(m, (*rings[ri], run), u0, u1, text, dark, ground + 3.7 - 0.47 - SIGN_CAP / 2, hsh)
+        add_sign(m, (*rings[ri], run), u0, u1, text, dark, gof(ri, run) + 3.7 - 0.47 - SIGN_CAP / 2, hsh)
     verts, tri = _triangulate(poly)
     if len(tri):
         if prof:
@@ -1023,6 +1045,7 @@ def run(force: bool = False) -> dict:
         SHOP_PLACED[k] = 0
     for k in SIGNS:
         SIGNS[k] = 0
+    FOOT.update(runs=0, moved_over_30cm=0)
     lettering.write()
     SHOP_PLACED["places"], SHOP_PLACED["no_building"] = len(sh), len(sh) - len(near[0])
 
@@ -1050,11 +1073,11 @@ def run(force: bool = False) -> dict:
                 continue
             prof = [g + v for v in profiles[r.bid]] if r.bid in profiles else None
             if not r.geometry.intersects(cut):
-                add_building(m, r.geometry, low, g, g + r.height, hs, prof=prof, shape=shape, pois=pois.get(r.bid))
+                add_building(m, r.geometry, low, g, g + r.height, hs, prof=prof, shape=shape, pois=pois.get(r.bid), zfun=zfun)
                 continue
             # a passage runs through: the building stands either side of it and bridges it above head height
             for p in _polys(r.geometry.difference(cut)):
-                add_building(m, p, low, g, g + r.height, hs, prof=prof, shape=shape, pois=pois.get(r.bid))
+                add_building(m, p, low, g, g + r.height, hs, prof=prof, shape=shape, pois=pois.get(r.bid), zfun=zfun)
             clear = float(zs.max()) + PASSAGE_CLEARANCE
             if (prof[0] if prof else g + r.height) > clear + 0.5:
                 for p in _polys(r.geometry.intersection(cut)):
@@ -1143,7 +1166,7 @@ def run(force: bool = False) -> dict:
                    "x0": round(bx0 - ox, 3), "y0": round(by0 - oy, 3), "res": GROUND_RES, "nx": nx, "ny": ny},
         "cells": entries,
     }
-    (shops.STATS.parent / "shops_placed.json").write_text(json.dumps({**SHOP_PLACED, "signs": SIGNS}, indent=1))
+    (shops.STATS.parent / "shops_placed.json").write_text(json.dumps({**SHOP_PLACED, "signs": SIGNS, "fronts_on_local_ground": {k: int(v) for k, v in FOOT.items()}}, indent=1))
     index_file.write_text(json.dumps(index, indent=1))
 
     # collision: building footprints as 2D polygons in local coordinates, plus the walkable boundary
