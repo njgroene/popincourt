@@ -57,7 +57,6 @@ go to jump there. The button top left switches neighbourhood. URL parameters `ar
 
 ## Reports
 
-- `reports/STATUS.md`: the build log. What is built, every check with its measured value, what is open.
 - `reports/coverage.md`: street-by-street photo coverage of the first test area.
 - `reports/predictions.md`: district-wide estimates recorded before any data was fetched.
 

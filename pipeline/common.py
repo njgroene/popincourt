@@ -1,7 +1,7 @@
 """Shared paths, HTTP helper with a request/byte ledger, and coordinate helpers.
 
 Every network request made by the pipeline goes through `http_get` / `http_post`, which
-appends one line to data/raw/requests.jsonl. That ledger is what STATUS.md reports from.
+appends one line to data/raw/requests.jsonl. That ledger is the record of what was downloaded.
 """
 from __future__ import annotations
 
