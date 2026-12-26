@@ -80,10 +80,12 @@ void main(void) {
     bool wall = cls < 0.5;
     bool building = cls < 1.5;
     bool tree = cls > 5.5;
-    bool crown = tree && vColor.a > 0.5;
+    bool crown = tree && vColor.a > 0.875;
+    bool prop = tree && vColor.a > 0.125 && !crown;        // street furniture; alpha is its material
 
     // every building and every tree has its own id, so that an ink line falls between neighbours
-    float id = building || tree ? 8.0 + mod(h1 + h2 * 7.0 + (crown ? 3.0 : 0.0), 247.0) : cls;
+    // street furniture shares two low ids: its outline against the ground fades with distance like a kerb's
+    float id = prop ? 6.0 + mod(h1, 2.0) : building || tree ? 8.0 + mod(h1 + h2 * 7.0 + (crown ? 3.0 : 0.0), 247.0) : cls;
     vec3 col;
 
     if (uLook < 0.5) {
@@ -116,6 +118,11 @@ void main(void) {
             base = k < 0.5 ? vec3(0.700, 0.790, 0.600) : k < 1.5 ? vec3(0.640, 0.760, 0.620) : vec3(0.760, 0.800, 0.570);
             base *= 1.0 + (h2 / 255.0 - 0.5) * 0.08;
             wuv = vWorld.xz + vWorld.y * 0.7 + vec2(h1, h2);
+        } else if (prop) {
+            base = vColor.a < 0.375 ? vec3(0.470, 0.560, 0.520)   // painted metal: grey-green
+                 : vColor.a < 0.625 ? vec3(0.760, 0.640, 0.500)   // wood
+                 : vec3(0.830, 0.870, 0.880);                     // glass, stone, signs: pale blue-grey
+            wuv = vWorld.xz * 3.0 + vWorld.y;
         } else {
             base = vec3(0.740, 0.690, 0.640);                 // trunk: warm grey-brown
             wuv = vWorld.xy * 2.0 + vec2(h1, h2);

@@ -44,6 +44,14 @@ def run() -> dict:
             d.polygon(px(g.exterior.coords), fill=0, outline=0)
             for h in g.interiors:
                 d.polygon(px(h.coords), fill=1)
+    # trees and street furniture, grown by the player's radius like the buildings
+    from shapely.geometry import Point
+    for x, y, r, *_ in col.get("trees", []) + col.get("posts", []):
+        d.polygon(px(Point(x, y).buffer(max(r, 0.15) + RADIUS, quad_segs=3).exterior.coords), fill=0, outline=0)
+    for ring in col.get("solids", []):
+        g = Polygon(ring).buffer(RADIUS, join_style="mitre")
+        if g.geom_type == "Polygon" and not g.is_empty:
+            d.polygon(px(g.exterior.coords), fill=0, outline=0)
     walk = np.array(img, dtype=bool)  # [row=y, col=x]
 
     idx = -np.ones(walk.shape, np.int64)

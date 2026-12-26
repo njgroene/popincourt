@@ -89,17 +89,35 @@ sources:
     retrieved: 2026-12-26
     verified: true
 
-# Identified but not used in this handoff (addresses verified to exist on 2026-12-26).
-not_used:
-  - id: paris-street-furniture
+  - id: paris-street-plan-furniture
+    title: Plan de voirie - mobiliers urbains (Ville de Paris)
+    used_for: bollards, barriers, benches, litter bins, planters, kiosks, advertising columns and panels, bus shelters
+    address: https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/<dataset_id>/exports/geojson
     dataset_ids:
       - plan-de-voirie-mobiliers-urbains-jardinieres-bancs-corbeilles-de-rue
       - plan-de-voirie-mobiliers-urbains-bornes-barrieres-potelets
       - plan-de-voirie-mobiliers-urbains-kiosques-toilettes-publiques-panneaux-publicita
       - plan-de-voirie-mobiliers-urbains-abris-voyageurs-points-darrets-bus
-      - eclairage-public
-    address: https://opendata.paris.fr/explore/
+    fields: [lib_level, geo_shape]
+    notes: "CAD linework with a layer name only; the object type is inferred from symbol size (pipeline/furniture.py)."
     licence: ODbL 1.0
+    attribution: "Ville de Paris, Direction de la Voirie et des Déplacements - opendata.paris.fr (ODbL)"
+    retrieved: 2026-12-26
+    verified: true
+
+  - id: paris-eclairage-public
+    title: Éclairage public (Ville de Paris)
+    used_for: street lamp positions and mast heights
+    address: https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/eclairage-public/exports/geojson
+    dataset_id: eclairage-public
+    fields: [lib_ouvrag, support_hauteur]
+    licence: ODbL 1.0
+    attribution: "Ville de Paris, Direction de la Voirie et des Déplacements - opendata.paris.fr (ODbL)"
+    retrieved: 2026-12-26
+    verified: true
+
+# Identified but not used in this handoff (addresses verified to exist on 2026-12-26).
+not_used:
   - id: paris-emprise-batie
     dataset_id: emprise-batie-et-non-batie
     address: https://opendata.paris.fr/explore/dataset/emprise-batie-et-non-batie/

@@ -8,7 +8,7 @@ export interface MapData {
   streets: { name: string; pts: Ring }[];
   stations: { name: string; x: number; y: number }[];
 }
-interface Shapes { bounds: Ring[][]; buildings: { rings: Ring[] }[]; trees?: [number, number, number, number][] }
+interface Shapes { bounds: Ring[][]; buildings: { rings: Ring[] }[]; trees?: [number, number, number, number][]; solids?: Ring[] }
 
 const SCALE = 1.5;          // pixels per metre in the prerendered map
 const RADIUS_M = 85;        // metres from the player to the rim of the disc
@@ -183,6 +183,7 @@ export class MiniMap {
     for (const poly of this.shapes.bounds) { c.beginPath(); this.trace(c, poly); c.fill('evenodd'); }
     c.fillStyle = '#000'; c.strokeStyle = '#000'; c.lineWidth = 0.6 * SCALE; // the stroke stands in for the player's width
     for (const b of this.shapes.buildings) { c.beginPath(); this.trace(c, [b.rings[0]]); c.fill(); c.stroke(); }
+    for (const r of this.shapes.solids ?? []) { c.beginPath(); this.trace(c, [r]); c.fill(); c.stroke(); } // railings can close a space off
     const px = c.getImageData(0, 0, w, h).data, ok = new Uint8Array(w * h);
     const open = (i: number) => px[i * 4] > 200;
     let seed = Math.round(-this.minX * REACH_PX) + Math.round(this.maxY * REACH_PX) * w;

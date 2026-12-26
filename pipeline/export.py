@@ -26,7 +26,7 @@ import shapely
 from shapely.geometry import LineString, Polygon
 from shapely.geometry.polygon import orient
 
-from . import grid, heights, infill, lidar, osm, test_area, trees
+from . import furniture, grid, heights, infill, lidar, osm, test_area, trees
 from .common import CELL, OUT, ROOT, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -268,6 +268,137 @@ def add_tree(m: Mesh, x, y, ground, height, crown_r, crown_base, trunk_r, hsh):
               np.zeros((len(p), 2)), (crown_r, rz), ICO_F.ravel())
 
 
+METAL, WOOD, PALE = 64, 128, 192  # COLOR_0 alpha of street furniture: its material
+
+
+def add_prism(m: Mesh, x, y, r, z0, z1, sides, col, taper=1.0, turn=0.0):
+    """Upright prism with a top cap; `taper` scales the top radius."""
+    a = np.arange(sides) / sides * 2 * np.pi + turn
+    ring = np.column_stack([np.cos(a), np.sin(a)])
+    pos = np.concatenate([np.column_stack([x + ring[:, 0] * r, y + ring[:, 1] * r, np.full(sides, z0)]),
+                          np.column_stack([x + ring[:, 0] * r * taper, y + ring[:, 1] * r * taper, np.full(sides, z1)])])
+    nrm = np.column_stack([np.tile(ring[:, 0], 2), np.tile(ring[:, 1], 2), np.zeros(2 * sides)])
+    i = np.arange(sides); j = (i + 1) % sides
+    m.add(pos, nrm, col, np.zeros((2 * sides, 2)), (0, 0), np.column_stack([i, j, j + sides, i, j + sides, i + sides]).ravel())
+    fan = np.column_stack([np.zeros(sides - 2, int), np.arange(1, sides - 1), np.arange(2, sides)]).ravel()
+    m.add(pos[sides:], (0, 0, 1), col, np.zeros((sides, 2)), (0, 0), fan)
+
+
+def add_slab(m: Mesh, poly, z0, z1, col, bottom=False):
+    """Extrude a small polygon between two heights: sides, top and, if it hangs in the air, underside."""
+    for p in _polys(poly):
+        p = orient(p, 1.0)
+        v = np.asarray(p.exterior.coords)[:-1]
+        for i in range(len(v)):
+            a, b = v[i], v[(i + 1) % len(v)]
+            L = float(np.hypot(*(b - a)))
+            if L < 1e-3:
+                continue
+            m.add([(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z1), (a[0], a[1], z1)],
+                  ((b[1] - a[1]) / L, -(b[0] - a[0]) / L, 0), col, np.zeros((4, 2)), (0, 0), [0, 1, 2, 0, 2, 3])
+        verts, tri = _triangulate(Polygon(v))
+        if len(tri):
+            m.add(np.column_stack([verts, np.full(len(verts), z1)]), (0, 0, 1), col, verts * 0.0, (0, 0), tri)
+            if bottom:
+                m.add(np.column_stack([verts, np.full(len(verts), z0)]), (0, 0, -1), col, verts * 0.0, (0, 0),
+                      np.asarray(tri).reshape(-1, 3)[:, ::-1].ravel())
+
+
+def _rect(c, u, v, a, b, off=(0.0, 0.0)):
+    """Rectangle centred on c + off (in the u, v frame), a long along u and b across."""
+    c = c + u * off[0] + v * off[1]
+    return Polygon([c - u * a / 2 - v * b / 2, c + u * a / 2 - v * b / 2, c + u * a / 2 + v * b / 2, c - u * a / 2 + v * b / 2])
+
+
+def _frame(rect: Polygon, away):
+    """Centre, long axis u, short axis v (pointing away from the carriageway), long and short sides."""
+    q = np.asarray(rect.exterior.coords)[:4]
+    e0, e1 = q[1] - q[0], q[2] - q[1]
+    if np.hypot(*e0) < np.hypot(*e1):
+        e0, e1 = e1, e0
+    L, S = float(np.hypot(*e0)), float(np.hypot(*e1))
+    u = e0 / max(L, 1e-6)
+    v = np.array([-u[1], u[0]])
+    if v @ away < 0:
+        v = -v
+    return q.mean(0), u, v, L, S
+
+
+def add_furniture(m: Mesh, kind, geom, z, height, radius, to_road, hsh):
+    """One piece of street furniture standing on ground altitude z. Shapes are typical, not surveyed."""
+    col = lambda mat: (CLASS_TREE, hsh[0], hsh[1], mat)
+    away = -np.asarray(to_road, float)
+    away = away / max(np.hypot(*away), 1e-6)
+    if geom.geom_type == "Point":
+        x, y = geom.x, geom.y
+        if kind in ("bollard", "post", "barrier_post"):
+            add_prism(m, x, y, radius, z - 0.1, z + height, 5 if kind == "bollard" else 4, col(METAL))
+        elif kind == "bin":
+            add_prism(m, x, y, radius, z + 0.12, z + height, 6, col(METAL), taper=1.12)
+            add_prism(m, x, y, 0.04, z - 0.1, z + 0.12, 4, col(METAL))
+        elif kind == "stop_pole":
+            add_prism(m, x, y, radius, z - 0.1, z + height, 4, col(METAL))
+            add_slab(m, _rect(np.array([x, y]), np.array([away[1], -away[0]]), away, 0.4, 0.05), z + height - 0.45, z + height, col(PALE), bottom=True)
+        elif kind == "lamp":
+            add_prism(m, x, y, radius, z - 0.1, z + height, 5, col(METAL), taper=0.6)
+            if height <= 5.0:   # cast-iron street lantern: the light sits on the mast
+                add_prism(m, x, y, 0.13, z + height, z + height + 0.5, 6, col(PALE), taper=1.8)
+                add_prism(m, x, y, 0.27, z + height + 0.5, z + height + 0.62, 6, col(METAL), taper=0.3)
+            else:               # tall steel mast: a short arm over the carriageway and the light at its end
+                c, u = np.array([x, y]), -away
+                add_slab(m, _rect(c, u, np.array([-u[1], u[0]]), 1.3, 0.07, (0.6, 0)), z + height - 0.08, z + height, col(METAL), bottom=True)
+                add_slab(m, _rect(c, u, np.array([-u[1], u[0]]), 0.6, 0.24, (1.3, 0)), z + height - 0.14, z + height, col(PALE), bottom=True)
+        return
+    if kind == "railing":
+        for line in getattr(geom, "geoms", [geom]):
+            add_slab(m, line.simplify(0.05).buffer(0.03, cap_style="flat", join_style="mitre"), z + 0.2, z + height, col(METAL), bottom=True)
+        return
+    c, u, v, L, S = _frame(geom.minimum_rotated_rectangle if kind != "column" else geom, away)
+    if kind == "block":
+        add_slab(m, geom, z - 0.1, z + height, col(PALE))
+    elif kind == "planter":
+        add_slab(m, geom, z - 0.1, z + height, col(PALE))
+        add_slab(m, geom.buffer(-0.12), z + height, z + height + 0.35, (CLASS_TREE, hsh[0], hsh[1], 255))  # planting
+    elif kind == "bench":
+        for o in (-L / 2 + 0.25, L / 2 - 0.25):
+            add_slab(m, _rect(c, u, v, 0.07, 0.42, (o, 0)), z - 0.1, z + 0.42, col(METAL))
+        add_slab(m, _rect(c, u, v, L, 0.48), z + 0.42, z + 0.49, col(WOOD), bottom=True)
+        add_slab(m, _rect(c, u, v, L, 0.06, (0, 0.24)), z + 0.49, z + height, col(WOOD))
+    elif kind == "column":
+        r = L / 2
+        add_prism(m, c[0], c[1], r, z - 0.1, z + height - 0.7, 10, col(METAL))
+        add_prism(m, c[0], c[1], r * 1.18, z + height - 0.7, z + height - 0.45, 10, col(METAL), taper=0.9)
+        add_prism(m, c[0], c[1], r * 0.8, z + height - 0.45, z + height, 10, col(METAL), taper=0.15)
+    elif kind == "kiosk":
+        add_slab(m, geom, z - 0.1, z + height - 0.35, col(METAL))
+        add_slab(m, geom.buffer(0.3, join_style="mitre"), z + height - 0.35, z + height - 0.2, col(METAL), bottom=True)
+        add_slab(m, geom.buffer(-0.25), z + height - 0.2, z + height, col(METAL))
+    elif kind == "panel":
+        add_prism(m, c[0], c[1], 0.07, z - 0.1, z + 0.55, 4, col(METAL))
+        add_slab(m, _rect(c, u, v, L, 0.16), z + 0.55, z + height, col(PALE), bottom=True)
+    elif kind == "shelter":
+        add_slab(m, _rect(c, u, v, L, S), z + height - 0.12, z + height, col(METAL), bottom=True)
+        add_slab(m, _rect(c, u, v, L - 0.2, 0.04, (0, S / 2 - 0.1)), z + 0.12, z + height - 0.12, col(PALE), bottom=True)
+        for o in (-L / 2 + 0.1, L / 2 - 0.1):
+            add_prism(m, *(c + u * o + v * (S / 2 - 0.1)), 0.05, z - 0.1, z + height - 0.12, 4, col(METAL))
+
+
+def furniture_solids(kind, geom, radius, to_road):
+    """What the player walks into: ('post', x, y, r) or ('ring', polygon)."""
+    if geom.geom_type == "Point":
+        return [("post", geom.x, geom.y, radius)]
+    if kind == "railing":
+        return [("ring", p) for line in getattr(geom, "geoms", [geom]) for p in _polys(line.simplify(0.05).buffer(0.04, cap_style="flat"))]
+    if kind == "column":
+        c = geom.centroid
+        return [("post", c.x, c.y, float(np.sqrt(geom.area / np.pi)))]
+    if kind == "shelter":  # the roof is walked under; only the back wall stops the player
+        away = -np.asarray(to_road, float)
+        c, u, v, L, S = _frame(geom.minimum_rotated_rectangle, away / max(np.hypot(*away), 1e-6))
+        return [("ring", _rect(c, u, v, L - 0.2, 0.08, (0, S / 2 - 0.1)))]
+    return [("ring", geom.minimum_rotated_rectangle if kind in ("bench", "panel") else geom)]
+
+
 def add_surface(m: Mesh, geom, box, cls, dz, zfun):
     """Drape a flat polygon class on the ground model: cut on the SUB grid, triangulate, lift by dz."""
     x0, y0, _, _ = box.bounds
@@ -382,6 +513,12 @@ def run(force: bool = False) -> dict:
     tr = trees.load()
     tr["ix"] = np.floor((tr.geometry.x - ox) / CELL).astype(int)
     tr["iy"] = np.floor((tr.geometry.y - oy) / CELL).astype(int)
+    fu = furniture.load()
+    fc = fu.geometry.representative_point()
+    fu["ix"] = np.floor((fc.x - ox) / CELL).astype(int)
+    fu["iy"] = np.floor((fc.y - oy) / CELL).astype(int)
+    fu["z"] = zfun(fc.x.values, fc.y.values) + KERB
+    posts, solids = [], []
 
     cent = b.geometry.representative_point()
     b["ix"] = np.floor((cent.x - ox) / CELL).astype(int)
@@ -417,6 +554,16 @@ def run(force: bool = False) -> dict:
             hsh = zlib.crc32(str(r.idbase).encode())
             add_tree(m, r.geometry.x, r.geometry.y, r.ground_z - z0 + KERB, r.height, r.crown_r, r.crown_base, r.trunk_r,
                      (hsh & 255, (hsh >> 8) & 255))
+        fsel = fu[(fu.ix == ix) & (fu.iy == iy)]
+        for r in fsel.itertuples():
+            hsh = zlib.crc32(f"f{r.Index}".encode())
+            add_furniture(m, r.kind, r.geometry, float(r.z), r.height, r.radius, (r.road_dx, r.road_dy),
+                          (hsh & 255, (hsh >> 8) & 255))
+            for sol in furniture_solids(r.kind, r.geometry, r.radius, (r.road_dx, r.road_dy)):
+                if sol[0] == "post":
+                    posts.append([round(sol[1] - ox, 2), round(sol[2] - oy, 2), round(sol[3], 2)])
+                else:
+                    solids.append(sol[1])
         add_surface(m, roadway, box, CLASS_ROAD, 0.0, zfun)
         add_surface(m, pavement, box, CLASS_PAVEMENT, KERB, zfun)
         add_surface(m, ground, box, CLASS_GROUND, KERB, zfun)
@@ -443,7 +590,7 @@ def run(force: bool = False) -> dict:
                         "bytes_uncompressed": tmp.stat().st_size,
                         "bounds": [round(lx, 3), round(ly, 3), round(lx + CELL, 3), round(ly + CELL, 3)],
                         "height": [round(float(gl_pos[:, 1].min()), 2), round(float(gl_pos[:, 1].max()), 2)],
-                        "triangles": int(len(idx) // 3), "vertices": int(m.n), "buildings": int(len(sel)), "trees": int(len(tsel)),
+                        "triangles": int(len(idx) // 3), "vertices": int(m.n), "buildings": int(len(sel)), "trees": int(len(tsel)), "furniture": int(len(fsel)),
                         "in_test_area_fraction": round(box.intersection(area).area / box.area, 4)})
     tmp.unlink(missing_ok=True)
 
@@ -459,6 +606,7 @@ def run(force: bool = False) -> dict:
         "frame": "local x=east, y=north, z=up (metres); glTF X=east, Y=up, Z=south",
         "cell_size": CELL, "ground_model": ground_model,
         "classes": {"wall": 0, "roof": 1, "roadway": 2, "pavement": 3, "ground": 4, "kerb": 5, "tree": 6},
+        "class_6": "trees and street furniture, told apart by COLOR_0.a: 0 trunk, 255 foliage, 64 metal, 128 wood, 192 pale",
         "class_encoding": "COLOR_0.r * 255 / 40",
         "start": {"x": 0.0, "y": 0.0, "note": "RL, the Richard-Lenoir station node"},
         "ground": {"file": "ground.bin", "format": "int16 little-endian, centimetres, row-major from south-west",
@@ -476,6 +624,8 @@ def run(force: bool = False) -> dict:
            "bounds": [rings(p) for p in _polys(area)],
            "trees": [[round(r.geometry.x - ox, 2), round(r.geometry.y - oy, 2), round(r.trunk_r, 2), round(r.crown_r, 1)]
                      for r in tr.itertuples()],
+           "posts": posts,
+           "solids": [rings(p)[0] for p in solids if not p.is_empty],
            "buildings": [{"id": r.bid, "rings": rings(p.simplify(0.05))} for r in b.itertuples()
                          for p in (_polys(r.geometry.difference(cut)) if r.geometry.intersects(cut) else [r.geometry])]}
     (OUT / "collision.json").write_text(json.dumps(col, separators=(",", ":")))
