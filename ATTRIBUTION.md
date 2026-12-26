@@ -3,7 +3,8 @@
 This project uses open-licence data only. The authoritative list, with addresses and retrieval dates,
 is `config/sources.yaml`. Nothing from Google is used. No photograph is shipped.
 
-- **Ville de Paris** (opendata.paris.fr): arrondissement boundaries; "Volumes bâtis" (used for a comparison only).
+- **Ville de Paris** (opendata.paris.fr): arrondissement boundaries; "Volumes bâtis" (buildings missing from
+  BD TOPO); "Les arbres" (tree positions, genus and trunk girth).
   Open Database License (ODbL) 1.0.
 - **IGN**: BD TOPO building footprints and LiDAR HD point clouds (building heights, ground model).
   Licence Ouverte 2.0 (etalab-2.0).

@@ -79,8 +79,11 @@ void main(void) {
     float ndl = dot(n, normalize(LIGHT_DIR));
     bool wall = cls < 0.5;
     bool building = cls < 1.5;
+    bool tree = cls > 5.5;
+    bool crown = tree && vColor.a > 0.5;
 
-    float id = building ? 8.0 + mod(h1 + h2 * 7.0, 247.0) : cls;
+    // every building and every tree has its own id, so that an ink line falls between neighbours
+    float id = building || tree ? 8.0 + mod(h1 + h2 * 7.0 + (crown ? 3.0 : 0.0), 247.0) : cls;
     vec3 col;
 
     if (uLook < 0.5) {
@@ -105,9 +108,17 @@ void main(void) {
         } else if (cls < 4.5) {
             base = vec3(0.905, 0.895, 0.835);                 // courtyards and other ground
             wuv = vWorld.xz;
-        } else {
+        } else if (cls < 5.5) {
             base = vec3(0.840, 0.825, 0.790);                 // kerb stone
             wuv = vWorld.xz;
+        } else if (crown) {
+            float k = mod(h1, 3.0);                           // foliage: three related greens, one per tree
+            base = k < 0.5 ? vec3(0.700, 0.790, 0.600) : k < 1.5 ? vec3(0.640, 0.760, 0.620) : vec3(0.760, 0.800, 0.570);
+            base *= 1.0 + (h2 / 255.0 - 0.5) * 0.08;
+            wuv = vWorld.xz + vWorld.y * 0.7 + vec2(h1, h2);
+        } else {
+            base = vec3(0.740, 0.690, 0.640);                 // trunk: warm grey-brown
+            wuv = vWorld.xy * 2.0 + vec2(h1, h2);
         }
 
         // uneven wash: low-frequency blotches, and pigment pooling towards the edges of a wall
@@ -127,8 +138,15 @@ void main(void) {
         if (uDebug > 0.5) col = vec3(fract(vUv0.x / 5.0), fract(vUv0.y / 3.0), wall ? vUv1.y / 30.0 : 0.0);
 
         // fixed soft daylight: faces turned away take the cool shadow wash
-        float lit = building ? smoothstep(-0.25, 0.55, ndl) : 1.0;
-        col *= mix(SHADOW, vec3(1.0), 0.20 + 0.80 * lit);
+        float lit = building || tree ? smoothstep(-0.25, 0.55, ndl) : 1.0;
+        if (crown) {
+            // a crown is a loose wash: a little denser and cooler underneath, thinning to paper where the light falls
+            float shade = 0.5 * lit + 0.5 * smoothstep(-0.9, 0.3, n.y);
+            col = mix(col, vec3(1.0), 0.28 * smoothstep(0.2, 0.9, ndl));
+            col *= mix(SHADOW, vec3(1.0), 0.45 + 0.55 * shade);
+        } else {
+            col *= mix(SHADOW, vec3(1.0), 0.20 + 0.80 * lit);
+        }
     }
 
     float d = clamp(vDepth / uFar, 0.0, 1.0) * 65535.0;

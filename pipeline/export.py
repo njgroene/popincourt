@@ -26,11 +26,12 @@ import shapely
 from shapely.geometry import LineString, Polygon
 from shapely.geometry.polygon import orient
 
-from . import grid, heights, infill, lidar, osm, test_area
+from . import grid, heights, infill, lidar, osm, test_area, trees
 from .common import CELL, OUT, ROOT, load_origin
 
 CELLS_DIR = OUT / "cells"
-CLASS_WALL, CLASS_ROOF, CLASS_ROAD, CLASS_PAVEMENT, CLASS_GROUND, CLASS_KERB = 0, 1, 2, 3, 4, 5
+CLASS_WALL, CLASS_ROOF, CLASS_ROAD, CLASS_PAVEMENT, CLASS_GROUND, CLASS_KERB, CLASS_TREE = 0, 1, 2, 3, 4, 5, 6
+TRUNK_SIDES = 6
 KERB = 0.12
 SUB = 15.0          # ground is cut on a 15 m sub-grid so it can follow the ground model
 RUN_ANGLE = 20.0
@@ -205,6 +206,56 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False):
                   np.asarray(tri).reshape(-1, 3)[:, ::-1].ravel())
 
 
+def _icosphere():
+    """Unit sphere, one subdivision of an icosahedron: 42 vertices, 80 triangles."""
+    t = (1 + 5 ** 0.5) / 2
+    v = [(-1, t, 0), (1, t, 0), (-1, -t, 0), (1, -t, 0), (0, -1, t), (0, 1, t), (0, -1, -t), (0, 1, -t),
+         (t, 0, -1), (t, 0, 1), (-t, 0, -1), (-t, 0, 1)]
+    f = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6),
+         (7, 1, 8), (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10),
+         (8, 6, 7), (9, 8, 1)]
+    v = [np.array(p, float) / np.linalg.norm(p) for p in v]
+    mid, out = {}, []
+    def m(a, b):
+        k = (min(a, b), max(a, b))
+        if k not in mid:
+            p = v[a] + v[b]
+            v.append(p / np.linalg.norm(p)); mid[k] = len(v) - 1
+        return mid[k]
+    for a, b, c in f:
+        ab, bc, ca = m(a, b), m(b, c), m(c, a)
+        out += [(a, ab, ca), (b, bc, ab), (c, ca, bc), (ab, bc, ca)]
+    return np.array(v), np.array(out, np.uint32)
+
+
+ICO_V, ICO_F = _icosphere()
+
+
+def add_tree(m: Mesh, x, y, ground, height, crown_r, crown_base, trunk_r, hsh):
+    """A tapering trunk and one lumpy crown. COLOR_0 alpha tells them apart: 255 crown, 0 trunk.
+    The lumps are a fixed function of the tree's hash, so a tree keeps its shape between runs."""
+    rng = np.random.default_rng(hsh[0] + 256 * hsh[1])
+    cz, rz = ground + (crown_base + height) / 2, (height - crown_base) / 2
+    # trunk: up to the middle of the crown, where the crown hides its end
+    a = np.arange(TRUNK_SIDES) / TRUNK_SIDES * 2 * np.pi + rng.uniform(0, 1)
+    ring = np.column_stack([np.cos(a), np.sin(a)])
+    pos = np.concatenate([np.column_stack([x + ring[:, 0] * trunk_r, y + ring[:, 1] * trunk_r, np.full(TRUNK_SIDES, ground - 0.3)]),
+                          np.column_stack([x + ring[:, 0] * trunk_r * 0.6, y + ring[:, 1] * trunk_r * 0.6, np.full(TRUNK_SIDES, cz)])])
+    nrm = np.column_stack([np.tile(ring[:, 0], 2), np.tile(ring[:, 1], 2), np.zeros(2 * TRUNK_SIDES)])
+    i = np.arange(TRUNK_SIDES); j = (i + 1) % TRUNK_SIDES
+    tri = np.column_stack([i, j, j + TRUNK_SIDES, i, j + TRUNK_SIDES, i + TRUNK_SIDES]).ravel()
+    m.add(pos, nrm, (CLASS_TREE, hsh[0], hsh[1], 0), np.zeros((len(pos), 2)), (0, 0), tri)
+    # crown: an ellipsoid pushed in and out along a few random directions
+    s = np.ones(len(ICO_V))
+    for _ in range(4):
+        d = rng.normal(size=3); d /= np.linalg.norm(d)
+        s += 0.11 * np.sin(rng.uniform(2.2, 3.6) * (ICO_V @ d) + rng.uniform(0, 6.28))
+    p = ICO_V * s[:, None] * np.array([crown_r, crown_r, rz])
+    nrm = ICO_V / np.array([crown_r, crown_r, rz])  # ellipsoid normals: smooth, so no facet edges get inked
+    nrm /= np.linalg.norm(nrm, axis=1)[:, None]
+    m.add(p + np.array([x, y, cz]), nrm, (CLASS_TREE, hsh[0], hsh[1], 255), np.zeros((len(p), 2)), (crown_r, rz), ICO_F.ravel())
+
+
 def add_surface(m: Mesh, geom, box, cls, dz, zfun):
     """Drape a flat polygon class on the ground model: cut on the SUB grid, triangulate, lift by dz."""
     x0, y0, _, _ = box.bounds
@@ -316,6 +367,9 @@ def run(force: bool = False) -> dict:
         zfun = lambda x, y: np.zeros(np.shape(x))
         ground_model = "flat"
     roadway, pavement, ground = ground_classes(b, cut)
+    tr = trees.load()
+    tr["ix"] = np.floor((tr.geometry.x - ox) / CELL).astype(int)
+    tr["iy"] = np.floor((tr.geometry.y - oy) / CELL).astype(int)
 
     cent = b.geometry.representative_point()
     b["ix"] = np.floor((cent.x - ox) / CELL).astype(int)
@@ -346,6 +400,11 @@ def run(force: bool = False) -> dict:
             if g + r.height > clear + 0.5:
                 for p in _polys(r.geometry.intersection(cut)):
                     add_building(m, p, clear, g, g + r.height, hs, soffit=True)
+        tsel = tr[(tr.ix == ix) & (tr.iy == iy)]
+        for r in tsel.itertuples():
+            hsh = zlib.crc32(str(r.idbase).encode())
+            add_tree(m, r.geometry.x, r.geometry.y, r.ground_z - z0 + KERB, r.height, r.crown_r, r.crown_base, r.trunk_r,
+                     (hsh & 255, (hsh >> 8) & 255))
         add_surface(m, roadway, box, CLASS_ROAD, 0.0, zfun)
         add_surface(m, pavement, box, CLASS_PAVEMENT, KERB, zfun)
         add_surface(m, ground, box, CLASS_GROUND, KERB, zfun)
@@ -357,6 +416,7 @@ def run(force: bool = False) -> dict:
         uv0 = uv0.astype(np.float64)  # flat surfaces carry Lambert-93 here; shift to local before float32
         flat = col[:, 0] != CLASS_WALL
         flat &= col[:, 0] != CLASS_KERB
+        flat &= col[:, 0] != CLASS_TREE
         uv0[flat, 0] -= ox; uv0[flat, 1] -= oy
         # col r holds the class as an integer 0..5; spread it over the byte range for a robust decode
         col = col.copy(); col[:, 0] = col[:, 0] * 40
@@ -371,7 +431,7 @@ def run(force: bool = False) -> dict:
                         "bytes_uncompressed": tmp.stat().st_size,
                         "bounds": [round(lx, 3), round(ly, 3), round(lx + CELL, 3), round(ly + CELL, 3)],
                         "height": [round(float(gl_pos[:, 1].min()), 2), round(float(gl_pos[:, 1].max()), 2)],
-                        "triangles": int(len(idx) // 3), "vertices": int(m.n), "buildings": int(len(sel)),
+                        "triangles": int(len(idx) // 3), "vertices": int(m.n), "buildings": int(len(sel)), "trees": int(len(tsel)),
                         "in_test_area_fraction": round(box.intersection(area).area / box.area, 4)})
     tmp.unlink(missing_ok=True)
 
@@ -386,7 +446,7 @@ def run(force: bool = False) -> dict:
         "version": 1, "crs": "EPSG:2154", "origin": {"x": ox, "y": oy, "ground_altitude_ign69": round(z0, 3)},
         "frame": "local x=east, y=north, z=up (metres); glTF X=east, Y=up, Z=south",
         "cell_size": CELL, "ground_model": ground_model,
-        "classes": {"wall": 0, "roof": 1, "roadway": 2, "pavement": 3, "ground": 4, "kerb": 5},
+        "classes": {"wall": 0, "roof": 1, "roadway": 2, "pavement": 3, "ground": 4, "kerb": 5, "tree": 6},
         "class_encoding": "COLOR_0.r * 255 / 40",
         "start": {"x": 0.0, "y": 0.0, "note": "RL, the Richard-Lenoir station node"},
         "ground": {"file": "ground.bin", "format": "int16 little-endian, centimetres, row-major from south-west",
@@ -402,6 +462,8 @@ def run(force: bool = False) -> dict:
                 for r in [p.exterior, *p.interiors]]
     col = {"version": 1, "units": "metres", "frame": "x=east, y=north, relative to config/origin.json",
            "bounds": [rings(p) for p in _polys(area)],
+           "trees": [[round(r.geometry.x - ox, 2), round(r.geometry.y - oy, 2), round(r.trunk_r, 2), round(r.crown_r, 1)]
+                     for r in tr.itertuples()],
            "buildings": [{"id": r.bid, "rings": rings(p.simplify(0.05))} for r in b.itertuples()
                          for p in (_polys(r.geometry.difference(cut)) if r.geometry.intersects(cut) else [r.geometry])]}
     (OUT / "collision.json").write_text(json.dumps(col, separators=(",", ":")))

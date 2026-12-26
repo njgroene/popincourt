@@ -8,7 +8,7 @@ export interface MapData {
   streets: { name: string; pts: Ring }[];
   stations: { name: string; x: number; y: number }[];
 }
-interface Shapes { bounds: Ring[][]; buildings: { rings: Ring[] }[] }
+interface Shapes { bounds: Ring[][]; buildings: { rings: Ring[] }[]; trees?: [number, number, number, number][] }
 
 const SCALE = 1.5;          // pixels per metre in the prerendered map
 const RADIUS_M = 85;        // metres from the player to the rim of the disc
@@ -17,6 +17,7 @@ const REACH_PX = 2;          // pixels per metre of the reachability mask
 const LOUPE = 150;          // CSS pixels across the magnifier
 const LOUPE_M = 16;         // metres from its centre to its rim
 const SIZE = 132;           // CSS pixels across the disc
+const LEAF = 'rgba(132,168,112,0.55)';
 const PAPER = '#f4efe4', INK = '#3c455d', WASH = '#e6d9bd', ROAD = '#cfd4da', ACCENT = '#b5482f';
 
 export class MiniMap {
@@ -142,6 +143,11 @@ export class MiniMap {
       if (b[0] > wx + reach || b[2] < wx - reach || b[1] > wy + reach || b[3] < wy - reach) return;
       path(this.shapes.buildings[i].rings); c.fill('evenodd'); c.stroke();
     });
+    for (const [x, y, t, r] of this.shapes.trees ?? []) {
+      if (Math.abs(x - wx) > reach || Math.abs(y - wy) > reach) continue;
+      c.fillStyle = LEAF; c.beginPath(); c.arc(x, y, Math.max(r * 0.8, 1.5), 0, 7); c.fill();
+      c.fillStyle = INK; c.beginPath(); c.arc(x, y, Math.max(t, 0.25), 0, 7); c.fill();
+    }
     c.setLineDash([1.6, 1.4]); c.lineWidth = 0.35; c.strokeStyle = ACCENT;
     for (const poly of this.shapes.bounds) { path(poly); c.stroke(); }
     c.setLineDash([]);
@@ -239,6 +245,8 @@ export class MiniMap {
     for (const poly of this.map.roadway) { c.beginPath(); this.trace(c, poly); c.fill('evenodd'); }
     c.fillStyle = WASH; c.strokeStyle = INK; c.lineWidth = 0.9; c.lineJoin = 'round';
     for (const bd of shapes.buildings) { c.beginPath(); this.trace(c, bd.rings); c.fill('evenodd'); c.stroke(); }
+    c.fillStyle = LEAF;
+    for (const [x, y, , r] of shapes.trees ?? []) { c.beginPath(); c.arc(this.px(x), this.py(y), Math.max(r * 0.8, 1.5) * SCALE, 0, 7); c.fill(); }
     // the edge of the walkable area, as a dashed ink line
     c.setLineDash([7, 6]); c.lineWidth = 1.6; c.strokeStyle = ACCENT;
     for (const poly of shapes.bounds) { c.beginPath(); this.trace(c, poly); c.stroke(); }

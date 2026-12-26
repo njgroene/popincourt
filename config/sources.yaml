@@ -69,7 +69,7 @@ sources:
 
   - id: paris-volumes-batis
     title: Volumes bâtis (Ville de Paris)
-    used_for: alignment test against BD TOPO only (not used for geometry, see reports/STATUS.md)
+    used_for: alignment test against BD TOPO; buildings missing from BD TOPO where LiDAR confirms them (pipeline/infill.py)
     address: https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/volumesbatisparis/exports/geojson
     dataset_id: volumesbatisparis
     fields: [n_sq_vb, c_nat_b, l_nat_b, nb_pl, h_et_max, l_plan_h, geom]
@@ -78,13 +78,19 @@ sources:
     retrieved: 2026-12-26
     verified: true
 
+  - id: paris-arbres
+    title: Les arbres (Ville de Paris)
+    used_for: tree positions, genus and trunk girth (heights and crowns come from LiDAR HD)
+    address: https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/les-arbres/exports/geojson
+    dataset_id: les-arbres
+    fields: [idbase, libellefrancais, genre, espece, circonferenceencm, hauteurenm, domanialite, geo_point_2d]
+    licence: ODbL 1.0
+    attribution: "Ville de Paris, Direction des Espaces Verts et de l'Environnement - opendata.paris.fr (ODbL)"
+    retrieved: 2026-12-26
+    verified: true
+
 # Identified but not used in this handoff (addresses verified to exist on 2026-12-26).
 not_used:
-  - id: paris-arbres
-    dataset_id: les-arbres
-    address: https://opendata.paris.fr/explore/dataset/les-arbres/
-    fields: [idbase, libellefrancais, genre, espece, circonferenceencm, hauteurenm, geo_point_2d]
-    licence: ODbL 1.0
   - id: paris-street-furniture
     dataset_ids:
       - plan-de-voirie-mobiliers-urbains-jardinieres-bancs-corbeilles-de-rue

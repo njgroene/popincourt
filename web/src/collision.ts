@@ -2,7 +2,8 @@
 // the player is a circle pushed out of every nearby polygon edge.
 
 type Ring = [number, number][];
-interface CollisionFile { bounds: Ring[][]; buildings: { id: string; rings: Ring[] }[] }
+/** trees: x, y, trunk radius, crown radius (metres) */
+interface CollisionFile { bounds: Ring[][]; buildings: { id: string; rings: Ring[] }[]; trees?: [number, number, number, number][] }
 
 const GRID = 16; // metres per bucket
 
@@ -19,6 +20,10 @@ export class Collision {
     const rings: Ring[] = [];
     for (const poly of data.bounds) rings.push(...poly);       // the player cannot leave the test area
     for (const b of data.buildings) rings.push(...b.rings);
+    for (const [x, y, r] of data.trees ?? []) {                // a trunk is a small octagon
+      const q = Math.max(r, 0.15);
+      rings.push(Array.from({ length: 8 }, (_, i) => [x + Math.cos(i * Math.PI / 4) * q, y + Math.sin(i * Math.PI / 4) * q] as [number, number]));
+    }
     let n = 0;
     for (const r of rings) n += r.length;
     c.seg = new Float32Array(n * 4);
