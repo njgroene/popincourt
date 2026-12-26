@@ -6,6 +6,10 @@ street end from the bottom end. Without the tag the entrance node is taken as th
 every tagged entrance in the area is mapped. Entrance nodes with no steps way are left out.
 OSM gives no width and no depth: WIDTH is assumed, and the depth is STEP_RISE per step of `step_count`,
 or DEPTH when there is no count.
+
+Which entrances have an Art Nouveau surround by Hector Guimard is read from OSM too: the entrance node, or
+a railing within GUIMARD_NEAR of its stairs, carries the monument listing (`ref:mhs`, `heritage`) or names
+Guimard. Every other entrance gets the plain surround.
 """
 from __future__ import annotations
 
@@ -14,6 +18,11 @@ import numpy as np
 from . import grid, osm, test_area
 
 WIDTH, LANDING, DEPTH, STEP_RISE = 2.6, 1.2, 3.0, 0.16
+GUIMARD_NEAR = 6.0
+
+
+def _guimard(t: dict) -> bool:
+    return "ref:mhs" in t or "heritage" in t or "uimard" in " ".join(map(str, t.values()))
 
 
 def load() -> list[dict]:
@@ -21,6 +30,7 @@ def load() -> list[dict]:
     nodes = osm.nodes(lambda t: t.get("railway") == "subway_entrance")
     nodes = nodes[nodes.within(area)]
     steps = osm.ways(lambda t: t.get("highway") == "steps")
+    listed = osm.ways(lambda t: t.get("barrier") == "fence" and _guimard(t))
     out, missing = [], 0
     for n in nodes.itertuples():
         near = steps[steps.distance(n.geometry) < 0.5]
@@ -40,12 +50,14 @@ def load() -> list[dict]:
         except (KeyError, ValueError):
             depth = DEPTH
         out.append({"name": n.tags.get("name", ""), "ref": n.tags.get("ref", ""), "top": top.tolist(), "bottom": bottom.tolist(),
-                    "depth": float(np.clip(depth, 2.4, 4.0)), "in_test_area": bool(n.geometry.within(ta))})
+                    "depth": float(np.clip(depth, 2.4, 4.0)),
+                    "guimard": bool(_guimard(n.tags) or (len(listed) and listed.distance(w.geometry).min() < GUIMARD_NEAR)), "in_test_area": bool(n.geometry.within(ta))})
     load.missing = missing
     return out
 
 
 if __name__ == "__main__":
     e = load()
+    print(sum(x["guimard"] for x in e), "with a Guimard surround:", sorted({x["name"] for x in e if x["guimard"]}))
     print(len(e), "entrances with stairs in the build area;", sum(x["in_test_area"] for x in e), "in the test area;",
           load.missing, "entrance nodes without a steps way")

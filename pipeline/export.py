@@ -915,6 +915,32 @@ def _bud(cx, cy, a, b, n=14, point=0.0):
     return Polygon(np.column_stack([cx + a * x, cy + b * y]))
 
 
+DARK = 28  # COLOR_0 alpha: dark paint
+
+
+def _plain_surround(m: Mesh, e, z, col):
+    """The ordinary entrance: a railing of upright bars on three sides and, beside the open end, a mast
+    carrying a yellow disc with an M. Drawn from scratch as a type, not a survey of any one entrance."""
+    T, u, v, run, L, _ = metro_well(e)
+    e_off, zb = metro.WIDTH / 2 + 0.075, z + 0.14
+    box = shapely.geometry.box
+    for o, d, length in [(T + v * e_off, u, L + 0.15), (T - v * e_off, u, L + 0.15), (T + u * (L + 0.075) - v * e_off, v, 2 * e_off)]:
+        bays = max(1, int(round(length / 1.3)))
+        for k in range(bays + 1):
+            p = o + d * k * length / bays
+            add_prism(m, p[0], p[1], 0.04, zb, zb + 1.1, 5, col(METAL))
+        n = max(2, int(round(length / 0.16)))
+        bars = [box(0, 0.08, length, 0.13), box(0, 0.95, length, 1.02)] + [box(x - 0.012, 0.1, x + 0.012, 1.0) for x in np.linspace(0, length, n + 1)[1:-1]]
+        add_plate(m, shapely.union_all(bars), o, d, zb, 0.03, col(METAL))
+    p = T - u * 0.35 + v * (e_off + 0.05)
+    add_prism(m, p[0], p[1], 0.07, z, z + 3.1, 6, col(METAL), taper=0.8)
+    disc = shapely.geometry.Point(0, 3.5).buffer(0.46, 10)
+    letter = Polygon([(-.24, -.2), (-.24, .2), (-.12, .2), (0, 0), (.12, .2), (.24, .2), (.24, -.2), (.14, -.2), (.14, .04), (0, -.16), (-.14, .04), (-.14, -.2)])
+    add_plate(m, disc.buffer(0.06).difference(disc), p, v, z, 0.07, col(METAL))
+    add_plate(m, disc, p, v, z, 0.05, col(YELLOW))
+    add_plate(m, shapely.affinity.translate(letter, 0, 3.5), p, v, z, 0.08, col(DARK))
+
+
 def add_metro(m: Mesh, e, z, hsh):
     """An entrance in the manner of the Art Nouveau cast-iron surrounds of the Paris métro: a railing of
     leaf-shaped shields in arched frames, and two tall plant stems at the open end that bend over to carry
@@ -932,6 +958,8 @@ def add_metro(m: Mesh, e, z, hsh):
     e_off = W / 2 + 0.075
     for p in [_rect(T, u, v, L + 0.3, 0.15, (L / 2 + 0.15, s * e_off)) for s in (-1, 1)] + [_rect(T, u, v, 0.15, W, (L + 0.075, 0))]:
         add_slab(m, p, z - D - 0.3, z + 0.14, col(PALE))
+    if not e.get("guimard"):
+        return _plain_surround(m, e, z, col)
     # railing: along each of the three closed sides, posts with a shield in an arched frame between them
     zb = z + 0.14
     shield = _bud(0, 0.50, 0.25, 0.36, 16, point=0.9)

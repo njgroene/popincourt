@@ -168,7 +168,9 @@ Each step is shown with a picture of what it produces in the [README](../README.
   file are meant to come from the LiDAR returns, not from photographs or drawings.
 - **Roof detail.** Dormers and chimneys are by rule.
 - **Métro entrances.** Position and direction from OpenStreetMap; the Art Nouveau surround is drawn
-  on every one of them, real or not.
+  only where OpenStreetMap carries the monument listing of a Guimard entrance (12 of 95 in the 11th);
+  the others get a plain railing and a mast with a yellow M. Both are drawn as types, not surveyed:
+  the real plain entrances vary more than this.
 - **Lettering.** An alphabet drawn for the project; no font file.
 
 The look (ink and watercolour) is entirely in `web/src/look.ts` and does not depend on the area.
