@@ -1,0 +1,6 @@
+{
+  "crs": "EPSG:2154",
+  "x": null,
+  "y": null,
+  "note": "Local origin = OSM subway station node Richard-Lenoir (RL). Filled in by pipeline/test_area.py in M1."
+}
