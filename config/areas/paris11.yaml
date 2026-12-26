@@ -1,0 +1,9 @@
+# The whole 11th arrondissement.
+title: Paris 11e
+arrondissements: [11]
+district_km2: 3.67
+outline:
+  kind: district
+  limits_km2: [3.0, 4.2]
+origin: {station: Voltaire}
+landmarks: auto                # every landmark OpenStreetMap names in the area gets a model (pipeline/landmarks.py)

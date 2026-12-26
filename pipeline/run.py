@@ -30,6 +30,7 @@ STEPS = [
     ("groundcover", "load", "lawns, beds, sand, water", None),
     ("shops", "load", "shops and restaurants", None),
     ("streetlife", "load", "terraces and parking bays", None),
+    ("landmarks", "load", "landmark models fitted to LiDAR (churches, town hall, venues, monuments)", None),
     ("export", "run", "cells, collision, start point", None),
     ("pathcheck", "run", "walkability check", None),
     ("viewpoints", "run", "review viewpoints", None),

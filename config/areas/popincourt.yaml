@@ -26,7 +26,7 @@ walk_to:
   - {street: Rue Amelot}
   - {street: Rue Sedaine}
 
-landmarks: [saint_ambroise]    # buildings with a model of their own (pipeline/church.py)
+landmarks: [saint_ambroise, auto]   # saint_ambroise: the model written by hand (pipeline/church.py); auto: every other landmark IGN names, fitted to LiDAR (pipeline/landmarks.py)
 audits: [panoramax]            # the photo-coverage audit of the first handoff; not needed to build
 
 # The scripted flight of ?fly=1: [seconds, x, y, z, look-at x, y, z], local metres.

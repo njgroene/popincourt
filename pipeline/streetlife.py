@@ -82,7 +82,7 @@ def load() -> gpd.GeoDataFrame:
     rows, skipped = [], {}
     t = _fetch("terraces", TERRACES)
     for r in t.itertuples():
-        k = _terrace_kind(r.typologie or "")
+        k = _terrace_kind(r.typologie if isinstance(r.typologie, str) else "")
         if k is None:
             skipped[r.typologie] = skipped.get(r.typologie, 0) + 1
             continue

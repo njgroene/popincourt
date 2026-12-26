@@ -83,10 +83,12 @@ def build() -> dict:
         note, first = _place(o["centre"], dist)
         facts["centre"] = note
         poly = first.buffer(float(o["radius_m"]), quad_segs=16)
+    elif kind == "district":          # the whole of the arrondissement(s)
+        poly = dist
     elif kind == "polygon":
         poly = gpd.read_file(ROOT / o["file"]).to_crs(2154).geometry.union_all()
     else:
-        raise StopAndReport(f"{area.FILE}: outline.kind must be hull, around or polygon, not {kind!r}")
+        raise StopAndReport(f"{area.FILE}: outline.kind must be hull, around, district or polygon, not {kind!r}")
     poly = poly.intersection(dist)
     if poly.geom_type != "Polygon":   # clipping can leave slivers: keep the main piece
         poly = max(poly.geoms, key=lambda g: g.area)

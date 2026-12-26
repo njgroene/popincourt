@@ -1,0 +1,33 @@
+// One-off viewer pictures. Usage: node scripts/shot.mjs <out dir> <area> name:x:y:yaw:pitch[:eye[:fov]] ...
+import { mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import { preview } from 'vite';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const [out, area, ...views] = process.argv.slice(2);
+mkdirSync(out, { recursive: true });
+const server = await preview({ root, preview: { port: 4182, strictPort: true }, logLevel: 'error' });
+const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
+try {
+  const context = await browser.newContext({ viewport: { width: 1000, height: 640 }, deviceScaleFactor: 1 });
+  for (const v of views) {
+    const [name, x, y, yaw, pitch, eye, fov] = v.split(':');
+    const q = new URLSearchParams({ area, x, y, yaw, pitch, shot: 1 });
+    if (eye) q.set('eye', eye);
+    if (fov) q.set('fov', fov);
+    if (process.env.LOOK) q.set('look', process.env.LOOK);
+    const page = await context.newPage();
+    page.on('console', (m) => { if (m.type() === 'error') console.error('[page]', m.text()); });
+    await page.goto(`http://localhost:4182/?${q}`);
+    await page.waitForFunction(() => window.__state?.ready === true, null, { timeout: 120000 });
+    await page.waitForTimeout(Number(process.env.WAIT || 4000));
+    await page.screenshot({ path: resolve(out, `${name}.png`) });
+    console.log(name, JSON.stringify(await page.evaluate(() => ({ tris: window.__state.tris, cells: window.__state.cells }))));
+    await page.close();
+  }
+} finally {
+  await browser.close();
+  await server.close();
+}

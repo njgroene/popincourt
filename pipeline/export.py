@@ -28,7 +28,7 @@ import shapely.ops
 from shapely.geometry import LineString, Polygon
 from shapely.geometry.polygon import orient
 
-from . import area as area_cfg, church, furniture, kerbs, grid, groundcover, heights, infill, lettering, lidar, metro, osm, roofs, shops, streetlife, test_area, trees
+from . import area as area_cfg, church, furniture, kerbs, grid, landmarks, groundcover, heights, infill, lettering, lidar, metro, osm, roofs, shops, streetlife, test_area, trees
 from .common import CELL, OUT, ROOT, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -46,7 +46,7 @@ ONEWAY_WIDTH = {"primary": 7.0, "secondary": 6.0, "tertiary": 5.0}
 PASSAGE_WIDTH, PASSAGE_OVERRUN, PASSAGE_CLEARANCE = 3.5, 2.0, 3.8  # metres; OSM gives none of them
 KERB_REACH = {"primary": 17.0, "secondary": 13.0, "primary_link": 9.0, "secondary_link": 9.0}  # how far from a road's line its carriageway can reach
 ROAD_TRACK, ROAD_PAINT = 120, 200   # COLOR_0 alpha on the carriageway: cycle track, white paint
-CHURCH = "saint_ambroise" in area_cfg.LANDMARKS   # the one landmark with a model of its own so far
+CHURCH = landmarks._hand_church()   # the one landmark with a model written by hand; the others are fitted (landmarks.py)
 CHURCH_APRON = 22.0   # ground drawn this far round the church
 KERB_NEAR = 14.0       # the survey is trusted this close to a surveyed pavement
 PAVEMENT_REACH = 14.0  # street space this close to any OSM highway way counts as pavement
@@ -1122,6 +1122,19 @@ def run(force: bool = False) -> dict:
         row = {"bid": church.BID, "height": church.EAVE, "ground_z": float(b.ground_z[parts].median()), "height_source": "church",
                "in_test_area": bool(b.in_test_area[parts].any()), "geometry": cf}
         b = pd.concat([b[~parts], gpd.GeoDataFrame([row], geometry="geometry", crs=b.crs)], ignore_index=True)
+    # every other landmark: the building parts it is made of give way to its footprint, and its model is
+    # meshed in their place (a free-standing monument has no parts to replace and only adds its footprint)
+    marks = {}
+    for lm in landmarks.load():
+        fp = landmarks.footprint(lm)
+        pieces = sorted(_polys(fp), key=lambda g: -g.area)
+        if not pieces:
+            continue
+        gone = b.bid.isin(lm["bids"]).values
+        rows = [{"bid": f"landmark:{lm['id']}:{k}", "height": max(landmarks._top(q["model"]) for q in lm["parts"]), "ground_z": lm["ground"], "height_source": "landmark",
+                 "in_test_area": bool(b.in_test_area[gone].any()) if gone.any() else True, "geometry": Polygon(g.exterior)} for k, g in enumerate(pieces)]
+        marks[rows[0]["bid"]] = lm
+        b = pd.concat([b[~gone], gpd.GeoDataFrame(rows, geometry="geometry", crs=b.crs)], ignore_index=True)
     cut = passages()
     profiles = roofs.load()
     blk = roofs.blocks(b)
@@ -1274,6 +1287,10 @@ def run(force: bool = False) -> dict:
                 if not apron.is_empty:
                     ax, ay = apron.bounds[:2]
                     add_surface(m, apron, shapely.box(ax, ay, ax + CELL, ay + CELL), CLASS_PAVEMENT, KERB, zfun)
+                continue
+            if r.bid.startswith("landmark:"):
+                if r.bid in marks:
+                    landmarks.add(m, marks[r.bid], g, low, CLASS_WALL, CLASS_ROOF, _triangulate, _runs, hs)
                 continue
             prof = [g + v for v in profiles[r.bid]] if r.bid in profiles else None
             if not r.geometry.intersects(cut):

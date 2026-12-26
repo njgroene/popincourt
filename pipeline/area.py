@@ -64,5 +64,6 @@ TITLE: str = CFG.get("title", NAME.replace("-", " ").title())
 ARRONDISSEMENTS: list[int] = [int(a) for a in CFG.get("arrondissements", [])]
 if not ARRONDISSEMENTS:
     raise SystemExit(f"{FILE}: `arrondissements` is required (a list of numbers 1 to 20)")
-LANDMARKS: list[str] = list(CFG.get("landmarks", []) or [])
+_lm = CFG.get("landmarks", []) or []
+LANDMARKS: list[str] = [_lm] if isinstance(_lm, str) else list(_lm)   # "auto": every landmark IGN names gets a fitted model (landmarks.py)
 AUDITS: list[str] = list(CFG.get("audits", []) or [])

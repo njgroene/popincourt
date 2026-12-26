@@ -65,12 +65,12 @@ through `pipeline/common.py` and is logged in `data/raw/requests.jsonl`; the pip
 | `title` | Page title | the name |
 | `arrondissements` | List of arrondissement numbers the area lies in. Bounds the OpenStreetMap extract and clips the outline. | required |
 | `district_km2` | Expected district area; the run stops if the download is more than 3 % off | no check |
-| `outline.kind` | `around` (disc: `centre`, `radius_m`), `hull` (convex hull of `stations` and `streets`, grown by `buffer_m`), or `polygon` (`file`: GeoJSON in WGS84) | required |
+| `outline.kind` | `around` (disc: `centre`, `radius_m`), `hull` (convex hull of `stations` and `streets`, grown by `buffer_m`), `district` (the whole of the arrondissements listed), or `polygon` (`file`: GeoJSON in WGS84) | required |
 | `outline.limits_km2` | Smallest and largest area accepted | `[0.05, 1.5]` |
 | `origin` | `{station: ..}` or `{lon: .., lat: ..}`: the local origin (x = y = 0) | the outline's centre or first station |
 | `start` | `{street, cross, inset_m}`: start on a street, a few metres in from a corner. Or `{x, y, yaw}`. | on the named street nearest the origin |
 | `walk_to` | List of `{station: ..}` and `{street: ..}` the path check must reach from the origin | every métro station in the area |
-| `landmarks` | Buildings with a model of their own. Only `saint_ambroise` exists. | none |
+| `landmarks` | `auto`: every landmark IGN names in the area gets a model fitted to LiDAR (`pipeline/landmarks.py`). `saint_ambroise`: the one model written by hand (`pipeline/church.py`). A list may hold both. | none |
 | `audits` | Optional steps. Only `panoramax` (the photo-coverage audit of the first handoff). | none |
 | `flyover` | Keyframes `[seconds, x, y, z, look-at x, y, z]` for `?fly=1` | no flight |
 | `layout: legacy` | Popincourt only: its files stay where they were before areas existed | |
@@ -100,6 +100,7 @@ viewer's frame is metres east and north of the origin.
 | `groundcover` | OSM, LiDAR HD, IGN orthophotos | Lawns, beds, sand, water, play surfaces | mapped where OSM has it, otherwise classified |
 | `shops` | OSM | Each place with one of ten front types and a name | position and name mapped; front type by rule |
 | `streetlife` | Paris terrace permits, on-street parking register | Terraces, bicycle racks, parked cars | **position from the register, layout by rule, occupancy drawn by lot** |
+| `landmarks` | IGN BD TOPO (named places, bell towers) + LiDAR HD | A model for each church, town hall, museum, big venue and free-standing monument | which buildings: surveyed; walls and roof shape: measured; what is on the walls: by rule |
 | `export` | all of the above, plus `kerbs` (Paris street plan: pavements, reservations, islands, separators, crossings, cycle tracks) and `metro` (OSM) | The cells (GLB, 150 m grid), collision, heightfield, start point | see below |
 | `pathcheck` | the shipped collision | Can the targets be walked to | checked |
 | `viewpoints`, `minimap` | OSM | Six review views; the map | by rule |
@@ -126,6 +127,18 @@ Each step is shown with a picture of what it produces in the [README](../README.
   post on the carriageway, a 0.3 m square a low stud. A pavement post the two surveys put up to 1 m
   off the kerb is stood back on the pavement. What the symbols mean was inferred from where they
   stand, not from a legend.
+- **Landmarks.** IGN's layer of named places says which buildings are places of worship, town halls,
+  museums and venues (those it ranks 1 to 5 of 6 in importance; venues 1 to 4), and where monuments
+  stand. Each is fitted, part by part, to every LiDAR return over it that is not ground or
+  vegetation: a part is first split wherever a piece of it stands above the rest behind a step of
+  2.5 m or more (a drum above its annexes, a nave above its aisles, a tower); a small squarish piece
+  or a round one becomes its own outline shrinking with height (a spire, a cone, a column); any other
+  piece gets either a roof that varies across its long axis (gables, lean-tos, hips) or one that
+  varies with the distance in from its outline (a building round a courtyard), whichever fits the
+  returns better. So the massing is measured, to about a metre; nothing on it is. Buildings IGN
+  calls Eglise, Basilique or Chapelle get round-headed windows, a rose on a gable end and belfry
+  openings on towers; the others keep ordinary windows. A landmark loses its shopfronts.
+  `landmarks_stats.json` lists what was modelled and what was skipped.
 - **Roof detail.** Dormers and chimneys are by rule.
 - **Métro entrances.** Position and direction from OpenStreetMap; the Art Nouveau surround is drawn
   on every one of them, real or not.
@@ -143,9 +156,10 @@ The look (ink and watercolour) is entirely in `web/src/look.ts` and does not dep
   Expect them to read less well on a slab-block estate, a hill (Montmartre, Belleville: a ground
   floor follows a slope by 1.2 m at most, and fronts lower than 7 m not at all), the quays or the
   Seine.
-- **Landmarks.** A church, a station or a monument comes out as extruded footprints with rule-made
-  windows. Saint-Ambroise has a hand-built model (`pipeline/church.py`); every other landmark needs
-  one written for it.
+- **Landmarks.** The fitted models give a landmark its true bulk, towers and roof, not its
+  architecture: no portico, no columns, no sculpture, and a statue is a tapering block. A landmark
+  IGN does not list as a named place with a real outline (many theatres are a point) stays an
+  ordinary building. Saint-Ambroise has the one model written by hand (`pipeline/church.py`).
 - **Ground faults and real steps.** The fault filter cannot tell a courtyard slab a storey up from a
   real terrace, stair or quay wall: both are flattened if they are smaller than about 13 m across.
   A larger step survives (in Popincourt, the 3.5 m between boulevard Beaumarchais and rue Amelot).
