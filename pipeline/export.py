@@ -1131,7 +1131,7 @@ def run(force: bool = False) -> dict:
         if not pieces:
             continue
         gone = b.bid.isin(lm["bids"]).values
-        rows = [{"bid": f"landmark:{lm['id']}:{k}", "height": max(landmarks._top(q["model"]) for q in lm["parts"]), "ground_z": lm["ground"], "height_source": "landmark",
+        rows = [{"bid": f"landmark:{lm['id']}:{k}", "height": landmarks.top(lm), "ground_z": lm["ground"], "height_source": "landmark",
                  "in_test_area": bool(b.in_test_area[gone].any()) if gone.any() else True, "geometry": Polygon(g.exterior)} for k, g in enumerate(pieces)]
         marks[rows[0]["bid"]] = lm
         b = pd.concat([b[~gone], gpd.GeoDataFrame(rows, geometry="geometry", crs=b.crs)], ignore_index=True)

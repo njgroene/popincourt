@@ -12,10 +12,14 @@ shaders draw it in ink and watercolour on paper.
 
 - **One config per neighbourhood.** Each area takes one file; see [docs/PIPELINE.md](docs/PIPELINE.md)
   to build another. It relies on City of Paris datasets (Paris only) and I have only run it in the
-  11th arrondissement so far, on Popincourt (round the Richard-Lenoir métro) and Charonne as examples.
+  11th arrondissement so far: two neighbourhoods as examples (Popincourt, round the Richard-Lenoir
+  métro, and Charonne) and then the whole arrondissement in one go.
 - **Real streets.** Buildings, roofs, kerbs, crossings, trees, street furniture, métro entrances,
   terraces, parked cars and bicycle stands sit where open data puts them, with shopfronts carrying
   OpenStreetMap names.
+- **Landmarks with their own shape.** Churches, the town hall, the big venues and monuments are
+  fitted to the LiDAR points over them, and a short hand-written file can refine one (the Colonne de
+  Juillet has one). The bulk is measured; the detail on the walls is still drawn by rule.
 - **Drawn, not photographed.** No photo textures or photogrammetry, and photographs are never
   shipped.
 - **Runs in a browser.** PlayCanvas on WebGL2 lets you walk in first person, with touch controls, a

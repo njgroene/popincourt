@@ -37,17 +37,18 @@ what is measured and what is drawn by rule, and what does not carry over.
 
 ### What it costs
 
-Measured on the two areas built so far:
+Measured on the three areas built so far:
 
-| | Popincourt (0.60 km², built over many sessions) | Charonne (0.20 km², built in one run) |
-|---|---|---|
-| Downloads | about 1.0 GB, of which LiDAR 0.57 GB | 0.44 GB: two new LiDAR tiles (0.28 GB), the rest cut to the area |
-| Overpass queries | 2, for the 11th | 0: the 11th was already cached |
-| Pipeline time | not measured as one run | about 3.5 minutes, of which ground cover 2.8 |
-| Shipped cells | 43 cells, 32 MB, 1.82 M triangles | 16 cells, 11 MB, 0.60 M triangles |
-| Checks | path check and smoke test pass | path check and smoke test pass |
+| | Popincourt (0.60 km², built over many sessions) | Charonne (0.20 km², built in one run) | Paris 11e (3.67 km², the whole arrondissement) |
+|---|---|---|---|
+| Downloads | about 1.0 GB, of which LiDAR 0.57 GB | 0.44 GB: two new LiDAR tiles (0.28 GB), the rest cut to the area | about 1.5 GB: two new LiDAR tiles, orthophotos, the City's layers |
+| Overpass queries | 2, for the 11th | 0: the 11th was already cached | 0: the 11th was already cached |
+| Pipeline time | not measured as one run | about 3.5 minutes, of which ground cover 2.8 | about 15 minutes, most of it downloading; the export takes under 2 |
+| Shipped cells | 43 cells, 32 MB, 1.82 M triangles | 16 cells, 11 MB, 0.60 M triangles | 196 cells, 145 MB, 8.7 M triangles |
+| Checks | path check and smoke test pass | path check and smoke test pass | path check passes (all 22 métro stations reached on foot); smoke test passes |
 
-Charonne (`config/areas/charonne.yaml`, six lines) is the proof that the pipeline runs on a
+The viewer loads only the cells near the walker (about 20 at a time), so the size of an area does not
+weigh on a phone. Charonne (`config/areas/charonne.yaml`, six lines) is the proof that the pipeline runs on a
 neighbourhood it was not written for. It is in the same arrondissement as Popincourt, so **the
 pipeline has not yet been run in another arrondissement**: the first run there will make the two
 Overpass queries, which have only ever been made for the 11th.
@@ -100,7 +101,7 @@ viewer's frame is metres east and north of the origin.
 | `groundcover` | OSM, LiDAR HD, IGN orthophotos | Lawns, beds, sand, water, play surfaces | mapped where OSM has it, otherwise classified |
 | `shops` | OSM | Each place with one of ten front types and a name | position and name mapped; front type by rule |
 | `streetlife` | Paris terrace permits, on-street parking register | Terraces, bicycle racks, parked cars | **position from the register, layout by rule, occupancy drawn by lot** |
-| `landmarks` | IGN BD TOPO (named places, bell towers) + LiDAR HD | A model for each church, town hall, museum, big venue and free-standing monument | which buildings: surveyed; walls and roof shape: measured; what is on the walls: by rule |
+| `landmarks` | IGN BD TOPO (named places, bell towers) + LiDAR HD + optional hand files in `config/landmarks/` | A model for each church, town hall, museum, big venue and free-standing monument | which buildings: surveyed; walls and roof shape: measured; what is on the walls: by rule; a hand file overrides the fit |
 | `export` | all of the above, plus `kerbs` (Paris street plan: pavements, reservations, islands, separators, crossings, cycle tracks) and `metro` (OSM) | The cells (GLB, 150 m grid), collision, heightfield, start point | see below |
 | `pathcheck` | the shipped collision | Can the targets be walked to | checked |
 | `viewpoints`, `minimap` | OSM | Six review views; the map | by rule |
@@ -139,6 +140,17 @@ Each step is shown with a picture of what it produces in the [README](../README.
   calls Eglise, Basilique or Chapelle get round-headed windows, a rose on a gable end and belfry
   openings on towers; the others keep ordinary windows. A landmark loses its shopfronts.
   `landmarks_stats.json` lists what was modelled and what was skipped.
+- **Hand models (optional).** A file in `config/landmarks/` replaces or adds to the fitted model of
+  the landmark it names under `match` (the IGN name), in any area that landmark falls in. It lists
+  solids in metres in the landmark's own frame: `spindle` (radius against height, with a number of
+  sides) and `box` (a rectangle or outline between two heights, with a flat, pyramid or gable top),
+  each in a material (stone, roof, bronze, metal, wood, pale, red, gilt). To write one:
+  `python -m pipeline.landmarks profile "<name>"` prints the measured radius at each height of a
+  monument, and `python -m pipeline.landmarks draft "<name>"` writes the fit out as a file to edit;
+  then delete `landmarks.json` and re-run `landmarks` and `export`. The Colonne de Juillet is done
+  this way (`config/landmarks/colonne_de_juillet.yaml`): its fit had the right height and widths but
+  could not show a gallery wider than the shaft, or tell stone from bronze. The numbers in a hand
+  file are meant to come from the LiDAR returns, not from photographs or drawings.
 - **Roof detail.** Dormers and chimneys are by rule.
 - **Métro entrances.** Position and direction from OpenStreetMap; the Art Nouveau surround is drawn
   on every one of them, real or not.
@@ -159,7 +171,8 @@ The look (ink and watercolour) is entirely in `web/src/look.ts` and does not dep
 - **Landmarks.** The fitted models give a landmark its true bulk, towers and roof, not its
   architecture: no portico, no columns, no sculpture, and a statue is a tapering block. A landmark
   IGN does not list as a named place with a real outline (many theatres are a point) stays an
-  ordinary building. Saint-Ambroise has the one model written by hand (`pipeline/church.py`).
+  ordinary building. Two have a hand model: the Colonne de Juillet (a file) and Saint-Ambroise
+  (older, written as code in `pipeline/church.py`).
 - **Ground faults and real steps.** The fault filter cannot tell a courtyard slab a storey up from a
   real terrace, stair or quay wall: both are flattened if they are smaller than about 13 m across.
   A larger step survives (in Popincourt, the 3.5 m between boulevard Beaumarchais and rue Amelot).

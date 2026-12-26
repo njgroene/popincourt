@@ -6,7 +6,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
-import { DATA } from './area.mjs';
+import { AREA, DATA } from './area.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const col = JSON.parse(readFileSync(resolve(DATA, 'collision.json'), 'utf8'));
@@ -24,7 +24,7 @@ const ready = (page) => page.waitForFunction(() => window.__state?.ready === tru
 try {
   // ---- desktop: keys
   let page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
-  await page.goto('http://localhost:4180/?yaw=178');   // facing south along the boulevard
+  await page.goto(`http://localhost:4180/?area=${AREA}&yaw=178`);   // facing south along the boulevard
   await ready(page);
   let a = await state(page);
   await page.keyboard.down('KeyW'); await page.waitForTimeout(3000); await page.keyboard.up('KeyW');
@@ -47,7 +47,7 @@ try {
   out.collision = [];
   for (const yaw of [0, 60, 120, 180, 240, 300]) {
     page = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
-    await page.goto(`http://localhost:4180/?yaw=${yaw}`);
+    await page.goto(`http://localhost:4180/?area=${AREA}&yaw=${yaw}`);
     await ready(page);
     await page.keyboard.down('ShiftLeft'); await page.keyboard.down('KeyW');
     let bad = 0, last = await state(page), travelled = 0;
@@ -63,7 +63,7 @@ try {
 
   // ---- touch: joystick, drag-look, triple tap, four-finger tap
   page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage();
-  await page.goto('http://localhost:4180/?yaw=178');
+  await page.goto(`http://localhost:4180/?area=${AREA}&yaw=178`);
   await ready(page);
   const touch = (type, pts) => page.evaluate(([type, pts]) => {
     const el = document.getElementById('app');
@@ -102,7 +102,7 @@ try {
 
   // ---- streaming: far corner of the area loads other cells; cells beyond 450 m are dropped
   page = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
-  await page.goto('http://localhost:4180/');
+  await page.goto(`http://localhost:4180/?area=${AREA}`);
   await ready(page);
   out.cells_at_rl = (await state(page)).cells;
   await page.close();

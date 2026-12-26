@@ -21,13 +21,25 @@ by rule: everything on the walls. A church (Eglise, Basilique, Chapelle) gets th
 viewer already draws (round-headed windows along the sides, a rose on a gable end, belfry openings on
 a tower); every other landmark keeps ordinary windows. Nothing is read from photographs or drawings.
 
-A landmark with a model written by hand (church.py: Saint-Ambroise) keeps it.
+Hand models (optional). A fitted model gives the bulk and nothing finer, and a thin monument is hard
+to fit at all. A file `config/landmarks/<any name>.yaml` replaces or adds to the fitted model of the
+landmark whose IGN name it gives under `match`. It is a short list of solids in the landmark's own
+frame, in metres: `spindle` (a round or many-sided solid given as radius against height) and `box`
+(a rectangle or outline between two heights, with a flat, pyramid or gable top). The numbers are
+meant to be read off the fit and the LiDAR returns, not off photographs or drawings:
+
+    uv run python -m pipeline.landmarks draft "Colonne de Juillet"     # the fit, written as a hand file to edit
+    uv run python -m pipeline.landmarks profile "Colonne de Juillet"   # measured radius at each height
+
+Saint-Ambroise has an older hand model written as code (church.py) and keeps it.
 
 Output: data/.../interim/landmarks.json, one entry per landmark with its fitted parts.
 """
 from __future__ import annotations
 
 import json
+import re
+import unicodedata
 
 import geopandas as gpd
 import numpy as np
@@ -36,7 +48,7 @@ from shapely.geometry import Point, Polygon
 from shapely.geometry.polygon import orient
 
 from . import area, church, grid, heights, infill, lidar
-from .common import INTERIM, RAW, RAW_AREA, http_get
+from .common import CONFIG, INTERIM, RAW, RAW_AREA, http_get
 
 OUT = INTERIM / "landmarks.json"
 WFS = "https://data.geopf.fr/wfs/ows"
@@ -51,6 +63,9 @@ BAYS, GABLE, TOWER, BLIND, FRONT = 110, 120, 130, 100, 255   # wall codes in COL
 TOWER_AREA, ROUND = 220.0, 0.80     # a tower is smaller than this; a round part is at least this compact (4 pi A / P^2)
 MONUMENT_R, MONUMENT_MIN = 9.0, 4.0  # points within this of a monument's point; it must stand this high to be modelled
 MIN_PTS = 40
+HAND = CONFIG / "landmarks"
+# None: a wall or roof colour; a number: the prop colour code in COLOR_0 alpha
+MATERIALS = {"stone": None, "roof": None, "bronze": 28, "metal": 40, "wood": 80, "pale": 120, "red": 160, "gilt": 200}
 
 
 def _fetch(key: str) -> gpd.GeoDataFrame:
@@ -389,13 +404,51 @@ def _fit_monument(lm: dict) -> dict | None:
     # the monument is the mass round the highest returns; a kiosk or a lamp a few metres off is not part of it
     topc = s[s[:, 2] > np.percentile(s[:, 2], 90)][:, :2].mean(axis=0)
     s = s[np.hypot(s[:, 0] - topc[0], s[:, 1] - topc[1]) < MONUMENT_R * 0.8]
-    base = shapely.MultiPoint(s[s[:, 2] < g + 3.0][:, :2] if (s[:, 2] < g + 3.0).sum() >= 8 else s[:, :2]).convex_hull
-    if base.geom_type != "Polygon" or base.area < 1.0:
-        base = Point(*topc).buffer(1.2, 4)
-    ring = orient(base.simplify(0.3), 1.0)
-    model = _lathe(ring, s[:, :2], s[:, 2] - g, 0.6)
-    model["centre"] = [float(topc[0]), float(topc[1])]
+    model = _spindle(s[:, :2], s[:, 2] - g, topc)
+    r0 = model["profile"][0][1]
+    ring = orient(Point(*model["centre"]).buffer(max(r0, 0.6), 3), 1.0)
     return {"ground": g, "parts": [{"ring": [[float(x), float(y)] for x, y in ring.exterior.coords[:-1]], "role": "monument", "model": model, "points": int(len(s))}], "bids": []}
+
+
+def _axis(xy, h, c):
+    """The vertical axis of a monument: the middle of its upper part."""
+    c = np.asarray(c, float)
+    for _ in range(3):
+        d = np.hypot(*(xy - c).T)
+        near = d < 3.0
+        if near.sum() < 8:
+            break
+        up = near & (h > 0.6 * h[near].max())
+        if up.sum() < 5:
+            break
+        c = xy[up].mean(axis=0)
+    return c
+
+
+def _radii(xy, h, c, n=26):
+    """Measured radius (the 90th percentile of the distance from the axis) in n bands of height."""
+    d = np.hypot(*(xy - c).T)
+    top = float(h[d < 4.0].max()) if (d < 4.0).any() else float(h.max())
+    edges = np.linspace(0.0, top, n + 1)
+    out = []
+    for z0, z1 in zip(edges[:-1], edges[1:]):
+        m = (h >= z0) & (h < z1) & (d < MONUMENT_R)
+        if m.sum() >= 4:
+            out.append(((z0 + z1) / 2, float(np.percentile(d[m], 90)), int(m.sum())))
+    return top, out
+
+
+def _spindle(xy, h, c):
+    """A monument as radius against height round its axis: plinth, shaft and whatever tops it."""
+    c = _axis(xy, h, c)
+    top, rows = _radii(xy, h, c)
+    if not rows:
+        return {"type": "spindle", "centre": [float(c[0]), float(c[1])], "sides": 12, "turn": 0.0, "material": "stone", "profile": [[0.0, 1.0], [top, 0.0]], "top": top}
+    z = np.array([0.0] + [r[0] for r in rows] + [top])
+    r = np.array([rows[0][1]] + [r[1] for r in rows] + [0.0])
+    k = _dp(z, r, 0.25)
+    return {"type": "spindle", "centre": [float(c[0]), float(c[1])], "sides": 12, "turn": 0.0, "material": "stone",
+            "profile": [[float(z[i]), float(r[i])] for i in k], "top": top}
 
 
 def _fit_building(lm: dict, b: gpd.GeoDataFrame, towers) -> dict | None:
@@ -427,9 +480,7 @@ def _fit_building(lm: dict, b: gpd.GeoDataFrame, towers) -> dict | None:
     return {"ground": g, "parts": parts, "bids": [str(v) for v in sel.bid]}
 
 
-def load() -> list[dict]:
-    if OUT.exists():
-        return json.loads(OUT.read_text())
+def _fit_all():
     out, skipped = [], []
     if "auto" in area.LANDMARKS:
         b = gpd.GeoDataFrame(__import__("pandas").concat([heights.load()[infill.COLS], infill.load()], ignore_index=True), geometry="geometry", crs=2154)
@@ -447,14 +498,119 @@ def load() -> list[dict]:
                 continue
             taken |= set(fit["bids"])
             out.append({"id": lm["id"], "name": lm["name"], "nature": lm["nature"], "detail": lm["detail"], "kind": lm["kind"], **fit})
+    return out, skipped
+
+
+def load() -> list[dict]:
+    if OUT.exists():
+        return json.loads(OUT.read_text())
+    out, skipped = _fit_all()
+    used = _apply_hand(out)
     OUT.write_text(json.dumps(out, ensure_ascii=False))
     (INTERIM / "landmarks_stats.json").write_text(json.dumps({
         "modelled": [{"name": v["name"], "nature": v["nature"], "detail": v["detail"], "kind": v["kind"],
+                      "hand_file": v.get("hand_file"),
                       "parts": {k: sum(p["role"] == k for p in v["parts"]) for k in ("body", "tower", "round", "monument")},
-                      "roofs": {k: sum(p["model"]["type"] == k for p in v["parts"]) for k in ("ridge", "offset", "lathe", "flat")},
-                      "top_m": round(max(_top(p["model"]) for p in v["parts"]), 1)} for v in out],
-        "skipped": skipped, "hand_model": ["Église Saint-Ambroise"] if _hand_church() else []}, indent=1, ensure_ascii=False))
+                      "roofs": {k: sum(p["model"]["type"] == k for p in v["parts"]) for k in ("ridge", "offset", "lathe", "spindle", "flat")},
+                      "top_m": round(top(v), 1)} for v in out],
+        "skipped": skipped, "hand_files_used": used, "hand_model": ["Église Saint-Ambroise"] if _hand_church() else []}, indent=1, ensure_ascii=False))
     return out
+
+
+def _hand_files() -> list[dict]:
+    import yaml
+    out = []
+    for f in sorted(HAND.glob("*.yaml")) if HAND.exists() else []:
+        d = yaml.safe_load(f.read_text()) or {}
+        if d.get("match"):
+            out.append({**d, "file": f.name})
+    return out
+
+
+def _resolve(hand: dict, lm: dict) -> list[dict]:
+    """The solids of a hand file in world coordinates. Its frame: the origin is the middle of the fitted
+    landmark (a monument's axis) unless `origin: [x, y]` (Lambert-93) is given; `axis_deg` turns the frame,
+    in degrees anticlockwise from east."""
+    if hand.get("origin"):
+        o = np.array(hand["origin"], float)
+    elif lm["parts"] and lm["parts"][0]["model"].get("centre"):
+        o = np.array(lm["parts"][0]["model"]["centre"], float)
+    else:
+        o = np.array(footprint(lm).centroid.coords[0])
+    t = np.radians(float(hand.get("axis_deg", 0.0)))
+    e, n = np.array([np.cos(t), np.sin(t)]), np.array([-np.sin(t), np.cos(t)])
+    W = lambda a, c: [float(v) for v in o + e * a + n * c]
+    out = []
+    for part in hand.get("parts", []):
+        (kind, q), = part.items()
+        mat = q.get("material", "stone")
+        if mat not in MATERIALS:
+            raise ValueError(f"{hand['file']}: unknown material {mat!r}; one of {sorted(MATERIALS)}")
+        if kind == "spindle":
+            a, c = q.get("at", [0, 0])
+            prof = [[float(z), float(r)] for z, r in q["profile"]]
+            out.append({"type": "spindle", "centre": W(a, c), "sides": int(q.get("sides", 12)), "turn": float(q.get("turn_deg", 0.0)) + float(hand.get("axis_deg", 0.0)),
+                        "material": mat, "profile": prof, "top": max(z for z, _ in prof)})
+        elif kind == "box":
+            if "rect" in q:
+                a0, c0, a1, c1 = q["rect"]
+                ring = [(a0, c0), (a1, c0), (a1, c1), (a0, c1)]
+            else:
+                ring = q["ring"]
+            z0, z1 = q["z"]
+            out.append({"type": "box", "ring": [W(a, c) for a, c in ring], "z": [float(z0), float(z1)], "roof": q.get("roof", "flat"), "top": float(q.get("top", z1)),
+                        "material": mat, "walls": q.get("walls", "blind")})
+        else:
+            raise ValueError(f"{hand['file']}: unknown solid {kind!r}; spindle or box")
+    return out
+
+
+def _apply_hand(out: list[dict]) -> list[str]:
+    used = []
+    for hand in _hand_files():
+        for lm in out:
+            if lm["name"] == hand["match"] or lm["id"] == hand["match"]:
+                lm["hand"] = _resolve(hand, lm)
+                lm["hand_file"] = hand["file"]
+                if hand.get("replace", True):
+                    lm["fitted"], lm["parts"] = lm["parts"], []
+                used.append(hand["file"])
+    return used
+
+
+def draft(name: str) -> str:
+    """Write the fitted model of one landmark as a hand file to edit. Only spindles carry over as solids;
+    the body of a building is kept as fitted (`replace: false`) and solids are added to it."""
+    import yaml
+    lm = next((v for v in _fit_all()[0] if v["name"] == name), None)
+    if lm is None:
+        raise SystemExit(f"no landmark named {name!r} in area {area.NAME}; see landmarks_stats.json")
+    parts = [{"spindle": {"at": [0, 0], "sides": p["model"]["sides"], "material": "stone", "profile": [[round(z, 1), round(r, 2)] for z, r in p["model"]["profile"]]}}
+             for p in lm["parts"] if p["model"]["type"] == "spindle"]
+    doc = {"match": name, "note": f"Drafted from the fit of area {area.NAME}. Heights in metres above the ground, radii in metres.",
+           "replace": lm["kind"] == "monument", "axis_deg": 0, "parts": parts}
+    HAND.mkdir(parents=True, exist_ok=True)
+    f = HAND / (re.sub(r"[^a-z0-9]+", "_", unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()).strip("_") + ".yaml")
+    if f.exists():
+        raise SystemExit(f"{f} exists; delete it first to draft again")
+    f.write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True, default_flow_style=None, width=120))
+    return str(f)
+
+
+def profile(name: str) -> None:
+    """Print the measured radius of a monument at each height, to write a hand file from."""
+    lm = next((v for v in selection() if v["name"] == name), None)
+    if lm is None:
+        raise SystemExit(f"no landmark named {name!r} in area {area.NAME}")
+    p = lm["geometry"].centroid
+    q = _monument_points(p)
+    g = float(np.median(q[q[:, 3] == 2][:, 2]))
+    q = q[~np.isin(q[:, 3], [2, 3, 4, 5, 9, 65, 66]) & (q[:, 2] > g + 0.3)]
+    c = _axis(q[:, :2], q[:, 2] - g, [p.x, p.y])
+    top_, rows = _radii(q[:, :2], q[:, 2] - g, c, 40)
+    print(f"{name}: axis {c[0]:.2f}, {c[1]:.2f}; ground {g:.2f} m; top {top_:.1f} m above it")
+    for z, r, n in rows:
+        print(f"  {z:5.1f} m   radius {r:5.2f} m   ({n} returns)")
 
 
 def _top(model) -> float:
@@ -465,8 +621,22 @@ def _poly(ring) -> Polygon:
     return Polygon(ring["outer"], ring["holes"]) if isinstance(ring, dict) else Polygon(ring)
 
 
+def top(lm: dict) -> float:
+    return max([_top(p["model"]) for p in lm["parts"]] + [float(h["top"]) for h in lm.get("hand", [])] + [0.0])
+
+
+def _solid_outline(h: dict) -> Polygon:
+    if h["type"] == "box":
+        return Polygon(h["ring"])
+    low = [r for z, r in h["profile"] if z <= 0.6]
+    return Point(*h["centre"]).buffer(max(low), max(h["sides"] // 4, 2)) if low and max(low) > 0 else Polygon()
+
+
 def footprint(lm: dict) -> Polygon:
-    return shapely.union_all([_poly(p["ring"]).buffer(0) for p in lm["parts"]]).buffer(0.05).buffer(-0.05)
+    """The ground the landmark stands on: its fitted parts and the hand solids that reach the ground."""
+    polys = [_poly(p["ring"]).buffer(0) for p in lm["parts"]]
+    polys += [g for g in (_solid_outline(h) for h in lm.get("hand", []) if (h["z"][0] if h["type"] == "box" else h["profile"][0][0]) <= 0.6) if not g.is_empty]
+    return shapely.union_all(polys).buffer(0.05).buffer(-0.05)
 
 
 # ---------------------------------------------------------------- meshing
@@ -506,12 +676,12 @@ def _cells(poly: Polygon, model):
     return out
 
 
-def add(m, lm: dict, ground: float, base: float, cls_wall: int, cls_roof: int, triangulate, runs, hsh):
+def add(m, lm: dict, ground: float, base: float, cls_wall: int, cls_roof: int, triangulate, runs, hsh, cls_prop: int = 6):
     """Mesh one landmark. `ground` is its ground level in the mesh's z, `base` how far down its walls go."""
     church_like = lm["kind"] == "church"
     stone = lambda code: (cls_wall, hsh[0], hsh[1], code)
     slate = (cls_roof, hsh[0], hsh[1], 255)
-    whole = footprint(lm).boundary
+    whole = footprint(lm).boundary if lm["parts"] else shapely.LineString()
     bodies = [p for p in lm["parts"] if p["role"] == "body" and p["model"]["type"] == "ridge"]
     main = max(bodies, key=lambda p: _poly(p["ring"]).area)["model"]["axis"] if bodies else None
 
@@ -543,7 +713,69 @@ def add(m, lm: dict, ground: float, base: float, cls_wall: int, cls_roof: int, t
             m.add([(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], ground + top[j]), (a[0], a[1], ground + top[i])], (nx, ny, 0), stone(code),
                   [(off[i], v0), (off[i] + L[i], v0), (off[i] + L[i], top[j] - dz), (off[i], top[i] - dz)], (tot[i], H), [0, 1, 2, 0, 2, 3])
 
+    def paint(mat, roofish=False):
+        code = MATERIALS.get(mat)
+        return (cls_prop, hsh[0], hsh[1], code) if code is not None else (slate if mat == "roof" else stone(BLIND))   # a stone ledge is still stone
+
+    def spindle(h):
+        c, n = np.array(h["centre"]), int(h["sides"])
+        ang = np.radians(h.get("turn", 0.0)) + np.pi / n + 2 * np.pi * np.arange(n) / n
+        unit = np.column_stack([np.cos(ang), np.sin(ang)]) / np.cos(np.pi / n)     # the sides, not the corners, are at the radius
+        prof, mat = h["profile"], h.get("material", "stone")
+        for (z0, r0), (z1, r1) in zip(prof[:-1], prof[1:]):
+            a, b = c + unit * r0, c + unit * r1
+            col = paint(mat, roofish=abs(z1 - z0) < 0.25 * abs(r1 - r0))      # a ledge is a top, not a side
+            for i in range(n):
+                j = (i + 1) % n
+                q = [(*a[i], ground + z0), (*a[j], ground + z0), (*b[j], ground + z1), (*b[i], ground + z1)]
+                if r0 > 1e-4:
+                    tri3(q[:3], col)
+                if r1 > 1e-4:
+                    tri3([q[0], q[2], q[3]], col)
+        if prof[-1][1] > 1e-4:
+            ring = c + unit * prof[-1][1]
+            for i in range(1, n - 1):
+                tri3([(*ring[0], ground + prof[-1][0]), (*ring[i], ground + prof[-1][0]), (*ring[i + 1], ground + prof[-1][0])], paint(mat, roofish=True))
+
+    def box(h):
+        poly = orient(Polygon(h["ring"]).buffer(0), 1.0)
+        v = np.asarray(poly.exterior.coords)[:-1]
+        z0, z1 = h["z"]
+        mat = h.get("material", "stone")
+        col, lid = paint(mat), paint(mat, roofish=True)
+        code = {"bays": BAYS, "gable": GABLE, "tower": TOWER, "front": FRONT, "blind": BLIND}[h.get("walls", "blind")]
+        if MATERIALS.get(mat) is None:
+            walls(v, np.full(len(v), z1), lambda i, a, b, L, U, H: (code, z1 - max(z0, 0.0)), None if z0 <= 0.01 else z0)
+        else:
+            for i in range(len(v)):
+                a, b = v[i], v[(i + 1) % len(v)]
+                tri3([(*a, ground + z0), (*b, ground + z0), (*b, ground + z1)], col)
+                tri3([(*a, ground + z0), (*b, ground + z1), (*a, ground + z1)], col)
+        apex = float(h.get("top", z1))
+        if h.get("roof") == "pyramid" and apex > z1:
+            c = poly.centroid.coords[0]
+            for i in range(len(v)):
+                tri3([(*v[i], ground + z1), (*v[(i + 1) % len(v)], ground + z1), (*c, ground + apex)], lid)
+        elif h.get("roof") == "gable" and apex > z1 and len(v) == 4:
+            k = 0 if np.hypot(*(v[1] - v[0])) >= np.hypot(*(v[2] - v[1])) else 1      # the ridge runs along the long sides
+            q = [v[(k + i) % 4] for i in range(4)]
+            r0, r1 = (q[0] + q[3]) / 2, (q[1] + q[2]) / 2
+            P = lambda xy, z: (*xy, ground + z)
+            tri3([P(q[0], z1), P(q[1], z1), P(r1, apex)], lid); tri3([P(q[0], z1), P(r1, apex), P(r0, apex)], lid)
+            tri3([P(q[2], z1), P(q[3], z1), P(r0, apex)], lid); tri3([P(q[2], z1), P(r0, apex), P(r1, apex)], lid)
+            tri3([P(q[1], z1), P(q[2], z1), P(r1, apex)], col); tri3([P(q[3], z1), P(q[0], z1), P(r0, apex)], col)
+        else:
+            verts, tri = triangulate(poly)
+            if len(tri):
+                m.add(np.column_stack([verts, np.full(len(verts), ground + z1)]), (0, 0, 1), lid, np.zeros((len(verts), 2)), (0, 0), tri)
+
+    for h in lm.get("hand", []):
+        (spindle if h["type"] == "spindle" else box)(h)
+
     for part in lm["parts"]:
+        if part["model"]["type"] == "spindle":
+            spindle(part["model"])
+            continue
         poly = orient(_poly(part["ring"]).buffer(0), 1.0)
         if poly.geom_type != "Polygon":
             continue
@@ -639,6 +871,11 @@ def add(m, lm: dict, ground: float, base: float, cls_wall: int, cls_roof: int, t
 
 
 if __name__ == "__main__":
-    for v in load():
-        print(f"{v['kind']:9s} {v['name'][:44]:44s} parts {[p['role'] + ':' + p['model']['type'] for p in v['parts']]}")
-    print((INTERIM / "landmarks_stats.json").read_text()[-600:])
+    import sys
+    if len(sys.argv) == 3 and sys.argv[1] == "draft":
+        print("wrote", draft(sys.argv[2]))
+    elif len(sys.argv) == 3 and sys.argv[1] == "profile":
+        profile(sys.argv[2])
+    else:
+        for v in load():
+            print(f"{v['kind']:9s} {v['name'][:44]:44s} top {top(v):5.1f} m  {v.get('hand_file') or [p['role'] + ':' + p['model']['type'] for p in v['parts']]}")

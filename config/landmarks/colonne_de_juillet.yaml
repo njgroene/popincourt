@@ -1,0 +1,40 @@
+# Colonne de Juillet, place de la Bastille. A hand model: the fitted one has the right height and widths
+# but cannot show a gallery wider than the shaft under it, or tell stone from bronze.
+#
+# Every height and radius below was read off the LiDAR returns (python -m pipeline.landmarks profile
+# "Colonne de Juillet"), rounded, and sorted into the parts a column has. Nothing comes from a drawing
+# or a photograph. The figure on top is a plain gilded finial, not a likeness of the statue.
+#
+# Heights in metres above the ground; radii in metres (for a square, the half side).
+match: Colonne de Juillet
+replace: true
+axis_deg: 69            # the square pedestal is turned this far from east (from its returns)
+parts:
+  - spindle:            # round plinth and the round step on it
+      sides: 24
+      material: stone
+      profile: [[0, 8.7], [3.2, 8.7], [3.2, 5.4], [7.0, 5.4], [7.0, 3.3]]
+  - box:                # square pedestal
+      rect: [-3.0, -3.0, 3.0, 3.0]
+      z: [7.0, 11.6]
+      material: stone
+  - box:                # its cornice
+      rect: [-3.3, -3.3, 3.3, 3.3]
+      z: [11.6, 13.2]
+      material: stone
+  - spindle:            # base of the column, shaft tapering from 1.85 to 1.6 m, capital and gallery
+      sides: 20
+      material: bronze
+      profile: [[13.2, 2.5], [14.4, 2.4], [15.0, 1.85], [37.6, 1.6], [39.4, 2.9], [39.6, 3.2], [40.2, 3.2], [40.2, 1.5]]
+  - spindle:            # gallery railing, as a thin ring
+      sides: 20
+      material: bronze
+      profile: [[40.2, 3.2], [41.4, 3.2], [41.4, 3.05], [40.2, 3.05]]
+  - spindle:            # lantern and its dome
+      sides: 12
+      material: bronze
+      profile: [[40.2, 1.5], [42.9, 1.5], [43.6, 0.9], [44.0, 0.45]]
+  - spindle:            # globe and finial, gilded
+      sides: 10
+      material: gilt
+      profile: [[44.0, 0.3], [44.4, 0.7], [45.0, 0.7], [45.4, 0.35], [46.2, 0.45], [47.6, 0.4], [49.4, 0.0]]
