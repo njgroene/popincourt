@@ -54,13 +54,29 @@ def kind(t: dict) -> str | None:
     return "service" if s in SERVICE_SHOP else "shop"
 
 
+def sign_name(t: dict) -> str:
+    """The name to letter on the fascia. The alphabet is Latin capitals only, so a name mostly written in
+    another script gives way to a Latin form of it, when OpenStreetMap has one."""
+    from . import lettering
+    def kept(s):
+        n = sum(not c.isspace() for c in s)
+        return len(lettering.clean(s).replace(" ", "")) / n if n else 0.0
+    name = t.get("name", "")
+    if kept(name) >= 0.7:
+        return name
+    for k in ("name:fr", "name:en", "int_name", "name:latin", "official_name", "alt_name", "short_name", "brand"):
+        if kept(t.get(k, "")) >= 0.7:
+            return t[k]
+    return name
+
+
 def load() -> gpd.GeoDataFrame:
     if OUT.exists():
         return gpd.read_file(OUT)
     p = osm.pois()
     p["kind"] = [kind(t) for t in p.tags]
     p = p[p.kind.notna()].copy()
-    p["name"] = [t.get("name", "") for t in p.tags]
+    p["name"] = [sign_name(t) for t in p.tags]
     p["cuisine"] = [t.get("cuisine", "") for t in p.tags]
     p = p.drop(columns=["tags"]).reset_index(drop=True)
     area = test_area.polygon()

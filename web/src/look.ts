@@ -175,7 +175,7 @@ void main(void) {
                     if (jp) timber = st < 0.5 ? vec3(0.330, 0.310, 0.320) : st < 1.5 ? vec3(0.800, 0.670, 0.480) : indigo;
                     else if (abs(kind - 2.0) < 0.5) timber = k < 2.5 ? vec3(0.840, 0.740, 0.500) : k < 4.5 ? vec3(0.600, 0.300, 0.300) : vec3(0.400, 0.500, 0.400);
                     else if (abs(kind - 4.0) < 0.5) timber = vec3(0.860, 0.900, 0.860);                 // pharmacy: pale
-                    else if (abs(kind - 5.0) < 0.5) timber = mix(vec3(0.500, 0.520, 0.580), vec3(0.620, 0.600, 0.560), mod(pick, 2.0));
+                    else if (abs(kind - 5.0) < 0.5) timber = mix(vec3(0.380, 0.420, 0.500), vec3(0.480, 0.440, 0.400), mod(pick, 2.0));
                     else if (st > 6.5) timber = vec3(0.930, 0.920, 0.890);                              // fast food: white, with one loud stripe
                     else if (st > 5.5) timber = k < 1.5 ? vec3(0.220, 0.300, 0.260) : k < 3.5 ? vec3(0.340, 0.200, 0.200) : vec3(0.200, 0.220, 0.300);   // bar: dark
                     else if (st > 3.5 && st < 4.5) timber = vec3(0.700, 0.690, 0.670);                  // closed shop: grey
@@ -190,8 +190,9 @@ void main(void) {
                     float du = abs(fu);
                     if (inBays && v > gf - 0.80 && v <= gf - 0.14) {      // fascia
                         band = timber; lean = 0.60;
-                        vec2 c = vec2(fu, v - (gf - 0.47));
-                        if (jp && entry && length(c) < 0.19) { band = st > 1.5 ? washi : mark; lean = 0.80; }      // one plain disc
+                        // a one-bay front keeps its mark at the left end, which leaves the fascia to the name
+                        vec2 c = vec2(sCount < 1.5 ? fu + w * 0.365 : fu, v - (gf - 0.47));
+                        if (jp && entry && length(c) < (sCount < 1.5 ? 0.16 : 0.19)) { band = st > 1.5 ? washi : mark; lean = 0.80; }      // one plain disc
                         if (st > 6.5) { band = loud; lean = 0.72; }                                              // fast food: the whole fascia is loud
                         if (abs(kind - 4.0) < 0.5 && entry && max(abs(c.x), abs(c.y)) < 0.20 && min(abs(c.x), abs(c.y)) < 0.07) {
                             band = vec3(0.300, 0.620, 0.420); lean = 0.85;                                         // the green cross

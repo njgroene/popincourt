@@ -289,11 +289,13 @@ SIGN_CAP, SIGN_MIN = 0.32, 0.17   # height of a capital on a fascia, and the lea
 SIGN_LIGHT, SIGN_DARK = 212, 222  # COLOR_0 alpha of lettering (class 6): pale letters, dark letters
 SIGNS = {"lettered": 0, "no_name": 0, "no_room": 0, "shortened": 0}
 SIGN_LINKS = {"DE", "DU", "DES", "D'", "LA", "LE", "LES", "L'", "ET", "&", "A", "AU", "AUX", "EN", "-", "+", "/", "THE", "OF", "AND"}
-PALE_PAINT = {3}                  # of the viewer's six shop paints, the ochre one takes dark letters
+PALE_PAINT = {3}
+SIGN_MARK = 0.27                  # share of a one-bay fascia kept for the disc or the cross                  # of the viewer's six shop paints, the ochre one takes dark letters
 
 
 def _sign(kind, first, n, hsh):
-    """(first bay, bays, dark letters?) for a shop's name, or None. Repeats the viewer's choice of front."""
+    """(first bay, bays, dark letters?) for a shop's name, or None. Repeats the viewer's choice of front.
+    The first bay can be fractional: a one-bay front with a disc or a cross has the mark at its left end."""
     sh = (hsh[0] * 3 + first * 7 + hsh[1]) % 60
     pick = sh // 4
     k = pick % 6
@@ -313,7 +315,7 @@ def _sign(kind, first, n, hsh):
     else:
         dark = k in PALE_PAINT
     if jp or kind == "pharmacy":                  # the disc or the cross has the fascia over the entrance
-        return (first + 1, n - 1, dark) if n >= 2 else None
+        return (first + 1, n - 1, dark) if n >= 2 else (first + SIGN_MARK, 1 - SIGN_MARK, dark)
     return first, n, dark
 
 
@@ -376,7 +378,7 @@ def _shop_bays(rings, pois, hq, hsh):
             text = lettering.clean(slot[bay][1] or "")
             if len(text.replace(" ", "")) < 2:
                 SIGNS["no_name"] += 1
-            elif s is None or s[1] < 1:
+            elif s is None or s[1] <= 0:
                 SIGNS["no_room"] += 1
             else:
                 signs.append((ri, r, BAY_MARGIN + s[0] * w, BAY_MARGIN + (s[0] + s[1]) * w, text, s[2]))
@@ -395,7 +397,7 @@ def add_sign(m: Mesh, ring, u0, u1, text, dark, z, hsh):
         return
     i = ids[0]
     u0, u1 = max(u0, off[i]), min(u1, off[i] + L[i])  # keep to the straight piece of wall the middle is on
-    room = u1 - u0 - 0.5
+    room = u1 - u0 - (0.5 if u1 - u0 > 2.4 else 0.3)
     words = text.split()
     cap = min(SIGN_CAP, room / lettering.width(text)) if room > 0 else 0
     while cap < SIGN_MIN and len(words) > 1:           # too long: drop words from the end, and any link word left dangling
