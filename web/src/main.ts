@@ -51,7 +51,7 @@ async function main() {
   // player state in the local frame: x east, y north (metres from RL)
   let px = num('x', world.index.start.x), py = num('y', world.index.start.y);
   const controls = new Controls(canvas);
-  controls.yaw = (num('yaw', 20) * Math.PI) / 180;     // degrees, 0 = north, positive = towards west
+  controls.yaw = (num('yaw', world.index.start.yaw ?? 20) * Math.PI) / 180;     // degrees, 0 = north, positive = towards west
   controls.pitch = (num('pitch', 0) * Math.PI) / 180;
   [px, py] = collision.move(px, py, 0, 0, RADIUS);
   minimap.onTeleport = (x, y) => { [px, py] = collision.move(x, y, 0, 0, RADIUS); world.update(px, py); };

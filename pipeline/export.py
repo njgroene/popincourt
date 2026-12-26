@@ -84,6 +84,31 @@ def passages():
     return shapely.union_all(out) if out else Polygon()
 
 
+START_STREET, START_CROSS, START_INSET = "Passage Sainte-Anne Popincourt", "Boulevard Richard-Lenoir", 9.0
+
+
+def start_point(ox, oy) -> dict:
+    """Where the player first stands: the corner of START_STREET and START_CROSS, START_INSET metres into
+    START_STREET from where the two OSM centre lines meet (so on the pavement, not in the carriageway),
+    looking along START_STREET. Falls back to the origin (the Richard-Lenoir station node)."""
+    a = shapely.line_merge(shapely.union_all(osm.ways(lambda t: t.get("name") == START_STREET and "highway" in t).geometry.values))
+    b = shapely.union_all(osm.ways(lambda t: t.get("name") == START_CROSS and t.get("highway") not in (None, "cycleway", "footway")).geometry.values)
+    best = None
+    for line in getattr(a, "geoms", [a]):
+        if line.is_empty or line.geom_type != "LineString":
+            continue
+        c = np.asarray(line.coords)
+        for c in (c, c[::-1]):
+            if b.distance(shapely.Point(c[0])) < 0.5 and LineString(c).length > START_INSET + 5:
+                best = LineString(c)
+    if best is None:
+        return {"x": 0.0, "y": 0.0, "yaw": 20.0, "note": "RL, the Richard-Lenoir station node"}
+    p, q = best.interpolate(START_INSET), best.interpolate(START_INSET + 5)
+    yaw = float(np.degrees(np.arctan2(-(q.x - p.x), q.y - p.y)))  # 0 = north, positive = towards west
+    return {"x": round(p.x - ox, 2), "y": round(p.y - oy, 2), "yaw": round(yaw, 1),
+            "note": f"corner of {START_STREET} and {START_CROSS}, looking into the passage"}
+
+
 def ground_classes(buildings: gpd.GeoDataFrame, cut=None):
     """(roadway, pavement, ground) polygons over the build area, mutually disjoint.
     `cut` is ground that lies under buildings but is open to walk through; it becomes pavement."""
@@ -652,7 +677,7 @@ def run(force: bool = False) -> dict:
         "classes": {"wall": 0, "roof": 1, "roadway": 2, "pavement": 3, "ground": 4, "kerb": 5, "tree": 6},
         "class_6": "trees and street furniture, told apart by COLOR_0.a: 0 trunk, 255 foliage, 64 metal, 128 wood, 192 pale",
         "class_encoding": "COLOR_0.r * 255 / 40",
-        "start": {"x": 0.0, "y": 0.0, "note": "RL, the Richard-Lenoir station node"},
+        "start": start_point(ox, oy),
         "ground": {"file": "ground.bin", "format": "int16 little-endian, centimetres, row-major from south-west",
                    "x0": round(bx0 - ox, 3), "y0": round(by0 - oy, 3), "res": GROUND_RES, "nx": nx, "ny": ny},
         "cells": entries,
