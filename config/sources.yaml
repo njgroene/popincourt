@@ -43,3 +43,59 @@ sources:
     attribution: "Panoramax contributors"
     retrieved: 2026-12-26
     verified: true
+
+  - id: ign-bdtopo-batiment
+    title: IGN BD TOPO, buildings (layer BDTOPO_V3:batiment)
+    used_for: building footprints; fallback building heights (attribute hauteur)
+    address: https://data.geopf.fr/wfs/ows
+    request: "WFS 2.0.0 GetFeature, TYPENAMES=BDTOPO_V3:batiment, SRSNAME=EPSG:2154, BBOX filter, paged with COUNT/STARTINDEX"
+    fields: [cleabs, hauteur, nombre_d_etages, altitude_minimale_sol, altitude_minimale_toit, etat_de_l_objet]
+    licence: Licence Ouverte 2.0 (etalab-2.0)
+    attribution: "IGN - BD TOPO (Licence Ouverte 2.0)"
+    retrieved: 2026-12-26
+    verified: true
+
+  - id: ign-lidar-hd
+    title: IGN LiDAR HD, classified point clouds (COPC LAZ, 1 km tiles)
+    used_for: building heights and the ground model
+    address: https://data.geopf.fr/telechargement/download/LiDARHD-NUALID/NUALHD_1-0__LAZ_LAMB93_KE_2025-06-06/
+    index: "WFS layer IGNF_LIDAR-HD_METADONNEE:metadata on https://data.geopf.fr/wfs/ows; attribute url_npl is the tile address"
+    tiles: [LHD_FXX_0653_6862, LHD_FXX_0653_6863, LHD_FXX_0653_6864, LHD_FXX_0654_6862, LHD_FXX_0654_6863]
+    notes: "Flown 2023-03-03, edition 2025-06-06, classification IGN_AUTO_V5. Published for the test area; nothing was withheld there."
+    licence: Licence Ouverte 2.0 (etalab-2.0)
+    attribution: "IGN - LiDAR HD (Licence Ouverte 2.0)"
+    retrieved: 2026-12-26
+    verified: true
+
+  - id: paris-volumes-batis
+    title: Volumes bâtis (Ville de Paris)
+    used_for: alignment test against BD TOPO only (not used for geometry, see reports/STATUS.md)
+    address: https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/volumesbatisparis/exports/geojson
+    dataset_id: volumesbatisparis
+    fields: [n_sq_vb, c_nat_b, l_nat_b, nb_pl, h_et_max, l_plan_h, geom]
+    licence: ODbL 1.0
+    attribution: "Ville de Paris, Direction de l'Urbanisme - opendata.paris.fr (ODbL)"
+    retrieved: 2026-12-26
+    verified: true
+
+# Identified but not used in this handoff (addresses verified to exist on 2026-12-26).
+not_used:
+  - id: paris-arbres
+    dataset_id: les-arbres
+    address: https://opendata.paris.fr/explore/dataset/les-arbres/
+    fields: [idbase, libellefrancais, genre, espece, circonferenceencm, hauteurenm, geo_point_2d]
+    licence: ODbL 1.0
+  - id: paris-street-furniture
+    dataset_ids:
+      - plan-de-voirie-mobiliers-urbains-jardinieres-bancs-corbeilles-de-rue
+      - plan-de-voirie-mobiliers-urbains-bornes-barrieres-potelets
+      - plan-de-voirie-mobiliers-urbains-kiosques-toilettes-publiques-panneaux-publicita
+      - plan-de-voirie-mobiliers-urbains-abris-voyageurs-points-darrets-bus
+      - eclairage-public
+    address: https://opendata.paris.fr/explore/
+    licence: ODbL 1.0
+  - id: paris-emprise-batie
+    dataset_id: emprise-batie-et-non-batie
+    address: https://opendata.paris.fr/explore/dataset/emprise-batie-et-non-batie/
+    notes: "City of Paris copy of the built/unbuilt footprint layer; the Apur-hosted 'Emprise bâtie Paris' address was not looked up."
+    licence: ODbL 1.0

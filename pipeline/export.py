@@ -1,0 +1,376 @@
+"""M2 steps 5-8: grey-box geometry per cell, exported as meshopt-compressed GLB, plus index.json,
+collision.json and the ground heightfield used by the viewer.
+
+Local frame: x = east, y = north (metres from config/origin.json), z = up relative to the ground
+altitude at the origin. glTF frame: X = east, Y = up, Z = south (so glTF = (x, z, -y)).
+
+One mesh per cell. Every vertex carries:
+  POSITION, NORMAL
+  COLOR_0     r = surface class (CLASS_* / 255), g and b = two hash bytes of the building id, a = 255
+  TEXCOORD_0  walls: (metres along the facade run, metres above the building's ground); else local (x, y)
+  TEXCOORD_1  walls: (facade run length, wall height) in metres; else (0, 0)
+A facade run is a chain of consecutive footprint edges that turn by less than 20 degrees.
+"""
+from __future__ import annotations
+
+import json
+import struct
+import subprocess
+import zlib
+
+import geopandas as gpd
+import mapbox_earcut as earcut
+import numpy as np
+import shapely
+from shapely.geometry import Polygon
+from shapely.geometry.polygon import orient
+
+from . import grid, heights, lidar, osm, test_area
+from .common import CELL, OUT, ROOT, load_origin
+
+CELLS_DIR = OUT / "cells"
+CLASS_WALL, CLASS_ROOF, CLASS_ROAD, CLASS_PAVEMENT, CLASS_GROUND, CLASS_KERB = 0, 1, 2, 3, 4, 5
+KERB = 0.12
+SUB = 15.0          # ground is cut on a 15 m sub-grid so it can follow the ground model
+RUN_ANGLE = 20.0
+GROUND_RES = 5.0    # heightfield shipped to the viewer
+
+ROAD_WIDTH = {"primary": 10.5, "secondary": 9.0, "tertiary": 7.0, "unclassified": 5.5, "residential": 5.0,
+              "living_street": 4.5, "service": 3.0, "primary_link": 5.0, "secondary_link": 5.0, "tertiary_link": 4.5,
+              "busway": 3.5, "cycleway": 1.8}
+ONEWAY_WIDTH = {"primary": 7.0, "secondary": 6.0, "tertiary": 5.0}
+PAVEMENT_REACH = 14.0  # street space this close to any OSM highway way counts as pavement
+
+
+# ---------------------------------------------------------------- ground classes
+
+def _num(s):
+    try:
+        return float(str(s).replace(",", ".").split()[0])
+    except (ValueError, IndexError):
+        return None
+
+
+def road_width(t: dict) -> float:
+    w = _num(t.get("width")) if t.get("width") else None
+    if w and 1.5 <= w <= 30:
+        return w
+    lanes = _num(t.get("lanes")) if t.get("lanes") else None
+    hw = t["highway"]
+    if lanes and hw in ("primary", "secondary", "tertiary", "unclassified", "residential"):
+        return max(3.0, lanes * 3.0)
+    if t.get("oneway") == "yes" and hw in ONEWAY_WIDTH:
+        return ONEWAY_WIDTH[hw]
+    return ROAD_WIDTH[hw]
+
+
+def ground_classes(buildings: gpd.GeoDataFrame):
+    """(roadway, pavement, ground) polygons over the build area, mutually disjoint."""
+    area = grid.build_area()
+    roads = osm.ways(lambda t: t.get("highway") in ROAD_WIDTH and t.get("tunnel") not in ("yes", "building_passage")
+                     and t.get("area") != "yes")
+    roads = roads[roads.intersects(area)]
+    roadway = shapely.union_all([g.buffer(road_width(t) / 2, cap_style="flat", join_style="round", quad_segs=3)
+                                 for g, t in zip(roads.geometry, roads.tags)])
+    # junction fill: round caps only where ways meet, by closing small gaps
+    roadway = roadway.buffer(1.0, quad_segs=2).buffer(-1.0, quad_segs=2)
+    blocks_raw = shapely.union_all(buildings.geometry.values)
+    closed = blocks_raw.buffer(1.5, join_style="mitre").buffer(-1.5, join_style="mitre")
+    blocks = shapely.union_all([Polygon(p.exterior) for p in _polys(closed)])  # courtyards belong to the block
+    roadway = roadway.difference(blocks).intersection(area)
+    ways = osm.ways(lambda t: "highway" in t)
+    ways = ways[ways.intersects(area)]
+    areas = [Polygon(g.coords) for g, c, t in zip(ways.geometry, ways.closed, ways.tags)
+             if c and len(g.coords) >= 4 and (t.get("area") == "yes" or t.get("highway") == "pedestrian")]
+    near = shapely.union_all([shapely.union_all(ways.geometry.values).buffer(PAVEMENT_REACH, quad_segs=2)]
+                             + [a.buffer(0) for a in areas])
+    street = area.difference(blocks)
+    pavement = street.intersection(near).difference(roadway)
+    ground = area.difference(roadway).difference(pavement).difference(blocks_raw.buffer(-0.5))
+    clean = lambda g: shapely.union_all([p for p in _polys(g.buffer(0)) if p.area > 0.5])
+    return clean(roadway), clean(pavement), clean(ground)
+
+
+def _polys(g):
+    if g.is_empty:
+        return []
+    if g.geom_type == "Polygon":
+        return [g]
+    return [p for p in getattr(g, "geoms", []) if p.geom_type == "Polygon"]
+
+
+# ---------------------------------------------------------------- mesh building
+
+class Mesh:
+    def __init__(self):
+        self.pos, self.nrm, self.col, self.uv0, self.uv1, self.idx = [], [], [], [], [], []
+        self.n = 0
+
+    def add(self, pos, nrm, col, uv0, uv1, tri):
+        pos = np.asarray(pos, np.float64)
+        k = len(pos)
+        self.pos.append(pos)
+        self.nrm.append(np.broadcast_to(np.asarray(nrm, np.float32), (k, 3)))
+        self.col.append(np.broadcast_to(np.asarray(col, np.uint8), (k, 4)))
+        self.uv0.append(np.asarray(uv0, np.float32).reshape(k, 2))
+        self.uv1.append(np.broadcast_to(np.asarray(uv1, np.float32), (k, 2)))
+        self.idx.append(np.asarray(tri, np.uint32).reshape(-1) + self.n)
+        self.n += k
+
+    def arrays(self):
+        c = np.concatenate
+        return c(self.pos), c(self.nrm), c(self.col), c(self.uv0), c(self.uv1), c(self.idx)
+
+
+def _triangulate(poly: Polygon):
+    poly = orient(poly, 1.0)
+    rings = [np.asarray(poly.exterior.coords)[:-1]] + [np.asarray(r.coords)[:-1] for r in poly.interiors]
+    rings = [r for r in rings if len(r) >= 3]
+    if not rings:
+        return np.zeros((0, 2)), np.zeros(0, np.uint32)
+    verts = np.concatenate(rings)
+    ends = np.cumsum([len(r) for r in rings]).astype(np.uint32)
+    tri = earcut.triangulate_float64(verts, ends)
+    return verts, tri
+
+
+def _runs(ring: np.ndarray):
+    """For a closed ring (n vertices, edge i = v[i] -> v[i+1]), per-edge (offset along run, run length)."""
+    n = len(ring)
+    d = np.roll(ring, -1, axis=0) - ring
+    L = np.hypot(d[:, 0], d[:, 1])
+    ang = np.degrees(np.arctan2(d[:, 1], d[:, 0]))
+    turn = np.abs((ang - np.roll(ang, 1) + 180) % 360 - 180)  # turn at the start vertex of edge i
+    breaks = np.where(turn >= RUN_ANGLE)[0]
+    off, tot = np.zeros(n), np.zeros(n)
+    if len(breaks) == 0:
+        off[:] = np.concatenate([[0], np.cumsum(L)[:-1]]); tot[:] = L.sum()
+        return L, off, tot
+    for a, b in zip(breaks, np.roll(breaks, -1)):
+        ids = np.arange(a, b if b > a else b + n) % n
+        off[ids] = np.concatenate([[0], np.cumsum(L[ids])[:-1]])
+        tot[ids] = L[ids].sum()
+    return L, off, tot
+
+
+def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh):
+    poly = orient(poly.simplify(0.05), 1.0)
+    if poly.is_empty or poly.area < 1.0:
+        return
+    h = roof - ground
+    for ring in [poly.exterior, *poly.interiors]:
+        v = np.asarray(ring.coords)[:-1]
+        if len(v) < 3:
+            continue
+        L, off, tot = _runs(v)
+        for i in range(len(v)):
+            a, b = v[i], v[(i + 1) % len(v)]
+            if L[i] < 1e-3:
+                continue
+            nx, ny = (b[1] - a[1]) / L[i], -(b[0] - a[0]) / L[i]  # right of travel = outward for CCW exterior
+            pos = [(a[0], a[1], base), (b[0], b[1], base), (b[0], b[1], roof), (a[0], a[1], roof)]
+            uv0 = [(off[i], base - ground), (off[i] + L[i], base - ground), (off[i] + L[i], h), (off[i], h)]
+            m.add(pos, (nx, ny, 0), (CLASS_WALL, hsh[0], hsh[1], 255), uv0, (tot[i], h), [0, 1, 2, 0, 2, 3])
+    verts, tri = _triangulate(poly)
+    if len(tri):
+        pos = np.column_stack([verts, np.full(len(verts), roof)])
+        m.add(pos, (0, 0, 1), (CLASS_ROOF, hsh[0], hsh[1], 255), verts, (0, 0), tri)
+
+
+def add_surface(m: Mesh, geom, box, cls, dz, zfun):
+    """Drape a flat polygon class on the ground model: cut on the SUB grid, triangulate, lift by dz."""
+    x0, y0, _, _ = box.bounds
+    part = geom.intersection(box)
+    if part.is_empty:
+        return
+    k = int(round(CELL / SUB))
+    for i in range(k):
+        strip = part.intersection(shapely.box(x0 + i * SUB, y0, x0 + (i + 1) * SUB, y0 + CELL))
+        if strip.is_empty:
+            continue
+        for j in range(k):
+            piece = strip.intersection(shapely.box(x0 + i * SUB, y0 + j * SUB, x0 + (i + 1) * SUB, y0 + (j + 1) * SUB))
+            for p in _polys(piece):
+                if p.area < 0.01:
+                    continue
+                verts, tri = _triangulate(p)
+                if not len(tri):
+                    continue
+                pos = np.column_stack([verts, zfun(verts[:, 0], verts[:, 1]) + dz])
+                m.add(pos, (0, 0, 1), (cls, 0, 0, 255), verts, (0, 0), tri)
+
+
+def add_kerbs(m: Mesh, roadway, box, zfun):
+    """Vertical kerb faces along the roadway outline, facing the roadway."""
+    part = roadway.intersection(box)
+    edge = box.boundary.buffer(0.01)
+    for p in _polys(part):
+        p = orient(p, 1.0)
+        for ring in [p.exterior, *p.interiors]:
+            v = np.asarray(ring.coords)
+            for a, b in zip(v[:-1], v[1:]):
+                L = float(np.hypot(*(b - a)))
+                if L < 0.05 or shapely.LineString([a, b]).within(edge):
+                    continue  # the cell border is a cut, not a kerb
+                za, zb = float(zfun(a[0], a[1])), float(zfun(b[0], b[1]))
+                nx, ny = -(b[1] - a[1]) / L, (b[0] - a[0]) / L  # left of travel = into the roadway
+                pos = [(b[0], b[1], zb), (a[0], a[1], za), (a[0], a[1], za + KERB), (b[0], b[1], zb + KERB)]
+                m.add(pos, (nx, ny, 0), (CLASS_KERB, 0, 0, 255), [(0, 0), (L, 0), (L, KERB), (0, KERB)], (L, KERB),
+                      [0, 1, 2, 0, 2, 3])
+
+
+# ---------------------------------------------------------------- GLB
+
+def write_glb(path, pos, nrm, col, uv0, uv1, idx, extras):
+    """Minimal GLB 2.0 writer: one mesh, one primitive. `pos` is already in the glTF frame."""
+    pos = pos.astype(np.float32); nrm = nrm.astype(np.float32)
+    blobs, views, accs = [], [], []
+
+    def push(arr, target, ctype, typ, normalized=False, minmax=False):
+        raw = arr.tobytes()
+        off = sum(len(b) for b in blobs)
+        blobs.append(raw + b"\0" * (-len(raw) % 4))
+        views.append({"buffer": 0, "byteOffset": off, "byteLength": len(raw), "target": target})
+        a = {"bufferView": len(views) - 1, "componentType": ctype, "count": len(arr), "type": typ}
+        if normalized:
+            a["normalized"] = True
+        if minmax:
+            a["min"], a["max"] = arr.min(0).tolist(), arr.max(0).tolist()
+        accs.append(a)
+        return len(accs) - 1
+
+    attrs = {"POSITION": push(pos, 34962, 5126, "VEC3", minmax=True), "NORMAL": push(nrm, 34962, 5126, "VEC3"),
+             "COLOR_0": push(col, 34962, 5121, "VEC4", normalized=True),
+             "TEXCOORD_0": push(uv0, 34962, 5126, "VEC2"), "TEXCOORD_1": push(uv1, 34962, 5126, "VEC2")}
+    ind = push(idx.astype(np.uint32), 34963, 5125, "SCALAR")
+    binary = b"".join(blobs)
+    doc = {"asset": {"version": "2.0", "generator": "popincourt-pipeline"}, "scene": 0, "scenes": [{"nodes": [0]}],
+           "nodes": [{"mesh": 0, "name": extras["name"]}],
+           "meshes": [{"name": extras["name"], "primitives": [{"attributes": attrs, "indices": ind, "mode": 4}]}],
+           "buffers": [{"byteLength": len(binary)}], "bufferViews": views, "accessors": accs, "extras": extras}
+    js = json.dumps(doc, separators=(",", ":")).encode()
+    js += b" " * (-len(js) % 4)
+    with open(path, "wb") as f:
+        f.write(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(binary)))
+        f.write(struct.pack("<II", len(js), 0x4E4F534A)); f.write(js)
+        f.write(struct.pack("<II", len(binary), 0x004E4942)); f.write(binary)
+
+
+def meshopt(src, dst):
+    """EXT_meshopt_compression through gltfpack (from web/node_modules). Attributes are kept as floats."""
+    exe = ROOT / "web" / "node_modules" / ".bin" / "gltfpack"
+    subprocess.run([str(exe), "-i", str(src), "-o", str(dst), "-cc", "-noq", "-kn", "-ke", "-kv"], check=True,
+                   capture_output=True)
+
+
+# ---------------------------------------------------------------- driver
+
+def run(force: bool = False) -> dict:
+    index_file = CELLS_DIR / "index.json"
+    if index_file.exists() and not force:
+        return json.loads(index_file.read_text())
+    CELLS_DIR.mkdir(parents=True, exist_ok=True)
+    ox, oy = load_origin()
+    b = heights.load()
+    cells = grid.cells()
+    area = test_area.polygon()
+    pts = lidar.points()
+    if pts is not None:
+        d = lidar.dtm()
+        z0 = float(lidar.sample_dtm(d, [ox], [oy])[0])
+        zfun = lambda x, y: lidar.sample_dtm(d, x, y) - z0
+        ground_model = "lidar-hd"
+    else:
+        z0 = float(b.ground_z.mean())
+        zfun = lambda x, y: np.zeros(np.shape(x))
+        ground_model = "flat"
+    roadway, pavement, ground = ground_classes(b)
+
+    cent = b.geometry.representative_point()
+    b["ix"] = np.floor((cent.x - ox) / CELL).astype(int)
+    b["iy"] = np.floor((cent.y - oy) / CELL).astype(int)
+    # buildings whose representative point falls in a cell outside the set are attached to the nearest cell
+    keys = np.array(list(cells.keys()))
+    for i in b.index[[(ix, iy) not in cells for ix, iy in zip(b.ix, b.iy)]]:
+        k = keys[np.argmin(np.abs(keys[:, 0] - b.at[i, "ix"]) + np.abs(keys[:, 1] - b.at[i, "iy"]))]
+        b.at[i, "ix"], b.at[i, "iy"] = int(k[0]), int(k[1])
+
+    entries, tmp = [], CELLS_DIR / "_raw.glb"
+    for (ix, iy), box in sorted(cells.items()):
+        m = Mesh()
+        sel = b[(b.ix == ix) & (b.iy == iy)]
+        for r in sel.itertuples():
+            ring = np.asarray(r.geometry.exterior.coords)
+            zs = zfun(ring[:, 0], ring[:, 1])
+            g = r.ground_z - z0
+            hsh = zlib.crc32(r.bid.encode())
+            add_building(m, r.geometry, float(min(zs.min(), g)) - 0.5, g, g + r.height, (hsh & 255, (hsh >> 8) & 255))
+        add_surface(m, roadway, box, CLASS_ROAD, 0.0, zfun)
+        add_surface(m, pavement, box, CLASS_PAVEMENT, KERB, zfun)
+        add_surface(m, ground, box, CLASS_GROUND, KERB, zfun)
+        add_kerbs(m, roadway, box, zfun)
+        name = grid.cell_name(ix, iy)
+        if m.n == 0:
+            continue
+        pos, nrm, col, uv0, uv1, idx = m.arrays()
+        uv0 = uv0.astype(np.float64)  # flat surfaces carry Lambert-93 here; shift to local before float32
+        flat = col[:, 0] != CLASS_WALL
+        flat &= col[:, 0] != CLASS_KERB
+        uv0[flat, 0] -= ox; uv0[flat, 1] -= oy
+        # col r holds the class as an integer 0..5; spread it over the byte range for a robust decode
+        col = col.copy(); col[:, 0] = col[:, 0] * 40
+        gl_pos = np.column_stack([pos[:, 0] - ox, pos[:, 2], -(pos[:, 1] - oy)])
+        gl_nrm = np.column_stack([nrm[:, 0], nrm[:, 2], -nrm[:, 1]])
+        extras = {"name": name, "ix": ix, "iy": iy}
+        write_glb(tmp, gl_pos, gl_nrm, col, uv0, uv1, idx, extras)
+        out = CELLS_DIR / f"{name}.glb"
+        meshopt(tmp, out)
+        lx, ly = box.bounds[0] - ox, box.bounds[1] - oy
+        entries.append({"name": name, "ix": ix, "iy": iy, "file": out.name, "bytes": out.stat().st_size,
+                        "bytes_uncompressed": tmp.stat().st_size,
+                        "bounds": [round(lx, 3), round(ly, 3), round(lx + CELL, 3), round(ly + CELL, 3)],
+                        "height": [round(float(gl_pos[:, 1].min()), 2), round(float(gl_pos[:, 1].max()), 2)],
+                        "triangles": int(len(idx) // 3), "vertices": int(m.n), "buildings": int(len(sel)),
+                        "in_test_area_fraction": round(box.intersection(area).area / box.area, 4)})
+    tmp.unlink(missing_ok=True)
+
+    # ground heightfield for the viewer (int16 centimetres above the origin's ground altitude)
+    bx0, by0, bx1, by1 = grid.build_area().bounds
+    nx, ny = int(np.ceil((bx1 - bx0) / GROUND_RES)) + 1, int(np.ceil((by1 - by0) / GROUND_RES)) + 1
+    gx, gy = np.meshgrid(bx0 + np.arange(nx) * GROUND_RES, by0 + np.arange(ny) * GROUND_RES)
+    hf = np.clip(np.rint((zfun(gx.ravel(), gy.ravel()) + KERB) * 100), -32768, 32767).astype("<i2")
+    (CELLS_DIR / "ground.bin").write_bytes(hf.tobytes())
+
+    index = {
+        "version": 1, "crs": "EPSG:2154", "origin": {"x": ox, "y": oy, "ground_altitude_ign69": round(z0, 3)},
+        "frame": "local x=east, y=north, z=up (metres); glTF X=east, Y=up, Z=south",
+        "cell_size": CELL, "ground_model": ground_model,
+        "classes": {"wall": 0, "roof": 1, "roadway": 2, "pavement": 3, "ground": 4, "kerb": 5},
+        "class_encoding": "COLOR_0.r * 255 / 40",
+        "start": {"x": 0.0, "y": 0.0, "note": "RL, the Richard-Lenoir station node"},
+        "ground": {"file": "ground.bin", "format": "int16 little-endian, centimetres, row-major from south-west",
+                   "x0": round(bx0 - ox, 3), "y0": round(by0 - oy, 3), "res": GROUND_RES, "nx": nx, "ny": ny},
+        "cells": entries,
+    }
+    index_file.write_text(json.dumps(index, indent=1))
+
+    # collision: building footprints as 2D polygons in local coordinates, plus the walkable boundary
+    def rings(p):
+        p = orient(p, 1.0)
+        return [[[round(x - ox, 2), round(y - oy, 2)] for x, y in np.asarray(r.coords)[:-1]]
+                for r in [p.exterior, *p.interiors]]
+    col = {"version": 1, "units": "metres", "frame": "x=east, y=north, relative to config/origin.json",
+           "bounds": [rings(p) for p in _polys(area)],
+           "buildings": [{"id": r.bid, "rings": rings(r.geometry.simplify(0.05))} for r in b.itertuples()]}
+    (OUT / "collision.json").write_text(json.dumps(col, separators=(",", ":")))
+    gpd.GeoDataFrame({"cls": ["roadway", "pavement", "ground"]}, geometry=[roadway, pavement, ground],
+                     crs=2154).to_file(OUT / "ground_classes.gpkg", driver="GPKG")
+    return index
+
+
+if __name__ == "__main__":
+    import sys
+    idx = run(force="--force" in sys.argv)
+    c = idx["cells"]
+    print(len(c), "cells;", sum(x["triangles"] for x in c), "triangles;", sum(x["bytes"] for x in c), "bytes;",
+          "largest", max(c, key=lambda x: x["bytes"])["name"], max(x["bytes"] for x in c))
