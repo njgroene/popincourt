@@ -49,7 +49,7 @@ LANE = 2.6                     # carriageway left free beside a parked car or a 
 PASS = 0.9                     # pavement left free outside a terrace
 UNIT = 1.9                     # chair, table, chair along the wall: pitch
 ROW = 1.15                     # between rows of tables
-CAR_W = 1.72
+CAR_W = 1.64
 FILL = {"PAYANT MIXTE": 0.82, "PAYANT ROTATIF": 0.78, "GRATUIT": 0.9, "ELECTRIQUE": 0.6, "GIG/GIC": 0.45,
         "LIVRAISON": 0.12, "LOCATION": 0.5}
 BIKE_FILL, DOCK_FILL = 0.3, 0.5
@@ -218,7 +218,7 @@ def place(items, roadway, open_ground, built, blockers, fronts):
                     stats["place_does_not_fit"] += 1
                     continue
                 c, u = at
-                L = 4.1 * scale
+                L = 3.7 * scale
                 c = c + nrm * (0.22 + CAR_W / 2)
                 body, lane = _box(c, u, L + 0.3, CAR_W), _box(c + nrm * (CAR_W / 2 + LANE / 2), u, L, LANE - 0.1)
                 if not roadway.contains(body) or not roadway.contains(lane) or taken.hits(body) or taken.hits(lane):
@@ -405,17 +405,21 @@ def _bar(p, q, t):
     return np.array([p - o, q - o, q + o, p + o])
 
 
-CAR_BODY = np.array([(-2.0, 0.26), (2.0, 0.26), (2.05, 0.62), (1.30, 0.84), (0.62, 1.42), (-1.05, 1.42), (-1.78, 0.90), (-2.05, 0.72)])
-CAR_GLASS = np.array([(1.14, 0.88), (0.56, 1.34), (-1.0, 1.34), (-1.62, 0.92)])
+CAR_LEN = 3.7
+CAR_BODY = np.array([(-1.80, 0.24), (1.80, 0.24), (1.85, 0.56), (1.22, 0.78), (-1.62, 0.82), (-1.85, 0.68)])
+CAR_CABIN = np.array([(1.14, 0.76), (0.50, 1.33), (-0.98, 1.33), (-1.56, 0.80)])
+CAR_ROOF = np.array([(0.56, 1.31), (0.50, 1.37), (-0.98, 1.37), (-1.04, 1.31)])
 
 
 def add_car(m, c, u, z, hsh, scale=1.0):
-    """One plain car: a side outline given a width, glass let into the cabin, two axles of wheels."""
-    k = np.array([scale, 0.96 + 0.08 * (hsh[0] % 5) / 4])
-    _plate(m, c, u, CAR_BODY * k, -CAR_W / 2, CAR_W / 2, z, (6, hsh[0], hsh[1], CAR))
-    _plate(m, c, u, CAR_GLASS * k, -CAR_W / 2 - 0.012, CAR_W / 2 + 0.012, z, (6, hsh[0], hsh[1], 120))
-    for s in (-1.28, 1.26):
-        _plate(m, c, u, _disc(0.31, s * scale, 0.31), -CAR_W / 2 - 0.02, CAR_W / 2 + 0.02, z, (6, hsh[0], hsh[1], DARK))
+    """One plain small car: a body up to the waistline, a narrower glazed cabin, a painted roof, two axles."""
+    k = np.array([scale, 0.97 + 0.06 * (hsh[0] % 5) / 4])
+    paint = (6, hsh[0], hsh[1], CAR)
+    _plate(m, c, u, CAR_BODY * k, -CAR_W / 2, CAR_W / 2, z, paint)
+    _plate(m, c, u, CAR_CABIN * k, -CAR_W / 2 + 0.14, CAR_W / 2 - 0.14, z, (6, hsh[0], hsh[1], 120))
+    _plate(m, c, u, CAR_ROOF * k, -CAR_W / 2 + 0.12, CAR_W / 2 - 0.12, z, paint)
+    for s in (-1.17, 1.15):
+        _plate(m, c, u, _disc(0.29, s * scale, 0.29), -CAR_W / 2 - 0.015, CAR_W / 2 + 0.015, z, (6, hsh[0], hsh[1], DARK))
 
 
 def add_bicycle(m, c, u, z, hsh, paint):
