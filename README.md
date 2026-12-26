@@ -30,7 +30,7 @@ uv sync
 uv run python -m pipeline.run      # every step in order; each skips work whose output exists
 uv run python -m pipeline.run --area charonne   # the same for another area (config/areas/charonne.yaml)
 cd web
-npm run dev                        # serves the viewer with the active area's cells (AREA=<name> for another)
+npm run dev                        # serves every exported area; the active one opens first (AREA=<name> for another)
 npm run build                      # static bundle in web/dist (cell data copied to dist/data)
 npm run screenshots                # six look screenshots into reports/look (headless Chromium)
 node scripts/smoke.mjs             # scripted check of controls, collision and gestures

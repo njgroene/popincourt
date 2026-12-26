@@ -1,13 +1,16 @@
-import { cpSync, createReadStream, existsSync, statSync } from 'node:fs';
+import { cpSync, createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
-import { AREA, DATA } from './scripts/area.mjs';
+import { AREA, areas } from './scripts/area.mjs';
 
-// The pipeline writes the active area's cell data under ../data (never committed). In dev it is served
-// at /data; on build it is copied to dist/data so the static bundle is self-contained. One build shows
-// one area: AREA=<name> npm run build.
+// The pipeline writes each area's cell data under ../data (never committed). In dev it is served at
+// /data/<area>; on build it is copied to dist/data/<area> so the static bundle is self-contained. One
+// build holds every exported area; data/areas.json lists them, the active area (AREA=<name>) first, and
+// the viewer opens that one unless the address says ?area=<name>.
 const FILES = ['cells', 'collision.json', 'viewpoints.json', 'minimap.json', 'lettering.json', 'flyover.json'];
-console.log(`area ${AREA}: data from ${DATA}`);
+const AREAS = areas();
+const LIST = JSON.stringify(AREAS.map(({ name, title }) => ({ name, title })));
+console.log(`default area ${AREA}; in the build: ${AREAS.map((a) => a.name).join(', ')}`);
 const MIME: Record<string, string> = { '.json': 'application/json', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream' };
 
 function cellData(): Plugin {
@@ -17,15 +20,22 @@ function cellData(): Plugin {
     configResolved(c) { outDir = resolve(c.root, c.build.outDir); },
     configureServer(server) {
       server.middlewares.use('/data', (req, res, next) => {
-        const file = join(DATA, decodeURIComponent((req.url ?? '').split('?')[0]));
-        if (!file.startsWith(DATA) || !existsSync(file) || !statSync(file).isFile()) return next();
+        const url = decodeURIComponent((req.url ?? '').split('?')[0]);
+        if (url === '/areas.json') { res.setHeader('Content-Type', 'application/json'); return res.end(LIST); }
+        const [, name, ...rest] = url.split('/');
+        const dir = AREAS.find((a) => a.name === name)?.dir;
+        if (!dir) return next();
+        const file = join(dir, ...rest);
+        if (!file.startsWith(dir) || !existsSync(file) || !statSync(file).isFile()) return next();
         res.setHeader('Content-Type', MIME[extname(file)] ?? 'application/octet-stream');
         createReadStream(file).pipe(res);
       });
     },
     closeBundle() {
-      for (const f of FILES) {
-        if (existsSync(join(DATA, f))) cpSync(join(DATA, f), resolve(outDir, 'data', f), { recursive: true });
+      mkdirSync(resolve(outDir, 'data'), { recursive: true });
+      writeFileSync(resolve(outDir, 'data/areas.json'), LIST);
+      for (const a of AREAS) for (const f of FILES) {
+        if (existsSync(join(a.dir, f))) cpSync(join(a.dir, f), resolve(outDir, 'data', a.name, f), { recursive: true });
       }
     },
   };

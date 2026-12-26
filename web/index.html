@@ -16,6 +16,16 @@
       #hint { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%);
         font: 13px/1.4 Georgia, serif; color: #3d4560; background: rgba(244, 239, 228, 0.78); border-radius: 6px;
         padding: 6px 12px; text-align: center; pointer-events: none; transition: opacity 0.6s; max-width: 86vw; }
+      #areas { position: fixed; left: max(10px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top));
+        font: italic 14px/1.2 Georgia, serif; color: #3c455d; }
+      #areas button, #areas .list { background: rgba(244, 239, 228, 0.9); border: 1.2px solid rgba(60, 69, 93, 0.55);
+        border-radius: 6px; }
+      #areas button { font: inherit; color: inherit; padding: 8px 12px; min-height: 36px; cursor: pointer; }
+      #areas .list { display: none; margin-top: 5px; overflow: hidden; min-width: 100%; box-sizing: border-box; }
+      #areas.open .list { display: block; }
+      #areas a { display: block; padding: 11px 14px; color: inherit; text-decoration: none; white-space: nowrap; }
+      #areas a + a { border-top: 1px solid rgba(60, 69, 93, 0.2); }
+      #areas a.here { color: #b5482f; font-weight: bold; }
       .stick { position: fixed; border-radius: 50%; pointer-events: none; display: none; }
       #stick-base { width: 110px; height: 110px; margin: -55px 0 0 -55px; border: 1.5px solid rgba(61, 69, 96, 0.45); }
       #stick-knob { width: 46px; height: 46px; margin: -23px 0 0 -23px; background: rgba(61, 69, 96, 0.28); }

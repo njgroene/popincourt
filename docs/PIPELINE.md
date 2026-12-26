@@ -21,11 +21,15 @@ what is measured and what is drawn by rule, and what does not carry over.
 
    ```
    uv run python -m pipeline.run --area <name>     # every step; each skips work already done
-   cd web && AREA=<name> npm run build              # one build shows one area
+   cd web && AREA=<name> npm run build              # one build holds every exported area; <name> opens first
    AREA=<name> node scripts/smoke.mjs               # walking, collision, touch
    ```
 
    `echo <name> > config/active_area` makes it the default for both the pipeline and the viewer.
+
+   The viewer has a menu, top left, listing every area that has been exported (it only appears when
+   there is more than one). Choosing one reloads the page with `?area=<name>`; that address can also be
+   opened directly. The data sits at `dist/data/<name>/` and the list at `dist/data/areas.json`.
 
 3. Read `data/areas/<name>/out/pathcheck.json` and the stats files under
    `data/areas/<name>/interim/*_stats.json` and `*_placed.json`. They say how much was placed, how

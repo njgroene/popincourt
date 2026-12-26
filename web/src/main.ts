@@ -11,6 +11,34 @@ const EYE = 1.65, WALK = 1.4, RUN = 4.0, RADIUS = 0.3;
 const params = new URLSearchParams(location.search);
 const num = (k: string, d: number) => (params.has(k) ? Number(params.get(k)) : d);
 
+interface AreaEntry { name: string; title: string }
+
+// The neighbourhood menu, top left: the current area's name; a tap unfolds the others. Choosing one
+// reloads the page on that area (positions belong to an area, so they are dropped from the address).
+function areaMenu(areas: AreaEntry[], current: AreaEntry): HTMLElement {
+  const box = document.createElement('div');
+  box.id = 'areas';
+  const head = document.createElement('button');
+  head.textContent = `${current.title} ▾`;
+  head.setAttribute('aria-haspopup', 'true');
+  const list = document.createElement('div');
+  list.className = 'list';
+  for (const a of areas) {
+    const item = document.createElement('a');
+    item.textContent = a.title;
+    if (a === current) item.className = 'here';
+    else item.href = `?area=${encodeURIComponent(a.name)}`;
+    list.appendChild(item);
+  }
+  const open = (on: boolean) => { box.classList.toggle('open', on); head.setAttribute('aria-expanded', String(on)); };
+  head.addEventListener('click', (e) => { e.stopPropagation(); open(!box.classList.contains('open')); });
+  window.addEventListener('pointerdown', (e) => { if (!box.contains(e.target as Node)) open(false); });
+  box.append(head, list);
+  document.body.appendChild(box);
+  document.getElementById('hud')!.style.top = 'calc(max(8px, env(safe-area-inset-top)) + 42px)';
+  return box;
+}
+
 async function main() {
   const canvas = document.getElementById('app') as HTMLCanvasElement;
   const hud = document.getElementById('hud')!;
@@ -41,7 +69,11 @@ async function main() {
   app.root.addChild(camera);
 
   const look = new Look(app, camera);
-  const base = `${import.meta.env.BASE_URL}data/`;
+  // one build holds every exported area: the first in the list unless the address names another
+  const areas: AreaEntry[] = await fetch(`${import.meta.env.BASE_URL}data/areas.json`).then((r) => r.json());
+  const area = areas.find((a) => a.name === params.get('area')) ?? areas[0];
+  if (!area) throw new Error('no area in this build');
+  const base = `${import.meta.env.BASE_URL}data/${area.name}/`;
   const world = new World(app, base, look.meshMaterial);
   const [collision] = await Promise.all([Collision.load(`${base}collision.json`), world.init()]);
   if (world.index.title) document.title = world.index.title;   // the area names the page
@@ -78,12 +110,15 @@ async function main() {
   window.addEventListener('orientationchange', onResize);
 
   // ?fly=1 plays the scripted flight in a loop; a capture script can instead set the time frame by frame
+  const menu = areas.length > 1 && !params.has('shot') ? areaMenu(areas, area) : null;
+
   const fly = params.has('fly') && setFlyKeys(await fetch(`${base}flyover.json`).then((r) => (r.ok ? r.json() : [])).catch(() => []));
   let flyClock = 0, flyManual: number | null = null;
   const quat = new pc.Quat(), qPitch = new pc.Quat(), qRoll = new pc.Quat();
   let veil: HTMLDivElement | null = null;
   if (fly) {
     minimap.hide();
+    menu?.remove();
     hint.style.display = 'none';
     veil = document.createElement('div');
     veil.style.cssText = `position:fixed;inset:0;pointer-events:none;background:rgb(${PAPER.map((v) => Math.round(v * 255)).join(',')})`;
