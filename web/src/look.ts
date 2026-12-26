@@ -369,7 +369,9 @@ void main(void) {
             base = vec3(0.640, 0.700, 0.760);                 // blue-grey zinc
             wuv = vWorld.xz;
         } else if (cls < 2.5) {
-            base = vec3(0.800, 0.822, 0.850);                 // roadway: cooler grey wash
+            base = vColor.a > 0.89 ? vec3(0.800, 0.822, 0.850)      // roadway: cooler grey wash
+                 : vColor.a > 0.63 ? vec3(0.965, 0.960, 0.940)      // white paint of a crossing
+                 : vec3(0.790, 0.845, 0.800);                       // cycle track: the same wash leaning green
             wuv = vWorld.xz;
         } else if (cls < 3.5) {
             base = vec3(0.912, 0.892, 0.858);                 // pavement: light warm grey wash

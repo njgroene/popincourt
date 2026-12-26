@@ -175,21 +175,30 @@ def _box(c, u, a, b, off=(0.0, 0.0)):
     return Polygon([c - u * a / 2 - v * b / 2, c + u * a / 2 - v * b / 2, c + u * a / 2 + v * b / 2, c - u * a / 2 + v * b / 2])
 
 
-def place(items, roadway, open_ground, built, blockers, fronts):
+def place(items, roadway, open_ground, built, blockers, fronts, lanes=None):
     """Lay every item out on the drawn street. Returns (objects, stats); an object is a dict with a kind,
     a centre `c`, a unit direction `u`, whether it stands on the carriageway, and what it needs to be drawn."""
     shapely.prepare(roadway); shapely.prepare(open_ground); shapely.prepare(built)
-    kerb, front = _Line(roadway.boundary), _Line(fronts)
+    lanes = roadway if lanes is None else lanes    # where the free lane beside a parked car may lie: the carriageway and the thin strips in it
+    shapely.prepare(lanes)
+    # bays are measured from the true kerb, not from a strip standing in the carriageway: a bay beyond a
+    # protected cycle track keeps the distance from the kerb that the register gives it
+    kerb, front = _Line(lanes.boundary), _Line(fronts)
     block = shapely.STRtree(blockers) if len(blockers) else None
     blocked = lambda g: block is not None and len(block.query(g, predicate="intersects")) > 0
     taken, out = _Taken(), []
     stats = {k: 0 for k in ("cars", "bicycles", "hoops", "docks", "tables", "terraces", "decks", "stalls", "parasols",
                             "bay_far_from_kerb", "place_does_not_fit", "terrace_far_from_front", "terrace_no_room")}
 
-    def side(c, u, inside):
-        """Unit normal at c pointing into `inside` (a prepared area), or None."""
+    def side(c, u, inside, toward=None):
+        """Unit normal at c pointing into `inside` (a prepared area), or None. A kerb can have carriageway
+        on both sides (a strip between a cycle track and the traffic): `toward`, the register's point,
+        says which side is meant."""
         v = np.array([-u[1], u[0]])
-        for n in (v, -v):
+        order = (v, -v)
+        if toward is not None and (toward - c) @ v < 0:
+            order = (-v, v)
+        for n in order:
             if inside.contains(Point(*(c + n * 0.6))):
                 return n
         return None
@@ -199,12 +208,14 @@ def place(items, roadway, open_ground, built, blockers, fronts):
         rng = np.random.default_rng(zlib.crc32(f"{r.kind}{r.geometry.x:.1f}{r.geometry.y:.1f}".encode()))
         h = int(rng.integers(0, 65536))
         hs = (h & 255, h >> 8)
+        here = np.array([r.geometry.x, r.geometry.y])
         if r.kind in ("cars", "bikes", "docks", "deck", "kerbside"):
             sn = kerb.snap(r.geometry, SNAP_KERB)
             if sn is None:
                 stats["bay_far_from_kerb"] += 1
                 continue
             ring, s0 = sn
+            out_by = ring.distance(r.geometry)   # the bay's centre line, measured from the kerb
         if r.kind == "cars":
             n = max(1, r.places or int(round(r.length / 5.0)))
             slot = float(np.clip(r.length / n if r.length > 0 else 5.0, 4.6, 6.0))
@@ -214,15 +225,15 @@ def place(items, roadway, open_ground, built, blockers, fronts):
                 if not take:
                     continue
                 at = kerb.at(ring, s0 + (k - (n - 1) / 2) * slot + jit)
-                nrm = at and side(at[0], at[1], roadway)
+                nrm = at and side(at[0], at[1], lanes, here)
                 if nrm is None:
                     stats["place_does_not_fit"] += 1
                     continue
                 c, u = at
                 L = 3.7 * scale * CAR_SIZE
-                c = c + nrm * (0.22 + CAR_W / 2)
+                c = c + nrm * max(0.22 + CAR_W / 2, out_by)
                 body, lane = _box(c, u, L + 0.3, CAR_W), _box(c + nrm * (CAR_W / 2 + LANE / 2), u, L, LANE - 0.1)
-                if not roadway.contains(body) or not roadway.contains(lane) or taken.hits(body) or taken.hits(lane):
+                if not roadway.contains(body) or not lanes.contains(lane) or taken.hits(body) or taken.hits(lane):
                     stats["place_does_not_fit"] += 1
                     continue
                 taken.add(body)
@@ -239,17 +250,17 @@ def place(items, roadway, open_ground, built, blockers, fronts):
             for k in range(hoops):
                 fill = rng.random(2), rng.random(2), rng.integers(0, 65536, 2)
                 at = kerb.at(ring, s0 + (k - (hoops - 1) / 2) * pitch)
-                nrm = at and side(at[0], at[1], area)
+                nrm = at and side(at[0], at[1], lanes if on_road else area, here)
                 if nrm is None:
                     stats["place_does_not_fit"] += 1
                     continue
                 c, t = at
-                c = c + nrm * (0.25 + depth / 2)
+                c = c + nrm * max(0.25 + depth / 2, out_by if on_road else 0.0)
                 u = nrm if lay.startswith("Bat") else (nrm + t) / np.sqrt(2) if lay == "Epi" else nrm
                 foot = _box(c, u, depth, 0.5)
                 # a rack on the carriageway leaves a lane free beyond it, like a car
                 if not area.contains(foot) or taken.hits(foot) or (not level and blocked(foot)) or (
-                        level and not roadway.contains(_box(c + nrm * (depth / 2 + LANE / 2), t, 0.5, LANE - 0.1))):
+                        level and not lanes.contains(_box(c + nrm * (depth / 2 + LANE / 2), t, 0.5, LANE - 0.1))):
                     stats["place_does_not_fit"] += 1
                     continue
                 taken.add(_box(c, u, depth, 0.2))
@@ -268,7 +279,7 @@ def place(items, roadway, open_ground, built, blockers, fronts):
                             "solid": _box(c, u, 1.0 if not bikes else depth - 0.2, 0.45 if bikes else 0.12)})
         elif r.kind == "deck":
             at = kerb.at(ring, s0)
-            nrm = at and side(at[0], at[1], roadway)
+            nrm = at and side(at[0], at[1], lanes)
             if nrm is None:
                 stats["place_does_not_fit"] += 1
                 continue

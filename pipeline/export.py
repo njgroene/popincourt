@@ -44,6 +44,7 @@ ROAD_WIDTH = {"primary": 10.5, "secondary": 9.0, "tertiary": 7.0, "unclassified"
 ONEWAY_WIDTH = {"primary": 7.0, "secondary": 6.0, "tertiary": 5.0}
 PASSAGE_WIDTH, PASSAGE_OVERRUN, PASSAGE_CLEARANCE = 3.5, 2.0, 3.8  # metres; OSM gives none of them
 KERB_REACH = {"primary": 17.0, "secondary": 13.0, "primary_link": 9.0, "secondary_link": 9.0}  # how far from a road's line its carriageway can reach
+ROAD_TRACK, ROAD_PAINT = 120, 200   # COLOR_0 alpha on the carriageway: cycle track, white paint
 KERB_NEAR = 14.0       # the survey is trusted this close to a surveyed pavement
 PAVEMENT_REACH = 14.0  # street space this close to any OSM highway way counts as pavement
 
@@ -988,11 +989,20 @@ def run(force: bool = False) -> dict:
     FURNITURE_ON_ROAD.update({"on_carriageway": int(on_road.sum()), "blocks_dropped": int((on_road & (fu.kind == "block").values).sum())})
     fu = fu[~(on_road & (fu.kind == "block").values)]
 
+    # paint and cycle tracks on the carriageway, from the same street plan as the kerbs
+    drive = osm.ways(lambda t: t.get("highway") in ROAD_WIDTH and t.get("highway") not in ("cycleway", "service") and t.get("area") != "yes")
+    drive = shapely.union_all(drive[drive.intersects(grid.build_area())].geometry.values)
+    tracks = kerbs.cycle_tracks().intersection(roadway)
+    tracks = shapely.union_all([p for p in _polys(tracks.buffer(-0.3).buffer(0.3)) if p.area > 4] or [Polygon()]).intersection(roadway)
+    bands = kerbs.zebra(roadway, drive)
+    plain_road = roadway.difference(tracks)
+
     # street life: terraces, bicycles and cars, laid out on the drawn street around what already stands there
     soft = shapely.union_all([g for k, g in covers.items() if k != "gravel"] or [Polygon()])
     blockers = [g.buffer(0.25) for g in fu.geometry.values] + [r.geometry.buffer(r.trunk_r + 0.35) for r in tr.itertuples()]
     life, life_stats = streetlife.place(streetlife.load(), roadway, open_ground.difference(soft).difference(wells.buffer(0.5)),
-                                        shapely.union_all(b.geometry.values), blockers, shape[3])
+                                        shapely.union_all(b.geometry.values), blockers, shape[3],
+                                        lanes=roadway.union(shapely.union_all([g.buffer(0.05) for g in kerbs.layer("separators").geometry.values])))
     for o in life:
         o["ix"], o["iy"] = int(np.floor((o["c"][0] - ox) / CELL)), int(np.floor((o["c"][1] - oy) / CELL))
         o["z"] = float(zfun(o["c"][0], o["c"][1])) + (0.0 if o["road"] else KERB)
@@ -1071,7 +1081,9 @@ def run(force: bool = False) -> dict:
             if box.contains(shapely.Point(e["top"])):
                 hsh = zlib.crc32(f"m{k}".encode())
                 add_metro(m, e, float(zfun(*e["top"])) + KERB, (hsh & 255, (hsh >> 8) & 255))
-        add_surface(m, roadway, box, CLASS_ROAD, 0.0, zfun)
+        add_surface(m, plain_road, box, CLASS_ROAD, 0.0, zfun)
+        add_surface(m, tracks, box, CLASS_ROAD, 0.0, zfun, ROAD_TRACK)
+        add_surface(m, bands, box, CLASS_ROAD, 0.035, zfun, ROAD_PAINT)
         add_surface(m, pavement, box, CLASS_PAVEMENT, KERB, zfun)
         add_surface(m, ground, box, CLASS_GROUND, KERB, zfun)
         for name, geom in covers.items():
@@ -1122,6 +1134,7 @@ def run(force: bool = False) -> dict:
         "cell_size": CELL, "ground_model": ground_model,
         "classes": {"wall": 0, "roof": 1, "roadway": 2, "pavement": 3, "ground": 4, "kerb": 5, "tree": 6},
         "class_0": "walls; COLOR_0.a 255 = street or courtyard front (the shader draws windows on it), 100 = party wall",
+        "class_2": "carriageway; COLOR_0.a 255 plain, 120 cycle track, 200 white paint (crossing bands)",
         "class_4": "ground, cover told by COLOR_0.a: 255 plain, 40 grass, 80 planting, 120 gravel or sand, 160 water, 200 play surface",
         "class_6": "trees and street furniture, told apart by COLOR_0.a: 0 trunk, 255 foliage, 28 dark rubber, 40 metal, 80 wood, 120 pale, 160 red glass, 186 car paint (picked by COLOR_0.g), 200 yellow enamel, 212 and 222 lettering",
         "class_encoding": "COLOR_0.r * 255 / 40",
