@@ -27,7 +27,7 @@ import shapely.affinity
 from shapely.geometry import LineString, Polygon
 from shapely.geometry.polygon import orient
 
-from . import furniture, grid, groundcover, heights, infill, lidar, metro, osm, test_area, trees
+from . import furniture, grid, groundcover, heights, infill, lidar, metro, osm, roofs, test_area, trees
 from .common import CELL, OUT, ROOT, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -202,12 +202,74 @@ def _runs(ring: np.ndarray):
     return L, off, tot
 
 
-def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False):
+def add_roof(m: Mesh, poly: Polygon, eave, z1, z2, shape, hsh):
+    """A roof that rises with distance from the block outline: from the eave at the outline to z1 at
+    roofs.D1 metres in, to z2 at roofs.D2 and beyond. `shape` = (block inset by D1, by D2, block outline).
+    Where the footprint's own edge is a party wall, the roof ends in a gable closed down to the eave."""
+    x0, y0, x1, y1 = poly.bounds
+    r1 = shapely.clip_by_rect(shape[0], x0 - 1, y0 - 1, x1 + 1, y1 + 1)
+    r2 = shapely.clip_by_rect(shape[1], x0 - 1, y0 - 1, x1 + 1, y1 + 1)
+    ol = shapely.clip_by_rect(shape[2], x0 - 9, y0 - 9, x1 + 9, y1 + 9)
+    edge = lambda g: shapely.union_all([q.boundary for q in _polys(g)]) if _polys(g) else LineString()
+    r1b, r2b, pb = edge(r1), edge(r2), poly.boundary
+    ol = ol if ol is not None and ol.geom_type in ("LineString", "MultiLineString") else shapely.union_all(
+        [q for q in getattr(ol, "geoms", []) if q.geom_type in ("LineString", "MultiLineString")] or [LineString()])
+    dist = lambda pts, g: np.full(len(pts), 99.0) if g.is_empty else shapely.distance(pts, g)
+
+    def heights_of(v, band):
+        if band == 2:
+            return np.full(len(v), z2)
+        pts = shapely.points(v)
+        d = dist(pts, ol)
+        if band == 0:
+            z = eave + (z1 - eave) * np.clip(d / roofs.D1, 0, 1)
+        else:
+            z = z1 + (z2 - z1) * np.clip((d - roofs.D1) / (roofs.D2 - roofs.D1), 0, 1)
+            z[dist(pts, r2b) < 0.02] = z2
+        z[dist(pts, r1b) < 0.02] = z1
+        return z
+
+    col = (CLASS_ROOF, hsh[0], hsh[1], 255)
+    wall = (CLASS_WALL, hsh[0], hsh[1], 255)
+    for band, geom in enumerate((poly.difference(r1), poly.intersection(r1).difference(r2), poly.intersection(r2))):
+        for p in _polys(geom):
+            if p.area < 0.05:
+                continue
+            # short edges on the slopes, so that no triangle spans from one side of a roof to another
+            p = orient(p.segmentize(3.0) if band < 2 else p, 1.0)
+            verts, tri = _triangulate(p)
+            if not len(tri):
+                continue
+            T = np.column_stack([verts, heights_of(verts, band)])[np.asarray(tri).reshape(-1, 3)]
+            n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
+            n /= np.maximum(np.linalg.norm(n, axis=1), 1e-9)[:, None]
+            m.add(T.reshape(-1, 3), np.repeat(n, 3, axis=0), col, T[:, :, :2].reshape(-1, 2), (0, 0), np.arange(len(T) * 3))
+            if band == 2:
+                continue
+            for ring in [p.exterior, *p.interiors]:  # gables: roof edges that run along a party wall
+                v = np.asarray(ring.coords)[:-1]
+                z = heights_of(v, band)
+                on = dist(shapely.points(v), pb) < 0.01
+                for i in range(len(v)):
+                    j = (i + 1) % len(v)
+                    if not (on[i] and on[j]) or (z[i] <= eave + 0.02 and z[j] <= eave + 0.02):
+                        continue
+                    mid = shapely.Point((v[i] + v[j]) / 2)
+                    L = float(np.hypot(*(v[j] - v[i])))
+                    if L < 1e-3 or mid.distance(pb) > 0.01 or (not ol.is_empty and mid.distance(ol) < 0.05):
+                        continue
+                    a, b = v[i], v[j]
+                    m.add([(a[0], a[1], eave), (b[0], b[1], eave), (b[0], b[1], z[j]), (a[0], a[1], z[i])],
+                          ((b[1] - a[1]) / L, -(b[0] - a[0]) / L, 0), wall, np.full((4, 2), 3.0), (6, 6), [0, 1, 2, 0, 2, 3])
+
+
+def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, prof=None, shape=None):
     """Extrude a footprint from `base` to `roof`. With `soffit`, also close it underneath (a part that
-    bridges a passage)."""
+    bridges a passage). With `prof` = (eave, z1, z2) the walls stop at the eave and the roof is shaped."""
     poly = orient(poly.simplify(0.05), 1.0)
     if poly.is_empty or poly.area < 1.0:
         return
+    top, roof = roof, (prof[0] if prof else roof)
     h = roof - ground
     for ring in [poly.exterior, *poly.interiors]:
         v = np.asarray(ring.coords)[:-1]
@@ -224,8 +286,11 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False):
             m.add(pos, (nx, ny, 0), (CLASS_WALL, hsh[0], hsh[1], 255), uv0, (tot[i], h), [0, 1, 2, 0, 2, 3])
     verts, tri = _triangulate(poly)
     if len(tri):
-        pos = np.column_stack([verts, np.full(len(verts), roof)])
-        m.add(pos, (0, 0, 1), (CLASS_ROOF, hsh[0], hsh[1], 255), verts, (0, 0), tri)
+        if prof:
+            add_roof(m, poly, prof[0], prof[1], prof[2], shape, hsh)
+        else:
+            pos = np.column_stack([verts, np.full(len(verts), roof)])
+            m.add(pos, (0, 0, 1), (CLASS_ROOF, hsh[0], hsh[1], 255), verts, (0, 0), tri)
         if soffit:
             pos = np.column_stack([verts, np.full(len(verts), base)])
             m.add(pos, (0, 0, -1), (CLASS_WALL, hsh[0], hsh[1], 255), verts * 0.0, (1, 1),
@@ -642,6 +707,9 @@ def run(force: bool = False) -> dict:
     ox, oy = load_origin()
     b = pd.concat([heights.load()[infill.COLS], infill.load()], ignore_index=True)
     cut = passages()
+    profiles = roofs.load()
+    blk = roofs.blocks(b)
+    shape = (blk.buffer(-roofs.D1, join_style="mitre", mitre_limit=2.0), blk.buffer(-roofs.D2, join_style="mitre", mitre_limit=2.0), blk.boundary)
     cells = grid.cells()
     area = test_area.polygon()
     pts = lidar.points()
@@ -713,16 +781,17 @@ def run(force: bool = False) -> dict:
             g = r.ground_z - z0
             hsh = zlib.crc32(r.bid.encode())
             hs, low = (hsh & 255, (hsh >> 8) & 255), float(min(zs.min(), g)) - 0.5
+            prof = [g + v for v in profiles[r.bid]] if r.bid in profiles else None
             if not r.geometry.intersects(cut):
-                add_building(m, r.geometry, low, g, g + r.height, hs)
+                add_building(m, r.geometry, low, g, g + r.height, hs, prof=prof, shape=shape)
                 continue
             # a passage runs through: the building stands either side of it and bridges it above head height
             for p in _polys(r.geometry.difference(cut)):
-                add_building(m, p, low, g, g + r.height, hs)
+                add_building(m, p, low, g, g + r.height, hs, prof=prof, shape=shape)
             clear = float(zs.max()) + PASSAGE_CLEARANCE
-            if g + r.height > clear + 0.5:
+            if (prof[0] if prof else g + r.height) > clear + 0.5:
                 for p in _polys(r.geometry.intersection(cut)):
-                    add_building(m, p, clear, g, g + r.height, hs, soffit=True)
+                    add_building(m, p, clear, g, g + r.height, hs, soffit=True, prof=prof, shape=shape)
         tsel = tr[(tr.ix == ix) & (tr.iy == iy)]
         for r in tsel.itertuples():
             hsh = zlib.crc32(str(r.idbase).encode())

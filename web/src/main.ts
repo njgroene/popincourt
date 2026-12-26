@@ -53,6 +53,7 @@ async function main() {
   const controls = new Controls(canvas);
   controls.yaw = (num('yaw', world.index.start.yaw ?? 20) * Math.PI) / 180;     // degrees, 0 = north, positive = towards west
   controls.pitch = (num('pitch', 0) * Math.PI) / 180;
+  const eye = num('eye', EYE);                           // eye height; raise it (?eye=60) to inspect roofs
   [px, py] = collision.move(px, py, 0, 0, RADIUS);
   minimap.onTeleport = (x, y) => { [px, py] = collision.move(x, y, 0, 0, RADIUS); world.update(px, py); };
 
@@ -85,7 +86,7 @@ async function main() {
     const dx = (-s * i.forward + c * i.strafe) * speed * dt;
     const dy = (c * i.forward + s * i.strafe) * speed * dt;
     if (dx || dy) [px, py] = collision.move(px, py, dx, dy, RADIUS);
-    camera.setPosition(px, world.groundAt(px, py) + EYE, -py);
+    camera.setPosition(px, world.groundAt(px, py) + eye, -py);
     camera.setEulerAngles((controls.pitch * 180) / Math.PI, (controls.yaw * 180) / Math.PI, 0);
 
     minimap.update(px, py, controls.yaw);
