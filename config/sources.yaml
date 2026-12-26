@@ -129,8 +129,10 @@ sources:
       - plan-de-voirie-ilots-directionnels
       - plan-de-voirie-aires-mixtes-vehicules-et-pietons
       - plan-de-voirie-pistes-cyclables-et-couloirs-de-bus
+      - plan-de-voirie-separateurs-franchisssement-stationnement
+      - plan-de-voirie-passages-pietons
     fields: [lib_classe, geo_shape]
-    notes: "Closed outlines, used as they come (pipeline/kerbs.py). Queried once each with the build-area bounding box; 3.4 MB together. The cycle-track layer is downloaded but only read for checks."
+    notes: "Closed outlines, used as they come (pipeline/kerbs.py). Queried once each with the build-area bounding box; 5.0 MB together. Separators count as raised ground; crossings give the painted bands; cycle tracks tint the carriageway."
     licence: ODbL 1.0
     attribution: "Ville de Paris - opendata.paris.fr (ODbL)"
     retrieved: 2026-12-26

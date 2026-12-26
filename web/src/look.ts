@@ -193,6 +193,7 @@ void main(void) {
                     bool entry = bi == ebi && (st < 3.5 || st > 4.5);
                     bool moon = jp && st > 0.5 && st < 1.5 && sCount >= 3.0 && bi == ebi + 1.0;   // a boarded bay with a round window
                     float gt = gf - 0.86;                                 // top of the glazing
+                    bool food = abs(kind - 2.0) < 0.5, service = abs(kind - 5.0) < 0.5, plainShop = abs(kind - 3.0) < 0.5;
                     float px = fwidth(u);
                     float du = abs(fu);
                     if (inBays && v > gf - 0.80 && v <= gf - 0.14) {      // fascia
@@ -205,8 +206,8 @@ void main(void) {
                             band = vec3(0.300, 0.620, 0.420); lean = 0.85;                                         // the green cross
                         }
                     } else if (inBays && v > gt && v <= gf - 0.80) trim = 0.5;   // the shadow of a shallow eave
-                    else if (st > 4.5 && st < 5.5 && inBays && v <= gt && v > gt - 0.36 - 0.07 * abs(sin(fu * 3.14159 / 0.30))) {
-                        // the awning of a cafe: a striped valance with a scalloped edge
+                    else if (((st > 4.5 && st < 5.5) || (food && st > 2.5 && st < 3.5)) && inBays && v <= gt && v > gt - 0.36 - 0.07 * abs(sin(fu * 3.14159 / 0.30))) {
+                        // the awning of a cafe or a food shop: a striped valance with a scalloped edge
                         float stripe = mix(step(fract(fu / 0.30), 0.5), 0.5, smoothstep(0.1, 0.3, px / 0.30));
                         band = mix(timber, washi, stripe); lean = 0.75;
                     }
@@ -267,6 +268,30 @@ void main(void) {
                             // fast food: glass to the ground and a row of lit menu panels
                             float pu = fract(fu / 0.62 + 0.5);
                             if (v > gt - 0.62 && v < gt - 0.16 && pu > 0.07 && pu < 0.93) { openCol = vec3(0.975, 0.930, 0.790); lean = 0.85; }
+                        } else if (st > 2.5 && st < 3.5 && !entry) {
+                            // the plain vitrine says what is behind it
+                            float dv = v - rz - 0.07;                      // above the sill
+                            if (food) {
+                                // a food shop: crates of produce tilted up to the glass, in three rows
+                                float cw = 0.34, cu = fract(fu / cw + 0.5), ci = floor(fu / cw + 0.5), row = floor(dv / 0.24);
+                                if (dv > 0.0 && dv < 0.72) {
+                                    float pk = mod(ci * 3.0 + row * 5.0 + sh, 4.0);
+                                    vec3 fruit = pk < 0.5 ? vec3(0.560, 0.700, 0.400) : pk < 1.5 ? vec3(0.880, 0.480, 0.300) : pk < 2.5 ? vec3(0.930, 0.790, 0.380) : vec3(0.700, 0.360, 0.420);
+                                    bool slat = cu < 0.08 || cu > 0.92 || fract(dv / 0.24) < 0.14;
+                                    openCol = slat ? vec3(0.780, 0.640, 0.460) : fruit; lean = slat ? 0.62 : 0.58;
+                                }
+                            } else if (service) {
+                                // an office or a service: the glass is frosted to eye height, with one clear line
+                                if (dv > 0.0 && v < 1.62 && abs(v - 1.20) > 0.03) { openCol = vec3(0.900, 0.910, 0.905); lean = 0.78; }
+                            } else if (plainShop) {
+                                // a shop: a pale display step with a few things on it
+                                if (dv > 0.0 && dv < 0.20) { openCol = washi; lean = 0.80; }
+                                else if (dv >= 0.20) {
+                                    float cw = 0.58, cu = (fract(fu / cw + 0.5) - 0.5) * cw, ci = floor(fu / cw + 0.5);
+                                    float hh = 0.24 + 0.34 * fract(sin((ci + sh) * 12.9898) * 43758.5453);
+                                    if (abs(cu) < 0.13 && dv < 0.20 + hh) { openCol = mod(ci + sh, 3.0) < 1.0 ? loud : mod(ci + sh, 3.0) < 2.0 ? timber : indigo; lean = 0.72; }
+                                }
+                            }
                         } else if (st > 3.5) {
                             // a closed shop: the rolling shutter is down
                             float slat = step(fract(v / 0.11), 0.16) * (1.0 - smoothstep(0.02, 0.06, fwidth(v)));

@@ -358,9 +358,10 @@ FURNITURE_ON_ROAD: dict = {}
 FOOT_LIMIT = 4.0      # a front is not moved further than this from the building's ground altitude (bad ground under a bridge or a wall)
 FOOT = {"runs": 0, "moved_over_30cm": 0}
 SHOP_PLACED = {"placed": 0, "no_front": 0, "low_or_short": 0, "same_bay": 0}
+SIGN_TWO = 0.235                  # a name smaller than this on one line is set on two, at most this high
 SIGN_CAP, SIGN_MIN = 0.32, 0.17   # height of a capital on a fascia, and the least it may shrink to
 SIGN_LIGHT, SIGN_DARK = 212, 222  # COLOR_0 alpha of lettering (class 6): pale letters, dark letters
-SIGNS = {"lettered": 0, "no_name": 0, "no_room": 0, "shortened": 0}
+SIGNS = {"lettered": 0, "no_name": 0, "no_room": 0, "shortened": 0, "two_lines": 0}
 SIGN_LINKS = {"DE", "DU", "DES", "D'", "LA", "LE", "LES", "L'", "ET", "&", "A", "AU", "AUX", "EN", "-", "+", "/", "THE", "OF", "AND"}
 PALE_PAINT = {3}
 SIGN_MARK = 0.27                  # share of a one-bay fascia kept for the disc or the cross                  # of the viewer's six shop paints, the ochre one takes dark letters
@@ -472,30 +473,40 @@ def add_sign(m: Mesh, ring, u0, u1, text, dark, z, hsh):
     u0, u1 = max(u0, off[i]), min(u1, off[i] + L[i])  # keep to the straight piece of wall the middle is on
     room = u1 - u0 - (0.5 if u1 - u0 > 2.4 else 0.3)
     words = text.split()
-    cap = min(SIGN_CAP, room / lettering.width(text)) if room > 0 else 0
-    while cap < SIGN_MIN and len(words) > 1:           # too long: drop words from the end, and any link word left dangling
+    fit = lambda t: min(SIGN_CAP, room / lettering.width(t)) if room > 0 else 0
+    cap, lines = fit(text), [text]
+    if cap < SIGN_TWO and len(words) > 1:              # small on one line: set it on two, split where the lines are most even
+        k = min(range(1, len(words)), key=lambda k: max(lettering.width(" ".join(words[:k])), lettering.width(" ".join(words[k:]))))
+        two = [" ".join(words[:k]), " ".join(words[k:])]
+        cap2 = min(SIGN_TWO, min(fit(t) for t in two))
+        if cap2 >= SIGN_MIN and cap2 > cap * 1.15:
+            cap, lines = cap2, two
+            SIGNS["two_lines"] += 1
+    while cap < SIGN_MIN and len(words) > 1:           # still too long: drop words from the end, and any link word left dangling
         words = words[:-1]
         while len(words) > 1 and words[-1] in SIGN_LINKS:
             words = words[:-1]
-        cap = min(SIGN_CAP, room / lettering.width(" ".join(words))) if room > 0 else 0
+        cap, lines = fit(" ".join(words)), [" ".join(words)]
     if cap < SIGN_MIN:
         SIGNS["no_room"] += 1
         return
-    if len(words) < len(text.split()):
+    if len(lines) == 1 and len(words) < len(text.split()):
         SIGNS["shortened"] += 1
-    text = " ".join(words)
     a, b = v[i], v[(i + 1) % len(v)]
     d = (b - a) / L[i]
     nrm = (d[1], -d[0], 0.0)
-    o = a + d * ((u0 + u1) / 2 - off[i] - lettering.width(text) * cap / 2) + np.array(nrm[:2]) * 0.03
     col = (CLASS_TREE, hsh[0], hsh[1], SIGN_DARK if dark else SIGN_LIGHT)
     g, c, org = lettering.GRID, lettering.CELL, lettering.ORIGIN
-    for gi, x in lettering.layout(text):
-        x0, x1, z0, z1 = (x - org) * cap, (x - org + c) * cap, z - org * cap, z + (c - org) * cap
-        p0, p1 = o + d * x0, o + d * x1
-        cx, cy = gi % g, gi // g
-        m.add([(p0[0], p0[1], z0), (p1[0], p1[1], z0), (p1[0], p1[1], z1), (p0[0], p0[1], z1)], nrm, col,
-              [(cx / g, cy / g), ((cx + 1) / g, cy / g), ((cx + 1) / g, (cy + 1) / g), (cx / g, (cy + 1) / g)], (0, 0), [0, 1, 2, 0, 2, 3])
+    mid = z + SIGN_CAP / 2                              # the middle of the fascia
+    foots = [mid - cap / 2] if len(lines) == 1 else [mid + 0.045, mid - 0.045 - cap]
+    for text, z in zip(lines, foots):
+        o = a + d * ((u0 + u1) / 2 - off[i] - lettering.width(text) * cap / 2) + np.array(nrm[:2]) * 0.03
+        for gi, x in lettering.layout(text):
+            x0, x1, z0, z1 = (x - org) * cap, (x - org + c) * cap, z - org * cap, z + (c - org) * cap
+            p0, p1 = o + d * x0, o + d * x1
+            cx, cy = gi % g, gi // g
+            m.add([(p0[0], p0[1], z0), (p1[0], p1[1], z0), (p1[0], p1[1], z1), (p0[0], p0[1], z1)], nrm, col,
+                  [(cx / g, cy / g), ((cx + 1) / g, cy / g), ((cx + 1) / g, (cy + 1) / g), (cx / g, (cy + 1) / g)], (0, 0), [0, 1, 2, 0, 2, 3])
     SIGNS["lettered"] += 1
 
 
