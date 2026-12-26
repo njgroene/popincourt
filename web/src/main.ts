@@ -2,6 +2,7 @@ import * as pc from 'playcanvas';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { Collision } from './collision';
 import { Controls } from './controls';
+import { FLY_DURATION, flyPose } from './flyover';
 import { FAR, Look, PAPER } from './look';
 import { MiniMap, type MapData } from './minimap';
 import { World } from './world';
@@ -75,6 +76,20 @@ async function main() {
   window.addEventListener('resize', onResize);
   window.addEventListener('orientationchange', onResize);
 
+  // ?fly=1 plays the scripted flight in a loop; a capture script can instead set the time frame by frame
+  const fly = params.has('fly');
+  let flyClock = 0, flyManual: number | null = null;
+  const quat = new pc.Quat(), qPitch = new pc.Quat(), qRoll = new pc.Quat();
+  let veil: HTMLDivElement | null = null;
+  if (fly) {
+    minimap.hide();
+    hint.style.display = 'none';
+    veil = document.createElement('div');
+    veil.style.cssText = `position:fixed;inset:0;pointer-events:none;background:rgb(${PAPER.map((v) => Math.round(v * 255)).join(',')})`;
+    document.body.appendChild(veil);
+    (window as never as Record<string, unknown>).__flyTime = (t: number) => { flyManual = t; };
+  }
+
   let streamTimer = 0, frameMs = 16.7, frames = 0, settledFrames = 0;
   const stats = { draws: 0, tris: 0 };
   app.on('update', (dt: number) => {
@@ -87,10 +102,23 @@ async function main() {
     const dx = (-s * i.forward + c * i.strafe) * speed * dt;
     const dy = (c * i.forward + s * i.strafe) * speed * dt;
     if (dx || dy) [px, py] = collision.move(px, py, dx, dy, RADIUS);
-    camera.setPosition(px, world.groundAt(px, py) + eye, -py);
-    camera.setEulerAngles((controls.pitch * 180) / Math.PI, (controls.yaw * 180) / Math.PI, 0);
+    if (fly) {
+      if (flyManual === null && settledFrames > 20) flyClock = (flyClock + dt) % (FLY_DURATION + 1.5);
+      const t = flyManual ?? flyClock;
+      const p = flyPose(t);
+      camera.setPosition(p.x, p.z, -p.y);
+      quat.setFromEulerAngles(0, (p.yaw * 180) / Math.PI, 0);
+      qPitch.setFromEulerAngles((p.pitch * 180) / Math.PI, 0, 0);
+      qRoll.setFromEulerAngles(0, 0, (p.roll * 180) / Math.PI);
+      camera.setRotation(quat.mul(qPitch).mul(qRoll));
+      [px, py] = [p.ax, p.ay];
+      veil!.style.opacity = String(Math.max(0, 1 - t / 1.6, (t - (FLY_DURATION - 1.6)) / 1.6));
+    } else {
+      camera.setPosition(px, world.groundAt(px, py) + eye, -py);
+      camera.setEulerAngles((controls.pitch * 180) / Math.PI, (controls.yaw * 180) / Math.PI, 0);
+    }
 
-    minimap.update(px, py, controls.yaw);
+    if (!fly) minimap.update(px, py, controls.yaw);
 
     streamTimer -= dt;
     if (streamTimer <= 0) { world.update(px, py); streamTimer = 0.25; }
@@ -99,7 +127,7 @@ async function main() {
     frameMs += (dt * 1000 - frameMs) * 0.05;
     settledFrames = world.settled(px, py) ? settledFrames + 1 : 0;
     (window as never as Record<string, unknown>).__state = {
-      ready: settledFrames > 20, frames, frameMs, x: px, y: py, draws: stats.draws, tris: stats.tris,
+      ready: settledFrames > 20, settled: settledFrames, frames, frameMs, x: px, y: py, draws: stats.draws, tris: stats.tris,
       cells: world.counts, passes: look.fullScreenPasses, look: look.enabled, device: device.deviceType,
     };
     if (showHud && frames % 10 === 0) {
