@@ -286,6 +286,52 @@ def add_roof(m: Mesh, poly: Polygon, eave, z1, z2, shape, hsh):
 
 
 BLIND = 100
+DORMER_MIN = 1.5      # a lower roof slope at least this high takes dormers (a mansard)
+ROOF_DETAIL = {"dormers": 0, "chimneys": 0}
+
+
+def add_roof_detail(m: Mesh, poly, rings, prof, ol, hof, hsh):
+    """Dormers and chimney stacks, by rule: nothing here is read from the building.
+    A dormer stands in the steep lower slope over every second window bay of a street front, where that
+    slope is at least DORMER_MIN high. A chimney stack stands on a party wall, at most two per building,
+    at least 2.5 m back from the block's outline, with a row of pots."""
+    eave, z1, z2 = prof
+    roofc, wallc = (CLASS_ROOF, hsh[0], hsh[1], 255), (CLASS_WALL, hsh[0], hsh[1], BLIND)
+    rise = z1 - eave
+    stacks = 0
+    for ri, (v, L, off, tot, rid, front, street) in enumerate(rings):
+        for i in range(len(v)):
+            a, b = v[i], v[(i + 1) % len(v)]
+            if L[i] < 1e-3:
+                continue
+            t = (b - a) / L[i]
+            inward = np.array([-t[1], t[0]])
+            if street[i] and rise >= DORMER_MIN:
+                nb, w = _bays(tot[i], hof(ri, rid[i]), hsh)
+                ht = min(1.55, rise - 0.15)
+                back = roofs.D1 * ht / rise + 0.12
+                for j in range(nb):
+                    u = BAY_MARGIN + (j + 0.5) * w - off[i]
+                    if (j + hsh[1]) % 2 or not 0.75 < u < L[i] - 0.75:
+                        continue
+                    p = a + t * u
+                    add_slab(m, _rect(p, t, inward, 1.05, back, (0, 0.16 + back / 2)), eave + 0.05, eave + ht, roofc)
+                    q0, q1 = p + inward * 0.14 - t * 0.36, p + inward * 0.14 + t * 0.36
+                    m.add([(q0[0], q0[1], eave + 0.32), (q1[0], q1[1], eave + 0.32), (q1[0], q1[1], eave + ht - 0.2), (q0[0], q0[1], eave + ht - 0.2)],
+                          (-inward[0], -inward[1], 0), (CLASS_TREE, hsh[0], hsh[1], PALE), np.zeros((4, 2)), (0, 0), [0, 1, 2, 0, 2, 3])
+                    ROOF_DETAIL["dormers"] += 1
+            elif not front[i] and L[i] >= 4.0 and stacks < 2 and z2 - eave < 9:
+                f = 0.25 + 0.5 * (((hsh[0] * 31 + hsh[1] * 17 + i * 53) % 97) / 96)
+                c = a + t * (L[i] * f) + inward * 0.28
+                pt = shapely.Point(c)
+                d = 99.0 if ol is None or ol.is_empty else pt.distance(ol)
+                if d < 2.5 or not poly.contains(pt):
+                    continue
+                top = (z2 if d >= roofs.D2 else z1 + (z2 - z1) * max(d - roofs.D1, 0) / (roofs.D2 - roofs.D1)) + 1.25
+                add_slab(m, _rect(c, t, inward, 1.25, 0.46), eave, top, wallc)
+                add_slab(m, _rect(c, t, inward, 0.95, 0.22), top, top + 0.32, (CLASS_TREE, hsh[0], hsh[1], RED))
+                stacks += 1
+                ROOF_DETAIL["chimneys"] += 1
 
 
 def _lines(g):
@@ -520,6 +566,8 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, 
     if len(tri):
         if prof:
             add_roof(m, poly, prof[0], prof[1], prof[2], shape, hsh)
+            if not soffit:
+                add_roof_detail(m, poly, rings, prof, ol, hof, hsh)
         else:
             pos = np.column_stack([verts, np.full(len(verts), roof)])
             m.add(pos, (0, 0, 1), (CLASS_ROOF, hsh[0], hsh[1], 255), verts, (0, 0), tri)
@@ -1046,6 +1094,7 @@ def run(force: bool = False) -> dict:
     for k in SIGNS:
         SIGNS[k] = 0
     FOOT.update(runs=0, moved_over_30cm=0)
+    ROOF_DETAIL.update(dormers=0, chimneys=0)
     lettering.write()
     SHOP_PLACED["places"], SHOP_PLACED["no_building"] = len(sh), len(sh) - len(near[0])
 
@@ -1166,7 +1215,7 @@ def run(force: bool = False) -> dict:
                    "x0": round(bx0 - ox, 3), "y0": round(by0 - oy, 3), "res": GROUND_RES, "nx": nx, "ny": ny},
         "cells": entries,
     }
-    (shops.STATS.parent / "shops_placed.json").write_text(json.dumps({**SHOP_PLACED, "signs": SIGNS, "fronts_on_local_ground": {k: int(v) for k, v in FOOT.items()}}, indent=1))
+    (shops.STATS.parent / "shops_placed.json").write_text(json.dumps({**SHOP_PLACED, "signs": SIGNS, "fronts_on_local_ground": {k: int(v) for k, v in FOOT.items()}, "roof_detail": ROOF_DETAIL}, indent=1))
     index_file.write_text(json.dumps(index, indent=1))
 
     # collision: building footprints as 2D polygons in local coordinates, plus the walkable boundary
