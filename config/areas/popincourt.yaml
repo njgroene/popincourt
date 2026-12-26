@@ -1,0 +1,46 @@
+# Popincourt: the first area, round the Richard-Lenoir métro in the 11th arrondissement.
+title: Popincourt
+layout: legacy                 # built before areas existed: keeps data/raw, data/interim, data/out, config/origin.json
+arrondissements: [11]
+district_km2: 3.67             # optional check on the downloaded arrondissement outline (3 % tolerance)
+
+# The walkable area ("test area"): the convex hull of two stations and two streets, grown by 50 m.
+outline:
+  kind: hull
+  stations: [Richard-Lenoir, Saint-Ambroise]
+  station_distance_m: [150, 400]      # optional check on the distance between the first two stations
+  streets:
+    - {name: Rue Amelot}
+    - {name: Rue Sedaine, within_m: 500}   # only the part this close to the origin
+  buffer_m: 50
+  limits_km2: [0.20, 0.80]
+
+origin: {station: Richard-Lenoir}
+
+# Where the walker starts: on `street`, `inset_m` in from where it meets `cross`, looking along it.
+start: {street: Passage Sainte-Anne Popincourt, cross: Boulevard Richard-Lenoir, inset_m: 9}
+
+# The path check: from the origin, each of these must be reachable on foot.
+walk_to:
+  - {station: Saint-Ambroise}
+  - {street: Rue Amelot}
+  - {street: Rue Sedaine}
+
+landmarks: [saint_ambroise]    # buildings with a model of their own (pipeline/church.py)
+audits: [panoramax]            # the photo-coverage audit of the first handoff; not needed to build
+
+# The scripted flight of ?fly=1: [seconds, x, y, z, look-at x, y, z], local metres.
+flyover:
+  - [0, -300, -640, 95, -215, -520, 0]
+  - [7, -190, -470, 70, -120, -360, 0]
+  - [13, -85, -270, 36, -45, -185, 0]
+  - [19, 5, -40, 27, 25, 40, 0]
+  - [24, 45, 105, 36, 115, 142, 0]
+  - [29, 150, 135, 58, 272, 104, 22]
+  - [33, 232, 70, 26, 256, -10, 4]
+  - [37, 254, -5, 8, 276, -83, 4]
+  - [42, 276, -83, 7, 312, -158, 4]
+  - [46, 312, -158, 9, 340, -218, 6]
+  - [51, 300, -130, 40, 335, -205, 4]
+  - [57, 262, -45, 90, 325, -170, 0]
+  - [61, 240, 10, 110, 318, -150, 0]

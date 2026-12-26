@@ -1,0 +1,7 @@
+# Charonne: a second area, used to prove the pipeline on a neighbourhood it was not written for.
+title: Charonne
+arrondissements: [11]
+outline:
+  kind: around
+  centre: {station: Charonne}
+  radius_m: 250

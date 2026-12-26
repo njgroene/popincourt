@@ -52,7 +52,9 @@ def load() -> gpd.GeoDataFrame:
                     continue
                 # the two sources do not meet exactly: close any slit narrower than 2 * SEAL against the neighbours
                 near = built.intersection(p.buffer(5))
-                sealed = near.union(p).buffer(SEAL, join_style="mitre").buffer(-SEAL, join_style="mitre").difference(near)
+                # snapped to a millimetre grid: near-coincident edges of the two sources otherwise break the overlay
+                near, p = shapely.set_precision(near, 0.001), shapely.set_precision(p, 0.001)
+                sealed = shapely.set_precision(near.union(p).buffer(SEAL, join_style="mitre").buffer(-SEAL, join_style="mitre"), 0.001).difference(near)
                 p = max((g for g in getattr(sealed, "geoms", [sealed]) if g.geom_type == "Polygon" and g.intersects(p)),
                         key=lambda g: g.area, default=p)
                 rows.append((f"VB{int(r.n_sq_vb)}_{k}", float(np.percentile(z, 90)) - ground, ground,

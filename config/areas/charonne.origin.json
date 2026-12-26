@@ -1,0 +1,10 @@
+{
+  "crs": "EPSG:2154",
+  "x": 654896.322,
+  "y": 6861809.148,
+  "wgs84": {
+    "lon": 2.3853043,
+    "lat": 48.8547411
+  },
+  "note": "Local origin of area charonne = OSM subway station node Charonne (node 256443438). Set by pipeline/test_area.py."
+}

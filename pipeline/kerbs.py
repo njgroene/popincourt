@@ -11,7 +11,7 @@ import geopandas as gpd
 import shapely
 
 from . import grid
-from .common import RAW, TO_WGS, download
+from .common import RAW_AREA, TO_WGS, download
 from .furniture import API
 
 LAYERS = {
@@ -28,7 +28,7 @@ LAYERS = {
 def layer(key: str) -> gpd.GeoDataFrame:
     x0, y0, x1, y1 = grid.build_area().buffer(20).bounds
     lo, hi = TO_WGS.transform(x0, y0), TO_WGS.transform(x1, y1)
-    f = download(API.format(LAYERS[key]), RAW / "paris" / f"kerbs_{key}.geojson", tag="paris-opendata", timeout=900,
+    f = download(API.format(LAYERS[key]), RAW_AREA / "paris" / f"kerbs_{key}.geojson", tag="paris-opendata", timeout=900,
                  params={"where": f"in_bbox(geo_point_2d, {lo[1]:.6f}, {lo[0]:.6f}, {hi[1]:.6f}, {hi[0]:.6f})"})
     g = gpd.read_file(f).to_crs(2154)
     return g[g.intersects(grid.build_area().buffer(20))]

@@ -7,13 +7,14 @@ import { spawn } from 'node:child_process';
 const [out, mode, fpsArg] = process.argv.slice(2);
 const CACHE = `${homedir()}/Library/Caches/ms-playwright`;
 const FFMPEG = process.env.FFMPEG || `${CACHE}/${readdirSync(CACHE).find((d) => d.startsWith('ffmpeg-'))}/ffmpeg-mac`;
-const FPS = Number(fpsArg || 30), DUR = 61;
+const FPS = Number(fpsArg || 30);
 const b = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const p = await (await b.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 })).newPage();
 const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
 await p.goto('http://127.0.0.1:4173/?fly=1&shot=1');
 await p.waitForFunction(() => typeof window.__flyTime === 'function', null, { timeout: 60000 }); await p.evaluate(() => window.__flyTime(0));
 await p.waitForFunction(() => window.__state?.ready === true, null, { timeout: 90000 });
+const DUR = await p.evaluate(() => window.__flyDuration);   // the flight is the area's own (config/areas/<name>.yaml)
 const at = async (t) => {
   await p.evaluate((t) => window.__flyTime(t), t);
   // wait until the cells around the new position are loaded and two frames have been drawn with them

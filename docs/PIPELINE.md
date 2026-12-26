@@ -1,0 +1,147 @@
+# The pipeline, for any Paris neighbourhood
+
+This is what was built for Popincourt, consolidated so that it runs for another neighbourhood of
+Paris from one config file. It says what each step does, where each thing in the picture comes from,
+what is measured and what is drawn by rule, and what does not carry over.
+
+## Building a new neighbourhood
+
+1. Write `config/areas/<name>.yaml`. The smallest one that works:
+
+   ```yaml
+   title: Charonne
+   arrondissements: [11]
+   outline:
+     kind: around
+     centre: {station: Charonne}      # a métro station as OpenStreetMap names it, or {lon: .., lat: ..}
+     radius_m: 250
+   ```
+
+2. Build it and look at it:
+
+   ```
+   uv run python -m pipeline.run --area <name>     # every step; each skips work already done
+   cd web && AREA=<name> npm run build              # one build shows one area
+   AREA=<name> node scripts/smoke.mjs               # walking, collision, touch
+   ```
+
+   `echo <name> > config/active_area` makes it the default for both the pipeline and the viewer.
+
+3. Read `data/areas/<name>/out/pathcheck.json` and the stats files under
+   `data/areas/<name>/interim/*_stats.json` and `*_placed.json`. They say how much was placed, how
+   much was left out and why. Then look at the six review viewpoints (`npm run screenshots`).
+
+### What it costs
+
+Measured on the two areas built so far:
+
+| | Popincourt (0.60 km², built over many sessions) | Charonne (0.20 km², built in one run) |
+|---|---|---|
+| Downloads | about 1.0 GB, of which LiDAR 0.57 GB | 0.44 GB: two new LiDAR tiles (0.28 GB), the rest cut to the area |
+| Overpass queries | 2, for the 11th | 0: the 11th was already cached |
+| Pipeline time | not measured as one run | about 3.5 minutes, of which ground cover 2.8 |
+| Shipped cells | 43 cells, 32 MB, 1.82 M triangles | 16 cells, 11 MB, 0.60 M triangles |
+| Checks | path check and smoke test pass | path check and smoke test pass |
+
+Charonne (`config/areas/charonne.yaml`, six lines) is the proof that the pipeline runs on a
+neighbourhood it was not written for. It is in the same arrondissement as Popincourt, so **the
+pipeline has not yet been run in another arrondissement**: the first run there will make the two
+Overpass queries, which have only ever been made for the 11th.
+
+LiDAR tiles are 1 km squares of 100 to 150 MB each and are shared between areas. Every request goes
+through `pipeline/common.py` and is logged in `data/raw/requests.jsonl`; the pipeline stops when
+`data/raw` reaches 30 GB.
+
+## The area config
+
+`config/areas/<name>.yaml`. Only `arrondissements` and `outline` are required.
+
+| Key | Meaning | Default |
+|---|---|---|
+| `title` | Page title | the name |
+| `arrondissements` | List of arrondissement numbers the area lies in. Bounds the OpenStreetMap extract and clips the outline. | required |
+| `district_km2` | Expected district area; the run stops if the download is more than 3 % off | no check |
+| `outline.kind` | `around` (disc: `centre`, `radius_m`), `hull` (convex hull of `stations` and `streets`, grown by `buffer_m`), or `polygon` (`file`: GeoJSON in WGS84) | required |
+| `outline.limits_km2` | Smallest and largest area accepted | `[0.05, 1.5]` |
+| `origin` | `{station: ..}` or `{lon: .., lat: ..}`: the local origin (x = y = 0) | the outline's centre or first station |
+| `start` | `{street, cross, inset_m}`: start on a street, a few metres in from a corner. Or `{x, y, yaw}`. | on the named street nearest the origin |
+| `walk_to` | List of `{station: ..}` and `{street: ..}` the path check must reach from the origin | every métro station in the area |
+| `landmarks` | Buildings with a model of their own. Only `saint_ambroise` exists. | none |
+| `audits` | Optional steps. Only `panoramax` (the photo-coverage audit of the first handoff). | none |
+| `flyover` | Keyframes `[seconds, x, y, z, look-at x, y, z]` for `?fly=1` | no flight |
+| `layout: legacy` | Popincourt only: its files stay where they were before areas existed | |
+
+Where files go: `data/raw` holds downloads shared by all areas (LiDAR tiles, one OpenStreetMap
+extract per arrondissement, the request ledger); `data/raw/areas/<name>` holds downloads cut to the
+area's bounding box; `data/areas/<name>/interim` and `.../out` hold the rest. The origin is written
+to `config/areas/<name>.origin.json`. Nothing under `data/` is committed.
+
+## The steps
+
+`uv run python -m pipeline.run --list` prints them. All geometry is Lambert-93 (EPSG:2154); the
+viewer's frame is metres east and north of the origin.
+
+| Step | Source | What it gives | How |
+|---|---|---|---|
+| `district` | Paris open data, arrondissements | The district outline | downloaded |
+| `osm` | OpenStreetMap (Overpass), two queries per arrondissement | Streets, stations, parks, amenities; shops | downloaded once, cached for good |
+| `test_area` | config + OSM | The walkable outline, the origin | by rule from the config |
+| `bdtopo` | IGN BD TOPO (WFS) | Building footprints | surveyed |
+| `lidar` | IGN LiDAR HD | Ground model on a 2 m grid; building points | measured |
+| `volumes`, `infill` | Paris "Volumes bâtis" | Low buildings BD TOPO misses | added only where LiDAR confirms them |
+| `heights` | LiDAR HD, BD TOPO as fallback | One height per building | measured (90th percentile of roof points) |
+| `roofs` | LiDAR HD | Eave, mansard break and upper roof height per building | measured; shape by rule (roofs slope back from the block's outline) |
+| `trees` | Paris tree register + LiDAR HD | Position and genus; height and crown | position surveyed, size measured |
+| `furniture` | Paris street plan, lighting register | Bollards, benches, bins, kiosks, shelters, lamps | position surveyed; **type guessed from the size of the plan symbol** |
+| `groundcover` | OSM, LiDAR HD, IGN orthophotos | Lawns, beds, sand, water, play surfaces | mapped where OSM has it, otherwise classified |
+| `shops` | OSM | Each place with one of ten front types and a name | position and name mapped; front type by rule |
+| `streetlife` | Paris terrace permits, on-street parking register | Terraces, bicycle racks, parked cars | **position from the register, layout by rule, occupancy drawn by lot** |
+| `export` | all of the above, plus `kerbs` (Paris street plan: pavements, reservations, islands, separators, crossings, cycle tracks) and `metro` (OSM) | The cells (GLB, 150 m grid), collision, heightfield, start point | see below |
+| `pathcheck` | the shipped collision | Can the targets be walked to | checked |
+| `viewpoints`, `minimap` | OSM | Six review views; the map | by rule |
+
+### What the export draws, and from what
+
+- **Ground.** The carriageway is the street space the City's plan leaves between surveyed pavements,
+  reservations, islands and kerbed separators, within 9 to 17 m of a road OpenStreetMap maps for
+  vehicles. Further than 14 m from any surveyed pavement it falls back to a width guessed from the
+  road class. Crossing outlines are surveyed; their painted bands are by rule.
+- **Buildings.** Footprint and height are real. Each street front stands on the ground in front of
+  it. **Everything on a facade is drawn in the shader by rule**: window bays (2.3 to 3 m, from a
+  hash of the building), floor heights, doors. No facade is read from the real building.
+- **Shopfronts.** Which building a shop is in, its kind and its name are from OpenStreetMap. Which
+  bays it takes, its paint, and whether it gets the Japanese-inspired treatment (Japanese
+  restaurants, and one in four other restaurants and shops) are by rule.
+- **Roof detail.** Dormers and chimneys are by rule.
+- **Métro entrances.** Position and direction from OpenStreetMap; the Art Nouveau surround is drawn
+  on every one of them, real or not.
+- **Lettering.** An alphabet drawn for the project; no font file.
+
+The look (ink and watercolour) is entirely in `web/src/look.ts` and does not depend on the area.
+
+## What does not carry over, and what to check in a new area
+
+- **Paris only.** Nine of the sources are City of Paris datasets (kerbs, furniture, trees, lamps,
+  terraces, parking, building volumes). Outside the city limits those steps have nothing to read.
+  IGN and OpenStreetMap steps would run anywhere in France.
+- **Built for the 11th.** Rules were tuned on one neighbourhood of 19th-century blocks: the mansard
+  roof rule, the 3.7 m ground floor, shops only on fronts 7 m or higher, the furniture size classes.
+  Expect them to read less well on a slab-block estate, a hill (Montmartre, Belleville: a long
+  front on a slope is still one level and gets buried at one end), the quays or the Seine.
+- **Landmarks.** A church, a station or a monument comes out as extruded footprints with rule-made
+  windows. Saint-Ambroise has a hand-built model (`pipeline/church.py`); every other landmark needs
+  one written for it.
+- **LiDAR date.** Heights are as flown (2023 in the 11th). Check `lidar/tiles.json` for the date.
+- **OpenStreetMap completeness.** Shops, passages through buildings and métro stairs are only as
+  good as the mapping. A missing `building_passage` tag is a wall across a real passage.
+- **An area across two arrondissements** needs both listed, which makes a new OpenStreetMap extract
+  (two more Overpass queries) rather than reusing the single-arrondissement ones.
+- **Cells are per area.** Two neighbouring areas are two separate viewers; nothing joins them.
+- **Not automated:** the flyover keyframes, and the judgement of whether the result looks right.
+
+## Hard rules the pipeline keeps
+
+Open-licence sources only (list and attributions: `config/sources.yaml`, `ATTRIBUTION.md`); nothing
+from Google; no photograph and no LiDAR point is shipped; no generative image model; no paid service
+or API key; nothing under `data/` is committed; Overpass is queried once per arrondissement and
+never again while the cache file exists.

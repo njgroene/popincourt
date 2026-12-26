@@ -6,16 +6,17 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
+import { DATA } from './area.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const col = JSON.parse(readFileSync(resolve(root, '../data/out/collision.json'), 'utf8'));
+const col = JSON.parse(readFileSync(resolve(DATA, 'collision.json'), 'utf8'));
 const inRing = (r, x, y) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
   if ((r[i][1] > y) !== (r[j][1] > y) && x < ((r[j][0] - r[i][0]) * (y - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; } return c; };
 const inPoly = (rings, x, y) => inRing(rings[0], x, y) && !rings.slice(1).some((h) => inRing(h, x, y));
 const insideBuilding = (x, y) => col.buildings.some((b) => inPoly(b.rings, x, y));
 const insideBounds = (x, y) => col.bounds.some((p) => inPoly(p, x, y));
 
-const server = await preview({ root, preview: { port: 4180, strictPort: true }, logLevel: 'error' });
+const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port: 4180, strictPort: true }, logLevel: 'error' });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 const out = {};
 const state = (page) => page.evaluate(() => window.__state);

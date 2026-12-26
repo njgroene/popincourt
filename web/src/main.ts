@@ -2,7 +2,7 @@ import * as pc from 'playcanvas';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { Collision } from './collision';
 import { Controls } from './controls';
-import { FLY_DURATION, flyPose } from './flyover';
+import { FLY_DURATION, flyPose, setFlyKeys } from './flyover';
 import { FAR, Look, PAPER } from './look';
 import { MiniMap, type MapData } from './minimap';
 import { World } from './world';
@@ -44,6 +44,7 @@ async function main() {
   const base = `${import.meta.env.BASE_URL}data/`;
   const world = new World(app, base, look.meshMaterial);
   const [collision] = await Promise.all([Collision.load(`${base}collision.json`), world.init()]);
+  if (world.index.title) document.title = world.index.title;   // the area names the page
   const mapData: MapData = await fetch(`${base}minimap.json`).then((r) => r.json());
   fetch(`${base}lettering.json`).then((r) => (r.ok ? r.json() : null)).then((f) => f && look.setLettering(f)).catch(() => {});
   const minimap = new MiniMap(mapData, collision.shapes);
@@ -77,7 +78,7 @@ async function main() {
   window.addEventListener('orientationchange', onResize);
 
   // ?fly=1 plays the scripted flight in a loop; a capture script can instead set the time frame by frame
-  const fly = params.has('fly');
+  const fly = params.has('fly') && setFlyKeys(await fetch(`${base}flyover.json`).then((r) => (r.ok ? r.json() : [])).catch(() => []));
   let flyClock = 0, flyManual: number | null = null;
   const quat = new pc.Quat(), qPitch = new pc.Quat(), qRoll = new pc.Quat();
   let veil: HTMLDivElement | null = null;
@@ -88,6 +89,7 @@ async function main() {
     veil.style.cssText = `position:fixed;inset:0;pointer-events:none;background:rgb(${PAPER.map((v) => Math.round(v * 255)).join(',')})`;
     document.body.appendChild(veil);
     (window as never as Record<string, unknown>).__flyTime = (t: number) => { flyManual = t; };
+    (window as never as Record<string, unknown>).__flyDuration = FLY_DURATION;
   }
 
   let streamTimer = 0, frameMs = 16.7, frames = 0, settledFrames = 0;

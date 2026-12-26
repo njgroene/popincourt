@@ -13,19 +13,22 @@ from pathlib import Path
 import requests
 from pyproj import Transformer
 
-ROOT = Path(__file__).resolve().parent.parent
-CONFIG = ROOT / "config"
-RAW = ROOT / "data" / "raw"
-INTERIM = ROOT / "data" / "interim"
-OUT = ROOT / "data" / "out"
+from . import area
+
+ROOT = area.ROOT
+CONFIG = area.CONFIG
+RAW = area.RAW              # downloads shared by every area (LiDAR tiles, OSM per arrondissement); the byte budget counts all of it
+RAW_AREA = area.RAW_AREA    # downloads cut to this area's bounding box
+INTERIM = area.INTERIM
+OUT = area.OUT
 REPORTS = ROOT / "reports"
 LEDGER = RAW / "requests.jsonl"
 
-for _d in (RAW, INTERIM, OUT, REPORTS):
+for _d in (RAW, RAW_AREA, INTERIM, OUT, REPORTS):
     _d.mkdir(parents=True, exist_ok=True)
 
 BYTE_BUDGET = 30 * 1024**3
-USER_AGENT = "paris11-webtwin-pipeline/0.1 (open-data research; generic client)"
+USER_AGENT = "paris-webtwin-pipeline/0.2 (open-data research; generic client)"
 PANORAMAX_API = "https://api.panoramax.xyz/api"
 
 TO_L93 = Transformer.from_crs("EPSG:4326", "EPSG:2154", always_xy=True)
@@ -113,9 +116,12 @@ def download(url: str, dest: Path, *, tag: str = "", params=None, timeout: float
 
 
 def load_origin() -> tuple[float, float]:
-    o = json.loads((CONFIG / "origin.json").read_text())
+    if not area.ORIGIN.exists():
+        from . import test_area
+        test_area.build()
+    o = json.loads(area.ORIGIN.read_text())
     if o.get("x") is None:
-        raise RuntimeError("config/origin.json not set; run pipeline.test_area first")
+        raise RuntimeError(f"{area.ORIGIN} not set; run pipeline.test_area first")
     return float(o["x"]), float(o["y"])
 
 

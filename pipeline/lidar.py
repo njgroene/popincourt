@@ -14,13 +14,13 @@ import shapely
 from scipy import ndimage
 
 from . import grid
-from .common import INTERIM, RAW, TO_WGS, download, http_get
+from .common import INTERIM, RAW, RAW_AREA, TO_WGS, download, http_get
 
 WFS = "https://data.geopf.fr/wfs/ows"
 LAYER = "IGNF_LIDAR-HD_METADONNEE:metadata"
 POINTS = INTERIM / "lidar_points.npz"
 DTM = INTERIM / "dtm.npz"
-TILES = RAW / "lidar" / "tiles.json"
+TILES = RAW_AREA / "lidar" / "tiles.json"   # which tiles this area needs; the tiles themselves are shared
 DTM_RES = 2.0
 GROUND, BUILDING = 2, 6
 

@@ -35,7 +35,7 @@ import shapely
 from shapely.geometry import LineString, Point, Polygon
 
 from . import grid, heights, infill, osm, test_area
-from .common import INTERIM, RAW, TO_WGS, download
+from .common import INTERIM, RAW_AREA, TO_WGS, download
 
 API = "https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/{}/exports/geojson"
 PLAN = {
@@ -60,7 +60,7 @@ SPEC = {"bollard": (1.05, 0.06), "post": (1.05, 0.04), "block": (0.5, None), "ba
 def _fetch(key: str, dataset: str, geo: str):
     x0, y0, x1, y1 = grid.build_area().buffer(20).bounds
     lo, hi = TO_WGS.transform(x0, y0), TO_WGS.transform(x1, y1)
-    f = download(API.format(dataset), RAW / "paris" / f"furniture_{key}.geojson", tag="paris-opendata", timeout=900,
+    f = download(API.format(dataset), RAW_AREA / "paris" / f"furniture_{key}.geojson", tag="paris-opendata", timeout=900,
                  params={"where": f"in_bbox({geo}, {lo[1]:.6f}, {lo[0]:.6f}, {hi[1]:.6f}, {hi[0]:.6f})"})
     g = gpd.read_file(f).to_crs(2154)
     return g[g.intersects(grid.build_area())]
@@ -155,7 +155,7 @@ def load() -> gpd.GeoDataFrame:
                     geom = rect if rect is not None else u.buffer(0.1, cap_style="flat")
                 rows.append((kind, h, r or 0.0, geom))
     rows = _chain_barriers(rows)
-    meta = download(API.format(LIGHTING).rsplit("/exports", 1)[0], RAW / "paris" / "eclairage_meta.json", tag="paris-opendata")
+    meta = download(API.format(LIGHTING).rsplit("/exports", 1)[0], RAW_AREA / "paris" / "eclairage_meta.json", tag="paris-opendata")
     geo = next(f["name"] for f in json.loads(meta.read_text())["fields"] if f["type"] in ("geo_point_2d", "geo_shape"))
     lamps = _fetch("eclairage", LIGHTING, geo)
     lamps = lamps[lamps.lib_ouvrag == "Candélabre"]

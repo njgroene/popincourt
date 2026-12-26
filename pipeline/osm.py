@@ -1,4 +1,6 @@
-"""M1 step 2: one Overpass query for the district buffered by 100 m, cached to disk."""
+"""OpenStreetMap for the district buffered by 100 m: two Overpass queries (streets and places; shops),
+each made once per set of arrondissements and cached for good. Every area in the same arrondissement
+reads the same two files."""
 from __future__ import annotations
 
 import json
@@ -6,16 +8,19 @@ import json
 import geopandas as gpd
 from shapely.geometry import LineString, Point, Polygon
 
-from . import district
+from . import area, district
 from .common import RAW, TO_L93, TO_WGS, http_get
 
 OVERPASS = "https://overpass-api.de/api/interpreter"
-CACHE = RAW / "osm" / "district_buffer100.json"
-SHOPS = RAW / "osm" / "district_buffer100_shops.json"   # second query, allowed by the user on 2026-12-26
+# the 11th was fetched before areas existed and keeps its file names
+_KEY = "district" if area.ARRONDISSEMENTS == [11] else "district_" + "-".join(str(a) for a in sorted(area.ARRONDISSEMENTS))
+CACHE = RAW / "osm" / f"{_KEY}_buffer100.json"
+SHOPS = RAW / "osm" / f"{_KEY}_buffer100_shops.json"
 
 
 def _query() -> str:
     poly = district.polygon().buffer(100).simplify(5)
+    poly = max(getattr(poly, "geoms", [poly]), key=lambda g: g.area)
     coords = " ".join(f"{lat:.6f} {lon:.6f}" for lon, lat in (TO_WGS.transform(x, y) for x, y in poly.exterior.coords))
     p = f'(poly:"{coords}")'
     return f"""[out:json][timeout:300][maxsize:1073741824];
@@ -58,6 +63,7 @@ def raw() -> dict:
 
 def _area() -> str:
     poly = district.polygon().buffer(100).simplify(5)
+    poly = max(getattr(poly, "geoms", [poly]), key=lambda g: g.area)
     coords = " ".join(f"{lat:.6f} {lon:.6f}" for lon, lat in (TO_WGS.transform(x, y) for x, y in poly.exterior.coords))
     return f'(poly:"{coords}")'
 

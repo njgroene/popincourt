@@ -27,7 +27,7 @@ import shapely.affinity
 from shapely.geometry import LineString, Polygon
 from shapely.geometry.polygon import orient
 
-from . import church, furniture, kerbs, grid, groundcover, heights, infill, lettering, lidar, metro, osm, roofs, shops, streetlife, test_area, trees
+from . import area as area_cfg, church, furniture, kerbs, grid, groundcover, heights, infill, lettering, lidar, metro, osm, roofs, shops, streetlife, test_area, trees
 from .common import CELL, OUT, ROOT, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -45,6 +45,7 @@ ONEWAY_WIDTH = {"primary": 7.0, "secondary": 6.0, "tertiary": 5.0}
 PASSAGE_WIDTH, PASSAGE_OVERRUN, PASSAGE_CLEARANCE = 3.5, 2.0, 3.8  # metres; OSM gives none of them
 KERB_REACH = {"primary": 17.0, "secondary": 13.0, "primary_link": 9.0, "secondary_link": 9.0}  # how far from a road's line its carriageway can reach
 ROAD_TRACK, ROAD_PAINT = 120, 200   # COLOR_0 alpha on the carriageway: cycle track, white paint
+CHURCH = "saint_ambroise" in area_cfg.LANDMARKS   # the one landmark with a model of its own so far
 CHURCH_APRON = 22.0   # ground drawn this far round the church
 KERB_NEAR = 14.0       # the survey is trusted this close to a surveyed pavement
 PAVEMENT_REACH = 14.0  # street space this close to any OSM highway way counts as pavement
@@ -89,29 +90,43 @@ def passages():
     return shapely.union_all(out) if out else Polygon()
 
 
-START_STREET, START_CROSS, START_INSET = "Passage Sainte-Anne Popincourt", "Boulevard Richard-Lenoir", 9.0
-
-
 def start_point(ox, oy) -> dict:
-    """Where the player first stands: the corner of START_STREET and START_CROSS, START_INSET metres into
-    START_STREET from where the two OSM centre lines meet (so on the pavement, not in the carriageway),
-    looking along START_STREET. Falls back to the origin (the Richard-Lenoir station node)."""
-    a = shapely.line_merge(shapely.union_all(osm.ways(lambda t: t.get("name") == START_STREET and "highway" in t).geometry.values))
-    b = shapely.union_all(osm.ways(lambda t: t.get("name") == START_CROSS and t.get("highway") not in (None, "cycleway", "footway")).geometry.values)
+    """Where the player first stands. With `start: {street, cross, inset_m}` in the area config: on
+    `street`, `inset_m` in from where its OSM centre line meets `cross` (so on the pavement, not in the
+    carriageway), looking along it. With `start: {x, y, yaw}`: there, in local metres. Otherwise, or if
+    the corner is not found: on the named street nearest the origin, at its nearest point, looking along it."""
+    st = area_cfg.get("start") or {}
+    if "x" in st:
+        return {"x": float(st["x"]), "y": float(st["y"]), "yaw": float(st.get("yaw", 0.0)), "note": "set in the area config"}
+    walk = ("primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "pedestrian")
     best = None
-    for line in getattr(a, "geoms", [a]):
-        if line.is_empty or line.geom_type != "LineString":
-            continue
-        c = np.asarray(line.coords)
-        for c in (c, c[::-1]):
-            if b.distance(shapely.Point(c[0])) < 0.5 and LineString(c).length > START_INSET + 5:
-                best = LineString(c)
+    if "street" in st:
+        inset = float(st.get("inset_m", 9.0))
+        a = shapely.line_merge(shapely.union_all(osm.ways(lambda t: t.get("name") == st["street"] and "highway" in t).geometry.values))
+        b = shapely.union_all(osm.ways(lambda t: t.get("name") == st["cross"] and t.get("highway") not in (None, "cycleway", "footway")).geometry.values)
+        for line in getattr(a, "geoms", [a]):
+            if line.is_empty or line.geom_type != "LineString":
+                continue
+            c = np.asarray(line.coords)
+            for c in (c, c[::-1]):
+                if b.distance(shapely.Point(c[0])) < 0.5 and LineString(c).length > inset + 5:
+                    best = LineString(c)
+        if best is not None:
+            p, q = best.interpolate(inset), best.interpolate(inset + 5)
+            note = f"corner of {st['street']} and {st['cross']}, looking into {st['street']}"
     if best is None:
-        return {"x": 0.0, "y": 0.0, "yaw": 20.0, "note": "RL, the Richard-Lenoir station node"}
-    p, q = best.interpolate(START_INSET), best.interpolate(START_INSET + 5)
+        o = shapely.Point(ox, oy)
+        w = osm.ways(lambda t: "name" in t and t.get("highway") in walk)
+        w = w[w.distance(o) < 150]
+        if not len(w):
+            return {"x": 0.0, "y": 0.0, "yaw": 0.0, "note": "the origin (no named street within 150 m)"}
+        r = w.iloc[int(np.argmin(w.distance(o).values))]
+        s = r.geometry.project(o)
+        s = min(max(s, 0.0), max(r.geometry.length - 5.0, 0.0))
+        p, q = r.geometry.interpolate(s), r.geometry.interpolate(s + 5)
+        note = f"on {r.tags['name']}, the named street nearest the origin"
     yaw = float(np.degrees(np.arctan2(-(q.x - p.x), q.y - p.y)))  # 0 = north, positive = towards west
-    return {"x": round(p.x - ox, 2), "y": round(p.y - oy, 2), "yaw": round(yaw, 1),
-            "note": f"corner of {START_STREET} and {START_CROSS}, looking into the passage"}
+    return {"x": round(p.x - ox, 2), "y": round(p.y - oy, 2), "yaw": round(yaw, 1), "note": note}
 
 
 def ground_classes(buildings: gpd.GeoDataFrame, cut=None):
@@ -119,7 +134,9 @@ def ground_classes(buildings: gpd.GeoDataFrame, cut=None):
     `cut` is ground that lies under buildings but is open to walk through; it becomes pavement."""
     # the church of Saint-Ambroise stands half outside the build area: the ground is drawn a little
     # further there so that it stands on something. No building, tree or furniture data reaches that far.
-    area = grid.build_area().union(church.footprint().buffer(CHURCH_APRON).intersection(shapely.union_all(list(grid.cells().values()))))
+    area = grid.build_area()
+    if CHURCH:
+        area = area.union(church.footprint().buffer(CHURCH_APRON).intersection(shapely.union_all(list(grid.cells().values()))))
     roads = osm.ways(lambda t: t.get("highway") in ROAD_WIDTH and t.get("tunnel") not in ("yes", "building_passage")
                      and t.get("area") != "yes")
     roads = roads[roads.intersects(area)]
@@ -1001,7 +1018,7 @@ def run(force: bool = False) -> dict:
     ox, oy = load_origin()
     b = pd.concat([heights.load()[infill.COLS], infill.load()], ignore_index=True)
     # the church of Saint-Ambroise is modelled as a church: its building parts give way to one footprint
-    cf = church.footprint()
+    cf = church.footprint() if CHURCH else Polygon()
     parts = b.geometry.representative_point().within(cf.buffer(1.0)).values
     if parts.any():
         row = {"bid": church.BID, "height": church.EAVE, "ground_z": float(b.ground_z[parts].median()), "height_source": "church",
@@ -1131,7 +1148,7 @@ def run(force: bool = False) -> dict:
             g = r.ground_z - z0
             hsh = zlib.crc32(r.bid.encode())
             hs, low = (hsh & 255, (hsh >> 8) & 255), float(min(zs.min(), g)) - 0.5
-            if r.bid == church.BID:
+            if CHURCH and r.bid == church.BID:
                 church.add(m, g, low, CLASS_WALL, CLASS_ROOF, _triangulate, _runs)
                 # its east end lies beyond the last cell: a plain apron of paving goes with the church itself
                 apron = church.footprint().buffer(CHURCH_APRON).difference(shapely.union_all(list(cells.values()))).difference(church.footprint().buffer(-0.5))
@@ -1220,7 +1237,7 @@ def run(force: bool = False) -> dict:
     (CELLS_DIR / "ground.bin").write_bytes(hf.tobytes())
 
     index = {
-        "version": 1, "crs": "EPSG:2154", "origin": {"x": ox, "y": oy, "ground_altitude_ign69": round(z0, 3)},
+        "version": 1, "area": area_cfg.NAME, "title": area_cfg.TITLE, "crs": "EPSG:2154", "origin": {"x": ox, "y": oy, "ground_altitude_ign69": round(z0, 3)},
         "frame": "local x=east, y=north, z=up (metres); glTF X=east, Y=up, Z=south",
         "cell_size": CELL, "ground_model": ground_model,
         "classes": {"wall": 0, "roof": 1, "roadway": 2, "pavement": 3, "ground": 4, "kerb": 5, "tree": 6},
@@ -1236,6 +1253,7 @@ def run(force: bool = False) -> dict:
     }
     (shops.STATS.parent / "shops_placed.json").write_text(json.dumps({**SHOP_PLACED, "signs": SIGNS, "fronts_on_local_ground": {k: int(v) for k, v in FOOT.items()}, "roof_detail": ROOF_DETAIL}, indent=1))
     index_file.write_text(json.dumps(index, indent=1))
+    (OUT / "flyover.json").write_text(json.dumps(area_cfg.get("flyover") or []))
 
     # collision: building footprints as 2D polygons in local coordinates, plus the walkable boundary
     def rings(p):

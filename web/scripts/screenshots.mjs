@@ -6,13 +6,14 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
+import { DATA } from './area.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const out = process.env.OUT ? resolve(process.env.OUT) : resolve(root, '../reports/look');
 mkdirSync(out, { recursive: true });
-const views = JSON.parse(readFileSync(resolve(root, '../data/out/viewpoints.json'), 'utf8'));
+const views = JSON.parse(readFileSync(resolve(DATA, 'viewpoints.json'), 'utf8'));
 
-const server = await preview({ root, preview: { port: 4179, strictPort: true }, logLevel: 'error' });
+const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port: 4179, strictPort: true }, logLevel: 'error' });
 const url = `http://localhost:4179/`;
 // Headless Chromium needs a GPU-backed (ANGLE) or software (SwiftShader) GL for WebGL2.
 const GPU = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'];

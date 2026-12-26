@@ -14,7 +14,7 @@ import numpy as np
 import shapely
 
 from . import bdtopo, grid, test_area
-from .common import INTERIM, RAW, TO_WGS, download
+from .common import INTERIM, RAW_AREA, TO_WGS, download
 
 URL = "https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/volumesbatisparis/exports/geojson"
 OUT = INTERIM / "volumes_batis.gpkg"
@@ -28,7 +28,7 @@ def load() -> gpd.GeoDataFrame:
     area = grid.build_area()
     x0, y0, x1, y1 = area.buffer(20).bounds
     lo, hi = TO_WGS.transform(x0, y0), TO_WGS.transform(x1, y1)
-    raw = download(URL, RAW / "paris" / "volumes_batis.geojson", tag="paris-opendata", timeout=900,
+    raw = download(URL, RAW_AREA / "paris" / "volumes_batis.geojson", tag="paris-opendata", timeout=900,
                    params={"where": f"in_bbox(geom, {lo[1]:.6f}, {lo[0]:.6f}, {hi[1]:.6f}, {hi[0]:.6f})"})
     g = gpd.read_file(raw).to_crs(2154)
     g = g[g.intersects(area)][["n_sq_vb", "c_nat_b", "l_nat_b", "nb_pl", "h_et_max", "l_plan_h", "l_plan_h_i", "geometry"]]

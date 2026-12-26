@@ -6,6 +6,7 @@ export interface CellEntry {
   bounds: [number, number, number, number]; // local minx, miny, maxx, maxy (x east, y north)
 }
 interface Index {
+  title?: string;
   cells: CellEntry[];
   start: { x: number; y: number; yaw?: number };
   ground: { file: string; x0: number; y0: number; res: number; nx: number; ny: number };

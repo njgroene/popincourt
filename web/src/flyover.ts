@@ -1,26 +1,18 @@
-// A scripted camera flight over the test area (?fly=1): down the boulevard over the trees, across the roofs,
-// low along the shopfronts of rue Popincourt, and up again. Positions are in the local frame (x east,
-// y north, z above the ground at Richard-Lenoir, metres).
+// A scripted camera flight over the area (?fly=1), through keyframes [seconds, x, y, z, look-at x, y, z]
+// in the local frame (x east, y north, z above the ground at the origin, metres).
 
 type Key = [t: number, x: number, y: number, z: number, tx: number, ty: number, tz: number];
 
-const KEYS: Key[] = [
-  [0, -300, -640, 95, -215, -520, 0],      // high over the south-west, the boulevard ahead
-  [7, -190, -470, 70, -120, -360, 0],
-  [13, -85, -270, 36, -45, -185, 0],       // down to the crowns of the boulevard's trees
-  [19, 5, -40, 27, 25, 40, 0],             // past the Richard-Lenoir entrances
-  [24, 45, 105, 36, 115, 142, 0],          // bank east
-  [29, 150, 135, 58, 272, 104, 22],        // over the roofs, the church of Saint-Ambroise ahead
-  [33, 232, 70, 26, 256, -10, 4],          // drop into rue Popincourt
-  [37, 254, -5, 8, 276, -83, 4],           // low, at first-floor height, past the shopfronts
-  [42, 276, -83, 7, 312, -158, 4],
-  [46, 312, -158, 9, 340, -218, 6],
-  [51, 300, -130, 40, 335, -205, 4],       // and back out the way it came, rising: the street falls away
-  [57, 262, -45, 90, 325, -170, 0],
-  [61, 240, 10, 110, 318, -150, 0],
-];
+let KEYS: Key[] = [];
+export let FLY_DURATION = 0;
 
-export const FLY_DURATION = KEYS[KEYS.length - 1][0];
+/** The flight is part of the area's data (flyover.json, from `flyover` in its config). False if it has none. */
+export function setFlyKeys(keys: Key[]): boolean {
+  if (!Array.isArray(keys) || keys.length < 2) return false;
+  KEYS = keys;
+  FLY_DURATION = KEYS[KEYS.length - 1][0];
+  return true;
+}
 
 export type Pose = { x: number; y: number; z: number; yaw: number; pitch: number; roll: number; ax: number; ay: number };
 

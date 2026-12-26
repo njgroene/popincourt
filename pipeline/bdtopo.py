@@ -7,7 +7,7 @@ import geopandas as gpd
 import shapely
 
 from . import grid
-from .common import INTERIM, RAW, http_get
+from .common import INTERIM, RAW_AREA, http_get
 
 WFS = "https://data.geopf.fr/wfs/ows"
 LAYER = "BDTOPO_V3:batiment"
@@ -22,7 +22,7 @@ def load() -> gpd.GeoDataFrame:
         return gpd.read_file(OUT)
     area = grid.build_area()
     x0, y0, x1, y1 = area.buffer(20).bounds
-    raw_dir = RAW / "bdtopo"
+    raw_dir = RAW_AREA / "bdtopo"
     raw_dir.mkdir(parents=True, exist_ok=True)
     feats, start = [], 0
     while True:

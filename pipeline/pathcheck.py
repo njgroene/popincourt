@@ -1,4 +1,6 @@
-"""M3 check: RL can be walked to SA, to rue Amelot and to rue Sedaine without passing through a building.
+"""Path check: from the origin, every target of the area (`walk_to` in its config, else its métro stations and its three
+longest named streets)
+can be walked to without passing through a building, and more than half the walkable ground is reachable.
 
 Path search over the shipped collision polygons (data/out/collision.json): the walkable set is the
 test-area boundary minus every building footprint grown by the player radius, rasterised at 0.5 m and
@@ -14,7 +16,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
 from shapely.geometry import Polygon
 
-from . import osm, test_area
+from . import area, osm, test_area
 from .common import OUT, load_origin
 
 RES = 0.5
@@ -74,9 +76,14 @@ def run() -> dict:
 
     def nearest_walkable(x, y):
         r, c = cell(x, y)
+        r, c = min(max(r, 0), H - 1), min(max(c, 0), W - 1)
         if walk[r, c]:
             return idx[r, c], 0.0
         ys, xs = np.nonzero(walk[max(0, r - 60):r + 60, max(0, c - 60):c + 60])
+        if not len(ys):   # deep inside a large building or a park: the nearest walkable cell anywhere
+            ys, xs = np.nonzero(walk)
+            k = np.hypot(ys - r, xs - c).argmin()
+            return idx[ys[k], xs[k]], float(np.hypot(ys[k] - r, xs[k] - c) * RES)
         dd = np.hypot(ys - min(r, 60), xs - min(c, 60))
         k = dd.argmin()
         return idx[max(0, r - 60) + ys[k], max(0, c - 60) + xs[k]], float(dd[k] * RES)
@@ -96,15 +103,30 @@ def run() -> dict:
                     out.append(idx[r, c])
         return np.array(out)
 
-    sa, sa_snap = nearest_walkable(f["sa_l93"][0] - ox, f["sa_l93"][1] - oy)
-    res = {"resolution_m": RES, "player_radius_m": RADIUS, "walkable_cells": n,
-           "rl_snap_m": snap, "sa_snap_m": sa_snap,
-           "reachable_fraction_of_walkable": float(np.isfinite(dist).mean()),
-           "rl_to_sa_m": float(dist[sa]),
-           "rl_to_rue_amelot_m": float(dist[street_cells("Rue Amelot")].min()),
-           "rl_to_rue_sedaine_m": float(dist[street_cells("Rue Sedaine")].min()),
-           "straight_line_rl_sa_m": f["rl_sa_distance_m"]}
-    res["ok"] = all(np.isfinite(res[k]) for k in ("rl_to_sa_m", "rl_to_rue_amelot_m", "rl_to_rue_sedaine_m"))
+    # what must be reachable from the origin: `walk_to` in the area config, else every métro station of the area
+    targets = area.get("walk_to")
+    if not targets:   # every métro station of the area and its three longest named streets
+        named = osm.ways(lambda t: "name" in t and t.get("highway") in ("primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "pedestrian"))
+        named = named[named.intersects(test_area.polygon())]
+        length = named.geometry.intersection(test_area.polygon()).length.groupby([t["name"] for t in named.tags]).sum()
+        targets = [{"station": s["name"]} for s in f["stations"]] + [{"street": n} for n in length.sort_values(ascending=False).index[:3]]
+    by_name = {s["name"]: s for s in f["stations"]}
+    res = {"resolution_m": RES, "player_radius_m": RADIUS, "walkable_cells": n, "origin_snap_m": snap,
+           "reachable_fraction_of_walkable": float(np.isfinite(dist).mean()), "walk_m": {}}
+    for t in targets:
+        if "station" in t:
+            s = by_name.get(t["station"])
+            if s is None:   # a station named in the config that is not one of the outline's: look it up
+                from .test_area import _station
+                from . import district
+                _, p = _station(t["station"], district.polygon())
+                s = {"x": p.x, "y": p.y}
+            k, _ = nearest_walkable(s["x"] - ox, s["y"] - oy)
+            res["walk_m"]["station " + t["station"]] = float(dist[k])
+        else:
+            c = street_cells(t["street"])
+            res["walk_m"]["street " + t["street"]] = float(dist[c].min()) if len(c) else float("inf")
+    res["ok"] = all(np.isfinite(v) for v in res["walk_m"].values()) and res["reachable_fraction_of_walkable"] > 0.5
     RESULT.write_text(json.dumps(res, indent=2))
     return res
 

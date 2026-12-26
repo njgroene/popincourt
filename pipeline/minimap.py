@@ -1,5 +1,5 @@
-"""Data for the viewer's mini map: roadway polygons, named street centrelines and the two stations,
-in local coordinates (x east, y north, metres from RL). Buildings come from collision.json."""
+"""Data for the viewer's mini map: roadway polygons, named street centrelines and the métro stations,
+in local coordinates (x east, y north, metres from the origin). Buildings come from collision.json."""
 from __future__ import annotations
 
 import json
@@ -9,10 +9,11 @@ import numpy as np
 from shapely.geometry import MultiLineString
 from shapely.ops import linemerge
 
-from . import coverage, grid, osm, test_area
+from . import grid, osm, test_area
 from .common import OUT, load_origin
 
 FILE = OUT / "minimap.json"
+STREETS = {"primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "pedestrian"}
 
 
 def run() -> dict:
@@ -23,7 +24,7 @@ def run() -> dict:
     road = g[g.cls == "roadway"].geometry.iloc[0].simplify(0.4)
     roadway = [[loc(p.exterior.coords)] + [loc(r.coords) for r in p.interiors]
                for p in getattr(road, "geoms", [road]) if p.area > 4]
-    ways = osm.ways(lambda t: "name" in t and t.get("highway") in coverage.SET_A)
+    ways = osm.ways(lambda t: "name" in t and t.get("highway") in STREETS)
     ways = ways[ways.intersects(area)]
     streets = []
     for name, grp in ways.groupby([t["name"] for t in ways.tags]):
@@ -33,8 +34,7 @@ def run() -> dict:
                 streets.append({"name": name, "pts": loc(line.coords)})
     f = test_area.facts()
     out = {"roadway": roadway, "streets": streets,
-           "stations": [{"name": "Richard-Lenoir", "x": 0.0, "y": 0.0},
-                        {"name": "Saint-Ambroise", "x": round(f["sa_l93"][0] - ox, 1), "y": round(f["sa_l93"][1] - oy, 1)}]}
+           "stations": [{"name": st["name"], "x": round(st["x"] - ox, 1), "y": round(st["y"] - oy, 1)} for st in f["stations"]]}
     FILE.write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False))
     return out
 

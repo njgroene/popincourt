@@ -16,7 +16,7 @@ import pyarrow.parquet as pq
 import shapely
 
 from . import test_area
-from .common import INTERIM, PANORAMAX_API, RAW, TO_L93, TO_WGS, http_get
+from .common import INTERIM, PANORAMAX_API, RAW_AREA, TO_L93, TO_WGS, http_get
 from .rangefile import HttpRangeFile
 
 EXPORT = "https://api.panoramax.xyz/data/geoparquet/panoramax.parquet"
@@ -34,7 +34,7 @@ def _wgs_bbox(poly):
 
 def fetch_via_export(area30) -> pa.Table:
     box = _wgs_bbox(area30)
-    cache_dir = RAW / "panoramax"
+    cache_dir = RAW_AREA / "panoramax"
     cache_dir.mkdir(parents=True, exist_ok=True)
     meta_file = cache_dir / "export_meta.json"
     f = pf = None

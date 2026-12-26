@@ -26,7 +26,7 @@ import shapely
 from scipy.spatial import cKDTree
 
 from . import grid, heights, infill, lidar, test_area
-from .common import INTERIM, RAW, TO_WGS, download
+from .common import INTERIM, RAW, RAW_AREA, TO_WGS, download
 
 URL = "https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/les-arbres/exports/geojson"
 OUT = INTERIM / "trees.gpkg"
@@ -129,7 +129,7 @@ def load() -> gpd.GeoDataFrame:
     area = grid.build_area()
     x0, y0, x1, y1 = area.buffer(20).bounds
     lo, hi = TO_WGS.transform(x0, y0), TO_WGS.transform(x1, y1)
-    raw = download(URL, RAW / "paris" / "arbres.geojson", tag="paris-opendata", timeout=900,
+    raw = download(URL, RAW_AREA / "paris" / "arbres.geojson", tag="paris-opendata", timeout=900,
                    params={"where": f"in_bbox(geo_point_2d, {lo[1]:.6f}, {lo[0]:.6f}, {hi[1]:.6f}, {hi[0]:.6f})"})
     t = gpd.read_file(raw).to_crs(2154)
     t = t[t.within(area)].reset_index(drop=True)
