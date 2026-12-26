@@ -45,6 +45,7 @@ ONEWAY_WIDTH = {"primary": 7.0, "secondary": 6.0, "tertiary": 5.0}
 PASSAGE_WIDTH, PASSAGE_OVERRUN, PASSAGE_CLEARANCE = 3.5, 2.0, 3.8  # metres; OSM gives none of them
 KERB_REACH = {"primary": 17.0, "secondary": 13.0, "primary_link": 9.0, "secondary_link": 9.0}  # how far from a road's line its carriageway can reach
 ROAD_TRACK, ROAD_PAINT = 120, 200   # COLOR_0 alpha on the carriageway: cycle track, white paint
+CHURCH_APRON = 22.0   # ground drawn this far round the church
 KERB_NEAR = 14.0       # the survey is trusted this close to a surveyed pavement
 PAVEMENT_REACH = 14.0  # street space this close to any OSM highway way counts as pavement
 
@@ -116,7 +117,9 @@ def start_point(ox, oy) -> dict:
 def ground_classes(buildings: gpd.GeoDataFrame, cut=None):
     """(roadway, pavement, ground) polygons over the build area, mutually disjoint.
     `cut` is ground that lies under buildings but is open to walk through; it becomes pavement."""
-    area = grid.build_area()
+    # the church of Saint-Ambroise stands half outside the build area: the ground is drawn a little
+    # further there so that it stands on something. No building, tree or furniture data reaches that far.
+    area = grid.build_area().union(church.footprint().buffer(CHURCH_APRON).intersection(shapely.union_all(list(grid.cells().values()))))
     roads = osm.ways(lambda t: t.get("highway") in ROAD_WIDTH and t.get("tunnel") not in ("yes", "building_passage")
                      and t.get("area") != "yes")
     roads = roads[roads.intersects(area)]
@@ -1119,6 +1122,11 @@ def run(force: bool = False) -> dict:
             hs, low = (hsh & 255, (hsh >> 8) & 255), float(min(zs.min(), g)) - 0.5
             if r.bid == church.BID:
                 church.add(m, g, low, CLASS_WALL, CLASS_ROOF, _triangulate, _runs)
+                # its east end lies beyond the last cell: a plain apron of paving goes with the church itself
+                apron = church.footprint().buffer(CHURCH_APRON).difference(shapely.union_all(list(cells.values()))).difference(church.footprint().buffer(-0.5))
+                if not apron.is_empty:
+                    ax, ay = apron.bounds[:2]
+                    add_surface(m, apron, shapely.box(ax, ay, ax + CELL, ay + CELL), CLASS_PAVEMENT, KERB, zfun)
                 continue
             prof = [g + v for v in profiles[r.bid]] if r.bid in profiles else None
             if not r.geometry.intersects(cut):
