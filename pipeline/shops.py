@@ -1,6 +1,6 @@
 """Real shops, restaurants and services from OpenStreetMap, as points with a front type.
 
-Sources: the two cached Overpass answers (pipeline/osm.py). Each place gets one of seven kinds, which is
+Sources: the two cached Overpass answers (pipeline/osm.py). Each place gets one of ten kinds, which is
 all the viewer draws of it: the front type. The name is kept for later use (lettering is not drawn).
 Places tagged on a floor other than the ground floor are left out.
 """
@@ -17,8 +17,9 @@ from .common import INTERIM
 OUT = INTERIM / "shops.gpkg"
 STATS = INTERIM / "shops_stats.json"
 
-KINDS = ["food_drink", "japanese", "food_shop", "shop", "pharmacy", "service", "vacant"]
-DRINK = {"restaurant", "cafe", "bar", "pub", "fast_food", "ice_cream", "nightclub", "biergarten", "food_court"}
+KINDS = ["restaurant", "japanese", "food_shop", "shop", "pharmacy", "service", "vacant", "cafe", "bar", "fast_food"]
+DRINK = {"restaurant": "restaurant", "cafe": "cafe", "ice_cream": "cafe", "bar": "bar", "pub": "bar", "nightclub": "bar",
+         "biergarten": "bar", "fast_food": "fast_food", "food_court": "fast_food"}
 JAPANESE = re.compile(r"japanese|sushi|ramen|udon|soba|izakaya|okonomiyaki|yakitori|bento|donburi|tempura|gyoza")
 FOOD = {"bakery", "pastry", "butcher", "greengrocer", "cheese", "deli", "seafood", "wine", "alcohol", "convenience",
         "supermarket", "chocolate", "confectionery", "tea", "coffee", "frozen_food", "health_food", "organic",
@@ -34,7 +35,8 @@ def kind(t: dict) -> str | None:
         return None
     a, s = t.get("amenity"), t.get("shop")
     if a in DRINK:
-        return "japanese" if JAPANESE.search(t.get("cuisine", "").lower()) else "food_drink"
+        japanese = DRINK[a] in ("restaurant", "fast_food") and JAPANESE.search(t.get("cuisine", "").lower())
+        return "japanese" if japanese else DRINK[a]
     if a == "pharmacy":
         return "pharmacy"
     if a in SERVICE_AMENITY:

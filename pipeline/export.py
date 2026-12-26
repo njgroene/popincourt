@@ -278,8 +278,8 @@ def _lines(g):
 
 # Real shops. The viewer lays a facade out in bays from the run length, the wall height and the building's
 # hash; _bays repeats that rule so a shop can be given whole bays. A shop's bays carry its kind in COLOR_0
-# alpha (185 + 10 * kind) and, added to the wall height in TEXCOORD_1.y, 128 * (first bay + 128 * bays).
-SHOP_CODE = {k: 185 + 10 * i for i, k in enumerate(shops.KINDS)}
+# alpha (184 + 6 * kind) and, added to the wall height in TEXCOORD_1.y, 128 * (first bay + 128 * bays).
+SHOP_CODE = {k: 184 + 6 * i for i, k in enumerate(shops.KINDS)}
 SHOP_REACH = 14.0     # a place further than this from any front of its building is not drawn
 SHOP_SIDE = 2         # a shop takes at most this many bays either side of the one it stands in
 COURT_PENALTY = 6.0   # a street front is preferred to a courtyard front this much nearer
