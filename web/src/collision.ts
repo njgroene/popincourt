@@ -10,10 +10,12 @@ export class Collision {
   private seg: Float32Array = new Float32Array(0); // ax, ay, bx, by per segment
   private buckets = new Map<number, number[]>();
   segments = 0;
+  shapes!: CollisionFile;
 
   static async load(url: string): Promise<Collision> {
     const data: CollisionFile = await (await fetch(url)).json();
     const c = new Collision();
+    c.shapes = data;
     const rings: Ring[] = [];
     for (const poly of data.bounds) rings.push(...poly);       // the player cannot leave the test area
     for (const b of data.buildings) rings.push(...b.rings);

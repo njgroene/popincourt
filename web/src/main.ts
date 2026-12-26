@@ -3,6 +3,7 @@ import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { Collision } from './collision';
 import { Controls } from './controls';
 import { FAR, Look, PAPER } from './look';
+import { MiniMap, type MapData } from './minimap';
 import { World } from './world';
 
 const EYE = 1.65, WALK = 1.4, RUN = 4.0, RADIUS = 0.3;
@@ -42,6 +43,10 @@ async function main() {
   const base = `${import.meta.env.BASE_URL}data/`;
   const world = new World(app, base, look.meshMaterial);
   const [collision] = await Promise.all([Collision.load(`${base}collision.json`), world.init()]);
+  const mapData: MapData = await fetch(`${base}minimap.json`).then((r) => r.json());
+  const minimap = new MiniMap(mapData, collision.shapes);
+  if (params.has('shot') && !params.has('map')) minimap.hide();
+  if (params.get('map') === 'full') minimap.toggle();
 
   // player state in the local frame: x east, y north (metres from RL)
   let px = num('x', world.index.start.x), py = num('y', world.index.start.y);
@@ -58,8 +63,8 @@ async function main() {
 
   const touch = 'ontouchstart' in window;
   hint.textContent = touch
-    ? 'Left thumb: walk (push to the rim to run) · right thumb: look · triple tap: readout · four-finger tap: grey-box'
-    : 'Click to look · WASD to walk · Shift to run · H: readout · L: look pass / grey-box';
+    ? 'Left thumb: walk (push to the rim to run) · right thumb: look · triple tap: readout · four-finger tap: grey-box · tap the map to open it'
+    : 'Click to look · WASD to walk · Shift to run · H: readout · L: look pass / grey-box · M: map';
   if (params.has('shot')) hint.style.display = 'none';
   setTimeout(() => (hint.style.opacity = '0'), 9000);
 
@@ -81,6 +86,8 @@ async function main() {
     if (dx || dy) [px, py] = collision.move(px, py, dx, dy, RADIUS);
     camera.setPosition(px, world.groundAt(px, py) + EYE, -py);
     camera.setEulerAngles((controls.pitch * 180) / Math.PI, (controls.yaw * 180) / Math.PI, 0);
+
+    minimap.update(px, py, controls.yaw);
 
     streamTimer -= dt;
     if (streamTimer <= 0) { world.update(px, py); streamTimer = 0.25; }

@@ -1,0 +1,44 @@
+"""Data for the viewer's mini map: roadway polygons, named street centrelines and the two stations,
+in local coordinates (x east, y north, metres from RL). Buildings come from collision.json."""
+from __future__ import annotations
+
+import json
+
+import geopandas as gpd
+import numpy as np
+from shapely.geometry import MultiLineString
+from shapely.ops import linemerge
+
+from . import coverage, grid, osm, test_area
+from .common import OUT, load_origin
+
+FILE = OUT / "minimap.json"
+
+
+def run() -> dict:
+    ox, oy = load_origin()
+    area = grid.build_area()
+    loc = lambda coords: [[round(x - ox, 1), round(y - oy, 1)] for x, y in coords]
+    g = gpd.read_file(OUT / "ground_classes.gpkg")
+    road = g[g.cls == "roadway"].geometry.iloc[0].simplify(0.4)
+    roadway = [[loc(p.exterior.coords)] + [loc(r.coords) for r in p.interiors]
+               for p in getattr(road, "geoms", [road]) if p.area > 4]
+    ways = osm.ways(lambda t: "name" in t and t.get("highway") in coverage.SET_A)
+    ways = ways[ways.intersects(area)]
+    streets = []
+    for name, grp in ways.groupby([t["name"] for t in ways.tags]):
+        m = linemerge(MultiLineString(list(grp.geometry))).intersection(area).simplify(0.8)
+        for line in getattr(m, "geoms", [m]):
+            if line.geom_type == "LineString" and line.length > 8:
+                streets.append({"name": name, "pts": loc(line.coords)})
+    f = test_area.facts()
+    out = {"roadway": roadway, "streets": streets,
+           "stations": [{"name": "Richard-Lenoir", "x": 0.0, "y": 0.0},
+                        {"name": "Saint-Ambroise", "x": round(f["sa_l93"][0] - ox, 1), "y": round(f["sa_l93"][1] - oy, 1)}]}
+    FILE.write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False))
+    return out
+
+
+if __name__ == "__main__":
+    o = run()
+    print(len(o["roadway"]), "roadway polygons;", len(o["streets"]), "street lines;", FILE.stat().st_size, "bytes")
