@@ -1,0 +1,122 @@
+import * as pc from 'playcanvas';
+import { MeshoptDecoder } from 'meshoptimizer/decoder';
+import { Collision } from './collision';
+import { Controls } from './controls';
+import { FAR, Look, PAPER } from './look';
+import { World } from './world';
+
+const EYE = 1.65, WALK = 1.4, RUN = 4.0, RADIUS = 0.3;
+const params = new URLSearchParams(location.search);
+const num = (k: string, d: number) => (params.has(k) ? Number(params.get(k)) : d);
+
+async function main() {
+  const canvas = document.getElementById('app') as HTMLCanvasElement;
+  const hud = document.getElementById('hud')!;
+  const hint = document.getElementById('hint')!;
+
+  // WebGL2 is the baseline. `?webgpu` asks for WebGPU first and falls back to WebGL2.
+  const device = await pc.createGraphicsDevice(canvas, {
+    deviceTypes: params.has('webgpu') ? ['webgpu', 'webgl2'] : ['webgl2'],
+    antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance',
+  });
+  device.maxPixelRatio = Math.min(window.devicePixelRatio, num('dpr', 2));
+
+  const options = new pc.AppOptions();
+  options.graphicsDevice = device;
+  options.componentSystems = [pc.RenderComponentSystem, pc.CameraComponentSystem];
+  options.resourceHandlers = [pc.ContainerHandler, pc.TextureHandler];
+  const app = new pc.AppBase(canvas);
+  app.init(options);
+  app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);
+  app.setCanvasResolution(pc.RESOLUTION_AUTO);
+  pc.meshoptInitialize({ decoder: MeshoptDecoder as never });
+
+  const camera = new pc.Entity('camera');
+  camera.addComponent('camera', {
+    fov: num('fov', 64), nearClip: 0.15, farClip: FAR,
+    clearColor: new pc.Color(1, 1, 1, 0), // rgb = unpainted (white = bare paper), a = 0 marks "no surface"
+  });
+  app.root.addChild(camera);
+
+  const look = new Look(app, camera);
+  const base = `${import.meta.env.BASE_URL}data/`;
+  const world = new World(app, base, look.meshMaterial);
+  const [collision] = await Promise.all([Collision.load(`${base}collision.json`), world.init()]);
+
+  // player state in the local frame: x east, y north (metres from RL)
+  let px = num('x', world.index.start.x), py = num('y', world.index.start.y);
+  const controls = new Controls(canvas);
+  controls.yaw = (num('yaw', 20) * Math.PI) / 180;     // degrees, 0 = north, positive = towards west
+  controls.pitch = (num('pitch', 0) * Math.PI) / 180;
+  [px, py] = collision.move(px, py, 0, 0, RADIUS);
+
+  let showHud = params.get('hud') === '1';
+  hud.style.display = showHud ? 'block' : 'none';
+  controls.onToggleHud = () => { showHud = !showHud; hud.style.display = showHud ? 'block' : 'none'; };
+  controls.onToggleLook = () => look.setEnabled(!look.enabled);
+  if (params.get('look') === '0') look.setEnabled(false);
+
+  const touch = 'ontouchstart' in window;
+  hint.textContent = touch
+    ? 'Left thumb: walk (push to the rim to run) · right thumb: look · triple tap: readout · four-finger tap: grey-box'
+    : 'Click to look · WASD to walk · Shift to run · H: readout · L: look pass / grey-box';
+  if (params.has('shot')) hint.style.display = 'none';
+  setTimeout(() => (hint.style.opacity = '0'), 9000);
+
+  const onResize = () => { app.resizeCanvas(); look.resize(); };
+  window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', onResize);
+
+  let streamTimer = 0, frameMs = 16.7, frames = 0, settledFrames = 0;
+  const stats = { draws: 0, tris: 0 };
+  app.on('update', (dt: number) => {
+    dt = Math.min(dt, 0.1);
+    look.resize();
+    const i = controls.intent();
+    const speed = i.run ? RUN : WALK;
+    // yaw 0 faces north (+y); forward = (-sin yaw, cos yaw), right = (cos yaw, sin yaw)
+    const s = Math.sin(controls.yaw), c = Math.cos(controls.yaw);
+    const dx = (-s * i.forward + c * i.strafe) * speed * dt;
+    const dy = (c * i.forward + s * i.strafe) * speed * dt;
+    if (dx || dy) [px, py] = collision.move(px, py, dx, dy, RADIUS);
+    camera.setPosition(px, world.groundAt(px, py) + EYE, -py);
+    camera.setEulerAngles((controls.pitch * 180) / Math.PI, (controls.yaw * 180) / Math.PI, 0);
+
+    streamTimer -= dt;
+    if (streamTimer <= 0) { world.update(px, py); streamTimer = 0.25; }
+
+    frames++;
+    frameMs += (dt * 1000 - frameMs) * 0.05;
+    settledFrames = world.settled(px, py) ? settledFrames + 1 : 0;
+    (window as never as Record<string, unknown>).__state = {
+      ready: settledFrames > 20, frames, frameMs, x: px, y: py, draws: stats.draws, tris: stats.tris,
+      cells: world.counts, passes: look.fullScreenPasses, look: look.enabled, device: device.deviceType,
+    };
+    if (showHud && frames % 10 === 0) {
+      const n = world.counts;
+      hud.textContent =
+        `frame   ${frameMs.toFixed(1)} ms  (${(1000 / frameMs).toFixed(0)} fps)\n` +
+        `draws   ${stats.draws}\n` +
+        `tris    ${stats.tris.toLocaleString()}\n` +
+        `cells   ${n.ready}/${n.total}${n.loading ? ` (+${n.loading})` : ''}\n` +
+        `pos     ${px.toFixed(1)} E  ${py.toFixed(1)} N\n` +
+        `canvas  ${device.width}x${device.height}  ${device.deviceType}\n` +
+        `look    ${look.enabled ? 'ink + wash' : 'grey-box'}`;
+    }
+  });
+  app.on('frameend', () => {
+    // the release engine build counts draw calls but not triangles, so those are summed from the
+    // cells that passed frustum culling this frame (plus the composite quad)
+    stats.draws = app.stats.drawCalls.total || stats.draws;
+    stats.tris = world.visibleTriangles() + 2;
+  });
+
+  document.body.style.background = `rgb(${PAPER.map((v) => Math.round(v * 255)).join(',')})`;
+  app.start();
+  onResize();
+}
+
+main().catch((err) => {
+  console.error(err);
+  document.getElementById('hint')!.textContent = `Could not start: ${err?.message ?? err}`;
+});

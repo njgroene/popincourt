@@ -1,0 +1,430 @@
+// Look pass, version 0: ink and watercolour on paper.
+//
+// The main render writes two RGBA8 targets (WebGL2 MRT, no extensions needed):
+//   target 0: rgb = wash colour as it would sit on white paper, a = surface id (0 = bare paper)
+//   target 1: rg = view-space normal (octahedral), ba = view depth / far, packed in 16 bits
+// One full-screen pass then draws the ink lines (edges of depth, normal and surface id, wobbled by a
+// screen-anchored noise field), a cool ambient shadow wash, the fade to paper and the paper grain.
+// Full-screen passes beyond the main render: 1.
+
+import * as pc from 'playcanvas';
+
+export const PAPER = [0.957, 0.937, 0.894] as const; // #f4efe4
+export const FAR = 300; // metres; depth range of the packed depth and the camera far plane
+export const FADE_END = 250; // geometry is fully paper by this distance
+
+const meshVS = /* glsl */ `
+attribute vec3 aPosition;
+attribute vec3 aNormal;
+attribute vec4 aColor;
+attribute vec2 aUv0;
+attribute vec2 aUv1;
+uniform mat4 matrix_model;
+uniform mat4 matrix_view;
+uniform mat4 matrix_viewProjection;
+varying vec3 vWorld;
+varying vec3 vNormalW;
+varying vec3 vNormalV;
+varying float vDepth;
+varying vec4 vColor;
+varying vec2 vUv0;
+varying vec2 vUv1;
+void main(void) {
+    vec4 world = matrix_model * vec4(aPosition, 1.0);
+    vWorld = world.xyz;
+    vNormalW = mat3(matrix_model) * aNormal;
+    vNormalV = mat3(matrix_view) * vNormalW;
+    vDepth = -(matrix_view * world).z;
+    vColor = aColor;
+    vUv0 = aUv0;
+    vUv1 = aUv1;
+    gl_Position = matrix_viewProjection * world;
+}`;
+
+const meshFS = /* glsl */ `
+uniform sampler2D uPaper;
+uniform float uLook;
+uniform float uDebug;
+uniform float uFar;
+varying vec3 vWorld;
+varying vec3 vNormalW;
+varying vec3 vNormalV;
+varying float vDepth;
+varying vec4 vColor;
+varying vec2 vUv0;
+varying vec2 vUv1;
+
+const vec3 SHADOW = vec3(0.80, 0.82, 0.94);          // cool blue-violet wash, never grey
+const vec3 LIGHT_DIR = vec3(0.42, 0.80, 0.43);       // one fixed soft daylight
+
+vec2 octEncode(vec3 n) {
+    n /= (abs(n.x) + abs(n.y) + abs(n.z));
+    vec2 e = n.z >= 0.0 ? n.xy : (1.0 - abs(n.yx)) * vec2(n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0);
+    return e * 0.5 + 0.5;
+}
+
+vec3 wallColour(float k) {
+    if (k < 0.5) return vec3(0.930, 0.880, 0.760);   // cream stone
+    if (k < 1.5) return vec3(0.925, 0.850, 0.700);   // pale ochre
+    if (k < 2.5) return vec3(0.950, 0.932, 0.885);   // off-white plaster
+    if (k < 3.5) return vec3(0.885, 0.860, 0.810);   // warm grey stone
+    return vec3(0.935, 0.865, 0.800);                // rose sand
+}
+
+void main(void) {
+    float cls = floor(vColor.r * 255.0 / 40.0 + 0.5);
+    float h1 = floor(vColor.g * 255.0 + 0.5);
+    float h2 = floor(vColor.b * 255.0 + 0.5);
+    vec3 n = normalize(vNormalW);
+    float ndl = dot(n, normalize(LIGHT_DIR));
+    bool wall = cls < 0.5;
+    bool building = cls < 1.5;
+
+    float id = building ? 8.0 + mod(h1 + h2 * 7.0, 247.0) : cls;
+    vec3 col;
+
+    if (uLook < 0.5) {
+        // plain grey-box shading, for comparison
+        col = vec3(0.80) * (0.50 + 0.50 * (ndl * 0.5 + 0.5));
+    } else {
+        vec3 base;
+        vec2 wuv;
+        if (wall) {
+            base = wallColour(mod(h1, 5.0));
+            base *= 1.0 + (h2 / 255.0 - 0.5) * 0.05;          // a building keeps its own slight tint
+            wuv = vUv0 + vec2(h1 * 0.37, h2 * 0.21);
+        } else if (cls < 1.5) {
+            base = vec3(0.640, 0.700, 0.760);                 // blue-grey zinc
+            wuv = vWorld.xz;
+        } else if (cls < 2.5) {
+            base = vec3(0.800, 0.822, 0.850);                 // roadway: cooler grey wash
+            wuv = vWorld.xz;
+        } else if (cls < 3.5) {
+            base = vec3(0.912, 0.892, 0.858);                 // pavement: light warm grey wash
+            wuv = vWorld.xz;
+        } else if (cls < 4.5) {
+            base = vec3(0.905, 0.895, 0.835);                 // courtyards and other ground
+            wuv = vWorld.xz;
+        } else {
+            base = vec3(0.840, 0.825, 0.790);                 // kerb stone
+            wuv = vWorld.xz;
+        }
+
+        // uneven wash: low-frequency blotches, and pigment pooling towards the edges of a wall
+        float blotch = texture2D(uPaper, wuv * 0.021).g;
+        float blotch2 = texture2D(uPaper, wuv * 0.083 + 0.37).b;
+        float density = 0.86 + 0.36 * (blotch - 0.5) + 0.16 * (blotch2 - 0.5);
+        if (wall) {
+            float e = min(min(vUv0.x, vUv1.x - vUv0.x), min(vUv0.y + 0.6, vUv1.y - vUv0.y));
+            float pool = 1.0 - smoothstep(0.0, 0.7 + 1.6 * blotch2, e);
+            density += 0.30 * pool;
+            // baked ambient: the foot of a wall sits in a cool shadow wash
+            float foot = exp(-max(vUv0.y, 0.0) / 1.3);
+            base *= mix(vec3(1.0), SHADOW, 0.45 * foot);
+        }
+        // thin wash = more paper showing; a dense wash deepens past the base colour
+        col = mix(vec3(1.0), base, density);
+        if (uDebug > 0.5) col = vec3(fract(vUv0.x / 5.0), fract(vUv0.y / 3.0), wall ? vUv1.y / 30.0 : 0.0);
+
+        // fixed soft daylight: faces turned away take the cool shadow wash
+        float lit = building ? smoothstep(-0.25, 0.55, ndl) : 1.0;
+        col *= mix(SHADOW, vec3(1.0), 0.20 + 0.80 * lit);
+    }
+
+    float d = clamp(vDepth / uFar, 0.0, 1.0) * 65535.0;
+    float hi = floor(d / 256.0);
+    pcFragColor0 = vec4(col, id / 255.0);
+    pcFragColor1 = vec4(octEncode(normalize(vNormalV)), hi / 255.0, (d - hi * 256.0) / 255.0);
+}`;
+
+const quadVS = /* glsl */ `
+attribute vec3 aPosition;
+varying vec2 vUv;
+void main(void) {
+    vUv = aPosition.xy * 0.5 + 0.5;
+    gl_Position = vec4(aPosition.xy, 0.5, 1.0);
+}`;
+
+const quadFS = /* glsl */ `
+uniform sampler2D uColor;
+uniform sampler2D uGeom;
+uniform sampler2D uPaper;
+uniform vec4 uScreen;     // width, height, 1/width, 1/height
+uniform vec2 uProj;       // tan(half fov) horizontally and vertically
+uniform float uFar;
+uniform float uLook;
+uniform float uLine;      // ink line half-width in pixels
+uniform float uFadeEnd;
+varying vec2 vUv;
+
+const vec3 PAPER = vec3(${PAPER.join(', ')});
+const vec3 INK = vec3(0.235, 0.270, 0.365);          // warm blue-grey, never black
+const vec3 SHADOW = vec3(0.76, 0.78, 0.93);
+
+float depthOf(vec4 g, float id) {
+    return id < 0.002 ? uFar * 8.0 : (g.z * 65280.0 + g.w * 255.0) / 65535.0 * uFar;
+}
+vec3 normalOf(vec4 g) {
+    vec2 e = g.xy * 2.0 - 1.0;
+    vec3 n = vec3(e, 1.0 - abs(e.x) - abs(e.y));
+    float t = max(-n.z, 0.0);
+    n.x += n.x >= 0.0 ? -t : t;
+    n.y += n.y >= 0.0 ? -t : t;
+    return normalize(n);
+}
+vec3 viewPos(vec2 uv, float d) {
+    return vec3((uv * 2.0 - 1.0) * uProj * d, -d);
+}
+
+void main(void) {
+    vec4 c = texture2D(uColor, vUv);
+    if (uLook < 0.5) {
+        pcFragColor0 = vec4(c.a < 0.002 ? vec3(0.80, 0.84, 0.88) : c.rgb, 1.0);
+        return;
+    }
+    vec2 px = uScreen.zw;
+    vec2 paperUv = vUv * uScreen.xy / 384.0;
+    vec4 grain = texture2D(uPaper, paperUv);
+    vec4 field = texture2D(uPaper, vUv * vec2(uScreen.x / uScreen.y, 1.0) * 1.7);   // slow, screen-anchored
+
+    vec4 g = texture2D(uGeom, vUv);
+    float dc = depthOf(g, c.a);
+
+    // ---- ink: edges sampled through a wobble field, so lines waver but stand still with the camera
+    vec4 field2 = texture2D(uPaper, vUv * vec2(uScreen.x / uScreen.y, 1.0) * 7.3 + 0.41);
+    vec2 wob = ((field.ba - 0.5) * 4.0 + (field2.ab - 0.5) * 2.2) * uLine * px;
+    float lw = uLine * (0.70 + 0.75 * field.g);
+    vec2 uvw = vUv + wob;
+    vec4 c0 = texture2D(uColor, uvw);
+    vec4 g0 = texture2D(uGeom, uvw);
+    float d0 = depthOf(g0, c0.a);
+    vec3 n0 = normalOf(g0);
+    float eDepth = 0.0, eNormal = 0.0, eId = 0.0, dNear = d0;
+    float inv0 = 1.0 / d0;
+    float lapX = -2.0 * inv0, lapY = -2.0 * inv0;
+    for (int i = 0; i < 4; i++) {
+        vec2 o = i == 0 ? vec2(lw, 0.0) : i == 1 ? vec2(-lw, 0.0) : i == 2 ? vec2(0.0, lw) : vec2(0.0, -lw);
+        vec2 uv = uvw + o * px;
+        vec4 ci = texture2D(uColor, uv);
+        vec4 gi = texture2D(uGeom, uv);
+        float di = depthOf(gi, ci.a);
+        if (i < 2) lapX += 1.0 / di; else lapY += 1.0 / di;
+        dNear = min(dNear, di);
+        if (ci.a > 0.002 && c0.a > 0.002) eNormal = max(eNormal, 1.0 - dot(n0, normalOf(gi)));
+        if (abs(ci.a - c0.a) > 0.002) {
+            // outlines between flat ground classes are fine detail: let them go at a distance
+            bool fine = ci.a > 0.002 && c0.a > 0.002 && ci.a < 0.03 && c0.a < 0.03;
+            eId = max(eId, fine ? 1.0 - smoothstep(25.0, 70.0, min(di, d0)) : 1.0);
+        }
+    }
+    // 1/depth is linear across a plane in screen space, so its second difference is zero on any
+    // flat surface however steeply it is seen, and jumps at a depth step
+    eDepth = smoothstep(0.035, 0.11, (abs(lapX) + abs(lapY)) * d0);
+    eNormal = smoothstep(0.12, 0.45, eNormal);
+    float ink = max(max(eDepth, eNormal), eId);
+    ink *= 1.0 - smoothstep(uFadeEnd * 0.62, uFadeEnd, dNear);
+    ink *= 0.62 + 0.38 * grain.r;                    // dry line on grained paper
+
+    // ---- wash
+    vec3 wash = c.a < 0.002 ? vec3(1.0) : c.rgb;
+    if (c.a > 0.002) {
+        // screen-space ambient term: recesses and corners take the cool shadow wash
+        vec3 p = viewPos(vUv, dc);
+        vec3 n = normalOf(g);
+        float occ = 0.0;
+        float rpx = clamp(1.1 / dc / uProj.y * 0.5 * uScreen.y, 3.0, 90.0);
+        float phase = grain.a * 6.2832;
+        for (int i = 0; i < 6; i++) {
+            float a = phase + float(i) * 2.39996;
+            vec2 uv = vUv + vec2(cos(a), sin(a)) * rpx * (0.35 + 0.65 * float(i) / 5.0) * px;
+            vec4 ci = texture2D(uColor, uv);
+            if (ci.a < 0.002) continue;
+            vec3 v = viewPos(uv, depthOf(texture2D(uGeom, uv), ci.a)) - p;
+            float l2 = dot(v, v) + 1e-4;
+            occ += max(dot(n, v) * inversesqrt(l2) - 0.12, 0.0) / (1.0 + l2 * 0.5);
+        }
+        float ao = clamp(occ / 6.0 * 2.6, 0.0, 1.0);
+        wash *= mix(vec3(1.0), SHADOW, ao);
+        // pigment pools against the ink line
+        wash *= 1.0 - 0.07 * ink;
+    }
+    // fade to paper with distance, complete at uFadeEnd
+    float fade = smoothstep(uFadeEnd * 0.42, uFadeEnd, dc);
+    // the wash thins out near the edges of the view, unevenly, like a study left open on the sheet
+    vec2 q = abs(vUv * 2.0 - 1.0);
+    float rim = pow(pow(q.x, 4.0) + pow(q.y, 4.0), 0.25) + (field.g - 0.5) * 0.16;
+    float thin = smoothstep(0.86, 1.07, rim) * 0.9;
+    wash = mix(wash, vec3(1.0), max(fade, thin));
+    ink *= 1.0 - 0.6 * smoothstep(0.95, 1.10, rim);
+
+    vec3 paper = PAPER * (0.955 + 0.075 * grain.r) * (0.985 + 0.03 * grain.g);
+    // paper grain shows through the wash: pigment sits more thinly on the tooth of the paper
+    wash = mix(wash, vec3(1.0), (grain.r - 0.5) * 0.10);
+    vec3 outc = mix(paper * wash, INK * (0.9 + 0.2 * grain.r), clamp(ink, 0.0, 1.0) * 0.86);
+    pcFragColor0 = vec4(outc, 1.0);
+}`;
+
+// ---------------------------------------------------------------- paper texture
+
+function mulberry(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Periodic value noise: `cells` lattice cells per tile, smooth interpolation, values 0..1. */
+function tileNoise(size: number, cells: number, seed: number): Float32Array {
+  const rnd = mulberry(seed);
+  const lat = new Float32Array(cells * cells).map(() => rnd());
+  const out = new Float32Array(size * size);
+  const s = (t: number) => t * t * (3 - 2 * t);
+  for (let y = 0; y < size; y++) {
+    const fy = (y / size) * cells, y0 = Math.floor(fy), ty = s(fy - y0);
+    for (let x = 0; x < size; x++) {
+      const fx = (x / size) * cells, x0 = Math.floor(fx), tx = s(fx - x0);
+      const a = lat[(y0 % cells) * cells + (x0 % cells)], b = lat[(y0 % cells) * cells + ((x0 + 1) % cells)];
+      const c = lat[((y0 + 1) % cells) * cells + (x0 % cells)], d = lat[((y0 + 1) % cells) * cells + ((x0 + 1) % cells)];
+      out[y * size + x] = (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+    }
+  }
+  return out;
+}
+
+/** Tiling RGBA texture: r = fine paper grain, g/b/a = three independent low-frequency fields. */
+export function createPaperTexture(device: pc.GraphicsDevice): pc.Texture {
+  const size = 256;
+  const mix = (parts: [number, number, number][]) => {
+    const out = new Float32Array(size * size);
+    let total = 0;
+    for (const [cells, weight, seed] of parts) {
+      const n = tileNoise(size, cells, seed);
+      for (let i = 0; i < out.length; i++) out[i] += n[i] * weight;
+      total += weight;
+    }
+    return out.map((v) => v / total);
+  };
+  const stretch = (a: Float32Array) => {
+    let lo = Infinity, hi = -Infinity;
+    for (const v of a) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    return a.map((v) => (v - lo) / (hi - lo));
+  };
+  const fine = stretch(mix([[128, 1.0, 11], [64, 0.9, 12], [32, 0.6, 13], [12, 0.35, 14]]));
+  const g = stretch(mix([[3, 1.0, 21], [7, 0.55, 22], [15, 0.25, 23]]));
+  const b = stretch(mix([[4, 1.0, 31], [9, 0.5, 32], [19, 0.2, 33]]));
+  const a = stretch(mix([[5, 1.0, 41], [11, 0.5, 42]]));
+  const data = new Uint8Array(size * size * 4);
+  for (let i = 0; i < size * size; i++) {
+    data[i * 4] = fine[i] * 255;
+    data[i * 4 + 1] = g[i] * 255;
+    data[i * 4 + 2] = b[i] * 255;
+    data[i * 4 + 3] = a[i] * 255;
+  }
+  return new pc.Texture(device, {
+    name: 'paper', width: size, height: size, format: pc.PIXELFORMAT_RGBA8, mipmaps: true,
+    addressU: pc.ADDRESS_REPEAT, addressV: pc.ADDRESS_REPEAT,
+    minFilter: pc.FILTER_LINEAR_MIPMAP_LINEAR, magFilter: pc.FILTER_LINEAR, levels: [data],
+  });
+}
+
+// ---------------------------------------------------------------- pass setup
+
+export class Look {
+  readonly meshMaterial: pc.ShaderMaterial;
+  readonly fullScreenPasses = 1;
+  enabled = true;
+  private quadMaterial: pc.ShaderMaterial;
+  private target: pc.RenderTarget | null = null;
+  private paper: pc.Texture;
+
+  constructor(private app: pc.AppBase, private sceneCamera: pc.Entity) {
+    const device = app.graphicsDevice;
+    this.paper = createPaperTexture(device);
+
+    this.meshMaterial = new pc.ShaderMaterial({
+      uniqueName: 'popincourt-mesh',
+      vertexGLSL: meshVS,
+      fragmentGLSL: meshFS,
+      attributes: {
+        aPosition: pc.SEMANTIC_POSITION, aNormal: pc.SEMANTIC_NORMAL, aColor: pc.SEMANTIC_COLOR,
+        aUv0: pc.SEMANTIC_TEXCOORD0, aUv1: pc.SEMANTIC_TEXCOORD1,
+      },
+    });
+    this.meshMaterial.setParameter('uPaper', this.paper);
+    this.meshMaterial.setParameter('uFar', FAR);
+    this.meshMaterial.update();
+
+    this.quadMaterial = new pc.ShaderMaterial({
+      uniqueName: 'popincourt-composite',
+      vertexGLSL: quadVS,
+      fragmentGLSL: quadFS,
+      attributes: { aPosition: pc.SEMANTIC_POSITION },
+    });
+    this.quadMaterial.depthTest = false;
+    this.quadMaterial.depthWrite = false;
+    this.quadMaterial.cull = pc.CULLFACE_NONE;
+    this.quadMaterial.setParameter('uPaper', this.paper);
+    this.quadMaterial.setParameter('uFar', FAR);
+    this.quadMaterial.setParameter('uFadeEnd', FADE_END);
+
+    // full-screen quad on its own layer, drawn by a second camera straight to the back buffer
+    const layer = new pc.Layer({ name: 'Composite' });
+    app.scene.layers.push(layer);
+    const mesh = new pc.Mesh(device);
+    mesh.setPositions([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]);
+    mesh.setIndices([0, 1, 2, 0, 2, 3]);
+    mesh.update();
+    const instance = new pc.MeshInstance(mesh, this.quadMaterial);
+    instance.cull = false;
+    const quad = new pc.Entity('composite-quad');
+    quad.addComponent('render', { type: 'asset', layers: [layer.id], castShadows: false });
+    quad.render!.meshInstances = [instance];
+    app.root.addChild(quad);
+
+    const cam = new pc.Entity('composite-camera');
+    cam.addComponent('camera', { layers: [layer.id], priority: 10, clearColorBuffer: false, clearDepthBuffer: false });
+    app.root.addChild(cam);
+
+    this.setEnabled(true);
+    this.resize();
+  }
+
+  setEnabled(on: boolean) {
+    this.enabled = on;
+    this.app.graphicsDevice.scope.resolve('uLook').setValue(on ? 1 : 0);
+    this.app.graphicsDevice.scope.resolve('uDebug').setValue(new URLSearchParams(location.search).has('debug') ? 1 : 0);
+  }
+
+  /** (Re)create the two colour targets at the current back-buffer size. */
+  resize() {
+    const device = this.app.graphicsDevice;
+    const w = Math.max(1, device.width), h = Math.max(1, device.height);
+    if (this.target && this.target.width === w && this.target.height === h) return;
+    if (this.target) {
+      const old = this.target;
+      old.destroyTextureBuffers();
+      old.destroy();
+    }
+    const make = (name: string, filter: number) => new pc.Texture(device, {
+      name, width: w, height: h, format: pc.PIXELFORMAT_RGBA8, mipmaps: false,
+      addressU: pc.ADDRESS_CLAMP_TO_EDGE, addressV: pc.ADDRESS_CLAMP_TO_EDGE, minFilter: filter, magFilter: filter,
+    });
+    const colour = make('look-colour', pc.FILTER_NEAREST);
+    const geom = make('look-geom', pc.FILTER_NEAREST);
+    this.target = new pc.RenderTarget({ name: 'look-target', colorBuffers: [colour, geom], depth: true, samples: 1 });
+    this.sceneCamera.camera!.renderTarget = this.target;
+    this.quadMaterial.setParameter('uColor', colour);
+    this.quadMaterial.setParameter('uGeom', geom);
+    this.quadMaterial.setParameter('uScreen', [w, h, 1 / w, 1 / h]);
+    // ink line about 1/700 of the short side: ~1.6 px on a 1170 px wide phone screen
+    this.quadMaterial.setParameter('uLine', Math.max(0.8, Math.min(w, h) / 720));
+    // the field of view is held on the short side of the screen, so portrait phones are not tunnel-visioned
+    const cam = this.sceneCamera.camera!;
+    cam.horizontalFov = w < h;
+    const tanShort = Math.tan((cam.fov * Math.PI) / 360);
+    this.quadMaterial.setParameter('uProj', w < h ? [tanShort, tanShort * (h / w)] : [tanShort * (w / h), tanShort]);
+    this.quadMaterial.update();
+  }
+}

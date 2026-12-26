@@ -224,6 +224,8 @@ def add_kerbs(m: Mesh, roadway, box, zfun):
 def write_glb(path, pos, nrm, col, uv0, uv1, idx, extras):
     """Minimal GLB 2.0 writer: one mesh, one primitive. `pos` is already in the glTF frame."""
     pos = pos.astype(np.float32); nrm = nrm.astype(np.float32)
+    uv0 = np.ascontiguousarray(uv0, np.float32); uv1 = np.ascontiguousarray(uv1, np.float32)
+    col = np.ascontiguousarray(col, np.uint8)
     blobs, views, accs = [], [], []
 
     def push(arr, target, ctype, typ, normalized=False, minmax=False):

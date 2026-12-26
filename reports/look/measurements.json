@@ -1,0 +1,93 @@
+[
+ {
+  "key": "1_rl",
+  "mode": "look",
+  "file": "1_rl.png",
+  "title": "At RL (Richard-Lenoir), looking towards SA",
+  "frame_ms": 16.67,
+  "draws": 9,
+  "triangles": 41123,
+  "cells": 16,
+  "full_screen_passes": 1,
+  "device": "webgl2",
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M6, Unspecified Version)"
+ },
+ {
+  "key": "2_amelot_mid",
+  "mode": "look",
+  "file": "2_amelot_mid.png",
+  "title": "Midway along rue Amelot, looking north",
+  "frame_ms": 16.67,
+  "draws": 9,
+  "triangles": 38981,
+  "cells": 17,
+  "full_screen_passes": 1,
+  "device": "webgl2",
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M6, Unspecified Version)"
+ },
+ {
+  "key": "3_amelot_north",
+  "mode": "look",
+  "file": "3_amelot_north.png",
+  "title": "North end of rue Amelot, looking back south along it",
+  "frame_ms": 16.67,
+  "draws": 8,
+  "triangles": 35624,
+  "cells": 15,
+  "full_screen_passes": 1,
+  "device": "webgl2",
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M6, Unspecified Version)"
+ },
+ {
+  "key": "4_sedaine",
+  "mode": "look",
+  "file": "4_sedaine.png",
+  "title": "On rue Sedaine, midway through its part of the test area",
+  "frame_ms": 16.67,
+  "draws": 7,
+  "triangles": 29394,
+  "cells": 15,
+  "full_screen_passes": 1,
+  "device": "webgl2",
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M6, Unspecified Version)"
+ },
+ {
+  "key": "5_sa",
+  "mode": "look",
+  "file": "5_sa.png",
+  "title": "At SA (Saint-Ambroise), looking along boulevard Voltaire",
+  "frame_ms": 16.67,
+  "draws": 9,
+  "triangles": 38374,
+  "cells": 15,
+  "full_screen_passes": 1,
+  "device": "webgl2",
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M6, Unspecified Version)"
+ },
+ {
+  "key": "6_lenoir",
+  "mode": "look",
+  "file": "6_lenoir.png",
+  "title": "Looking along boulevard Richard-Lenoir",
+  "frame_ms": 16.67,
+  "draws": 9,
+  "triangles": 34299,
+  "cells": 17,
+  "full_screen_passes": 1,
+  "device": "webgl2",
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M6, Unspecified Version)"
+ },
+ {
+  "key": "1_rl",
+  "mode": "grey",
+  "file": "1_rl_greybox.png",
+  "title": "At RL (Richard-Lenoir), looking towards SA",
+  "frame_ms": 16.67,
+  "draws": 9,
+  "triangles": 41123,
+  "cells": 16,
+  "full_screen_passes": 1,
+  "device": "webgl2",
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M6, Unspecified Version)"
+ }
+]

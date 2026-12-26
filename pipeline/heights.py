@@ -6,7 +6,7 @@ Fallbacks, per building, recorded in `height_source`:
   - no ground point within 5 m outside (footprint enclosed by other buildings): the ground model (DTM)
     under the footprint is used as the ground altitude ("lidar+dtm");
   - fewer than MIN_PTS building-class points inside: BD TOPO `hauteur` ("bdtopo");
-  - neither available: DEFAULT_HEIGHT ("default").
+  - neither available: DEFAULT_HEIGHT, or SMALL_DEFAULT_HEIGHT for footprints under SMALL_AREA ("default").
 If no LiDAR HD tile covers the area at all, every building uses BD TOPO `hauteur`.
 """
 from __future__ import annotations
@@ -24,6 +24,7 @@ OUT = INTERIM / "buildings.gpkg"
 STATS = INTERIM / "heights_stats.json"
 MIN_PTS = 10
 DEFAULT_HEIGHT = 15.0
+SMALL_AREA, SMALL_DEFAULT_HEIGHT = 20.0, 3.0
 
 
 class _Strips:
@@ -73,7 +74,8 @@ def load() -> gpd.GeoDataFrame:
             elif r.hauteur and r.hauteur > 0:
                 h, src = float(r.hauteur), "bdtopo"
             else:
-                h, src = DEFAULT_HEIGHT, "default"
+                # no data at all: a tiny footprint is a kiosk or column, not a 15 m building
+                h, src = (SMALL_DEFAULT_HEIGHT if r.geometry.area < SMALL_AREA else DEFAULT_HEIGHT), "default"
             if h < 2.0:  # LiDAR sees no volume here (demolished, or a canopy): keep a low stub, flagged
                 h, src = max(h, 2.0), src + "+min2m"
             rows.append((h, ground, src, len(zb), len(zg)))

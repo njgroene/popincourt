@@ -19,12 +19,31 @@ reports/    markdown reports and small figures
 
 ## Running
 
+The pipeline needs Python 3.11+ (managed by `uv`) and, for the GLB export step, the `gltfpack` binary that
+`npm install` puts in `web/node_modules`.
+
 ```
-uv sync                         # Python 3.11+ environment
-uv run python -m pipeline.run   # all pipeline steps; each skips work already done
-cd web && npm install && npm run dev
+cd web && npm install && cd ..
+uv sync
+uv run python -m pipeline.run      # every step in order; each skips work whose output exists
+cd web
+npm run dev                        # serves the viewer with the cells from ../data/out
+npm run build                      # static bundle in web/dist (cell data copied to dist/data)
+npm run screenshots                # six look screenshots into reports/look (headless Chromium)
+node scripts/smoke.mjs             # scripted check of controls, collision and gestures
 ```
 
-See `reports/STATUS.md` for what is built and measured.
+Downloads are cached under `data/raw` and are never fetched twice; a failed step can simply be re-run.
+
+Viewer controls: click to look, WASD to walk, Shift to run, `H` for the readout, `L` to switch between the
+look pass and grey-box shading. On touch: left thumb walks (push to the rim to run), right thumb looks,
+triple tap for the readout, four-finger tap for grey-box. URL parameters `x`, `y`, `yaw`, `pitch` place the
+camera (metres east and north of the Richard-Lenoir station, degrees).
+
+## Reports
+
+- `reports/STATUS.md`: what is built, every check with its measured value, and what is still open.
+- `reports/coverage.md`: street-by-street photo coverage of the test area.
+- `reports/predictions.md`: district-wide estimates recorded before any data was fetched.
 
 Created in [T3 Code](https://t3.codes).

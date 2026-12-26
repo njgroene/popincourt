@@ -1,0 +1,73 @@
+// 2D collision against building footprints and the test-area boundary. No physics engine:
+// the player is a circle pushed out of every nearby polygon edge.
+
+type Ring = [number, number][];
+interface CollisionFile { bounds: Ring[][]; buildings: { id: string; rings: Ring[] }[] }
+
+const GRID = 16; // metres per bucket
+
+export class Collision {
+  private seg: Float32Array = new Float32Array(0); // ax, ay, bx, by per segment
+  private buckets = new Map<number, number[]>();
+  segments = 0;
+
+  static async load(url: string): Promise<Collision> {
+    const data: CollisionFile = await (await fetch(url)).json();
+    const c = new Collision();
+    const rings: Ring[] = [];
+    for (const poly of data.bounds) rings.push(...poly);       // the player cannot leave the test area
+    for (const b of data.buildings) rings.push(...b.rings);
+    let n = 0;
+    for (const r of rings) n += r.length;
+    c.seg = new Float32Array(n * 4);
+    let k = 0;
+    for (const r of rings) {
+      for (let i = 0; i < r.length; i++) {
+        const a = r[i], b = r[(i + 1) % r.length];
+        c.seg.set([a[0], a[1], b[0], b[1]], k * 4);
+        const x0 = Math.floor(Math.min(a[0], b[0]) / GRID), x1 = Math.floor(Math.max(a[0], b[0]) / GRID);
+        const y0 = Math.floor(Math.min(a[1], b[1]) / GRID), y1 = Math.floor(Math.max(a[1], b[1]) / GRID);
+        for (let gx = x0; gx <= x1; gx++) for (let gy = y0; gy <= y1; gy++) {
+          const key = (gx + 4096) * 8192 + (gy + 4096);
+          let list = c.buckets.get(key);
+          if (!list) c.buckets.set(key, (list = []));
+          list.push(k);
+        }
+        k++;
+      }
+    }
+    c.segments = k;
+    return c;
+  }
+
+  /** Move a circle of the given radius from (x, y) by (dx, dy), sliding along walls. */
+  move(x: number, y: number, dx: number, dy: number, radius: number): [number, number] {
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / (radius * 0.5)));
+    for (let s = 0; s < steps; s++) {
+      x += dx / steps; y += dy / steps;
+      for (let iter = 0; iter < 4; iter++) {
+        let moved = false;
+        const gx0 = Math.floor((x - radius) / GRID), gx1 = Math.floor((x + radius) / GRID);
+        const gy0 = Math.floor((y - radius) / GRID), gy1 = Math.floor((y + radius) / GRID);
+        for (let gx = gx0; gx <= gx1; gx++) for (let gy = gy0; gy <= gy1; gy++) {
+          const list = this.buckets.get((gx + 4096) * 8192 + (gy + 4096));
+          if (!list) continue;
+          for (const k of list) {
+            const ax = this.seg[k * 4], ay = this.seg[k * 4 + 1], bx = this.seg[k * 4 + 2], by = this.seg[k * 4 + 3];
+            const ex = bx - ax, ey = by - ay, len2 = ex * ex + ey * ey;
+            const t = len2 > 0 ? Math.min(1, Math.max(0, ((x - ax) * ex + (y - ay) * ey) / len2)) : 0;
+            const cx = ax + ex * t, cy = ay + ey * t;
+            const px = x - cx, py = y - cy, d2 = px * px + py * py;
+            if (d2 < radius * radius && d2 > 1e-10) {
+              const d = Math.sqrt(d2), push = radius - d + 1e-4;
+              x += (px / d) * push; y += (py / d) * push;
+              moved = true;
+            }
+          }
+        }
+        if (!moved) break;
+      }
+    }
+    return [x, y];
+  }
+}
