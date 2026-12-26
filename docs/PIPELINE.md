@@ -33,6 +33,11 @@ what is measured and what is drawn by rule, and what does not carry over.
    `AREAS=name,name npm run build` keeps a build to those areas; `npm run deploy` publishes the 11th
    alone.
 
+   Each build has a number (`dist/version.json`). The viewer asks for that file past the browser's
+   cache on every start and loads the data with the number in the address; if the number is newer
+   than the code it is running, it reopens the page under `?v=<number>`. A new build therefore shows
+   on the next reload, although the host lets browsers keep files for ten minutes.
+
    When an area holds whole administrative quarters (the 11th has four), the menu lists them first:
    choosing one moves the walker to a pavement by the métro station nearest its middle, without a
    reload, and `?quarter=<name>` starts there. The button shows the quarter being walked through.

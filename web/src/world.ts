@@ -25,11 +25,11 @@ export class World {
   private ground!: Int16Array;
   private loading = 0;
 
-  constructor(private app: pc.AppBase, private base: string, private material: pc.Material) {}
+  constructor(private app: pc.AppBase, private base: string, private material: pc.Material, private ver = '') {}
 
   async init() {
-    this.index = await (await fetch(`${this.base}cells/index.json`)).json();
-    const g = await (await fetch(`${this.base}cells/${this.index.ground.file}`)).arrayBuffer();
+    this.index = await (await fetch(`${this.base}cells/index.json${this.ver}`)).json();
+    const g = await (await fetch(`${this.base}cells/${this.index.ground.file}${this.ver}`)).arrayBuffer();
     this.ground = new Int16Array(g);
     this.cells = this.index.cells.map((entry) => ({ entry, status: 'idle' as const }));
   }
@@ -84,7 +84,7 @@ export class World {
   private load(c: State) {
     c.status = 'loading';
     this.loading++;
-    const asset = new pc.Asset(c.entry.name, 'container', { url: `${this.base}cells/${c.entry.file}` });
+    const asset = new pc.Asset(c.entry.name, 'container', { url: `${this.base}cells/${c.entry.file}${this.ver}` });
     asset.once('load', () => {
       this.loading--;
       const entity = (asset.resource as pc.ContainerResource).instantiateRenderEntity({ castShadows: false, receiveShadows: false });

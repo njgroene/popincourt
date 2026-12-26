@@ -70,6 +70,22 @@ function areaMenu(areas: AreaEntry[], current: AreaEntry, quarters: Quarter[], g
   return box;
 }
 
+declare const __BUILD__: string;
+
+/** The address suffix that names the published build. version.json is asked for past every cache; when it
+ *  names a newer build than this code, the page is opened again under that number, which fetches it fresh. */
+async function version(): Promise<string> {
+  if (!__BUILD__) return '';
+  const live: string | undefined = await fetch(`${import.meta.env.BASE_URL}version.json?t=${Date.now()}`, { cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : null)).then((j) => j?.v).catch(() => undefined);
+  if (live && live !== __BUILD__ && params.get('v') !== live) {
+    params.set('v', live);
+    location.replace(`${location.pathname}?${params}${location.hash}`);
+    await new Promise(() => {});
+  }
+  return `?v=${live ?? __BUILD__}`;
+}
+
 async function main() {
   const canvas = document.getElementById('app') as HTMLCanvasElement;
   const hud = document.getElementById('hud')!;
@@ -101,17 +117,18 @@ async function main() {
 
   const look = new Look(app, camera);
   // one build holds every exported area: the first in the list unless the address names another
-  const areas: AreaEntry[] = await fetch(`${import.meta.env.BASE_URL}data/areas.json`).then((r) => r.json());
+  const ver = await version();
+  const areas: AreaEntry[] = await fetch(`${import.meta.env.BASE_URL}data/areas.json${ver}`).then((r) => r.json());
   const area = areas.find((a) => a.name === params.get('area')) ?? areas[0];
   if (!area) throw new Error('no area in this build');
   const base = `${import.meta.env.BASE_URL}data/${area.name}/`;
-  const world = new World(app, base, look.meshMaterial);
-  const [collision] = await Promise.all([Collision.load(`${base}collision.json`), world.init()]);
+  const world = new World(app, base, look.meshMaterial, ver);
+  const [collision] = await Promise.all([Collision.load(`${base}collision.json${ver}`), world.init()]);
   if (world.index.title) document.title = world.index.title;   // the area names the page
-  const mapData: MapData = await fetch(`${base}minimap.json`).then((r) => r.json());
-  fetch(`${base}lettering.json`).then((r) => (r.ok ? r.json() : null)).then((f) => f && look.setLettering(f)).catch(() => {});
+  const mapData: MapData = await fetch(`${base}minimap.json${ver}`).then((r) => r.json());
+  fetch(`${base}lettering.json${ver}`).then((r) => (r.ok ? r.json() : null)).then((f) => f && look.setLettering(f)).catch(() => {});
   const minimap = new MiniMap(mapData, collision.shapes);
-  const quarters: Quarter[] = await fetch(`${base}quarters.json`).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+  const quarters: Quarter[] = await fetch(`${base}quarters.json${ver}`).then((r) => (r.ok ? r.json() : [])).catch(() => []);
   minimap.setQuarters(quarters);
   if (params.has('shot') && !params.has('map')) minimap.hide();
   if (params.get('map') === 'full') minimap.toggle();
@@ -152,7 +169,7 @@ async function main() {
     world.update(px, py);
   }) : null;
 
-  const fly = params.has('fly') && setFlyKeys(await fetch(`${base}flyover.json`).then((r) => (r.ok ? r.json() : [])).catch(() => []));
+  const fly = params.has('fly') && setFlyKeys(await fetch(`${base}flyover.json${ver}`).then((r) => (r.ok ? r.json() : [])).catch(() => []));
   let flyClock = 0, flyManual: number | null = null;
   const quat = new pc.Quat(), qPitch = new pc.Quat(), qRoll = new pc.Quat();
   let veil: HTMLDivElement | null = null;
