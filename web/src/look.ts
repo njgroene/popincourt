@@ -43,6 +43,7 @@ void main(void) {
 
 const meshFS = /* glsl */ `
 uniform sampler2D uPaper;
+uniform sampler2D uGlyphs;
 uniform float uLook;
 uniform float uDebug;
 uniform float uFar;
@@ -82,6 +83,13 @@ void main(void) {
     bool tree = cls > 5.5;
     bool crown = tree && vColor.a > 0.89;
     bool prop = tree && vColor.a > 0.08 && !crown;        // street furniture; alpha is its material
+    // lettering on a shop fascia: a quad per letter, cut out of a distance field. It thins with distance
+    // and is gone by 45 m, where it would only flicker.
+    bool letter = prop && vColor.a > 0.81;
+    if (letter) {
+        float d = texture2D(uGlyphs, vUv0).r;
+        if (vDepth > 45.0 || d < 0.74 + 0.20 * smoothstep(20.0, 45.0, vDepth)) discard;
+    }
 
     // every building and every tree has its own id, so that an ink line falls between neighbours
     // street furniture shares two low ids: its outline against the ground fades with distance like a kerb's
@@ -89,7 +97,7 @@ void main(void) {
     float cover = cls > 3.5 && cls < 4.5 && vColor.a < 0.89 ? floor(vColor.a * 255.0 / 40.0 + 0.5) : 0.0;
     // buildings and trees take even ids; an opening in a wall takes its wall's id + 1, which the composite
     // pass treats as fine detail
-    float id = prop ? 6.0 + mod(h1, 2.0) : building || tree ? 16.0 + 2.0 * mod(h1 + h2 * 7.0 + (crown ? 3.0 : 0.0), 119.0)
+    float id = letter ? 16.0 + 2.0 * mod(h1 + h2 * 7.0, 119.0) : prop ? 6.0 + mod(h1, 2.0) : building || tree ? 16.0 + 2.0 * mod(h1 + h2 * 7.0 + (crown ? 3.0 : 0.0), 119.0)
              : cover > 0.5 ? 7.0 + cover : cls;
     vec3 col;
 
@@ -324,7 +332,8 @@ void main(void) {
             base *= 1.0 + (h2 / 255.0 - 0.5) * 0.08;
             wuv = vWorld.xz + vWorld.y * 0.7 + vec2(h1, h2);
         } else if (prop) {
-            base = vColor.a < 0.235 ? vec3(0.470, 0.560, 0.520)   // painted metal: grey-green
+            base = letter ? (vColor.a > 0.85 ? vec3(0.300, 0.310, 0.400) : vec3(0.975, 0.960, 0.915))   // lettering, dark or pale
+                 : vColor.a < 0.235 ? vec3(0.470, 0.560, 0.520)   // painted metal: grey-green
                  : vColor.a < 0.39 ? vec3(0.760, 0.640, 0.500)    // wood
                  : vColor.a < 0.55 ? vec3(0.830, 0.870, 0.880)    // glass, stone, signs: pale blue-grey
                  : vColor.a < 0.71 ? vec3(0.860, 0.380, 0.260)    // red glass of a lamp
@@ -569,6 +578,42 @@ export function createPaperTexture(device: pc.GraphicsDevice): pc.Texture {
   });
 }
 
+// The shop-sign alphabet (data/lettering.json: lines and arcs) as a distance field, one cell per letter.
+type Lettering = { grid: number; cell: number; origin: number; half: number; glyphs: { c: string; w: number; strokes: number[][][] }[] };
+
+function createGlyphTexture(device: pc.GraphicsDevice, font: Lettering | null): pc.Texture {
+  const px = 64, size = font ? font.grid * px : 4;
+  const data = new Uint8Array(size * size * 4);
+  if (font) {
+    font.glyphs.forEach((g, gi) => {
+      const cx = (gi % font.grid) * px, cy = Math.floor(gi / font.grid) * px;
+      const segs: number[][] = [];
+      for (const s of g.strokes) for (let i = 0; i + 1 < s.length; i++) segs.push([s[i][0], s[i][1], s[i + 1][0], s[i + 1][1]]);
+      for (let j = 0; j < px; j++) {
+        for (let i = 0; i < px; i++) {
+          const x = ((i + 0.5) / px) * font.cell - font.origin, y = ((j + 0.5) / px) * font.cell - font.origin;
+          let best = 1e9;
+          for (const [ax, ay, bx, by] of segs) {
+            const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+            const t = l2 > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0;
+            const ex = x - ax - t * dx, ey = y - ay - t * dy;
+            best = Math.min(best, ex * ex + ey * ey);
+          }
+          // 1 on the stroke's centre line, 0.74 at its edge (font.half), 0 from a quarter capital height away
+          const v = Math.max(0, 1 - (Math.sqrt(best) / font.half) * 0.26) * 255;
+          const k = ((cy + j) * size + cx + i) * 4;
+          data[k] = data[k + 1] = data[k + 2] = v; data[k + 3] = 255;
+        }
+      }
+    });
+  }
+  return new pc.Texture(device, {
+    name: 'glyphs', width: size, height: size, format: pc.PIXELFORMAT_RGBA8, mipmaps: false,
+    addressU: pc.ADDRESS_CLAMP_TO_EDGE, addressV: pc.ADDRESS_CLAMP_TO_EDGE,
+    minFilter: pc.FILTER_LINEAR, magFilter: pc.FILTER_LINEAR, levels: [data],
+  });
+}
+
 // ---------------------------------------------------------------- pass setup
 
 export class Look {
@@ -578,6 +623,11 @@ export class Look {
   private quadMaterial: pc.ShaderMaterial;
   private target: pc.RenderTarget | null = null;
   private paper: pc.Texture;
+
+  /** Give the look the shop-sign alphabet; until then no lettering shows. */
+  setLettering(font: unknown): void {
+    this.meshMaterial.setParameter('uGlyphs', createGlyphTexture(this.app.graphicsDevice, font as Lettering));
+  }
 
   constructor(private app: pc.AppBase, private sceneCamera: pc.Entity) {
     const device = app.graphicsDevice;
@@ -593,6 +643,7 @@ export class Look {
       },
     });
     this.meshMaterial.setParameter('uPaper', this.paper);
+    this.meshMaterial.setParameter('uGlyphs', createGlyphTexture(device, null));
     this.meshMaterial.setParameter('uFar', FAR);
     this.meshMaterial.update();
 

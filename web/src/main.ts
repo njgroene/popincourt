@@ -44,6 +44,7 @@ async function main() {
   const world = new World(app, base, look.meshMaterial);
   const [collision] = await Promise.all([Collision.load(`${base}collision.json`), world.init()]);
   const mapData: MapData = await fetch(`${base}minimap.json`).then((r) => r.json());
+  fetch(`${base}lettering.json`).then((r) => (r.ok ? r.json() : null)).then((f) => f && look.setLettering(f)).catch(() => {});
   const minimap = new MiniMap(mapData, collision.shapes);
   if (params.has('shot') && !params.has('map')) minimap.hide();
   if (params.get('map') === 'full') minimap.toggle();

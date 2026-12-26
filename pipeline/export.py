@@ -27,7 +27,7 @@ import shapely.affinity
 from shapely.geometry import LineString, Polygon
 from shapely.geometry.polygon import orient
 
-from . import furniture, grid, groundcover, heights, infill, lidar, metro, osm, roofs, shops, test_area, trees
+from . import furniture, grid, groundcover, heights, infill, lettering, lidar, metro, osm, roofs, shops, test_area, trees
 from .common import CELL, OUT, ROOT, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -285,6 +285,37 @@ SHOP_SIDE = 2         # a shop takes at most this many bays either side of the o
 COURT_PENALTY = 6.0   # a street front is preferred to a courtyard front this much nearer
 BAY_MARGIN = 0.55
 SHOP_PLACED = {"placed": 0, "no_front": 0, "low_or_short": 0, "same_bay": 0}
+SIGN_CAP, SIGN_MIN = 0.32, 0.17   # height of a capital on a fascia, and the least it may shrink to
+SIGN_LIGHT, SIGN_DARK = 212, 222  # COLOR_0 alpha of lettering (class 6): pale letters, dark letters
+SIGNS = {"lettered": 0, "no_name": 0, "no_room": 0, "shortened": 0}
+SIGN_LINKS = {"DE", "DU", "DES", "D'", "LA", "LE", "LES", "L'", "ET", "&", "A", "AU", "AUX", "EN", "-", "+", "/", "THE", "OF", "AND"}
+PALE_PAINT = {3}                  # of the viewer's six shop paints, the ochre one takes dark letters
+
+
+def _sign(kind, first, n, hsh):
+    """(first bay, bays, dark letters?) for a shop's name, or None. Repeats the viewer's choice of front."""
+    sh = (hsh[0] * 3 + first * 7 + hsh[1]) % 60
+    pick = sh // 4
+    k = pick % 6
+    jp = kind == "japanese" or (kind in ("restaurant", "shop") and sh % 4 < 1)
+    if kind == "vacant":
+        return None
+    if jp:
+        dark = pick % 3 == 1                      # pale cypress
+    elif kind == "food_shop":
+        dark = k < 3
+    elif kind == "pharmacy":
+        dark = True
+    elif kind == "fast_food":
+        dark = k in (2, 3)                        # the yellow fascia
+    elif kind in ("service", "bar"):
+        dark = False
+    else:
+        dark = k in PALE_PAINT
+    if jp or kind == "pharmacy":                  # the disc or the cross has the fascia over the entrance
+        return (first + 1, n - 1, dark) if n >= 2 else None
+    return first, n, dark
+
 
 
 def _bays(U, H, hsh):
@@ -298,7 +329,7 @@ def _bays(U, H, hsh):
 def _shop_bays(rings, pois, hq, hsh):
     """{(ring, run): per-bay (alpha, segment code) or None} for the places of one building."""
     found = {}
-    for x, y, kind in pois:
+    for x, y, kind, name in pois:
         best = None
         for ri, (v, L, off, tot, rid, front, street) in enumerate(rings):
             for i in np.where(front)[0]:
@@ -326,8 +357,8 @@ def _shop_bays(rings, pois, hq, hsh):
         if bay in slot:
             SHOP_PLACED["same_bay"] += 1
             continue
-        slot[bay] = kind
-    out = {}
+        slot[bay] = (kind, name)
+    out, signs = {}, []
     for key, slot in found.items():
         ri, r = key
         i = int(np.where(rings[ri][4] == r)[0][0])
@@ -339,10 +370,58 @@ def _shop_bays(rings, pois, hq, hsh):
             lo, hi = (max(lo, door + 1), hi) if bay > door else (lo, min(hi, door - 1))
             n = min(hi - lo + 1, 15)
             for k in range(lo, lo + n):
-                arr[k] = (SHOP_CODE[slot[bay]], lo + 128 * n)
+                arr[k] = (SHOP_CODE[slot[bay][0]], lo + 128 * n)
             SHOP_PLACED["placed"] += 1
+            s = _sign(slot[bay][0], lo, n, hsh)
+            text = lettering.clean(slot[bay][1] or "")
+            if len(text.replace(" ", "")) < 2:
+                SIGNS["no_name"] += 1
+            elif s is None or s[1] < 1:
+                SIGNS["no_room"] += 1
+            else:
+                signs.append((ri, r, BAY_MARGIN + s[0] * w, BAY_MARGIN + (s[0] + s[1]) * w, text, s[2]))
         out[key] = (arr, w)
-    return out
+    return out, signs
+
+
+def add_sign(m: Mesh, ring, u0, u1, text, dark, z, hsh):
+    """One quad per letter, 3 cm proud of the fascia, centred in [u0, u1] along a facade run."""
+    v, L, off, tot, rid, front, street = ring[:7]
+    run = ring[7]
+    um = (u0 + u1) / 2
+    ids = [i for i in range(len(v)) if rid[i] == run and L[i] > 1e-3 and front[i] and off[i] <= um <= off[i] + L[i]]
+    if not ids:
+        SIGNS["no_room"] += 1
+        return
+    i = ids[0]
+    u0, u1 = max(u0, off[i]), min(u1, off[i] + L[i])  # keep to the straight piece of wall the middle is on
+    room = u1 - u0 - 0.5
+    words = text.split()
+    cap = min(SIGN_CAP, room / lettering.width(text)) if room > 0 else 0
+    while cap < SIGN_MIN and len(words) > 1:           # too long: drop words from the end, and any link word left dangling
+        words = words[:-1]
+        while len(words) > 1 and words[-1] in SIGN_LINKS:
+            words = words[:-1]
+        cap = min(SIGN_CAP, room / lettering.width(" ".join(words))) if room > 0 else 0
+    if cap < SIGN_MIN:
+        SIGNS["no_room"] += 1
+        return
+    if len(words) < len(text.split()):
+        SIGNS["shortened"] += 1
+    text = " ".join(words)
+    a, b = v[i], v[(i + 1) % len(v)]
+    d = (b - a) / L[i]
+    nrm = (d[1], -d[0], 0.0)
+    o = a + d * ((u0 + u1) / 2 - off[i] - lettering.width(text) * cap / 2) + np.array(nrm[:2]) * 0.03
+    col = (CLASS_TREE, hsh[0], hsh[1], SIGN_DARK if dark else SIGN_LIGHT)
+    g, c, org = lettering.GRID, lettering.CELL, lettering.ORIGIN
+    for gi, x in lettering.layout(text):
+        x0, x1, z0, z1 = (x - org) * cap, (x - org + c) * cap, z - org * cap, z + (c - org) * cap
+        p0, p1 = o + d * x0, o + d * x1
+        cx, cy = gi % g, gi // g
+        m.add([(p0[0], p0[1], z0), (p1[0], p1[1], z0), (p1[0], p1[1], z1), (p0[0], p0[1], z1)], nrm, col,
+              [(cx / g, cy / g), ((cx + 1) / g, cy / g), ((cx + 1) / g, (cy + 1) / g), (cx / g, (cy + 1) / g)], (0, 0), [0, 1, 2, 0, 2, 3])
+    SIGNS["lettered"] += 1
 
 
 def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, prof=None, shape=None, pois=None):
@@ -368,7 +447,7 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, 
         front = np.array([L[i] >= 1e-3 and (ol is None or (not ol.is_empty and mid[i].distance(ol) < 0.35)) for i in range(len(v))])
         street = np.array([bool(front[i]) and st is not None and not st.is_empty and mid[i].distance(st) < 0.35 for i in range(len(v))])
         rings.append((v, L, off, tot, rid, front, street))
-    coded = _shop_bays(rings, pois, hq, hsh) if pois and not soffit else {}
+    coded, signs = _shop_bays(rings, pois, hq, hsh) if pois and not soffit else ({}, [])
     for ri, (v, L, off, tot, rid, front, street) in enumerate(rings):
         for i in range(len(v)):
             a, b = v[i], v[(i + 1) % len(v)]
@@ -389,6 +468,8 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, 
                 pos = [(p0[0], p0[1], base), (p1[0], p1[1], base), (p1[0], p1[1], roof), (p0[0], p0[1], roof)]
                 uv0 = [(off[i] + s0, base - ground), (off[i] + s1, base - ground), (off[i] + s1, h), (off[i] + s0, h)]
                 m.add(pos, (nx, ny, 0), (CLASS_WALL, hsh[0], hsh[1], alpha), uv0, (tot[i], hq + 128.0 * seg), [0, 1, 2, 0, 2, 3])
+    for ri, run, u0, u1, text, dark in signs:  # the fascia is centred 0.47 m under a 3.7 m ground floor
+        add_sign(m, (*rings[ri], run), u0, u1, text, dark, ground + 3.7 - 0.47 - SIGN_CAP / 2, hsh)
     verts, tri = _triangulate(poly)
     if len(tri):
         if prof:
@@ -873,9 +954,12 @@ def run(force: bool = False) -> dict:
     near = b.sindex.nearest(sh.geometry.values, max_distance=8.0, return_all=False)
     pois = {}
     for si, bi in zip(*near):
-        pois.setdefault(b.bid.iloc[bi], []).append((sh.geometry.iloc[si].x, sh.geometry.iloc[si].y, sh.kind.iloc[si]))
+        pois.setdefault(b.bid.iloc[bi], []).append((sh.geometry.iloc[si].x, sh.geometry.iloc[si].y, sh.kind.iloc[si], sh["name"].iloc[si] if isinstance(sh["name"].iloc[si], str) else ""))
     for k in SHOP_PLACED:
         SHOP_PLACED[k] = 0
+    for k in SIGNS:
+        SIGNS[k] = 0
+    lettering.write()
     SHOP_PLACED["places"], SHOP_PLACED["no_building"] = len(sh), len(sh) - len(near[0])
 
     cent = b.geometry.representative_point()
@@ -986,7 +1070,7 @@ def run(force: bool = False) -> dict:
                    "x0": round(bx0 - ox, 3), "y0": round(by0 - oy, 3), "res": GROUND_RES, "nx": nx, "ny": ny},
         "cells": entries,
     }
-    (shops.STATS.parent / "shops_placed.json").write_text(json.dumps(SHOP_PLACED, indent=1))
+    (shops.STATS.parent / "shops_placed.json").write_text(json.dumps({**SHOP_PLACED, "signs": SIGNS}, indent=1))
     index_file.write_text(json.dumps(index, indent=1))
 
     # collision: building footprints as 2D polygons in local coordinates, plus the walkable boundary
