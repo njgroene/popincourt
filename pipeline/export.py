@@ -21,11 +21,12 @@ import zlib
 import geopandas as gpd
 import mapbox_earcut as earcut
 import numpy as np
+import pandas as pd
 import shapely
-from shapely.geometry import Polygon
+from shapely.geometry import LineString, Polygon
 from shapely.geometry.polygon import orient
 
-from . import grid, heights, lidar, osm, test_area
+from . import grid, heights, infill, lidar, osm, test_area
 from .common import CELL, OUT, ROOT, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -39,6 +40,7 @@ ROAD_WIDTH = {"primary": 10.5, "secondary": 9.0, "tertiary": 7.0, "unclassified"
               "living_street": 4.5, "service": 3.0, "primary_link": 5.0, "secondary_link": 5.0, "tertiary_link": 4.5,
               "busway": 3.5, "cycleway": 1.8}
 ONEWAY_WIDTH = {"primary": 7.0, "secondary": 6.0, "tertiary": 5.0}
+PASSAGE_WIDTH, PASSAGE_OVERRUN, PASSAGE_CLEARANCE = 3.5, 2.0, 3.8  # metres; OSM gives none of them
 PAVEMENT_REACH = 14.0  # street space this close to any OSM highway way counts as pavement
 
 
@@ -64,8 +66,26 @@ def road_width(t: dict) -> float:
     return ROAD_WIDTH[hw]
 
 
-def ground_classes(buildings: gpd.GeoDataFrame):
-    """(roadway, pavement, ground) polygons over the build area, mutually disjoint."""
+def passages():
+    """Public ways that OSM maps as running through a building (porte cochère, covered passage), as one
+    corridor geometry. Private and no-access passages stay closed: their gates are shut in the street."""
+    w = osm.ways(lambda t: "highway" in t and "building_passage" in (t.get("tunnel"), t.get("covered"))
+                 and t.get("access", "yes") in ("yes", "permissive", "designated")
+                 and t.get("foot", "yes") != "no")
+    w = w[w.intersects(grid.build_area())]
+    out = []
+    for g in w.geometry:
+        c = np.asarray(g.coords)
+        for end, nxt in ((0, 1), (-1, -2)):  # run on past both mouths so the cut goes clean through the facades
+            d = c[end] - c[nxt]
+            c[end] = c[end] + d / max(np.hypot(*d), 1e-6) * PASSAGE_OVERRUN
+        out.append(LineString(c).buffer(PASSAGE_WIDTH / 2, cap_style="flat", join_style="mitre"))
+    return shapely.union_all(out) if out else Polygon()
+
+
+def ground_classes(buildings: gpd.GeoDataFrame, cut=None):
+    """(roadway, pavement, ground) polygons over the build area, mutually disjoint.
+    `cut` is ground that lies under buildings but is open to walk through; it becomes pavement."""
     area = grid.build_area()
     roads = osm.ways(lambda t: t.get("highway") in ROAD_WIDTH and t.get("tunnel") not in ("yes", "building_passage")
                      and t.get("area") != "yes")
@@ -85,6 +105,8 @@ def ground_classes(buildings: gpd.GeoDataFrame):
     near = shapely.union_all([shapely.union_all(ways.geometry.values).buffer(PAVEMENT_REACH, quad_segs=2)]
                              + [a.buffer(0) for a in areas])
     street = area.difference(blocks)
+    if cut is not None and not cut.is_empty:
+        street = street.union(cut.intersection(blocks_raw).intersection(area))
     pavement = street.intersection(near).difference(roadway)
     ground = area.difference(roadway).difference(pavement).difference(blocks_raw.buffer(-0.5))
     clean = lambda g: shapely.union_all([p for p in _polys(g.buffer(0)) if p.area > 0.5])
@@ -153,7 +175,9 @@ def _runs(ring: np.ndarray):
     return L, off, tot
 
 
-def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh):
+def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False):
+    """Extrude a footprint from `base` to `roof`. With `soffit`, also close it underneath (a part that
+    bridges a passage)."""
     poly = orient(poly.simplify(0.05), 1.0)
     if poly.is_empty or poly.area < 1.0:
         return
@@ -175,6 +199,10 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh):
     if len(tri):
         pos = np.column_stack([verts, np.full(len(verts), roof)])
         m.add(pos, (0, 0, 1), (CLASS_ROOF, hsh[0], hsh[1], 255), verts, (0, 0), tri)
+        if soffit:
+            pos = np.column_stack([verts, np.full(len(verts), base)])
+            m.add(pos, (0, 0, -1), (CLASS_WALL, hsh[0], hsh[1], 255), verts * 0.0, (1, 1),
+                  np.asarray(tri).reshape(-1, 3)[:, ::-1].ravel())
 
 
 def add_surface(m: Mesh, geom, box, cls, dz, zfun):
@@ -273,7 +301,8 @@ def run(force: bool = False) -> dict:
         return json.loads(index_file.read_text())
     CELLS_DIR.mkdir(parents=True, exist_ok=True)
     ox, oy = load_origin()
-    b = heights.load()
+    b = pd.concat([heights.load()[infill.COLS], infill.load()], ignore_index=True)
+    cut = passages()
     cells = grid.cells()
     area = test_area.polygon()
     pts = lidar.points()
@@ -286,7 +315,7 @@ def run(force: bool = False) -> dict:
         z0 = float(b.ground_z.mean())
         zfun = lambda x, y: np.zeros(np.shape(x))
         ground_model = "flat"
-    roadway, pavement, ground = ground_classes(b)
+    roadway, pavement, ground = ground_classes(b, cut)
 
     cent = b.geometry.representative_point()
     b["ix"] = np.floor((cent.x - ox) / CELL).astype(int)
@@ -306,7 +335,17 @@ def run(force: bool = False) -> dict:
             zs = zfun(ring[:, 0], ring[:, 1])
             g = r.ground_z - z0
             hsh = zlib.crc32(r.bid.encode())
-            add_building(m, r.geometry, float(min(zs.min(), g)) - 0.5, g, g + r.height, (hsh & 255, (hsh >> 8) & 255))
+            hs, low = (hsh & 255, (hsh >> 8) & 255), float(min(zs.min(), g)) - 0.5
+            if not r.geometry.intersects(cut):
+                add_building(m, r.geometry, low, g, g + r.height, hs)
+                continue
+            # a passage runs through: the building stands either side of it and bridges it above head height
+            for p in _polys(r.geometry.difference(cut)):
+                add_building(m, p, low, g, g + r.height, hs)
+            clear = float(zs.max()) + PASSAGE_CLEARANCE
+            if g + r.height > clear + 0.5:
+                for p in _polys(r.geometry.intersection(cut)):
+                    add_building(m, p, clear, g, g + r.height, hs, soffit=True)
         add_surface(m, roadway, box, CLASS_ROAD, 0.0, zfun)
         add_surface(m, pavement, box, CLASS_PAVEMENT, KERB, zfun)
         add_surface(m, ground, box, CLASS_GROUND, KERB, zfun)
@@ -363,7 +402,8 @@ def run(force: bool = False) -> dict:
                 for r in [p.exterior, *p.interiors]]
     col = {"version": 1, "units": "metres", "frame": "x=east, y=north, relative to config/origin.json",
            "bounds": [rings(p) for p in _polys(area)],
-           "buildings": [{"id": r.bid, "rings": rings(r.geometry.simplify(0.05))} for r in b.itertuples()]}
+           "buildings": [{"id": r.bid, "rings": rings(p.simplify(0.05))} for r in b.itertuples()
+                         for p in (_polys(r.geometry.difference(cut)) if r.geometry.intersects(cut) else [r.geometry])]}
     (OUT / "collision.json").write_text(json.dumps(col, separators=(",", ":")))
     gpd.GeoDataFrame({"cls": ["roadway", "pavement", "ground"]}, geometry=[roadway, pavement, ground],
                      crs=2154).to_file(OUT / "ground_classes.gpkg", driver="GPKG")
