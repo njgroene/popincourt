@@ -52,6 +52,7 @@ CHAIN = 0.75          # barrier strokes this close are one railing
 LAMP_DEFAULT = 6.0    # mast height when the register has none
 # kind -> (height, radius for round things or None)
 SPEC = {"bollard": (1.05, 0.06), "post": (1.05, 0.04), "block": (0.5, None), "barrier_post": (1.0, 0.04),
+        "stud": (0.45, None), "marker": (0.75, 0.035),
         "railing": (1.0, None), "bin": (0.95, 0.24), "bench": (0.85, None), "planter": (0.6, None),
         "column": (4.2, None), "kiosk": (3.0, None), "panel": (2.7, None), "shelter": (2.6, None),
         "stop_pole": (2.8, 0.04), "lamp": (LAMP_DEFAULT, 0.08)}
@@ -67,7 +68,7 @@ def _fetch(key: str, dataset: str, geo: str):
 
 
 def _objects(lines):
-    """Join touching strokes; yield (strokes of one object, rectangle, long side, short side)."""
+    """Join touching strokes; yield (strokes of one object, rectangle, long side, short side, drawn as a circle)."""
     merged = shapely.union_all(list(lines))
     blobs = shapely.union_all([g.buffer(JOIN) for g in getattr(merged, "geoms", [merged])])
     blobs = list(getattr(blobs, "geoms", [blobs]))
@@ -79,19 +80,31 @@ def _objects(lines):
         groups.setdefault(int(o), []).append(p)
     for strokes in groups.values():
         u = shapely.union_all(strokes)
+        parts = list(getattr(u, "geoms", [u]))
+        circle = all(p.is_ring for p in parts) and sum(len(p.coords) - 1 for p in parts) > 6
         rect = u.minimum_rotated_rectangle
         if rect.geom_type != "Polygon":  # a single straight stroke
             L = u.length
-            yield u, None, L, 0.0
+            yield u, None, L, 0.0, False
             continue
         c = np.asarray(rect.exterior.coords)
         a, b = float(np.hypot(*(c[1] - c[0]))), float(np.hypot(*(c[2] - c[1])))
-        yield u, rect, max(a, b), min(a, b)
+        yield u, rect, max(a, b), min(a, b), circle
 
 
-def _classify(level: str, L: float, S: float) -> str | None:
+def _classify(level: str, L: float, S: float, circle: bool = True) -> str | None:
     if level == "BORNE":
-        return ("post" if L < 0.25 else "bollard") if L < 0.6 else "block" if L < 1.5 and S >= 0.3 else None
+        # The plan draws this level with several symbols, told apart by their shape. A circle about
+        # 0.3 m across is the ordinary pavement post (99.5 % of them stand on a surveyed pavement). A
+        # circle 0.2 m across stands on the carriageway nine times in ten, in rows beside cycle lanes:
+        # a lane marker post. A 0.3 m square comes in tight rows 0.7 m apart, as often just off the
+        # kerb as on the pavement: a low stud, not a metre-high post. A thin bar half a metre long lies
+        # on the carriageway only and is a piece of a lane separator, which the kerb survey supplies.
+        if L < 0.6:
+            if not circle:
+                return "stud" if S >= 0.25 else None if L >= 0.45 else "post"
+            return "post" if L < 0.15 else "marker" if L < 0.25 else "bollard"
+        return "block" if L < 1.5 and S >= 0.3 else None
     if level == "BARRIERE":
         return "barrier_post" if L < 0.6 else "railing"
     if level == "ENVIRONNEMENT":
@@ -141,8 +154,8 @@ def load() -> gpd.GeoDataFrame:
     for key, ds in PLAN.items():
         g = _fetch(key, ds, "geo_point_2d")
         for level, part in g.groupby("lib_level"):
-            for u, rect, L, S in _objects(part.geometry.values):
-                kind = _classify(level, L, S)
+            for u, rect, L, S, circle in _objects(part.geometry.values):
+                kind = _classify(level, L, S, circle)
                 if kind is None:
                     skipped[level] = skipped.get(level, 0) + 1
                     continue

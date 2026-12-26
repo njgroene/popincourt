@@ -111,11 +111,17 @@ viewer's frame is metres east and north of the origin.
   vehicles. Further than 14 m from any surveyed pavement it falls back to a width guessed from the
   road class. Crossing outlines are surveyed; their painted bands are by rule.
 - **Buildings.** Footprint and height are real. Each street front stands on the ground in front of
-  it. **Everything on a facade is drawn in the shader by rule**: window bays (2.3 to 3 m, from a
+  it: the upper floors keep one level, and on a slope the ground floor is stretched or squeezed, by
+  1.2 m at most, so that doors and shop windows meet the ground along the whole front. **Everything on a facade is drawn in the shader by rule**: window bays (2.3 to 3 m, from a
   hash of the building), floor heights, doors. No facade is read from the real building.
 - **Shopfronts.** Which building a shop is in, its kind and its name are from OpenStreetMap. Which
   bays it takes, its paint, and whether it gets the Japanese-inspired treatment (Japanese
   restaurants, and one in four other restaurants and shops) are by rule.
+- **Street furniture.** Positions are surveyed; shapes are typical. The City's plan draws posts with
+  several symbols, read by shape: a 0.3 m circle is a pavement post, a 0.2 m circle a lane marker
+  post on the carriageway, a 0.3 m square a low stud. A pavement post the two surveys put up to 1 m
+  off the kerb is stood back on the pavement. What the symbols mean was inferred from where they
+  stand, not from a legend.
 - **Roof detail.** Dormers and chimneys are by rule.
 - **Métro entrances.** Position and direction from OpenStreetMap; the Art Nouveau surround is drawn
   on every one of them, real or not.
@@ -130,8 +136,9 @@ The look (ink and watercolour) is entirely in `web/src/look.ts` and does not dep
   IGN and OpenStreetMap steps would run anywhere in France.
 - **Built for the 11th.** Rules were tuned on one neighbourhood of 19th-century blocks: the mansard
   roof rule, the 3.7 m ground floor, shops only on fronts 7 m or higher, the furniture size classes.
-  Expect them to read less well on a slab-block estate, a hill (Montmartre, Belleville: a long
-  front on a slope is still one level and gets buried at one end), the quays or the Seine.
+  Expect them to read less well on a slab-block estate, a hill (Montmartre, Belleville: a ground
+  floor follows a slope by 1.2 m at most, and fronts lower than 7 m not at all), the quays or the
+  Seine.
 - **Landmarks.** A church, a station or a monument comes out as extruded footprints with rule-made
   windows. Saint-Ambroise has a hand-built model (`pipeline/church.py`); every other landmark needs
   one written for it.

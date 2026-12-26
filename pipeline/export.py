@@ -24,6 +24,7 @@ import numpy as np
 import pandas as pd
 import shapely
 import shapely.affinity
+import shapely.ops
 from shapely.geometry import LineString, Polygon
 from shapely.geometry.polygon import orient
 
@@ -372,8 +373,28 @@ SHOP_SIDE = 2         # a shop takes at most this many bays either side of the o
 COURT_PENALTY = 6.0   # a street front is preferred to a courtyard front this much nearer
 BAY_MARGIN = 0.55
 FURNITURE_ON_ROAD: dict = {}
+POST_NUDGE, POST_INSET = 1.0, 0.3   # a pavement post up to this far onto the carriageway is stood this far behind the kerb
 FOOT_LIMIT = 4.0      # a front is not moved further than this from the building's ground altitude (bad ground under a bridge or a wall)
-FOOT = {"runs": 0, "moved_over_30cm": 0}
+FOOT = {"runs": 0, "moved_over_30cm": 0, "sloping": 0, "sloping_followed": 0}
+STEEP: list = []      # (how far the ground leaves the level, a point 10 m in front, yaw to face the wall, followed, on a street)
+FOOT_SLOPE = 0.3      # a run whose ground leaves its one level by more than this somewhere is a sloping front
+FOOT_FOLLOW = 0.1     # from this much the ground floor follows the ground along the run
+FOOT_STRETCH = 1.2    # the ground floor is stretched or squeezed by at most this much to reach the ground
+GROUND_FLOOR = 3.7    # the viewer's ground-floor height for a front of 7 m or more (look.ts)
+
+
+def _knots(U, Z, tol=0.05):
+    """Indices of the points that keep the profile (U, Z) within tol: Douglas-Peucker."""
+    keep, stack = {0, len(U) - 1}, [(0, len(U) - 1)]
+    while stack:
+        a, b = stack.pop()
+        if b - a < 2:
+            continue
+        d = np.abs(Z[a + 1:b] - np.interp(U[a + 1:b], [U[a], U[b]], [Z[a], Z[b]]))
+        k = int(np.argmax(d))
+        if d[k] > tol:
+            keep.add(a + 1 + k); stack += [(a, a + 1 + k), (a + 1 + k, b)]
+    return sorted(keep)
 SHOP_PLACED = {"placed": 0, "no_front": 0, "low_or_short": 0, "same_bay": 0}
 SIGN_TWO = 0.235                  # a name smaller than this on one line is set on two, at most this high
 SIGN_CAP, SIGN_MIN = 0.32, 0.17   # height of a capital on a fascia, and the least it may shrink to
@@ -553,19 +574,39 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, 
     # a front stands on the ground in front of it, not on the building's one ground altitude: on a sloping
     # street, or where the courtyard is lower than the street, that altitude buried the ground floor.
     # One level per run of wall (the median of the ground 1 m out); a long run on a slope is still one level.
-    foot = {}
+    # On a sloping street one level still buried one end of a long front and left the other end in the
+    # air. The upper floors keep that level, as built; the ground floor is stretched or squeezed along
+    # the run so that doors and shop windows meet the ground everywhere (`slope`: the ground along the run).
+    foot, slope = {}, {}
     if zfun is not None and not soffit:
         for ri, (v, L, off, tot, rid, front, street) in enumerate(rings):
             for k in np.unique(rid[front]):
-                pts = []
+                pts, us = [], []
                 for i in np.where((rid == k) & front)[0]:
                     a, b = v[i], v[(i + 1) % len(v)]
                     n = np.array([(b[1] - a[1]), -(b[0] - a[0])]) / L[i]
-                    pts += [a + (b - a) * t + n for t in np.linspace(0.0, 1.0, max(2, int(L[i] // 2) + 1))]
-                z = float(np.median(zfun(*np.array(pts).T))) + KERB
+                    ts = np.linspace(0.0, 1.0, max(2, int(L[i] // 2) + 1))
+                    pts += [a + (b - a) * t + n for t in ts]
+                    us += [off[i] + t * L[i] for t in ts]
+                zs = zfun(*np.array(pts).T) + KERB
+                z = float(np.median(zs))
                 if abs(z - ground) < FOOT_LIMIT and roof - z > 2.5:
                     foot[(ri, int(k))] = z
                     FOOT["runs"] += 1; FOOT["moved_over_30cm"] += abs(z - ground) > 0.3
+                    o = np.argsort(us, kind="stable")
+                    U, Z = np.array(us)[o], zs[o]
+                    if len(Z) >= 3:   # one bad sample of the ground model is not a slope
+                        Z = np.concatenate([[Z[0]], np.median(np.column_stack([Z[:-2], Z[1:-1], Z[2:]]), axis=1), [Z[-1]]])
+                    dev = float(np.abs(Z - z).max())
+                    FOOT["sloping"] += dev > FOOT_SLOPE
+                    if dev > FOOT_SLOPE:
+                        c, o = np.mean(pts, axis=0), n
+                        STEEP.append((round(dev, 2), float(c[0] + o[0] * 9), float(c[1] + o[1] * 9), float(np.degrees(np.arctan2(o[0], -o[1]))), bool(np.floor((roof - z) * 8) / 8 >= 7.0), bool(street[rid == k].any())))
+                    if dev > FOOT_FOLLOW and np.floor((roof - z) * 8) / 8 >= 7.0:
+                        Z = np.clip(Z, z - FOOT_STRETCH, z + FOOT_STRETCH)
+                        kn = _knots(U, Z)
+                        slope[(ri, int(k))] = (U[kn], Z[kn])
+                        FOOT["sloping_followed"] += dev > FOOT_SLOPE
     gof = lambda ri, k: foot.get((ri, int(k)), ground)
     hof = lambda ri, k: float(np.floor((roof - gof(ri, k)) * 8) / 8)
     coded, signs = _shop_bays(rings, pois, hof, hsh) if pois and not soffit else ({}, [])
@@ -585,14 +626,35 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, 
                 if arr:
                     code = arr[int(np.clip(np.floor((off[i] + (s0 + s1) / 2 - BAY_MARGIN) / w), 0, len(arr) - 1))]
                     alpha, seg = code if code else (alpha, seg)
-                p0, p1 = a + (b - a) * (s0 / L[i]), a + (b - a) * (s1 / L[i])
                 gr = gof(ri, rid[i]) if front[i] else ground
-                pos = [(p0[0], p0[1], base), (p1[0], p1[1], base), (p1[0], p1[1], roof), (p0[0], p0[1], roof)]
-                uv0 = [(off[i] + s0, base - gr), (off[i] + s1, base - gr), (off[i] + s1, roof - gr), (off[i] + s0, roof - gr)]
-                m.add(pos, (nx, ny, 0), (CLASS_WALL, hsh[0], hsh[1], alpha), uv0,
-                      (tot[i], (hof(ri, rid[i]) if front[i] else hq) + 128.0 * seg), [0, 1, 2, 0, 2, 3])
+                uv1 = (tot[i], (hof(ri, rid[i]) if front[i] else hq) + 128.0 * seg)
+                colr = (CLASS_WALL, hsh[0], hsh[1], alpha)
+                prof_run = slope.get((ri, int(rid[i]))) if front[i] else None
+                if prof_run is None:
+                    p0, p1 = a + (b - a) * (s0 / L[i]), a + (b - a) * (s1 / L[i])
+                    pos = [(p0[0], p0[1], base), (p1[0], p1[1], base), (p1[0], p1[1], roof), (p0[0], p0[1], roof)]
+                    uv0 = [(off[i] + s0, base - gr), (off[i] + s1, base - gr), (off[i] + s1, roof - gr), (off[i] + s0, roof - gr)]
+                    m.add(pos, (nx, ny, 0), colr, uv0, uv1, [0, 1, 2, 0, 2, 3])
+                    continue
+                # three bands: below the ground, the ground floor from the ground up to its level top, the floors above
+                PU, PZ = prof_run
+                ks = [s0, *[float(x - off[i]) for x in PU if s0 + 0.05 < x - off[i] < s1 - 0.05], s1]
+                zt = gr + GROUND_FLOOR
+                for t0, t1 in zip(ks[:-1], ks[1:]):
+                    p0, p1 = a + (b - a) * (t0 / L[i]), a + (b - a) * (t1 / L[i])
+                    g0, g1 = float(np.interp(off[i] + t0, PU, PZ)), float(np.interp(off[i] + t1, PU, PZ))
+                    x0, x1 = off[i] + t0, off[i] + t1
+                    for (za0, za1, va0, va1), (zb0, zb1, vb0, vb1) in (
+                            ((base, base, base - g0, base - g1), (g0, g1, 0.0, 0.0)),
+                            ((g0, g1, 0.0, 0.0), (zt, zt, GROUND_FLOOR, GROUND_FLOOR)),
+                            ((zt, zt, GROUND_FLOOR, GROUND_FLOOR), (roof, roof, roof - gr, roof - gr))):
+                        pos = [(p0[0], p0[1], za0), (p1[0], p1[1], za1), (p1[0], p1[1], zb1), (p0[0], p0[1], zb0)]
+                        m.add(pos, (nx, ny, 0), colr, [(x0, va0), (x1, va1), (x1, vb1), (x0, vb0)], uv1, [0, 1, 2, 0, 2, 3])
     for ri, run, u0, u1, text, dark in signs:  # the fascia is centred 0.47 m under a 3.7 m ground floor
-        add_sign(m, (*rings[ri], run), u0, u1, text, dark, gof(ri, run) + 3.7 - 0.47 - SIGN_CAP / 2, hsh)
+        zf = GROUND_FLOOR - 0.47
+        if (ri, int(run)) in slope:   # a stretched ground floor carries its fascia with it
+            zf += (float(np.interp((u0 + u1) / 2, *slope[(ri, int(run))])) - gof(ri, run)) * (1 - zf / GROUND_FLOOR)
+        add_sign(m, (*rings[ri], run), u0, u1, text, dark, gof(ri, run) + zf - SIGN_CAP / 2, hsh)
     verts, tri = _triangulate(poly)
     if len(tri):
         if prof:
@@ -737,6 +799,8 @@ def add_furniture(m: Mesh, kind, geom, z, height, radius, to_road, hsh):
         x, y = geom.x, geom.y
         if kind in ("bollard", "post", "barrier_post"):
             add_prism(m, x, y, radius, z - 0.1, z + height, 5 if kind == "bollard" else 4, col(METAL))
+        elif kind == "marker":   # a slim pale lane post
+            add_prism(m, x, y, radius, z - 0.1, z + height, 4, col(PALE))
         elif kind == "bin":
             add_prism(m, x, y, radius, z + 0.12, z + height, 6, col(METAL), taper=1.12)
             add_prism(m, x, y, 0.04, z - 0.1, z + 0.12, 4, col(METAL))
@@ -758,7 +822,7 @@ def add_furniture(m: Mesh, kind, geom, z, height, radius, to_road, hsh):
             add_slab(m, line.simplify(0.05).buffer(0.03, cap_style="flat", join_style="mitre"), z + 0.2, z + height, col(METAL), bottom=True)
         return
     c, u, v, L, S = _frame(geom.minimum_rotated_rectangle if kind != "column" else geom, away)
-    if kind == "block":
+    if kind in ("block", "stud"):
         add_slab(m, geom, z - 0.1, z + height, col(PALE))
     elif kind == "planter":
         add_slab(m, geom, z - 0.1, z + height, col(PALE))
@@ -1083,11 +1147,31 @@ def run(force: bool = False) -> dict:
     # furniture against the surveyed kerbs: what stands on the carriageway stands at its level. The plan's
     # low blocks out on the carriageway come in tight rows inside bicycle bays: they are its symbol for
     # cycle hoops, which the parking register already supplies, so they are not drawn twice.
+    # A pavement post that the two surveys put just off the kerb (one in a hundred) is stood back on the
+    # pavement. Lane markers and studs belong on the carriageway where the plan has them and stay.
     shapely.prepare(roadway)
+    built_all = shapely.union_all(b.geometry.values)
+    shapely.prepare(built_all)
+    fu = fu.reset_index(drop=True)
     fc = fu.geometry.representative_point()
     on_road = np.array([roadway.contains(p) for p in fc])
+    kerb_line, moved = roadway.boundary, 0
+    for i in np.where(on_road & fu.kind.isin(["bollard", "post", "barrier_post", "lamp", "bin", "stop_pole"]).values & (fu.geom_type == "Point").values)[0]:
+        p = fc.iloc[i]
+        q = shapely.ops.nearest_points(kerb_line, p)[0]
+        dq = p.distance(q)
+        if not 1e-3 < dq <= POST_NUDGE:
+            continue
+        t = shapely.Point(q.x + (q.x - p.x) / dq * POST_INSET, q.y + (q.y - p.y) / dq * POST_INSET)
+        if not roadway.contains(t) and not built_all.contains(t):
+            fu.at[i, "geometry"] = t
+            fu.at[i, "z"] = float(zfun(t.x, t.y)) + KERB
+            on_road[i] = False
+            moved += 1
     fu.loc[on_road, "z"] -= KERB
-    FURNITURE_ON_ROAD.update({"on_carriageway": int(on_road.sum()), "blocks_dropped": int((on_road & (fu.kind == "block").values).sum())})
+    left = fu[on_road & (fu.kind != "block").values].kind.value_counts().to_dict()
+    FURNITURE_ON_ROAD.update({"on_carriageway": int(on_road.sum()), "blocks_dropped": int((on_road & (fu.kind == "block").values).sum()),
+                              "posts_stood_back_on_pavement": moved, "left_on_carriageway": {k: int(v) for k, v in left.items()}})
     fu = fu[~(on_road & (fu.kind == "block").values)]
 
     # paint and cycle tracks on the carriageway, from the same street plan as the kerbs
@@ -1124,7 +1208,8 @@ def run(force: bool = False) -> dict:
         SHOP_PLACED[k] = 0
     for k in SIGNS:
         SIGNS[k] = 0
-    FOOT.update(runs=0, moved_over_30cm=0)
+    FOOT.update(runs=0, moved_over_30cm=0, sloping=0, sloping_followed=0)
+    STEEP.clear()
     ROOF_DETAIL.update(dormers=0, chimneys=0)
     lettering.write()
     SHOP_PLACED["places"], SHOP_PLACED["no_building"] = len(sh), len(sh) - len(near[0])
@@ -1251,7 +1336,10 @@ def run(force: bool = False) -> dict:
                    "x0": round(bx0 - ox, 3), "y0": round(by0 - oy, 3), "res": GROUND_RES, "nx": nx, "ny": ny},
         "cells": entries,
     }
-    (shops.STATS.parent / "shops_placed.json").write_text(json.dumps({**SHOP_PLACED, "signs": SIGNS, "fronts_on_local_ground": {k: int(v) for k, v in FOOT.items()}, "roof_detail": ROOF_DETAIL}, indent=1))
+    (shops.STATS.parent / "shops_placed.json").write_text(json.dumps({**SHOP_PLACED, "signs": SIGNS, "fronts_on_local_ground": {**{k: int(v) for k, v in FOOT.items()},
+                                                                 "sloping_on_streets": sum(1 for t in STEEP if t[5]), "sloping_on_streets_followed": sum(1 for t in STEEP if t[5] and t[4]),
+                                                                 "by_depth_on_streets": {f"{lo}-{hi} m": sum(1 for t in STEEP if t[5] and lo <= t[0] < hi) for lo, hi in ((0.3, 0.5), (0.5, 0.8), (0.8, 1.2), (1.2, 9))},
+                                                                 "steepest_on_streets": [[d, round(x - ox, 1), round(y - oy, 1), round(yaw), f] for d, x, y, yaw, f, st in sorted(STEEP, reverse=True) if st][:40]}, "roof_detail": ROOF_DETAIL}, indent=1))
     index_file.write_text(json.dumps(index, indent=1))
     (OUT / "flyover.json").write_text(json.dumps(area_cfg.get("flyover") or []))
 
