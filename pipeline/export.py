@@ -35,7 +35,7 @@ CELLS_DIR = OUT / "cells"
 CLASS_WALL, CLASS_ROOF, CLASS_ROAD, CLASS_PAVEMENT, CLASS_GROUND, CLASS_KERB, CLASS_TREE = 0, 1, 2, 3, 4, 5, 6
 TRUNK_SIDES = 6
 KERB = 0.12
-SUB = 15.0          # ground is cut on a 15 m sub-grid so it can follow the ground model
+SUB = 7.5           # the ground is a mesh of flat triangles: squares of this size cut along one diagonal (see _facets)
 RUN_ANGLE = 20.0
 GROUND_RES = 5.0    # heightfield shipped to the viewer
 
@@ -984,8 +984,34 @@ def furniture_solids(kind, geom, radius, to_road):
     return [("ring", geom.minimum_rotated_rectangle if kind in ("bench", "panel") else geom)]
 
 
+def _facets(smooth, ox, oy):
+    """The ground everything stands on: the smooth ground model read at the corners of SUB squares, each
+    square two flat triangles. Road, pavement, kerbs and whatever stands on them are cut on the same
+    triangles, so they meet exactly. Draped on the smooth model instead, a large triangle of road cut
+    under the pavement beside it wherever the ground curves, and the wall showed through the gap."""
+    def z(x, y):
+        x, y = np.asarray(x, float), np.asarray(y, float)
+        u, v = (x - ox) / SUB, (y - oy) / SUB
+        i, j = np.floor(u), np.floor(v)
+        fx, fy, X, Y = u - i, v - j, ox + i * SUB, oy + j * SUB
+        z00, z10, z01, z11 = smooth(X, Y), smooth(X + SUB, Y), smooth(X, Y + SUB), smooth(X + SUB, Y + SUB)
+        return np.where(fx + fy <= 1.0, z00 + fx * (z10 - z00) + fy * (z01 - z00), z11 + (1 - fx) * (z01 - z11) + (1 - fy) * (z10 - z11))
+    return z
+
+
+def _facet_cuts(a, b, x0, y0):
+    """Where the segment a-b crosses the edges of the ground triangles (a grid anchored at x0, y0): fractions of its length."""
+    ts = [0.0, 1.0]
+    for pa, pb in ((a[0] - x0, b[0] - x0), (a[1] - y0, b[1] - y0), (a[0] - x0 + a[1] - y0, b[0] - x0 + b[1] - y0)):
+        lo, hi = sorted((pa, pb))
+        if hi - lo > 1e-9:
+            ts += [(k * SUB - pa) / (pb - pa) for k in range(int(np.ceil(lo / SUB)), int(np.floor(hi / SUB)) + 1)]
+    ts = sorted(t for t in ts if 0.0 <= t <= 1.0)
+    return [t for k, t in enumerate(ts) if k == 0 or t - ts[k - 1] > 1e-6]
+
+
 def add_surface(m: Mesh, geom, box, cls, dz, zfun, alpha=255):
-    """Drape a flat polygon class on the ground model: cut on the SUB grid, triangulate, lift by dz."""
+    """Lay a flat polygon class on the ground: cut on the ground's triangles, triangulate, lift by dz."""
     x0, y0, _, _ = box.bounds
     part = geom.intersection(box)
     if part.is_empty:
@@ -996,8 +1022,12 @@ def add_surface(m: Mesh, geom, box, cls, dz, zfun, alpha=255):
         if strip.is_empty:
             continue
         for j in range(k):
-            piece = strip.intersection(shapely.box(x0 + i * SUB, y0 + j * SUB, x0 + (i + 1) * SUB, y0 + (j + 1) * SUB))
-            for p in _polys(piece):
+            xa, ya, xb, yb = x0 + i * SUB, y0 + j * SUB, x0 + (i + 1) * SUB, y0 + (j + 1) * SUB
+            square = strip.intersection(shapely.box(xa, ya, xb, yb))
+            if square.is_empty:
+                continue
+            halves = [square.intersection(Polygon(t)) for t in (((xa, ya), (xb, ya), (xa, yb)), ((xb, ya), (xb, yb), (xa, yb)))]
+            for p in (q for h in halves for q in _polys(h)):
                 if p.area < 0.01:
                     continue
                 verts, tri = _triangulate(p)
@@ -1010,6 +1040,7 @@ def add_surface(m: Mesh, geom, box, cls, dz, zfun, alpha=255):
 def add_kerbs(m: Mesh, roadway, box, zfun):
     """Vertical kerb faces along the roadway outline, facing the roadway."""
     part = roadway.intersection(box)
+    x0, y0 = box.bounds[:2]
     edge = box.boundary.buffer(0.01)
     for p in _polys(part):
         p = orient(p, 1.0)
@@ -1019,11 +1050,14 @@ def add_kerbs(m: Mesh, roadway, box, zfun):
                 L = float(np.hypot(*(b - a)))
                 if L < 0.05 or shapely.LineString([a, b]).within(edge):
                     continue  # the cell border is a cut, not a kerb
-                za, zb = float(zfun(a[0], a[1])), float(zfun(b[0], b[1]))
                 nx, ny = -(b[1] - a[1]) / L, (b[0] - a[0]) / L  # left of travel = into the roadway
-                pos = [(b[0], b[1], zb), (a[0], a[1], za), (a[0], a[1], za + KERB), (b[0], b[1], zb + KERB)]
-                m.add(pos, (nx, ny, 0), (CLASS_KERB, 0, 0, 255), [(0, 0), (L, 0), (L, KERB), (0, KERB)], (L, KERB),
-                      [0, 1, 2, 0, 2, 3])
+                ts = _facet_cuts(a, b, x0, y0)                  # the kerb bends where the ground does
+                for t0, t1 in zip(ts[:-1], ts[1:]):
+                    c, e = a + (b - a) * t0, a + (b - a) * t1
+                    zc, ze = float(zfun(c[0], c[1])), float(zfun(e[0], e[1]))
+                    pos = [(e[0], e[1], ze), (c[0], c[1], zc), (c[0], c[1], zc + KERB), (e[0], e[1], ze + KERB)]
+                    m.add(pos, (nx, ny, 0), (CLASS_KERB, 0, 0, 255), [(L * (1 - t1), 0), (L * (1 - t0), 0), (L * (1 - t0), KERB), (L * (1 - t1), KERB)], (L, KERB),
+                          [0, 1, 2, 0, 2, 3])
 
 
 # ---------------------------------------------------------------- GLB
@@ -1099,7 +1133,7 @@ def run(force: bool = False) -> dict:
     if pts is not None:
         d = lidar.dtm()
         z0 = float(lidar.sample_dtm(d, [ox], [oy])[0])
-        zfun = lambda x, y: lidar.sample_dtm(d, x, y) - z0
+        zfun = _facets(lambda x, y: lidar.sample_dtm(d, x, y) - z0, ox, oy)
         ground_model = "lidar-hd"
     else:
         z0 = float(b.ground_z.mean())
@@ -1255,7 +1289,7 @@ def run(force: bool = False) -> dict:
         tsel = tr[(tr.ix == ix) & (tr.iy == iy)]
         for r in tsel.itertuples():
             hsh = zlib.crc32(str(r.idbase).encode())
-            add_tree(m, r.geometry.x, r.geometry.y, r.ground_z - z0 + KERB, r.height, r.crown_r, r.crown_base, r.trunk_r,
+            add_tree(m, r.geometry.x, r.geometry.y, float(zfun(r.geometry.x, r.geometry.y)) + KERB, r.height, r.crown_r, r.crown_base, r.trunk_r,
                      (hsh & 255, (hsh >> 8) & 255))
         fsel = fu[(fu.ix == ix) & (fu.iy == iy)]
         for r in fsel.itertuples():

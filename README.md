@@ -36,7 +36,11 @@ reports/    markdown reports and small figures
 ## Running
 
 The pipeline needs Python 3.11+ (managed by `uv`) and, for the GLB export step, the `gltfpack` binary that
-`npm install` puts in `web/node_modules`.
+`npm install` puts in `web/node_modules`. The screenshot and smoke scripts also need a headless browser:
+`npx playwright install chromium`, once.
+
+A first run downloads its data: about 0.7 GB and four minutes for Charonne, the smaller of the two areas
+(`--area charonne`), about 1.5 GB for both.
 
 ```
 cd web && npm install && cd ..

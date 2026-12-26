@@ -22,6 +22,7 @@ POINTS = INTERIM / "lidar_points.npz"
 DTM = INTERIM / "dtm.npz"
 TILES = RAW_AREA / "lidar" / "tiles.json"   # which tiles this area needs; the tiles themselves are shared
 DTM_RES = 2.0
+FAULT_WINDOW, FAULT_STEP = 26.0, 0.5   # see dtm(): metres
 GROUND, BUILDING = 2, 6
 
 
@@ -84,7 +85,8 @@ def dtm() -> dict:
     Cells with no ground return (under buildings) are filled from the nearest measured cell, then smoothed."""
     if DTM.exists():
         d = np.load(DTM)
-        return {"x0": float(d["x0"]), "y0": float(d["y0"]), "res": float(d["res"]), "z": d["z"], "measured": d["measured"]}
+        if "faults" in d:    # a ground model from before faults were taken out is built again
+            return {"x0": float(d["x0"]), "y0": float(d["y0"]), "res": float(d["res"]), "z": d["z"], "measured": d["measured"], "faults": d["faults"]}
     p = points()
     area = grid.build_area()
     x0, y0, x1, y1 = area.buffer(10).bounds
@@ -98,12 +100,24 @@ def dtm() -> dict:
     s = np.zeros((ny, nx)); n = np.zeros((ny, nx))
     np.add.at(s, (iy, ix), g[:, 2]); np.add.at(n, (iy, ix), 1)
     measured = n >= 3
-    z = np.where(measured, s / np.maximum(n, 1), np.nan)
-    idx = ndimage.distance_transform_edt(~measured, return_distances=False, return_indices=True)
-    z = z[tuple(idx)]
-    z = ndimage.gaussian_filter(z, 2.0)  # street-scale smoothing: kerbs and noise out, slopes kept
-    np.savez(DTM, x0=x0, y0=y0, res=DTM_RES, z=z.astype(np.float32), measured=measured)
-    return {"x0": x0, "y0": y0, "res": DTM_RES, "z": z.astype(np.float32), "measured": measured}
+    raw = np.where(measured, s / np.maximum(n, 1), np.nan)
+    fill = lambda ok: raw[tuple(ndimage.distance_transform_edt(~ok, return_distances=False, return_indices=True))]
+    # Faults: returns classed as ground that are not the ground one walks on (a courtyard slab a storey
+    # up, a car-park ramp, a sunken yard, a low roof). They made mounds and pits several metres high
+    # against the fronts. A city's ground is smooth at street scale, so a cell that leaves the median of
+    # its FAULT_WINDOW surroundings by more than FAULT_STEP is dropped and filled from its neighbours.
+    # A plain slope has no such cells; a real terrace, stair or quay wall is flattened with the faults.
+    ok, w = measured.copy(), int(round(FAULT_WINDOW / DTM_RES)) | 1
+    for _ in range(3):
+        base = ndimage.median_filter(fill(ok), size=w)
+        bad = ok & (np.abs(raw - base) > FAULT_STEP)
+        if not bad.any():
+            break
+        ok &= ~ndimage.binary_dilation(bad)      # the rim of a fault is a slope between the two levels
+    faults = measured & ~ok
+    z = ndimage.gaussian_filter(fill(ok), 2.0)  # street-scale smoothing: kerbs and noise out, slopes kept
+    np.savez(DTM, x0=x0, y0=y0, res=DTM_RES, z=z.astype(np.float32), measured=ok, faults=faults)
+    return {"x0": x0, "y0": y0, "res": DTM_RES, "z": z.astype(np.float32), "measured": ok, "faults": faults}
 
 
 def sample_dtm(d: dict, x, y) -> np.ndarray:

@@ -91,7 +91,7 @@ viewer's frame is metres east and north of the origin.
 | `osm` | OpenStreetMap (Overpass), two queries per arrondissement | Streets, stations, parks, amenities; shops | downloaded once, cached for good |
 | `test_area` | config + OSM | The walkable outline, the origin | by rule from the config |
 | `bdtopo` | IGN BD TOPO (WFS) | Building footprints | surveyed |
-| `lidar` | IGN LiDAR HD | Ground model on a 2 m grid; building points | measured |
+| `lidar` | IGN LiDAR HD | Ground model on a 2 m grid; building points | measured; cells more than 0.5 m off the median of their 26 m surroundings are dropped as faults and filled from their neighbours |
 | `volumes`, `infill` | Paris "Volumes bâtis" | Low buildings BD TOPO misses | added only where LiDAR confirms them |
 | `heights` | LiDAR HD, BD TOPO as fallback | One height per building | measured (90th percentile of roof points) |
 | `roofs` | LiDAR HD | Eave, mansard break and upper roof height per building | measured; shape by rule (roofs slope back from the block's outline) |
@@ -106,7 +106,9 @@ viewer's frame is metres east and north of the origin.
 
 ### What the export draws, and from what
 
-- **Ground.** The carriageway is the street space the City's plan leaves between surveyed pavements,
+- **Ground.** One mesh of flat triangles (7.5 m squares cut along a diagonal) read from the ground
+  model; road, pavement, kerbs and everything standing on them are cut on those same triangles, so
+  they meet exactly. The carriageway is the street space the City's plan leaves between surveyed pavements,
   reservations, islands and kerbed separators, within 9 to 17 m of a road OpenStreetMap maps for
   vehicles. Further than 14 m from any surveyed pavement it falls back to a width guessed from the
   road class. Crossing outlines are surveyed; their painted bands are by rule.
@@ -142,6 +144,10 @@ The look (ink and watercolour) is entirely in `web/src/look.ts` and does not dep
 - **Landmarks.** A church, a station or a monument comes out as extruded footprints with rule-made
   windows. Saint-Ambroise has a hand-built model (`pipeline/church.py`); every other landmark needs
   one written for it.
+- **Ground faults and real steps.** The fault filter cannot tell a courtyard slab a storey up from a
+  real terrace, stair or quay wall: both are flattened if they are smaller than about 13 m across.
+  A larger step survives (in Popincourt, the 3.5 m between boulevard Beaumarchais and rue Amelot).
+  `dtm.npz` keeps the dropped cells as `faults`; look at where they are in a new area.
 - **LiDAR date.** Heights are as flown (2023 in the 11th). Check `lidar/tiles.json` for the date.
 - **OpenStreetMap completeness.** Shops, passages through buildings and métro stairs are only as
   good as the mapping. A missing `building_passage` tag is a wall across a real passage.
