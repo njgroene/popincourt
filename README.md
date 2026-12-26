@@ -5,7 +5,9 @@
 A walkable, illustrated 3D model of a Paris neighbourhood, for web and mobile browsers. The layout is
 faithful, built from public geodata; the look is ink and watercolour on paper, drawn by shaders.
 
-![A street in Popincourt as the viewer draws it](docs/screenshot.png)
+**[Walk around in your browser →](https://njgroene.github.io/popincourt/)**
+
+[![A street in Popincourt as the viewer draws it](docs/screenshot.png)](https://njgroene.github.io/popincourt/)
 
 - **Real streets.** Buildings, roofs, kerbs, crossings, trees, street furniture, métro entrances,
   terraces, parked cars and bicycle stands sit where the open data says they are. Shopfronts carry the
@@ -17,7 +19,8 @@ faithful, built from public geodata; the look is ink and watercolour on paper, d
   arrondissement: Popincourt (round the Richard-Lenoir métro) and Charonne. See
   [docs/PIPELINE.md](docs/PIPELINE.md) to build another.
 
-The repository holds code only. The data is downloaded by the pipeline and never committed.
+The `main` branch holds code only; the data is downloaded by the pipeline and never committed there.
+The `gh-pages` branch holds the built demo, cells included, as a single commit replaced on each update.
 
 ## Layout
 
@@ -45,6 +48,7 @@ npm run dev                        # serves every exported area; the active one 
 npm run build                      # static bundle in web/dist (cell data copied to dist/data)
 npm run screenshots                # six look screenshots into reports/look (headless Chromium)
 node scripts/smoke.mjs             # scripted check of controls, collision and gestures
+npm run deploy                     # build, then publish web/dist to the gh-pages branch (GitHub Pages)
 ```
 
 Downloads are cached under `data/raw` and are never fetched twice; a failed step can simply be re-run.
