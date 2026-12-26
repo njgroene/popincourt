@@ -99,6 +99,7 @@ void main(void) {
     vec3 openCol = vec3(1.0);
     float trim = 0.0;             // shadow lines: string course, cornice, sills, balcony rails
     vec3 band = vec3(0.0);        // shop fascia colour, if any
+    float lean = -1.0;            // how far a shopfront colour leans away from the wall, when it says so itself
     if (wall && vColor.a > 0.7) {
         float U = vUv1.x, H = vUv1.y, u = vUv0.x, v = vUv0.y;
         float bayW = 2.30 + mod(h1, 4.0) * 0.22;
@@ -143,6 +144,67 @@ void main(void) {
                         openCol = k < 0.5 ? vec3(0.380, 0.520, 0.460) : k < 1.5 ? vec3(0.380, 0.480, 0.640)
                                 : k < 2.5 ? vec3(0.600, 0.450, 0.340) : vec3(0.640, 0.370, 0.310);
                     }
+                } else if (shop && mod(h2, 2.0) < 1.0) {
+                    // A Paris devanture en applique -- fascia, pilasters, stall riser, big vitrine -- built with the
+                    // means of a machiya front: bare or charred timber, indigo, paper, a lattice, a door curtain.
+                    float st = mod(h1, 3.0);                              // 0 charred timber, 1 pale cypress, 2 indigo paint
+                    vec3 indigo = vec3(0.250, 0.340, 0.540), washi = vec3(0.955, 0.940, 0.895);
+                    vec3 timber = st < 0.5 ? vec3(0.330, 0.310, 0.320) : st < 1.5 ? vec3(0.800, 0.670, 0.480) : indigo;
+                    vec3 cloth = st < 0.5 ? indigo : washi;               // the door curtain
+                    vec3 mark = st < 0.5 ? washi : st < 1.5 ? vec3(0.800, 0.400, 0.260) : indigo;
+                    float ebi = mod(dbi + 1.0 + mod(h1, max(nb - 1.0, 1.0)), nb);
+                    bool entry = bi == ebi;
+                    bool moon = st > 0.5 && st < 1.5 && nb >= 3.0 && bi == mod(ebi + 1.0, nb);   // a boarded bay with a round window
+                    float gt = gf - 0.86;                                 // top of the glazing
+                    float px = fwidth(u);
+                    float du = abs(fu);
+                    if (inBays && v > gf - 0.80 && v <= gf - 0.14) {      // fascia, with one plain disc over the entrance
+                        band = timber; lean = 0.60;
+                        if (entry && length(vec2(fu, v - (gf - 0.47))) < 0.19) { band = st > 1.5 ? washi : mark; lean = 0.80; }
+                    } else if (inBays && v > gt && v <= gf - 0.80) trim = 0.5;   // the shadow of a shallow eave
+                    else if (inBays && moon && du < w * 0.5 - 0.16 && v <= gt) {
+                        float r = length(vec2(fu, v - 1.80));
+                        if (r < 0.60) {
+                            opening = 1.0; lean = 0.70;
+                            openCol = r > 0.54 ? timber * 0.85 : mix(vec3(0.640, 0.700, 0.780), vec3(0.740, 0.790, 0.840), smoothstep(1.2, 2.4, v));
+                        } else {
+                            float joint = step(fract(fu / 0.19), 0.10) * (1.0 - smoothstep(0.15, 0.5, px / 0.19));
+                            band = timber * (1.0 - 0.12 * joint); lean = 0.60;
+                        }
+                    } else if (inBays && du < w * 0.5 - 0.16 && v > (entry ? 0.0 : 0.50) && v <= gt) {
+                        opening = 1.0; lean = 0.70;
+                        openCol = mix(vec3(0.640, 0.700, 0.780), vec3(0.740, 0.790, 0.840), smoothstep(0.5, gf - 0.9, v));
+                        bool frame = du > w * 0.5 - 0.23 || v > gt - 0.07 || (!entry && v < 0.57);
+                        if (entry) {
+                            if (du < 0.80 && v < 2.56) frame = frame || du > 0.73 || v > 2.49 || v < 0.22 || du < 0.025;   // glazed door leaf
+                            else if (du >= 0.80 && v < 0.50) frame = true;                                    // riser beside the door
+                        } else if (st < 0.5) {
+                            // koshi: a lattice of slats over the lower half of the vitrine
+                            float cov = mix(step(fract(fu / 0.13), 0.38), 0.38, smoothstep(0.25, 0.6, px / 0.13));
+                            if (v < 1.45) openCol = mix(openCol, timber, cov);
+                            else if (v < 1.51) frame = true;
+                        } else if (st < 1.5) {
+                            // the imposte a petits carreaux, as a shoji: paper panes in a thin grid
+                            float tv = v - (gt - 0.69);
+                            if (tv > 0.0 && tv < 0.05) frame = true;
+                            else if (tv >= 0.05) {
+                                float gx = abs(fract(fu / 0.31 + 0.5) - 0.5) * 0.31, gy = abs(tv - 0.335);
+                                float cov = (gx < 0.013 || gy < 0.013) ? 1.0 - smoothstep(0.02, 0.06, px) : 0.0;
+                                openCol = mix(washi, timber, cov); lean = 0.80;
+                            }
+                        } else {
+                            // brise-bise: the cafe half-curtain on its brass rail
+                            if (v < 1.30) { openCol = washi * (0.975 + 0.025 * sin(fu * 38.0) * (1.0 - smoothstep(0.02, 0.06, px))); lean = 0.80; }
+                            else if (v < 1.335) { openCol = vec3(0.800, 0.660, 0.400); lean = 0.80; }
+                        }
+                        if (entry && du < 0.73 && v < 2.49) openCol *= vec3(0.86, 0.87, 0.90);                  // the doorway is a little deeper
+                        if (frame) { openCol = timber; lean = 0.60; }
+                        // noren: a short split curtain hung in the doorway
+                        if (entry && du < 0.78 && v > 1.48 && v < 2.44 && !(v < 2.24 && abs(du - 0.26) < 0.012)) {
+                            openCol = length(vec2(fu, v - 1.98)) < 0.15 ? mark : cloth; lean = 0.85;
+                        }
+                        if (entry && du < 0.88 && v >= 2.44 && v < 2.48) { openCol = timber * 0.8; lean = 0.70; }   // its rod
+                    } else if (inBays && v <= gt) { band = timber * (v <= 0.50 ? 0.92 : 1.0); lean = 0.60; }   // stall riser and pilasters
                 } else if (shop) {
                     float k = mod(h1, 6.0);
                     vec3 paint = k < 0.5 ? vec3(0.660, 0.330, 0.290) : k < 1.5 ? vec3(0.330, 0.480, 0.420) : k < 2.5 ? vec3(0.300, 0.400, 0.560)
@@ -225,8 +287,8 @@ void main(void) {
             float foot = exp(-max(vUv0.y, 0.0) / 1.3);
             base *= mix(vec3(1.0), SHADOW, 0.45 * foot);
             // calm: every colour on a facade is its wall colour leaning towards glass, paint or shadow
-            if (band.r > 0.0) base = mix(base, band, 0.45);
-            if (opening > 0.5) { base = mix(base, openCol, opening > 1.5 ? 0.55 : 0.70); density = 0.80 + 0.30 * (blotch - 0.5); }
+            if (band.r > 0.0) base = mix(base, band, lean < 0.0 ? 0.45 : lean);
+            if (opening > 0.5) { base = mix(base, openCol, lean >= 0.0 ? lean : opening > 1.5 ? 0.55 : 0.70); density = 0.80 + 0.30 * (blotch - 0.5); }
             base *= mix(vec3(1.0), vec3(0.62, 0.65, 0.80), 0.75 * trim);
         }
         // thin wash = more paper showing; a dense wash deepens past the base colour
