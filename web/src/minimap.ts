@@ -1,6 +1,6 @@
-// Mini map: a small heading-up disc in the corner; tap it (or press M) for a north-up overview of the
-// whole test area with street names. Drawn in the same paper, wash and ink as the scene.
-// The map itself is painted once into an offscreen canvas; each frame only transforms that image.
+// Mini map: a small heading-up disc in the corner, zoomed by a pinch or the wheel; tap it (or press M) for a
+// north-up overview with street names that zooms and pans. Drawn in the same paper, wash and ink as the scene.
+// Only the part in view is painted, from a grid index, so the size of the area does not matter.
 
 type Ring = [number, number][];
 export interface MapData {
@@ -10,28 +10,45 @@ export interface MapData {
 }
 interface Shapes { bounds: Ring[][]; buildings: { rings: Ring[] }[]; trees?: [number, number, number, number][]; solids?: Ring[]; metro?: [number, number, string][] }
 
-const SCALE = 1.5;          // pixels per metre in the prerendered map
-const RADIUS_M = 85;        // metres from the player to the rim of the disc
+const RADIUS_M = 85;        // metres from the player to the rim of the disc, to begin with
+const RADIUS_MIN = 40, RADIUS_MAX = 700;
 const HOLD_MS = 400;        // how long a press must last before the magnifier comes up
 const REACH_PX = 2;          // pixels per metre of the reachability mask
+const REACH_M = 120;        // the mask covers this far round the spot aimed at
 const LOUPE = 150;          // CSS pixels across the magnifier
 const LOUPE_M = 16;         // metres from its centre to its rim
 const SIZE = 132;           // CSS pixels across the disc
+const GRID = 100;           // metres: cell of the index that finds what is near a place
 const LEAF = 'rgba(132,168,112,0.55)';
 const PAPER = '#f4efe4', INK = '#3c455d', WASH = '#e6d9bd', ROAD = '#cfd4da', ACCENT = '#b5482f';
 
+export interface Quarter { name: string; x: number; y: number; yaw: number; ring: Ring }
+
+// Nothing is painted for the whole area at once: an arrondissement at a useful scale is a larger canvas
+// than a phone allows. The disc keeps a north-up tile three discs wide round the walker and repaints it
+// when the walker nears its edge; the overview and the reachability mask paint only what they show.
 export class MiniMap {
-  private base = document.createElement('canvas');
+  private tile = document.createElement('canvas');
+  private tileAt: [number, number, number] | null = null;    // centre x, y and the radius it was painted for
   private disc = document.createElement('canvas');
   private full = document.createElement('canvas');
+  private sheet = document.createElement('canvas');           // the overview without the walker's arrow
+  private sheetDirty = true;
   private loupe = document.createElement('canvas');
-  private reach: { w: number; h: number; ok: Uint8Array } | null = null;
+  private reach: { x0: number; y1: number; w: number; h: number; ok: Uint8Array; cx: number; cy: number } | null = null;
   private boxes: [number, number, number, number][] = [];
+  private cellsB = new Map<number, number[]>();               // grid cell -> buildings
+  private cellsT = new Map<number, number[]>();               // grid cell -> trees
   private label = document.createElement('div');
   private minX = Infinity; private minY = Infinity; private maxX = -Infinity; private maxY = -Infinity;
   private expanded = false;
   private tick = 0;
   private x = 0; private y = 0; private yaw = 0;
+  private radius = RADIUS_M;
+  private fx = 0; private fy = 0; private fk = 1;             // overview: the place at its middle, CSS pixels per metre
+  private fkMin = 0.05;
+  private quarters: Quarter[] = [];
+  private names: { name: string; len: number; mx: number; my: number; ang: number }[] = [];
   private dpr = Math.min(window.devicePixelRatio || 1, 3);
   private segs: { name: string; ax: number; ay: number; bx: number; by: number }[] = [];
 
@@ -42,13 +59,24 @@ export class MiniMap {
     }
     const pad = 110; // the build margin beyond the test area
     this.minX -= pad; this.minY -= pad; this.maxX += pad; this.maxY += pad;
-    this.paintBase(shapes);
     for (const s of map.streets) for (let i = 0; i + 1 < s.pts.length; i++) {
       this.segs.push({ name: s.name, ax: s.pts[i][0], ay: s.pts[i][1], bx: s.pts[i + 1][0], by: s.pts[i + 1][1] });
     }
+    // one name per street, set along its longest stretch
+    const best = new Map<string, { len: number; mx: number; my: number; ang: number }>();
+    for (const s of this.segs) {
+      const len = Math.hypot(s.bx - s.ax, s.by - s.ay), cur = best.get(s.name);
+      if (!cur || len > cur.len) {
+        let ang = Math.atan2(-(s.by - s.ay), s.bx - s.ax);
+        if (ang > Math.PI / 2) ang -= Math.PI; else if (ang < -Math.PI / 2) ang += Math.PI;
+        best.set(s.name, { len, mx: (s.ax + s.bx) / 2, my: (s.ay + s.by) / 2, ang });
+      }
+    }
+    this.names = [...best].map(([name, b]) => ({ name, ...b })).sort((p, q) => q.len - p.len);
 
     const d = this.disc;
     d.width = d.height = SIZE * this.dpr;
+    this.tile.width = this.tile.height = SIZE * this.dpr * 3;
     d.style.cssText = `position:fixed;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));` +
       `width:${SIZE}px;height:${SIZE}px;border-radius:50%;box-shadow:0 0 0 1.5px ${INK}aa;touch-action:none;cursor:pointer;`;
     this.label.style.cssText = `position:fixed;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + ${SIZE + 7}px);` +
@@ -64,36 +92,63 @@ export class MiniMap {
       for (const [x, y] of b.rings[0]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
       return [x0, y0, x1, y1];
     });
+    const put = (m: Map<number, number[]>, key: number, i: number) => { const l = m.get(key); if (l) l.push(i); else m.set(key, [i]); };
+    this.boxes.forEach((b, i) => {
+      for (let gx = Math.floor(b[0] / GRID); gx <= Math.floor(b[2] / GRID); gx++)
+        for (let gy = Math.floor(b[1] / GRID); gy <= Math.floor(b[3] / GRID); gy++) put(this.cellsB, gx * 4096 + gy, i);
+    });
+    (shapes.trees ?? []).forEach((t, i) => put(this.cellsT, Math.floor(t[0] / GRID) * 4096 + Math.floor(t[1] / GRID), i));
     document.body.append(d, this.label, this.full, this.loupe);
     // A tap opens or closes the overview. Holding a spot for HOLD_MS brings up a magnifier over it;
-    // drag to place the cross exactly, let go to move the player there.
-    let timer = 0, aiming = false, sx = 0, sy = 0;
+    // drag to place the cross exactly, let go to move the player there. Two fingers (or the wheel) zoom
+    // the disc or the overview; one finger dragged across the overview moves it.
+    let timer = 0, aiming = false, panning = false, sx = 0, sy = 0, pinch = 0;
+    const fingers = new Map<number, [number, number]>();
     const cancel = () => { clearTimeout(timer); timer = 0; aiming = false; this.loupe.style.display = 'none'; };
     const aim = (el: HTMLElement, cx: number, cy: number) => this.drawLoupe(this.locate(el, cx, cy), el === d ? this.yaw : 0, cx, cy);
+    const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+    const middle = (): [number, number] => { const [a, b] = [...fingers.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
     const down = (e: PointerEvent) => {
       e.preventDefault(); e.stopPropagation();
-      cancel(); sx = e.clientX; sy = e.clientY;
       const el = e.currentTarget as HTMLElement;
       el.setPointerCapture(e.pointerId); // keep following the finger when it slides off the map
+      fingers.set(e.pointerId, [e.clientX, e.clientY]);
+      cancel(); panning = false;
+      if (fingers.size === 2) { pinch = spread(); return; }
+      sx = e.clientX; sy = e.clientY;
       timer = window.setTimeout(() => { timer = 0; aiming = true; aim(el, sx, sy); }, HOLD_MS);
     };
     const move = (e: PointerEvent) => {
-      if (aiming) { e.preventDefault(); aim(e.currentTarget as HTMLElement, e.clientX, e.clientY); }
-      else if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 12) cancel();
+      const el = e.currentTarget as HTMLElement, was = fingers.get(e.pointerId);
+      if (!was) return;
+      fingers.set(e.pointerId, [e.clientX, e.clientY]);
+      if (fingers.size === 2) {
+        e.preventDefault();
+        const now = spread();
+        if (pinch > 0 && now > 0) this.zoom(el, now / pinch, ...middle());
+        pinch = now;
+      } else if (aiming) { e.preventDefault(); aim(el, e.clientX, e.clientY); }
+      else if (panning) { this.fx -= (e.clientX - was[0]) / this.fk; this.fy += (e.clientY - was[1]) / this.fk; this.clampFull(); }
+      else if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 12) { cancel(); panning = el === this.full; }
     };
     const up = (e: PointerEvent) => {
       e.preventDefault(); e.stopPropagation();
+      const two = fingers.size >= 2;
+      fingers.delete(e.pointerId);
+      if (two) { pinch = 0; panning = false; cancel(); return; }
       if (aiming) {
         const at = this.locate(e.currentTarget as HTMLElement, e.clientX, e.clientY), spot = this.free(at[0], at[1]);
-        if (spot) { this.onTeleport(spot[0], spot[1]); this.tick = 0; }
+        if (spot) { this.onTeleport(spot[0], spot[1]); if (this.expanded) this.toggle(); this.tick = 0; }
       } else if (timer) this.toggle();
+      panning = false;
       cancel();
     };
     for (const el of [d, this.full]) {
       el.addEventListener('pointerdown', down);
       el.addEventListener('pointermove', move);
       el.addEventListener('pointerup', up);
-      el.addEventListener('pointercancel', cancel);
+      el.addEventListener('pointercancel', (e) => { fingers.delete(e.pointerId); pinch = 0; panning = false; cancel(); });
+      el.addEventListener('wheel', (e) => { e.preventDefault(); e.stopPropagation(); this.zoom(el, Math.exp(-e.deltaY * 0.0022), e.clientX, e.clientY); }, { passive: false });
       el.addEventListener('contextmenu', (e) => e.preventDefault());
       el.style.setProperty('-webkit-touch-callout', 'none'); el.style.userSelect = 'none';
       // keep these taps away from the game's look, joystick and tap gestures
@@ -107,16 +162,91 @@ export class MiniMap {
   /** Called with the place to move the player to (metres east, north). */
   onTeleport: (x: number, y: number) => void = () => {};
 
+  /** The quarters of the area: outlined and named on the overview. */
+  setQuarters(q: Quarter[]) { this.quarters = q; this.sheetDirty = true; }
+
+  /** Zoom the disc or the overview by `f` (more than 1: closer), keeping the place under (cx, cy) still. */
+  private zoom(el: HTMLElement, f: number, cx: number, cy: number) {
+    if (el === this.disc) {
+      this.radius = Math.min(RADIUS_MAX, Math.max(RADIUS_MIN, this.radius / f));
+      this.tick = 0;
+      return;
+    }
+    const at = this.locate(el, cx, cy), r = el.getBoundingClientRect();
+    this.fk = Math.min(6, Math.max(this.fkMin, this.fk * f));
+    this.fx = at[0] - (cx - r.left - r.width / 2) / this.fk;
+    this.fy = at[1] + (cy - r.top - r.height / 2) / this.fk;
+    this.clampFull();
+  }
+
+  private clampFull() {
+    // the sheet never shows more than a third of itself beyond the area, and less the further out it is:
+    // fully out, the area sits in the middle
+    const one = (v: number, lo: number, hi: number, px: number) => {
+      const half = px / this.dpr / this.fk / 2, slack = half * Math.min(0.66, this.fk / this.fkMin - 1);
+      return hi - lo <= 2 * (half - slack) ? (lo + hi) / 2 : Math.min(hi - half + slack, Math.max(lo + half - slack, v));
+    };
+    this.fx = one(this.fx, this.minX, this.maxX, this.full.width);
+    this.fy = one(this.fy, this.minY, this.maxY, this.full.height);
+    this.sheetDirty = true; this.tick = 0;
+  }
+
   /** The place on the ground under a point of the disc or of the overview (client coordinates). */
   private locate(el: HTMLElement, cx: number, cy: number): [number, number] {
     const r = el.getBoundingClientRect();
     const u = cx - r.left, v = cy - r.top;
-    if (el === this.full) {
-      return [this.minX + (u / r.width) * (this.maxX - this.minX), this.maxY - (v / r.height) * (this.maxY - this.minY)];
-    }
-    const m = (2 * RADIUS_M) / r.width, a = u * m - RADIUS_M, b = v * m - RADIUS_M;
+    if (el === this.full) return [this.fx + (u - r.width / 2) / this.fk, this.fy - (v - r.height / 2) / this.fk];
+    const m = (2 * this.radius) / r.width, a = u * m - this.radius, b = v * m - this.radius;
     const c = Math.cos(this.yaw), sn = Math.sin(this.yaw);
     return [this.x + a * c + b * sn, this.y - (-a * sn + b * c)];
+  }
+
+  /** What stands in a box of the ground, from the index. */
+  private near(cells: Map<number, number[]>, x0: number, y0: number, x1: number, y1: number): number[] {
+    const out = new Set<number>();
+    for (let gx = Math.floor(x0 / GRID); gx <= Math.floor(x1 / GRID); gx++)
+      for (let gy = Math.floor(y0 / GRID); gy <= Math.floor(y1 / GRID); gy++) for (const i of cells.get(gx * 4096 + gy) ?? []) out.add(i);
+    return [...out];
+  }
+
+  /** Paint the map of the box (x0, y0)-(x1, y1) at k pixels per metre, north up, with the place (wx, wy) at
+   *  the pixel (ox, oy). Fine things are left out when a pixel is more than a few metres. */
+  private paint(c: CanvasRenderingContext2D, wx: number, wy: number, ox: number, oy: number, k: number, x0: number, y0: number, x1: number, y1: number, u: number) {
+    c.save();
+    c.translate(ox, oy); c.scale(k, -k); c.translate(-wx, -wy);
+    const path = (rings: Ring[]) => {
+      c.beginPath();
+      for (const r of rings) { r.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); }
+    };
+    c.fillStyle = ROAD;
+    for (const poly of this.map.roadway) { path(poly); c.fill('evenodd'); }
+    c.fillStyle = WASH; c.strokeStyle = INK; c.lineWidth = Math.min(0.6, (0.9 * u) / k); c.lineJoin = 'round';
+    const outline = k > 0.25 * u;
+    for (const i of this.near(this.cellsB, x0, y0, x1, y1)) { path(this.shapes.buildings[i].rings); c.fill('evenodd'); if (outline) c.stroke(); }
+    if (k > 0.5 * u) {
+      c.fillStyle = LEAF;
+      const trees = this.shapes.trees ?? [];
+      for (const i of this.near(this.cellsT, x0, y0, x1, y1)) { const [x, y, , r] = trees[i]; c.beginPath(); c.arc(x, y, Math.max(r * 0.8, 1.5), 0, 7); c.fill(); }
+    }
+    // the edge of the walkable area, as a dashed ink line
+    c.setLineDash([(7 * u) / k, (6 * u) / k]); c.lineWidth = (1.6 * u) / k; c.strokeStyle = ACCENT;
+    for (const poly of this.shapes.bounds) { path(poly); c.stroke(); }
+    c.setLineDash([]);
+    c.restore();
+    const sx = (x: number) => ox + (x - wx) * k, sy = (y: number) => oy - (y - wy) * k;
+    if (k > 0.6 * u) for (const [x, y] of this.shapes.metro ?? []) { // entrances: small accent squares
+      if (x < x0 || x > x1 || y < y0 || y > y1) continue;
+      c.fillStyle = ACCENT; c.fillRect(sx(x) - 2.2 * u, sy(y) - 2.2 * u, 4.4 * u, 4.4 * u);
+      c.strokeStyle = PAPER; c.lineWidth = 0.8 * u; c.strokeRect(sx(x) - 2.2 * u, sy(y) - 2.2 * u, 4.4 * u, 4.4 * u);
+    }
+    const big = k > 0.3 * u ? 1 : 0.7;
+    for (const s of this.map.stations) {
+      if (s.x < x0 || s.x > x1 || s.y < y0 || s.y > y1) continue;
+      c.beginPath(); c.arc(sx(s.x), sy(s.y), 5 * u * big, 0, 7); c.fillStyle = PAPER; c.fill();
+      c.lineWidth = 2 * u * big; c.strokeStyle = ACCENT; c.stroke();
+      c.fillStyle = ACCENT; c.font = `bold ${8 * u * big}px Georgia,serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText('M', sx(s.x), sy(s.y) + 0.5 * u);
+    }
   }
 
   /** The magnifier: the map around `at`, redrawn from the outlines so it stays sharp, turned by `rot`
@@ -169,51 +299,51 @@ export class MiniMap {
     }
   }
 
-  /** Which ground can be walked to from the start: the outlines painted at REACH_PX pixels per metre, then
-   *  filled outwards from the origin. Closed yards between buildings are open ground but not reachable,
-   *  and a jump into one would leave the player shut in. Built once, on first use. */
-  private reachable(): { w: number; h: number; ok: Uint8Array } {
-    if (this.reach) return this.reach;
-    const w = Math.ceil((this.maxX - this.minX) * REACH_PX), h = Math.ceil((this.maxY - this.minY) * REACH_PX);
+  /** Which ground round (x, y) can be walked away from: the outlines painted at REACH_PX pixels per metre
+   *  over REACH_M each way, then filled inwards from the edge of that window. A closed yard between
+   *  buildings is open ground that the fill never reaches, and a jump into one would leave the player
+   *  shut in. Kept while the spot aimed at stays near the middle of the window. */
+  private reachable(x: number, y: number) {
+    const r = this.reach;
+    if (r && Math.abs(x - r.cx) < REACH_M - 50 && Math.abs(y - r.cy) < REACH_M - 50) return r;
+    const w = 2 * REACH_M * REACH_PX, h = w, x0 = x - REACH_M, y1 = y + REACH_M;
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
     const c = cv.getContext('2d', { willReadFrequently: true })!;
-    c.setTransform(REACH_PX / SCALE, 0, 0, REACH_PX / SCALE, 0, 0); // trace() works in base-map pixels
-    c.fillStyle = '#000'; c.fillRect(0, 0, w * SCALE, h * SCALE);
+    c.fillStyle = '#000'; c.fillRect(0, 0, w, h);
+    c.scale(REACH_PX, -REACH_PX); c.translate(-x0, -y1);
+    const path = (rings: Ring[]) => { c.beginPath(); for (const q of rings) { q.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py))); c.closePath(); } };
     c.fillStyle = '#fff';
-    for (const poly of this.shapes.bounds) { c.beginPath(); this.trace(c, poly); c.fill('evenodd'); }
-    c.fillStyle = '#000'; c.strokeStyle = '#000'; c.lineWidth = 0.6 * SCALE; // the stroke stands in for the player's width
-    for (const b of this.shapes.buildings) { c.beginPath(); this.trace(c, [b.rings[0]]); c.fill(); c.stroke(); }
-    for (const r of this.shapes.solids ?? []) { c.beginPath(); this.trace(c, [r]); c.fill(); c.stroke(); } // railings can close a space off
+    for (const poly of this.shapes.bounds) { path(poly); c.fill('evenodd'); }
+    c.fillStyle = '#000'; c.strokeStyle = '#000'; c.lineWidth = 0.6; // the stroke stands in for the player's width
+    for (const i of this.near(this.cellsB, x0, y - REACH_M, x + REACH_M, y1)) { path([this.shapes.buildings[i].rings[0]]); c.fill(); c.stroke(); }
+    for (const q of this.shapes.solids ?? []) { path([q]); c.fill(); c.stroke(); } // railings can close a space off
     const px = c.getImageData(0, 0, w, h).data, ok = new Uint8Array(w * h);
     const open = (i: number) => px[i * 4] > 200;
-    let seed = Math.round(-this.minX * REACH_PX) + Math.round(this.maxY * REACH_PX) * w;
-    for (let r = 1; !open(seed) && r < 60; r++) { // the origin is a station node; step off anything it stands on
-      for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r]]) if (open(seed + dx + dy * w)) { seed += dx + dy * w; break; }
-    }
-    const stack = [seed]; ok[seed] = 1;
+    const stack: number[] = [];
+    for (let i = 0; i < w; i++) for (const j of [i, i + (h - 1) * w, i * w, i * w + w - 1]) if (!ok[j] && open(j)) { ok[j] = 1; stack.push(j); }
     while (stack.length) {
-      const i = stack.pop()!, x = i % w;
-      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) {
+      const i = stack.pop()!, cx = i % w;
+      for (const j of [cx > 0 ? i - 1 : -1, cx < w - 1 ? i + 1 : -1, i - w, i + w]) {
         if (j >= 0 && j < ok.length && !ok[j] && open(j)) { ok[j] = 1; stack.push(j); }
       }
     }
-    return (this.reach = { w, h, ok });
+    return (this.reach = { x0, y1, w, h, ok, cx: x, cy: y });
   }
 
-  private walkable(x: number, y: number): boolean {
-    const { w, h, ok } = this.reachable();
-    const i = Math.floor((x - this.minX) * REACH_PX), j = Math.floor((this.maxY - y) * REACH_PX);
-    return i >= 0 && j >= 0 && i < w && j < h && ok[i + j * w] === 1;
+  private walkable(x: number, y: number, m = this.reachable(x, y)): boolean {
+    const i = Math.floor((x - m.x0) * REACH_PX), j = Math.floor((m.y1 - y) * REACH_PX);
+    return i >= 0 && j >= 0 && i < m.w && j < m.h && m.ok[i + j * m.w] === 1;
   }
 
   /** The walkable place nearest to (x, y), searched outwards to 40 m; null if there is none. */
   private free(x: number, y: number): [number, number] | null {
-    if (this.walkable(x, y)) return [x, y];
+    const m = this.reachable(x, y);
+    if (this.walkable(x, y, m)) return [x, y];
     for (let r = 1; r <= 40; r++) {
       const n = Math.ceil(r * 6);
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2, qx = x + Math.cos(a) * r, qy = y + Math.sin(a) * r;
-        if (this.walkable(qx, qy)) return [qx, qy];
+        if (this.walkable(qx, qy, m)) return [qx, qy];
       }
     }
     return null;
@@ -224,52 +354,18 @@ export class MiniMap {
   toggle() {
     this.expanded = !this.expanded;
     this.full.style.display = this.expanded ? 'block' : 'none';
+    if (this.expanded) { this.fx = this.x; this.fy = this.y; this.fk = Math.max(this.fkMin, Math.min(this.fk, 1.2)); if (this.fk === 1) this.fk = Math.max(this.fkMin, 0.45); this.clampFull(); }
     this.tick = 0;
-  }
-
-  private px(x: number) { return (x - this.minX) * SCALE; }
-  private py(y: number) { return (this.maxY - y) * SCALE; }
-
-  private trace(c: CanvasRenderingContext2D, rings: Ring[]) {
-    for (const r of rings) {
-      r.forEach(([x, y], i) => (i ? c.lineTo(this.px(x), this.py(y)) : c.moveTo(this.px(x), this.py(y))));
-      c.closePath();
-    }
-  }
-
-  private paintBase(shapes: Shapes) {
-    const b = this.base;
-    b.width = Math.ceil((this.maxX - this.minX) * SCALE); b.height = Math.ceil((this.maxY - this.minY) * SCALE);
-    const c = b.getContext('2d')!;
-    c.fillStyle = PAPER; c.fillRect(0, 0, b.width, b.height);
-    c.fillStyle = ROAD;
-    for (const poly of this.map.roadway) { c.beginPath(); this.trace(c, poly); c.fill('evenodd'); }
-    c.fillStyle = WASH; c.strokeStyle = INK; c.lineWidth = 0.9; c.lineJoin = 'round';
-    for (const bd of shapes.buildings) { c.beginPath(); this.trace(c, bd.rings); c.fill('evenodd'); c.stroke(); }
-    c.fillStyle = LEAF;
-    for (const [x, y, , r] of shapes.trees ?? []) { c.beginPath(); c.arc(this.px(x), this.py(y), Math.max(r * 0.8, 1.5) * SCALE, 0, 7); c.fill(); }
-    // the edge of the walkable area, as a dashed ink line
-    c.setLineDash([7, 6]); c.lineWidth = 1.6; c.strokeStyle = ACCENT;
-    for (const poly of shapes.bounds) { c.beginPath(); this.trace(c, poly); c.stroke(); }
-    c.setLineDash([]);
-    for (const [x, y] of shapes.metro ?? []) { // entrances: small accent squares
-      c.fillStyle = ACCENT; c.fillRect(this.px(x) - 2.2, this.py(y) - 2.2, 4.4, 4.4);
-      c.strokeStyle = PAPER; c.lineWidth = 0.8; c.strokeRect(this.px(x) - 2.2, this.py(y) - 2.2, 4.4, 4.4);
-    }
-    for (const s of this.map.stations) {
-      c.beginPath(); c.arc(this.px(s.x), this.py(s.y), 5, 0, 7); c.fillStyle = PAPER; c.fill();
-      c.lineWidth = 2; c.strokeStyle = ACCENT; c.stroke();
-      c.fillStyle = ACCENT; c.font = 'bold 8px Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillText('M', this.px(s.x), this.py(s.y) + 0.5);
-    }
   }
 
   private sizeFull() {
-    const aspect = this.base.width / this.base.height;
-    const h = Math.min(window.innerHeight * 0.9, (window.innerWidth * 0.92) / aspect), w = h * aspect;
+    const w = Math.round(window.innerWidth * 0.92), h = Math.round(window.innerHeight * 0.86);
     this.full.style.width = `${w}px`; this.full.style.height = `${h}px`;
-    this.full.width = Math.round(w * this.dpr); this.full.height = Math.round(h * this.dpr);
-    this.tick = 0;
+    this.full.width = this.sheet.width = Math.round(w * this.dpr); this.full.height = this.sheet.height = Math.round(h * this.dpr);
+    // as far out as shows the whole area
+    this.fkMin = Math.min(w / (this.maxX - this.minX), h / (this.maxY - this.minY));
+    this.fk = Math.max(this.fk, this.fkMin);
+    this.sheetDirty = true; this.tick = 0;
   }
 
   private arrow(c: CanvasRenderingContext2D, size: number) {
@@ -296,13 +392,23 @@ export class MiniMap {
     if (this.tick % 15 === 1) this.label.textContent = this.nearestStreet(x, y);
     if (this.expanded && this.tick % 6 === 1) this.drawFull(x, y, yaw);
     if (this.tick % 2) return;
-    const c = this.disc.getContext('2d')!, n = this.disc.width, k = n / (2 * RADIUS_M * SCALE);
+    const c = this.disc.getContext('2d')!, n = this.disc.width, R = this.radius, k = n / (2 * R);
+    // the tile is three discs wide: good until the walker is two radii from its middle, or the zoom changes
+    const t = this.tileAt;
+    if (!t || t[2] !== R || Math.abs(x - t[0]) > 2 * R - 2 || Math.abs(y - t[1]) > 2 * R - 2) {
+      const tc = this.tile.getContext('2d')!, tn = this.tile.width;
+      tc.setTransform(1, 0, 0, 1, 0, 0);
+      tc.fillStyle = PAPER; tc.fillRect(0, 0, tn, tn);
+      this.paint(tc, x, y, tn / 2, tn / 2, k, x - 3 * R, y - 3 * R, x + 3 * R, y + 3 * R, this.dpr);
+      this.tileAt = [x, y, R];
+    }
+    const [tx, ty] = this.tileAt!;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.fillStyle = PAPER; c.fillRect(0, 0, n, n);
     c.save();
     c.beginPath(); c.arc(n / 2, n / 2, n / 2, 0, 7); c.clip();
-    c.translate(n / 2, n / 2); c.rotate(yaw); c.scale(k, k);
-    c.drawImage(this.base, -this.px(x), -this.py(y));
+    c.translate(n / 2, n / 2); c.rotate(yaw);
+    c.drawImage(this.tile, -this.tile.width / 2 - (x - tx) * k, -this.tile.height / 2 + (y - ty) * k);
     c.restore();
     // north mark on the rim, then the player, who always faces up
     c.save(); c.translate(n / 2, n / 2); c.rotate(yaw);
@@ -314,24 +420,17 @@ export class MiniMap {
     c.save(); c.translate(n / 2, n / 2); this.arrow(c, 7 * this.dpr); c.restore();
   }
 
-  private drawFull(x: number, y: number, yaw: number) {
-    const c = this.full.getContext('2d')!, w = this.full.width, h = this.full.height, k = w / this.base.width;
+  /** The overview as it stands (middle and zoom), without the walker. */
+  private drawSheet() {
+    const c = this.sheet.getContext('2d')!, w = this.sheet.width, h = this.sheet.height, u = this.dpr, k = this.fk * u;
+    const hx = w / 2 / k, hy = h / 2 / k, x0 = this.fx - hx, x1 = this.fx + hx, y0 = this.fy - hy, y1 = this.fy + hy;
+    const sx = (x: number) => w / 2 + (x - this.fx) * k, sy = (y: number) => h / 2 - (y - this.fy) * k;
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(this.base, 0, 0, w, h);
-    // one name per street, set along its longest stretch
-    c.font = `italic ${10.5 * this.dpr}px Georgia,serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.lineJoin = 'round';
-    const best = new Map<string, { len: number; mx: number; my: number; ang: number }>();
-    for (const s of this.segs) {
-      const len = Math.hypot(s.bx - s.ax, s.by - s.ay), cur = best.get(s.name);
-      if (!cur || len > cur.len) {
-        let ang = Math.atan2(-(s.by - s.ay), s.bx - s.ax);
-        if (ang > Math.PI / 2) ang -= Math.PI; else if (ang < -Math.PI / 2) ang += Math.PI;
-        best.set(s.name, { len, mx: (s.ax + s.bx) / 2, my: (s.ay + s.by) / 2, ang });
-      }
-    }
-    // Labels that would run into one already set are left out; stations first, then the longest streets.
-    const taken: [number, number][] = [], gap = 13 * this.dpr;
+    c.fillStyle = PAPER; c.fillRect(0, 0, w, h);
+    this.paint(c, this.fx, this.fy, w / 2, h / 2, k, x0, y0, x1, y1, u);
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    // Labels that would run into one already set are left out; quarters and stations first, then the longest streets.
+    const taken: [number, number][] = [], gap = 13 * u;
     const claim = (cx: number, cy: number, ang: number, width: number): boolean => {
       const pts: [number, number][] = [], n = Math.max(2, Math.ceil(width / (gap * 0.5)));
       for (let i = 0; i <= n; i++) {
@@ -342,26 +441,49 @@ export class MiniMap {
       taken.push(...pts);
       return true;
     };
-    c.font = `bold ${11 * this.dpr}px Georgia,serif`;
-    for (const s of this.map.stations) {
-      const tx = this.px(s.x) * k, ty = this.py(s.y) * k - 12 * this.dpr;
-      claim(tx, ty, 0, c.measureText(s.name).width);
-      c.lineWidth = 3 * this.dpr; c.strokeStyle = `${PAPER}ee`; c.strokeText(s.name, tx, ty);
-      c.fillStyle = ACCENT; c.fillText(s.name, tx, ty);
+    for (const q of this.quarters) {     // the quarters: a thin outline, and the name while the map is far out
+      c.beginPath(); q.ring.forEach(([x, y], i) => (i ? c.lineTo(sx(x), sy(y)) : c.moveTo(sx(x), sy(y)))); c.closePath();
+      c.setLineDash([2 * u, 4 * u]); c.lineWidth = 1.4 * u; c.strokeStyle = `${INK}aa`; c.stroke(); c.setLineDash([]);
+      if (this.fk > 0.45) continue;
+      let mx = 0, my = 0; for (const [x, y] of q.ring) { mx += x; my += y; }
+      const tx = sx(mx / q.ring.length), ty = sy(my / q.ring.length);
+      c.font = `italic bold ${15 * u}px Georgia,serif`;
+      claim(tx, ty, 0, c.measureText(q.name).width);
+      c.lineWidth = 4 * u; c.strokeStyle = `${PAPER}ee`; c.strokeText(q.name, tx, ty);
+      c.fillStyle = INK; c.fillText(q.name, tx, ty);
     }
-    c.font = `italic ${10.5 * this.dpr}px Georgia,serif`;
-    for (const [name, b] of [...best].sort((p, q) => q[1].len - p[1].len)) {
-      const text = name.replace(/^Rue /, 'rue ').replace(/^Boulevard /, 'bd ').replace(/^Passage /, 'pass. ').replace(/^Impasse /, 'imp. ');
-      const width = c.measureText(text).width, cx = this.px(b.mx) * k, cy = this.py(b.my) * k;
-      if (width > b.len * SCALE * k * 1.6) continue; // too long for its street at this size
+    if (this.fk > 0.12) {
+      c.font = `bold ${11 * u}px Georgia,serif`;
+      for (const s of this.map.stations) {
+        if (s.x < x0 || s.x > x1 || s.y < y0 || s.y > y1) continue;
+        const tx = sx(s.x), ty = sy(s.y) - 12 * u, width = c.measureText(s.name).width;
+        if (!claim(tx, ty, 0, width) && this.fk < 0.6) continue;
+        c.lineWidth = 3 * u; c.strokeStyle = `${PAPER}ee`; c.strokeText(s.name, tx, ty);
+        c.fillStyle = ACCENT; c.fillText(s.name, tx, ty);
+      }
+    }
+    c.font = `italic ${10.5 * u}px Georgia,serif`;
+    for (const b of this.names) {
+      if (b.mx < x0 || b.mx > x1 || b.my < y0 || b.my > y1) continue;
+      const text = b.name.replace(/^Rue /, 'rue ').replace(/^Boulevard /, 'bd ').replace(/^Avenue /, 'av. ').replace(/^Passage /, 'pass. ').replace(/^Impasse /, 'imp. ');
+      const width = c.measureText(text).width, cx = sx(b.mx), cy = sy(b.my);
+      if (width > b.len * k * 1.6) continue; // too long for its street at this size
       if (!claim(cx, cy, b.ang, width)) continue;
       c.save(); c.translate(cx, cy); c.rotate(b.ang);
-      c.lineWidth = 3 * this.dpr; c.strokeStyle = `${PAPER}dd`; c.strokeText(text, 0, 0);
+      c.lineWidth = 3 * u; c.strokeStyle = `${PAPER}dd`; c.strokeText(text, 0, 0);
       c.fillStyle = INK; c.fillText(text, 0, 0);
       c.restore();
     }
-    c.save(); c.translate(this.px(x) * k, this.py(y) * k); c.rotate(-yaw); this.arrow(c, 9 * this.dpr); c.restore();
-    c.fillStyle = INK; c.font = `${11 * this.dpr}px Georgia,serif`; c.textAlign = 'right';
-    c.fillText('N ↑', w - 12 * this.dpr, 16 * this.dpr);
+    c.fillStyle = INK; c.font = `${11 * u}px Georgia,serif`; c.textAlign = 'right';
+    c.fillText('N ↑', w - 12 * u, 16 * u);
+    this.sheetDirty = false;
+  }
+
+  private drawFull(x: number, y: number, yaw: number) {
+    if (this.sheetDirty) this.drawSheet();
+    const c = this.full.getContext('2d')!, w = this.full.width, h = this.full.height, k = this.fk * this.dpr;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(this.sheet, 0, 0);
+    c.save(); c.translate(w / 2 + (x - this.fx) * k, h / 2 - (y - this.fy) * k); c.rotate(-yaw); this.arrow(c, 9 * this.dpr); c.restore();
   }
 }

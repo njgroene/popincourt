@@ -7,7 +7,7 @@ import { AREA, areas } from './scripts/area.mjs';
 // /data/<area>; on build it is copied to dist/data/<area> so the static bundle is self-contained. One
 // build holds every exported area; data/areas.json lists them, the active area (AREA=<name>) first, and
 // the viewer opens that one unless the address says ?area=<name>.
-const FILES = ['cells', 'collision.json', 'viewpoints.json', 'minimap.json', 'lettering.json', 'flyover.json'];
+const FILES = ['cells', 'collision.json', 'viewpoints.json', 'minimap.json', 'lettering.json', 'flyover.json', 'quarters.json'];
 const AREAS = areas();
 const LIST = JSON.stringify(AREAS.map(({ name, title }) => ({ name, title })));
 console.log(`default area ${AREA}; in the build: ${AREAS.map((a) => a.name).join(', ')}`);

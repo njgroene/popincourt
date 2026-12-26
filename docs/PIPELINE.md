@@ -30,6 +30,15 @@ what is measured and what is drawn by rule, and what does not carry over.
    The viewer has a menu, top left, listing every area that has been exported (it only appears when
    there is more than one). Choosing one reloads the page with `?area=<name>`; that address can also be
    opened directly. The data sits at `dist/data/<name>/` and the list at `dist/data/areas.json`.
+   `AREAS=name,name npm run build` keeps a build to those areas; `npm run deploy` publishes the 11th
+   alone.
+
+   When an area holds whole administrative quarters (the 11th has four), the menu lists them first:
+   choosing one moves the walker to a pavement by the métro station nearest its middle, without a
+   reload, and `?quarter=<name>` starts there. The button shows the quarter being walked through.
+
+   The mini map zooms with a pinch or the wheel. A tap opens the overview, which zooms the same way
+   and moves with a drag; holding a point aims, and letting go jumps there and closes the overview.
 
 3. Read `data/areas/<name>/out/pathcheck.json` and the stats files under
    `data/areas/<name>/interim/*_stats.json` and `*_placed.json`. They say how much was placed, how
@@ -105,6 +114,7 @@ viewer's frame is metres east and north of the origin.
 | `export` | all of the above, plus `kerbs` (Paris street plan: pavements, reservations, islands, separators, crossings, cycle tracks) and `metro` (OSM) | The cells (GLB, 150 m grid), collision, heightfield, start point | see below |
 | `pathcheck` | the shipped collision | Can the targets be walked to | checked |
 | `viewpoints`, `minimap` | OSM | Six review views; the map | by rule |
+| `quarters` | Paris open data (`quartier_paris`) | The quarters lying inside the area, each with an outline and a starting point | outline surveyed; start by rule (pavement nearest the métro station closest to the middle) |
 
 Each step is shown with a picture of what it produces in the [README](../README.md#how-it-is-built).
 

@@ -35,6 +35,7 @@ STEPS = [
     ("pathcheck", "run", "walkability check", None),
     ("viewpoints", "run", "review viewpoints", None),
     ("minimap", "run", "mini map", None),
+    ("quarters", "run", "the City's quarters and a place to start in each", None),
 ]
 
 if __name__ == "__main__":

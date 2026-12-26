@@ -23,7 +23,8 @@ shaders draw it in ink and watercolour on paper.
 - **Drawn, not photographed.** No photo textures or photogrammetry, and photographs are never
   shipped.
 - **Runs in a browser.** PlayCanvas on WebGL2 lets you walk in first person, with touch controls, a
-  mini map and a menu to switch neighbourhoods.
+  mini map you can zoom, open and jump around with, and a menu of the district's quarters to start
+  from.
 
 Only the code lives on `main`; the pipeline downloads the data and never commits it. The `gh-pages`
 branch holds the built demo, cells included, as a single commit replaced on each update.
@@ -176,7 +177,7 @@ npm run dev                        # serves every exported area; the active one 
 npm run build                      # static bundle in web/dist (cell data copied to dist/data)
 npm run screenshots                # six look screenshots into reports/look (headless Chromium)
 node scripts/smoke.mjs             # scripted check of controls, collision and gestures
-npm run deploy                     # build, then publish web/dist to the gh-pages branch (GitHub Pages)
+npm run deploy                     # build the 11th alone (AREAS=paris11), then publish web/dist to the gh-pages branch
 ```
 
 Downloads stay cached under `data/raw` and are never fetched twice, so you can re-run a failed step.

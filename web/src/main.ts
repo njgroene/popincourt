@@ -1,6 +1,7 @@
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { Collision } from './collision';
+import type { Quarter } from './minimap';
 import { Controls } from './controls';
 import { FLY_DURATION, flyPose, setFlyKeys } from './flyover';
 import { FAR, Look, PAPER } from './look';
@@ -13,23 +14,53 @@ const num = (k: string, d: number) => (params.has(k) ? Number(params.get(k)) : d
 
 interface AreaEntry { name: string; title: string }
 
-// The neighbourhood menu, top left: the current area's name; a tap unfolds the others. Choosing one
-// reloads the page on that area (positions belong to an area, so they are dropped from the address).
-function areaMenu(areas: AreaEntry[], current: AreaEntry): HTMLElement {
-  const box = document.createElement('div');
+const slug = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const inRing = (ring: [number, number][], x: number, y: number) => {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+};
+
+// The menu, top left. It shows where the walker is: the quarter, or the area when it has no quarters. A
+// tap unfolds the quarters of this area (choosing one sets the walker down there) and, under them, the
+// other areas of the build (choosing one reloads the page on it).
+function areaMenu(areas: AreaEntry[], current: AreaEntry, quarters: Quarter[], go: (q: Quarter) => void): HTMLElement & { here?: (x: number, y: number) => void } {
+  const box: HTMLElement & { here?: (x: number, y: number) => void } = document.createElement('div');
   box.id = 'areas';
   const head = document.createElement('button');
   head.textContent = `${current.title} ▾`;
   head.setAttribute('aria-haspopup', 'true');
   const list = document.createElement('div');
   list.className = 'list';
+  const rows = new Map<Quarter, HTMLElement>();
+  for (const q of quarters) {
+    const item = document.createElement('a');
+    item.textContent = q.name;
+    item.href = `?area=${encodeURIComponent(current.name)}&quarter=${slug(q.name)}`;
+    item.addEventListener('click', (e) => { e.preventDefault(); go(q); open(false); });
+    rows.set(q, item);
+    list.appendChild(item);
+  }
   for (const a of areas) {
+    if (a === current && quarters.length) continue;
     const item = document.createElement('a');
     item.textContent = a.title;
     if (a === current) item.className = 'here';
-    else item.href = `?area=${encodeURIComponent(a.name)}`;
+    else { item.href = `?area=${encodeURIComponent(a.name)}`; if (quarters.length) item.className = 'other'; }
     list.appendChild(item);
   }
+  let shown: Quarter | null | undefined;
+  box.here = (x, y) => {
+    if (!quarters.length) return;
+    const q = quarters.find((v) => inRing(v.ring, x, y)) ?? null;
+    if (q === shown) return;
+    shown = q;
+    head.textContent = `${q ? q.name : current.title} ▾`;
+    for (const [v, el] of rows) el.classList.toggle('here', v === q);
+  };
   const open = (on: boolean) => { box.classList.toggle('open', on); head.setAttribute('aria-expanded', String(on)); };
   head.addEventListener('click', (e) => { e.stopPropagation(); open(!box.classList.contains('open')); });
   window.addEventListener('pointerdown', (e) => { if (!box.contains(e.target as Node)) open(false); });
@@ -80,6 +111,8 @@ async function main() {
   const mapData: MapData = await fetch(`${base}minimap.json`).then((r) => r.json());
   fetch(`${base}lettering.json`).then((r) => (r.ok ? r.json() : null)).then((f) => f && look.setLettering(f)).catch(() => {});
   const minimap = new MiniMap(mapData, collision.shapes);
+  const quarters: Quarter[] = await fetch(`${base}quarters.json`).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+  minimap.setQuarters(quarters);
   if (params.has('shot') && !params.has('map')) minimap.hide();
   if (params.get('map') === 'full') minimap.toggle();
 
@@ -89,6 +122,8 @@ async function main() {
   controls.yaw = (num('yaw', world.index.start.yaw ?? 20) * Math.PI) / 180;     // degrees, 0 = north, positive = towards west
   controls.pitch = (num('pitch', 0) * Math.PI) / 180;
   const eye = num('eye', EYE);                           // eye height; raise it (?eye=60) to inspect roofs
+  const asked = quarters.find((q) => slug(q.name) === params.get('quarter'));   // ?quarter=saint-ambroise starts there
+  if (asked && !params.has('x')) { px = asked.x; py = asked.y; if (!params.has('yaw')) controls.yaw = (asked.yaw * Math.PI) / 180; }
   [px, py] = collision.move(px, py, 0, 0, RADIUS);
   minimap.onTeleport = (x, y) => { [px, py] = collision.move(x, y, 0, 0, RADIUS); world.update(px, py); };
 
@@ -100,8 +135,8 @@ async function main() {
 
   const touch = 'ontouchstart' in window;
   hint.textContent = touch
-    ? 'Left thumb: walk (push to the rim to run) · right thumb: look · triple tap: readout · four-finger tap: grey-box · tap the map to open it, hold it to aim, let go to jump there'
-    : 'Click to look · WASD to walk · Shift to run · H: readout · L: look pass / grey-box · M: map · hold the map to aim, release to jump there';
+    ? 'Left thumb: walk (push to the rim to run) · right thumb: look · tap the map to open it, pinch it to zoom, drag it to move it, hold it to aim and let go to jump there'
+    : 'Click to look · WASD to walk · Shift to run · H: readout · L: look pass / grey-box · M: map · wheel on the map to zoom, drag to move it, hold to aim and release to jump there';
   const credit = document.getElementById('credit')!;   // the data's attribution stays on screen
   if (params.has('shot')) hint.style.display = credit.style.display = 'none';
   setTimeout(() => (hint.style.opacity = '0'), 9000);
@@ -111,7 +146,11 @@ async function main() {
   window.addEventListener('orientationchange', onResize);
 
   // ?fly=1 plays the scripted flight in a loop; a capture script can instead set the time frame by frame
-  const menu = areas.length > 1 && !params.has('shot') ? areaMenu(areas, area) : null;
+  const menu = (areas.length > 1 || quarters.length) && !params.has('shot') ? areaMenu(areas, area, quarters, (q) => {
+    [px, py] = collision.move(q.x, q.y, 0, 0, RADIUS);
+    controls.yaw = (q.yaw * Math.PI) / 180; controls.pitch = 0;
+    world.update(px, py);
+  }) : null;
 
   const fly = params.has('fly') && setFlyKeys(await fetch(`${base}flyover.json`).then((r) => (r.ok ? r.json() : [])).catch(() => []));
   let flyClock = 0, flyManual: number | null = null;
@@ -158,6 +197,7 @@ async function main() {
     }
 
     if (!fly) minimap.update(px, py, controls.yaw);
+    if (menu?.here && frames % 30 === 0) menu.here(px, py);
 
     streamTimer -= dt;
     if (streamTimer <= 0) { world.update(px, py); streamTimer = 0.25; }
