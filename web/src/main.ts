@@ -64,8 +64,8 @@ async function main() {
 
   const touch = 'ontouchstart' in window;
   hint.textContent = touch
-    ? 'Left thumb: walk (push to the rim to run) · right thumb: look · triple tap: readout · four-finger tap: grey-box · tap the map to open it, triple tap it to jump there'
-    : 'Click to look · WASD to walk · Shift to run · H: readout · L: look pass / grey-box · M: map · triple click the map to jump there';
+    ? 'Left thumb: walk (push to the rim to run) · right thumb: look · triple tap: readout · four-finger tap: grey-box · tap the map to open it, hold it to aim, let go to jump there'
+    : 'Click to look · WASD to walk · Shift to run · H: readout · L: look pass / grey-box · M: map · hold the map to aim, release to jump there';
   if (params.has('shot')) hint.style.display = 'none';
   setTimeout(() => (hint.style.opacity = '0'), 9000);
 

@@ -12,6 +12,10 @@ interface Shapes { bounds: Ring[][]; buildings: { rings: Ring[] }[] }
 
 const SCALE = 1.5;          // pixels per metre in the prerendered map
 const RADIUS_M = 85;        // metres from the player to the rim of the disc
+const HOLD_MS = 400;        // how long a press must last before the magnifier comes up
+const REACH_PX = 2;          // pixels per metre of the reachability mask
+const LOUPE = 150;          // CSS pixels across the magnifier
+const LOUPE_M = 16;         // metres from its centre to its rim
 const SIZE = 132;           // CSS pixels across the disc
 const PAPER = '#f4efe4', INK = '#3c455d', WASH = '#e6d9bd', ROAD = '#cfd4da', ACCENT = '#b5482f';
 
@@ -19,6 +23,9 @@ export class MiniMap {
   private base = document.createElement('canvas');
   private disc = document.createElement('canvas');
   private full = document.createElement('canvas');
+  private loupe = document.createElement('canvas');
+  private reach: { w: number; h: number; ok: Uint8Array } | null = null;
+  private boxes: [number, number, number, number][] = [];
   private label = document.createElement('div');
   private minX = Infinity; private minY = Infinity; private maxX = -Infinity; private maxY = -Infinity;
   private expanded = false;
@@ -48,23 +55,46 @@ export class MiniMap {
       `text-shadow:0 0 3px ${PAPER},0 0 3px ${PAPER};`;
     this.full.style.cssText = `position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:none;` +
       `box-shadow:0 0 0 1.5px ${INK}aa,0 6px 30px rgba(60,69,93,.25);border-radius:6px;touch-action:none;cursor:pointer;`;
-    document.body.append(d, this.label, this.full);
-    // One tap opens or closes the overview; three quick taps on a spot move the player there.
-    // The single tap waits a moment so that it does not fire at the start of a triple.
-    let taps = 0, timer = 0;
-    const tap = (e: PointerEvent) => {
+    this.loupe.width = this.loupe.height = LOUPE * this.dpr;
+    this.loupe.style.cssText = `position:fixed;display:none;width:${LOUPE}px;height:${LOUPE}px;border-radius:50%;pointer-events:none;` +
+      `box-shadow:0 0 0 2px ${INK},0 6px 24px rgba(60,69,93,.35);z-index:5;`;
+    this.boxes = shapes.buildings.map((b) => {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const [x, y] of b.rings[0]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+      return [x0, y0, x1, y1];
+    });
+    document.body.append(d, this.label, this.full, this.loupe);
+    // A tap opens or closes the overview. Holding a spot for HOLD_MS brings up a magnifier over it;
+    // drag to place the cross exactly, let go to move the player there.
+    let timer = 0, aiming = false, sx = 0, sy = 0;
+    const cancel = () => { clearTimeout(timer); timer = 0; aiming = false; this.loupe.style.display = 'none'; };
+    const aim = (el: HTMLElement, cx: number, cy: number) => this.drawLoupe(this.locate(el, cx, cy), el === d ? this.yaw : 0, cx, cy);
+    const down = (e: PointerEvent) => {
       e.preventDefault(); e.stopPropagation();
-      clearTimeout(timer);
-      if (++taps >= 3) {
-        taps = 0;
-        const spot = this.free(...this.locate(e));
+      cancel(); sx = e.clientX; sy = e.clientY;
+      const el = e.currentTarget as HTMLElement;
+      el.setPointerCapture(e.pointerId); // keep following the finger when it slides off the map
+      timer = window.setTimeout(() => { timer = 0; aiming = true; aim(el, sx, sy); }, HOLD_MS);
+    };
+    const move = (e: PointerEvent) => {
+      if (aiming) { e.preventDefault(); aim(e.currentTarget as HTMLElement, e.clientX, e.clientY); }
+      else if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 12) cancel();
+    };
+    const up = (e: PointerEvent) => {
+      e.preventDefault(); e.stopPropagation();
+      if (aiming) {
+        const at = this.locate(e.currentTarget as HTMLElement, e.clientX, e.clientY), spot = this.free(at[0], at[1]);
         if (spot) { this.onTeleport(spot[0], spot[1]); this.tick = 0; }
-        return;
-      }
-      timer = window.setTimeout(() => { if (taps === 1) this.toggle(); taps = 0; }, 320);
+      } else if (timer) this.toggle();
+      cancel();
     };
     for (const el of [d, this.full]) {
-      el.addEventListener('pointerup', tap);
+      el.addEventListener('pointerdown', down);
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', cancel);
+      el.addEventListener('contextmenu', (e) => e.preventDefault());
+      el.style.setProperty('-webkit-touch-callout', 'none'); el.style.userSelect = 'none';
       // keep these taps away from the game's look, joystick and tap gestures
       for (const t of ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'click']) el.addEventListener(t, (e) => e.stopPropagation());
     }
@@ -76,11 +106,11 @@ export class MiniMap {
   /** Called with the place to move the player to (metres east, north). */
   onTeleport: (x: number, y: number) => void = () => {};
 
-  /** The place on the ground under a tap on the disc or on the overview. */
-  private locate(e: PointerEvent): [number, number] {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    const u = e.clientX - r.left, v = e.clientY - r.top;
-    if (e.currentTarget === this.full) {
+  /** The place on the ground under a point of the disc or of the overview (client coordinates). */
+  private locate(el: HTMLElement, cx: number, cy: number): [number, number] {
+    const r = el.getBoundingClientRect();
+    const u = cx - r.left, v = cy - r.top;
+    if (el === this.full) {
       return [this.minX + (u / r.width) * (this.maxX - this.minX), this.maxY - (v / r.height) * (this.maxY - this.minY)];
     }
     const m = (2 * RADIUS_M) / r.width, a = u * m - RADIUS_M, b = v * m - RADIUS_M;
@@ -88,19 +118,85 @@ export class MiniMap {
     return [this.x + a * c + b * sn, this.y - (-a * sn + b * c)];
   }
 
-  private static inRing(ring: Ring, x: number, y: number): boolean {
-    let inside = false;
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      const [xi, yi] = ring[i], [xj, yj] = ring[j];
-      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  /** The magnifier: the map around `at`, redrawn from the outlines so it stays sharp, turned by `rot`
+   *  like the map under the finger, and set clear of the finger at (cx, cy). */
+  private drawLoupe(at: [number, number], rot: number, cx: number, cy: number) {
+    const l = this.loupe, n = l.width, k = n / (2 * LOUPE_M), [wx, wy] = at;
+    const top = cy - LOUPE - 34 > 4 ? cy - LOUPE - 34 : cy + 44; // above the finger, or below it at the top edge
+    l.style.left = `${Math.min(window.innerWidth - LOUPE - 4, Math.max(4, cx - LOUPE / 2))}px`;
+    l.style.top = `${top}px`; l.style.display = 'block';
+    const c = l.getContext('2d')!;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.fillStyle = PAPER; c.fillRect(0, 0, n, n);
+    c.save();
+    c.translate(n / 2, n / 2); c.rotate(rot); c.scale(k, -k); c.translate(-wx, -wy);
+    const path = (rings: Ring[]) => {
+      c.beginPath();
+      for (const r of rings) { r.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); }
+    };
+    c.fillStyle = ROAD;
+    for (const poly of this.map.roadway) { path(poly); c.fill('evenodd'); }
+    c.fillStyle = WASH; c.strokeStyle = INK; c.lineWidth = 0.22; c.lineJoin = 'round';
+    const reach = LOUPE_M * 1.5;
+    this.boxes.forEach((b, i) => {
+      if (b[0] > wx + reach || b[2] < wx - reach || b[1] > wy + reach || b[3] < wy - reach) return;
+      path(this.shapes.buildings[i].rings); c.fill('evenodd'); c.stroke();
+    });
+    c.setLineDash([1.6, 1.4]); c.lineWidth = 0.35; c.strokeStyle = ACCENT;
+    for (const poly of this.shapes.bounds) { path(poly); c.stroke(); }
+    c.setLineDash([]);
+    c.restore();
+    const put = (x: number, y: number): [number, number] => {
+      const a = (x - wx) * k, b = -(y - wy) * k, co = Math.cos(rot), si = Math.sin(rot);
+      return [n / 2 + a * co - b * si, n / 2 + a * si + b * co];
+    };
+    c.save(); c.translate(...put(this.x, this.y)); c.rotate(rot - this.yaw); this.arrow(c, 7 * this.dpr); c.restore();
+    // where the player will land: the spot itself, or the nearest walkable place when it is blocked
+    const spot = this.free(wx, wy), u = this.dpr;
+    c.lineWidth = 1.5 * u; c.strokeStyle = spot ? INK : `${INK}66`;
+    c.beginPath();
+    for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.moveTo(n / 2 + ax * 5 * u, n / 2 + ay * 5 * u); c.lineTo(n / 2 + ax * 13 * u, n / 2 + ay * 13 * u); }
+    c.stroke();
+    if (spot) {
+      const [qx, qy] = put(spot[0], spot[1]);
+      c.beginPath(); c.arc(qx, qy, 3.2 * u, 0, 7); c.fillStyle = ACCENT; c.fill(); c.lineWidth = 1.2 * u; c.strokeStyle = PAPER; c.stroke();
     }
-    return inside;
+  }
+
+  /** Which ground can be walked to from the start: the outlines painted at REACH_PX pixels per metre, then
+   *  filled outwards from the origin. Closed yards between buildings are open ground but not reachable,
+   *  and a jump into one would leave the player shut in. Built once, on first use. */
+  private reachable(): { w: number; h: number; ok: Uint8Array } {
+    if (this.reach) return this.reach;
+    const w = Math.ceil((this.maxX - this.minX) * REACH_PX), h = Math.ceil((this.maxY - this.minY) * REACH_PX);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const c = cv.getContext('2d', { willReadFrequently: true })!;
+    c.setTransform(REACH_PX / SCALE, 0, 0, REACH_PX / SCALE, 0, 0); // trace() works in base-map pixels
+    c.fillStyle = '#000'; c.fillRect(0, 0, w * SCALE, h * SCALE);
+    c.fillStyle = '#fff';
+    for (const poly of this.shapes.bounds) { c.beginPath(); this.trace(c, poly); c.fill('evenodd'); }
+    c.fillStyle = '#000'; c.strokeStyle = '#000'; c.lineWidth = 0.6 * SCALE; // the stroke stands in for the player's width
+    for (const b of this.shapes.buildings) { c.beginPath(); this.trace(c, [b.rings[0]]); c.fill(); c.stroke(); }
+    const px = c.getImageData(0, 0, w, h).data, ok = new Uint8Array(w * h);
+    const open = (i: number) => px[i * 4] > 200;
+    let seed = Math.round(-this.minX * REACH_PX) + Math.round(this.maxY * REACH_PX) * w;
+    for (let r = 1; !open(seed) && r < 60; r++) { // the origin is a station node; step off anything it stands on
+      for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r]]) if (open(seed + dx + dy * w)) { seed += dx + dy * w; break; }
+    }
+    const stack = [seed]; ok[seed] = 1;
+    while (stack.length) {
+      const i = stack.pop()!, x = i % w;
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) {
+        if (j >= 0 && j < ok.length && !ok[j] && open(j)) { ok[j] = 1; stack.push(j); }
+      }
+    }
+    return (this.reach = { w, h, ok });
   }
 
   private walkable(x: number, y: number): boolean {
-    if (!this.shapes.bounds.some((p) => MiniMap.inRing(p[0], x, y) && !p.slice(1).some((h) => MiniMap.inRing(h, x, y)))) return false;
-    // inside a building's outer ring counts as blocked, courtyards included: they have no way out
-    return !this.shapes.buildings.some((b) => MiniMap.inRing(b.rings[0], x, y));
+    const { w, h, ok } = this.reachable();
+    const i = Math.floor((x - this.minX) * REACH_PX), j = Math.floor((this.maxY - y) * REACH_PX);
+    return i >= 0 && j >= 0 && i < w && j < h && ok[i + j * w] === 1;
   }
 
   /** The walkable place nearest to (x, y), searched outwards to 40 m; null if there is none. */
@@ -116,7 +212,7 @@ export class MiniMap {
     return null;
   }
 
-  hide() { this.disc.style.display = this.label.style.display = this.full.style.display = 'none'; this.expanded = false; this.tick = -1e9; }
+  hide() { this.disc.style.display = this.label.style.display = this.full.style.display = this.loupe.style.display = 'none'; this.expanded = false; this.tick = -1e9; }
 
   toggle() {
     this.expanded = !this.expanded;
