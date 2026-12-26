@@ -184,7 +184,7 @@ void main(void) {
                         band = timber; lean = 0.60;
                         vec2 c = vec2(fu, v - (gf - 0.47));
                         if (jp && entry && length(c) < 0.19) { band = st > 1.5 ? washi : mark; lean = 0.80; }      // one plain disc
-                        if (st > 6.5 && v < gf - 0.56) { band = loud; lean = 0.80; }                             // the stripe
+                        if (st > 6.5) { band = loud; lean = 0.72; }                                              // fast food: the whole fascia is loud
                         if (abs(kind - 4.0) < 0.5 && entry && max(abs(c.x), abs(c.y)) < 0.20 && min(abs(c.x), abs(c.y)) < 0.07) {
                             band = vec3(0.300, 0.620, 0.420); lean = 0.85;                                         // the green cross
                         }
@@ -206,9 +206,10 @@ void main(void) {
                     } else if (inBays && du < w * 0.5 - 0.16 && v > (entry ? 0.0 : rz) && v <= gt) {
                         opening = 1.0; lean = 0.70;
                         openCol = mix(vec3(0.640, 0.700, 0.780), vec3(0.740, 0.790, 0.840), smoothstep(0.5, gf - 0.9, v));
+                        bool door = false;
                         bool frame = du > w * 0.5 - 0.23 || v > gt - 0.07 || (!entry && v < rz + 0.07);
                         if (entry) {
-                            if (du < 0.80 && v < 2.56) frame = frame || du > 0.73 || v > 2.49 || v < 0.22 || du < 0.025;   // glazed door leaf
+                            if (du < 0.80 && v < 2.56) door = du > 0.70 || v > 2.46 || v < 0.26 || du < 0.032;       // glazed door leaves, drawn firmly
                             else if (du >= 0.80 && v < rz) frame = true;                                    // riser beside the door
                         } else if (st < 0.5) {
                             // koshi: a lattice of slats over the lower half of the vitrine
@@ -229,8 +230,8 @@ void main(void) {
                             if (v < 1.30) { openCol = washi * (0.975 + 0.025 * sin(fu * 38.0) * (1.0 - smoothstep(0.02, 0.06, px))); lean = 0.80; }
                             else if (v < 1.335) { openCol = vec3(0.800, 0.660, 0.400); lean = 0.80; }
                             // the menu, in a frame by the door
-                            if (!jp && bi == ebi + 1.0 && fu > -w * 0.5 + 0.34 && fu < -w * 0.5 + 0.70 && v > 1.46 && v < 1.98) {
-                                bool edge = fu < -w * 0.5 + 0.37 || fu > -w * 0.5 + 0.67 || v < 1.49 || v > 1.95;
+                            if (!jp && bi == ebi + 1.0 && fu > -w * 0.5 + 0.34 && fu < -w * 0.5 + 0.82 && v > 1.44 && v < 2.08) {
+                                bool edge = fu < -w * 0.5 + 0.375 || fu > -w * 0.5 + 0.785 || v < 1.475 || v > 2.045;
                                 openCol = edge ? timber : washi; lean = edge ? 0.60 : 0.85;
                             }
                         } else if (st > 4.5 && st < 5.5) {
@@ -255,14 +256,25 @@ void main(void) {
                             float slat = step(fract(v / 0.11), 0.16) * (1.0 - smoothstep(0.02, 0.06, fwidth(v)));
                             openCol = vec3(0.780, 0.780, 0.770) * (1.0 - 0.10 * slat); lean = 0.60;
                         }
-                        if (entry && du < 0.73 && v < 2.49) openCol *= vec3(0.86, 0.87, 0.90);                  // the doorway is a little deeper
+                        if (entry && du < 0.73 && v < 2.49) openCol *= vec3(0.82, 0.83, 0.87);                  // the doorway is a little deeper
+                        if (!jp && st > 1.5 && st < 2.5 && entry && du < 0.70) {
+                            // a restaurant keeps its half-curtain on the door, and its menu there if it has no other window
+                            if (v < 1.30) { openCol = washi; lean = 0.80; }
+                            else if (v < 1.335) { openCol = vec3(0.800, 0.660, 0.400); lean = 0.80; }
+                            else if (sCount < 1.5 && fu < -0.13 && fu > -0.60 && v > 1.46 && v < 2.10) {
+                                bool edge = fu > -0.16 || fu < -0.57 || v < 1.49 || v > 2.07;
+                                openCol = edge ? timber : washi; lean = edge ? 0.60 : 0.85;
+                            }
+                        }
                         if (frame) { openCol = timber; lean = 0.60; }
+                        if (door) { openCol = (st > 6.5 ? loud : timber) * 0.80; lean = 0.78; }
+                        if (entry && abs(du - 0.085) < 0.016 && v > 0.95 && v < 1.28) { openCol = vec3(0.800, 0.660, 0.400); lean = 0.85; }   // handles
                         // noren: a short split curtain hung in the doorway
                         if (jp && entry && du < 0.78 && v > 1.48 && v < 2.44 && !(v < 2.24 && abs(du - 0.26) < 0.012)) {
                             openCol = length(vec2(fu, v - 1.98)) < 0.15 ? mark : cloth; lean = 0.85;
                         }
                         if (jp && entry && du < 0.88 && v >= 2.44 && v < 2.48) { openCol = timber * 0.8; lean = 0.70; }   // its rod
-                    } else if (inBays && v <= gt) { band = timber * (v <= rz ? 0.92 : 1.0); lean = 0.60; }   // stall riser and pilasters
+                    } else if (inBays && v <= gt) { band = timber * (v <= rz ? 0.92 : 1.0); lean = st > 6.5 ? 0.85 : 0.60; }   // stall riser and pilasters
                 } else if (inBays && abs(fu) < ww && v > 1.05 && v < gf - 0.60) {
                     opening = 1.0;
                     openCol = glass;

@@ -316,6 +316,12 @@ def _shop_bays(rings, pois, hq, hsh):
             SHOP_PLACED["low_or_short"] += 1
             continue
         bay = int(np.clip(np.floor((u - BAY_MARGIN) / w), 0, min(nb - 1, 127)))
+        door = hsh[1] % nb  # the bay the viewer gives to the building's own door; a shop stays on one side of it
+        if bay == door:
+            bay = door + 1 if door + 1 < nb and (door == 0 or u > BAY_MARGIN + (door + 0.5) * w) else door - 1
+        if bay < 0 or bay > 127:
+            SHOP_PLACED["low_or_short"] += 1
+            continue
         slot = found.setdefault((ri, int(rings[ri][4][i])), {})
         if bay in slot:
             SHOP_PLACED["same_bay"] += 1
@@ -326,10 +332,11 @@ def _shop_bays(rings, pois, hq, hsh):
         ri, r = key
         i = int(np.where(rings[ri][4] == r)[0][0])
         nb, w = _bays(rings[ri][3][i], hq, hsh)
-        arr, bays = [None] * nb, sorted(slot)
+        arr, bays, door = [None] * nb, sorted(slot), hsh[1] % nb
         for j, bay in enumerate(bays):
             lo = max(bay - SHOP_SIDE, 0 if j == 0 else (bays[j - 1] + bay) // 2 + 1)
             hi = min(bay + SHOP_SIDE, nb - 1 if j == len(bays) - 1 else (bay + bays[j + 1]) // 2)
+            lo, hi = (max(lo, door + 1), hi) if bay > door else (lo, min(hi, door - 1))
             n = min(hi - lo + 1, 15)
             for k in range(lo, lo + n):
                 arr[k] = (SHOP_CODE[slot[bay]], lo + 128 * n)
