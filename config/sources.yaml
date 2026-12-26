@@ -14,9 +14,12 @@ sources:
 
   - id: osm-overpass
     title: OpenStreetMap, through the Overpass API
-    used_for: street network, metro stations, the test-area rule, road geometry
+    used_for: street network, metro stations, the test-area rule, road geometry, shops and restaurants (front type per place)
     address: https://overpass-api.de/api/interpreter
-    query: see pipeline/osm.py (one query, district buffered by 100 m, cached)
+    query: >
+      see pipeline/osm.py. One query, district buffered by 100 m, cached. A second query for shop, craft
+      and office (same area, cached to district_buffer100_shops.json, osm base 2026-12-26T14:11:36Z,
+      1,252,075 bytes) was allowed by the user on 2026-12-26; neither is ever repeated.
     licence: ODbL 1.0
     attribution: "© OpenStreetMap contributors (ODbL)"
     retrieved: 2026-12-26

@@ -27,7 +27,7 @@ import shapely.affinity
 from shapely.geometry import LineString, Polygon
 from shapely.geometry.polygon import orient
 
-from . import furniture, grid, groundcover, heights, infill, lidar, metro, osm, roofs, test_area, trees
+from . import furniture, grid, groundcover, heights, infill, lidar, metro, osm, roofs, shops, test_area, trees
 from .common import CELL, OUT, ROOT, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -191,15 +191,16 @@ def _runs(ring: np.ndarray):
     ang = np.degrees(np.arctan2(d[:, 1], d[:, 0]))
     turn = np.abs((ang - np.roll(ang, 1) + 180) % 360 - 180)  # turn at the start vertex of edge i
     breaks = np.where(turn >= RUN_ANGLE)[0]
-    off, tot = np.zeros(n), np.zeros(n)
+    off, tot, rid = np.zeros(n), np.zeros(n), np.zeros(n, int)
     if len(breaks) == 0:
         off[:] = np.concatenate([[0], np.cumsum(L)[:-1]]); tot[:] = L.sum()
-        return L, off, tot
+        return L, off, tot, rid
     for a, b in zip(breaks, np.roll(breaks, -1)):
         ids = np.arange(a, b if b > a else b + n) % n
         off[ids] = np.concatenate([[0], np.cumsum(L[ids])[:-1]])
         tot[ids] = L[ids].sum()
-    return L, off, tot
+        rid[ids] = a
+    return L, off, tot, rid
 
 
 def add_roof(m: Mesh, poly: Polygon, eave, z1, z2, shape, hsh):
@@ -275,7 +276,69 @@ def _lines(g):
     return shapely.union_all([q for q in getattr(g, "geoms", []) if q.geom_type in ("LineString", "MultiLineString")] or [LineString()])
 
 
-def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, prof=None, shape=None):
+# Real shops. The viewer lays a facade out in bays from the run length, the wall height and the building's
+# hash; _bays repeats that rule so a shop can be given whole bays. A shop's bays carry its kind in COLOR_0
+# alpha (185 + 10 * kind) and, added to the wall height in TEXCOORD_1.y, 128 * (first bay + 128 * bays).
+SHOP_CODE = {k: 185 + 10 * i for i, k in enumerate(shops.KINDS)}
+SHOP_REACH = 14.0     # a place further than this from any front of its building is not drawn
+SHOP_SIDE = 2         # a shop takes at most this many bays either side of the one it stands in
+COURT_PENALTY = 6.0   # a street front is preferred to a courtyard front this much nearer
+BAY_MARGIN = 0.55
+SHOP_PLACED = {"placed": 0, "no_front": 0, "low_or_short": 0, "same_bay": 0}
+
+
+def _bays(U, H, hsh):
+    w = 2.30 + (hsh[0] % 4) * 0.22
+    nb = int(np.floor((U - 2 * BAY_MARGIN) / w))
+    if nb < 1 or H < 7.0:  # under 7 m the viewer draws a low ground floor that cannot take a shopfront
+        return 0, 0.0
+    return nb, (U - 2 * BAY_MARGIN) / nb
+
+
+def _shop_bays(rings, pois, hq, hsh):
+    """{(ring, run): per-bay (alpha, segment code) or None} for the places of one building."""
+    found = {}
+    for x, y, kind in pois:
+        best = None
+        for ri, (v, L, off, tot, rid, front, street) in enumerate(rings):
+            for i in np.where(front)[0]:
+                a, b = v[i], v[(i + 1) % len(v)]
+                t = float(np.clip(((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / L[i] ** 2, 0, 1))
+                d = float(np.hypot(a[0] + t * (b[0] - a[0]) - x, a[1] + t * (b[1] - a[1]) - y))
+                if d < SHOP_REACH and (best is None or d + (0 if street[i] else COURT_PENALTY) < best[0]):
+                    best = (d + (0 if street[i] else COURT_PENALTY), ri, i, off[i] + t * L[i])
+        if best is None:
+            SHOP_PLACED["no_front"] += 1
+            continue
+        _, ri, i, u = best
+        nb, w = _bays(rings[ri][3][i], hq, hsh)
+        if nb == 0:
+            SHOP_PLACED["low_or_short"] += 1
+            continue
+        bay = int(np.clip(np.floor((u - BAY_MARGIN) / w), 0, min(nb - 1, 127)))
+        slot = found.setdefault((ri, int(rings[ri][4][i])), {})
+        if bay in slot:
+            SHOP_PLACED["same_bay"] += 1
+            continue
+        slot[bay] = kind
+    out = {}
+    for key, slot in found.items():
+        ri, r = key
+        i = int(np.where(rings[ri][4] == r)[0][0])
+        nb, w = _bays(rings[ri][3][i], hq, hsh)
+        arr, bays = [None] * nb, sorted(slot)
+        for j, bay in enumerate(bays):
+            lo = max(bay - SHOP_SIDE, 0 if j == 0 else (bays[j - 1] + bay) // 2 + 1)
+            hi = min(bay + SHOP_SIDE, nb - 1 if j == len(bays) - 1 else (bay + bays[j + 1]) // 2)
+            n = min(hi - lo + 1, 15)
+            for k in range(lo, lo + n):
+                arr[k] = (SHOP_CODE[slot[bay]], lo + 128 * n)
+            SHOP_PLACED["placed"] += 1
+        out[key] = (arr, w)
+    return out
+
+
+def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, prof=None, shape=None, pois=None):
     """Extrude a footprint from `base` to `roof`. With `soffit`, also close it underneath (a part that
     bridges a passage). With `prof` = (eave, z1, z2) the walls stop at the eave and the roof is shaped."""
     poly = orient(poly.simplify(0.05), 1.0)
@@ -286,20 +349,39 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, 
     # a wall on the outline of its block faces a street or a courtyard and gets windows (COLOR_0 alpha 255);
     # any other wall is a party wall, blind where it shows above a lower neighbour (alpha BLIND)
     ol = _lines(shapely.clip_by_rect(shape[2], *(np.array(poly.bounds) + [-1, -1, 1, 1]))) if shape else None
+    st = _lines(shapely.clip_by_rect(shape[3], *(np.array(poly.bounds) + [-1, -1, 1, 1]))) if shape else None
+    hq = float(np.floor(h * 8) / 8)  # the height the viewer lays the facade out with: exact in a float next to the shop code
+    rings = []
     for ring in [poly.exterior, *poly.interiors]:
         v = np.asarray(ring.coords)[:-1]
         if len(v) < 3:
             continue
-        L, off, tot = _runs(v)
+        L, off, tot, rid = _runs(v)
+        mid = [shapely.Point((v[i] + v[(i + 1) % len(v)]) / 2) for i in range(len(v))]
+        front = np.array([L[i] >= 1e-3 and (ol is None or (not ol.is_empty and mid[i].distance(ol) < 0.35)) for i in range(len(v))])
+        street = np.array([bool(front[i]) and st is not None and not st.is_empty and mid[i].distance(st) < 0.35 for i in range(len(v))])
+        rings.append((v, L, off, tot, rid, front, street))
+    coded = _shop_bays(rings, pois, hq, hsh) if pois and not soffit else {}
+    for ri, (v, L, off, tot, rid, front, street) in enumerate(rings):
         for i in range(len(v)):
             a, b = v[i], v[(i + 1) % len(v)]
             if L[i] < 1e-3:
                 continue
             nx, ny = (b[1] - a[1]) / L[i], -(b[0] - a[0]) / L[i]  # right of travel = outward for CCW exterior
-            pos = [(a[0], a[1], base), (b[0], b[1], base), (b[0], b[1], roof), (a[0], a[1], roof)]
-            uv0 = [(off[i], base - ground), (off[i] + L[i], base - ground), (off[i] + L[i], h), (off[i], h)]
-            front = ol is None or (not ol.is_empty and shapely.Point((a + b) / 2).distance(ol) < 0.35)
-            m.add(pos, (nx, ny, 0), (CLASS_WALL, hsh[0], hsh[1], 255 if front else BLIND), uv0, (tot[i], h), [0, 1, 2, 0, 2, 3])
+            arr, w = coded.get((ri, int(rid[i])), (None, 0.0)) if front[i] else (None, 0.0)
+            cuts = [0.0, L[i]]
+            if arr:  # cut the wall where one shop ends and the next front begins
+                cuts += [c for c in (BAY_MARGIN + k * w - off[i] for k in range(1, len(arr)) if arr[k - 1] != arr[k]) if 0.01 < c < L[i] - 0.01]
+                cuts.sort()
+            for s0, s1 in zip(cuts[:-1], cuts[1:]):
+                alpha, seg = 255 if front[i] else BLIND, 0
+                if arr:
+                    code = arr[int(np.clip(np.floor((off[i] + (s0 + s1) / 2 - BAY_MARGIN) / w), 0, len(arr) - 1))]
+                    alpha, seg = code if code else (alpha, seg)
+                p0, p1 = a + (b - a) * (s0 / L[i]), a + (b - a) * (s1 / L[i])
+                pos = [(p0[0], p0[1], base), (p1[0], p1[1], base), (p1[0], p1[1], roof), (p0[0], p0[1], roof)]
+                uv0 = [(off[i] + s0, base - ground), (off[i] + s1, base - ground), (off[i] + s1, h), (off[i] + s0, h)]
+                m.add(pos, (nx, ny, 0), (CLASS_WALL, hsh[0], hsh[1], alpha), uv0, (tot[i], hq + 128.0 * seg), [0, 1, 2, 0, 2, 3])
     verts, tri = _triangulate(poly)
     if len(tri):
         if prof:
@@ -725,7 +807,8 @@ def run(force: bool = False) -> dict:
     cut = passages()
     profiles = roofs.load()
     blk = roofs.blocks(b)
-    shape = (blk.buffer(-roofs.D1, join_style="mitre", mitre_limit=2.0), blk.buffer(-roofs.D2, join_style="mitre", mitre_limit=2.0), blk.boundary)
+    shape = (blk.buffer(-roofs.D1, join_style="mitre", mitre_limit=2.0), blk.buffer(-roofs.D2, join_style="mitre", mitre_limit=2.0), blk.boundary,
+             shapely.MultiLineString([p.exterior for p in _polys(blk)]))
     cells = grid.cells()
     area = test_area.polygon()
     pts = lidar.points()
@@ -778,6 +861,16 @@ def run(force: bool = False) -> dict:
     # the street plan draws the railings of the same entrances; keep one set
     fu = fu[~fu.intersects(wells.buffer(0.6))] if not wells.is_empty else fu
 
+    # real shops: each place goes to the nearest building within 8 m
+    sh = shops.load()
+    near = b.sindex.nearest(sh.geometry.values, max_distance=8.0, return_all=False)
+    pois = {}
+    for si, bi in zip(*near):
+        pois.setdefault(b.bid.iloc[bi], []).append((sh.geometry.iloc[si].x, sh.geometry.iloc[si].y, sh.kind.iloc[si]))
+    for k in SHOP_PLACED:
+        SHOP_PLACED[k] = 0
+    SHOP_PLACED["places"], SHOP_PLACED["no_building"] = len(sh), len(sh) - len(near[0])
+
     cent = b.geometry.representative_point()
     b["ix"] = np.floor((cent.x - ox) / CELL).astype(int)
     b["iy"] = np.floor((cent.y - oy) / CELL).astype(int)
@@ -799,11 +892,11 @@ def run(force: bool = False) -> dict:
             hs, low = (hsh & 255, (hsh >> 8) & 255), float(min(zs.min(), g)) - 0.5
             prof = [g + v for v in profiles[r.bid]] if r.bid in profiles else None
             if not r.geometry.intersects(cut):
-                add_building(m, r.geometry, low, g, g + r.height, hs, prof=prof, shape=shape)
+                add_building(m, r.geometry, low, g, g + r.height, hs, prof=prof, shape=shape, pois=pois.get(r.bid))
                 continue
             # a passage runs through: the building stands either side of it and bridges it above head height
             for p in _polys(r.geometry.difference(cut)):
-                add_building(m, p, low, g, g + r.height, hs, prof=prof, shape=shape)
+                add_building(m, p, low, g, g + r.height, hs, prof=prof, shape=shape, pois=pois.get(r.bid))
             clear = float(zs.max()) + PASSAGE_CLEARANCE
             if (prof[0] if prof else g + r.height) > clear + 0.5:
                 for p in _polys(r.geometry.intersection(cut)):
@@ -886,6 +979,7 @@ def run(force: bool = False) -> dict:
                    "x0": round(bx0 - ox, 3), "y0": round(by0 - oy, 3), "res": GROUND_RES, "nx": nx, "ny": ny},
         "cells": entries,
     }
+    (shops.STATS.parent / "shops_placed.json").write_text(json.dumps(SHOP_PLACED, indent=1))
     index_file.write_text(json.dumps(index, indent=1))
 
     # collision: building footprints as 2D polygons in local coordinates, plus the walkable boundary

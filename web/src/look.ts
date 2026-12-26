@@ -101,7 +101,12 @@ void main(void) {
     vec3 band = vec3(0.0);        // shop fascia colour, if any
     float lean = -1.0;            // how far a shopfront colour leans away from the wall, when it says so itself
     if (wall && vColor.a > 0.7) {
-        float U = vUv1.x, H = vUv1.y, u = vUv0.x, v = vUv0.y;
+        // a wall that holds a real shop says so: its kind in the alpha, its first bay and bay count next to the height
+        float code = floor(vColor.a * 255.0 + 0.5);
+        float kind = code > 250.0 ? -1.0 : floor((code - 180.0) / 10.0);
+        float seg = floor(vUv1.y / 128.0);
+        float sFirst = mod(seg, 128.0), sCount = floor(seg / 128.0);
+        float U = vUv1.x, H = vUv1.y - seg * 128.0, u = vUv0.x, v = vUv0.y;
         float bayW = 2.30 + mod(h1, 4.0) * 0.22;
         float margin = 0.55;
         float nb = floor((U - 2.0 * margin) / bayW);
@@ -132,7 +137,6 @@ void main(void) {
                 if (balcony && fv < 0.07) trim = 0.5;             // the balcony slab runs the whole front
                 if (H - v < 0.42 && H - v > 0.24) trim = 0.4;     // cornice under the eave
             } else {
-                bool shop = mod(h1 + h2, 5.0) < 3.0 && U > 4.5 && gf > 3.5;
                 float dbi = mod(h2, nb);
                 bool carriage = w > 2.85;
                 if (v > gf - 0.14) trim = 0.4;                    // string course over the ground floor
@@ -144,23 +148,40 @@ void main(void) {
                         openCol = k < 0.5 ? vec3(0.380, 0.520, 0.460) : k < 1.5 ? vec3(0.380, 0.480, 0.640)
                                 : k < 2.5 ? vec3(0.600, 0.450, 0.340) : vec3(0.640, 0.370, 0.310);
                     }
-                } else if (shop && mod(h2, 2.0) < 1.0) {
-                    // A Paris devanture en applique -- fascia, pilasters, stall riser, big vitrine -- built with the
-                    // means of a machiya front: bare or charred timber, indigo, paper, a lattice, a door curtain.
-                    float st = mod(h1, 3.0);                              // 0 charred timber, 1 pale cypress, 2 indigo paint
+                } else if (kind > -0.5) {
+                    // A real shop (OpenStreetMap), drawn by type. The frame is always the Paris devanture en
+                    // applique: fascia, pilasters, stall riser, big vitrine, one entrance bay. Japanese
+                    // restaurants, and one in four other restaurants and shops, are built with the means of a
+                    // machiya front: bare or charred timber, indigo, paper, a lattice, a door curtain.
+                    float sh = mod(h1 * 3.0 + sFirst * 7.0 + h2, 60.0);   // one hash per shop
+                    bool jp = abs(kind - 1.0) < 0.5 || ((kind < 0.5 || abs(kind - 3.0) < 0.5) && mod(sh, 4.0) < 1.0);
+                    float pick = floor(sh / 4.0);
+                    // 0 lattice, 1 paper transom and round window, 2 cafe half-curtain, 3 plain vitrine, 4 shutter
+                    float st = jp ? mod(pick, 3.0) : kind < 0.5 ? 2.0 : kind > 5.5 ? 4.0 : 3.0;
                     vec3 indigo = vec3(0.250, 0.340, 0.540), washi = vec3(0.955, 0.940, 0.895);
-                    vec3 timber = st < 0.5 ? vec3(0.330, 0.310, 0.320) : st < 1.5 ? vec3(0.800, 0.670, 0.480) : indigo;
+                    float k = mod(pick, 6.0);
+                    vec3 timber = k < 0.5 ? vec3(0.660, 0.330, 0.290) : k < 1.5 ? vec3(0.330, 0.480, 0.420) : k < 2.5 ? vec3(0.300, 0.400, 0.560)
+                                : k < 3.5 ? vec3(0.820, 0.700, 0.420) : k < 4.5 ? vec3(0.500, 0.520, 0.580) : vec3(0.560, 0.300, 0.400);
+                    if (jp) timber = st < 0.5 ? vec3(0.330, 0.310, 0.320) : st < 1.5 ? vec3(0.800, 0.670, 0.480) : indigo;
+                    else if (abs(kind - 2.0) < 0.5) timber = k < 2.5 ? vec3(0.840, 0.740, 0.500) : k < 4.5 ? vec3(0.600, 0.300, 0.300) : vec3(0.400, 0.500, 0.400);
+                    else if (abs(kind - 4.0) < 0.5) timber = vec3(0.860, 0.900, 0.860);                 // pharmacy: pale
+                    else if (abs(kind - 5.0) < 0.5) timber = mix(vec3(0.500, 0.520, 0.580), vec3(0.620, 0.600, 0.560), mod(pick, 2.0));
+                    else if (kind > 5.5) timber = vec3(0.700, 0.690, 0.670);                            // closed shop: grey
                     vec3 cloth = st < 0.5 ? indigo : washi;               // the door curtain
                     vec3 mark = st < 0.5 ? washi : st < 1.5 ? vec3(0.800, 0.400, 0.260) : indigo;
-                    float ebi = mod(dbi + 1.0 + mod(h1, max(nb - 1.0, 1.0)), nb);
-                    bool entry = bi == ebi;
-                    bool moon = st > 0.5 && st < 1.5 && nb >= 3.0 && bi == mod(ebi + 1.0, nb);   // a boarded bay with a round window
+                    float ebi = sFirst == dbi ? sFirst + 1.0 : sFirst;
+                    bool entry = bi == ebi && st < 3.5;
+                    bool moon = jp && st > 0.5 && st < 1.5 && sCount >= 3.0 && bi == ebi + 1.0;   // a boarded bay with a round window
                     float gt = gf - 0.86;                                 // top of the glazing
                     float px = fwidth(u);
                     float du = abs(fu);
-                    if (inBays && v > gf - 0.80 && v <= gf - 0.14) {      // fascia, with one plain disc over the entrance
+                    if (inBays && v > gf - 0.80 && v <= gf - 0.14) {      // fascia
                         band = timber; lean = 0.60;
-                        if (entry && length(vec2(fu, v - (gf - 0.47))) < 0.19) { band = st > 1.5 ? washi : mark; lean = 0.80; }
+                        vec2 c = vec2(fu, v - (gf - 0.47));
+                        if (jp && entry && length(c) < 0.19) { band = st > 1.5 ? washi : mark; lean = 0.80; }      // one plain disc
+                        if (abs(kind - 4.0) < 0.5 && entry && max(abs(c.x), abs(c.y)) < 0.20 && min(abs(c.x), abs(c.y)) < 0.07) {
+                            band = vec3(0.300, 0.620, 0.420); lean = 0.85;                                         // the green cross
+                        }
                     } else if (inBays && v > gt && v <= gf - 0.80) trim = 0.5;   // the shadow of a shallow eave
                     else if (inBays && moon && du < w * 0.5 - 0.16 && v <= gt) {
                         float r = length(vec2(fu, v - 1.80));
@@ -192,29 +213,23 @@ void main(void) {
                                 float cov = (gx < 0.013 || gy < 0.013) ? 1.0 - smoothstep(0.02, 0.06, px) : 0.0;
                                 openCol = mix(washi, timber, cov); lean = 0.80;
                             }
-                        } else {
+                        } else if (st < 2.5) {
                             // brise-bise: the cafe half-curtain on its brass rail
                             if (v < 1.30) { openCol = washi * (0.975 + 0.025 * sin(fu * 38.0) * (1.0 - smoothstep(0.02, 0.06, px))); lean = 0.80; }
                             else if (v < 1.335) { openCol = vec3(0.800, 0.660, 0.400); lean = 0.80; }
+                        } else if (st > 3.5) {
+                            // a closed shop: the rolling shutter is down
+                            float slat = step(fract(v / 0.11), 0.16) * (1.0 - smoothstep(0.02, 0.06, fwidth(v)));
+                            openCol = vec3(0.780, 0.780, 0.770) * (1.0 - 0.10 * slat); lean = 0.60;
                         }
                         if (entry && du < 0.73 && v < 2.49) openCol *= vec3(0.86, 0.87, 0.90);                  // the doorway is a little deeper
                         if (frame) { openCol = timber; lean = 0.60; }
                         // noren: a short split curtain hung in the doorway
-                        if (entry && du < 0.78 && v > 1.48 && v < 2.44 && !(v < 2.24 && abs(du - 0.26) < 0.012)) {
+                        if (jp && entry && du < 0.78 && v > 1.48 && v < 2.44 && !(v < 2.24 && abs(du - 0.26) < 0.012)) {
                             openCol = length(vec2(fu, v - 1.98)) < 0.15 ? mark : cloth; lean = 0.85;
                         }
-                        if (entry && du < 0.88 && v >= 2.44 && v < 2.48) { openCol = timber * 0.8; lean = 0.70; }   // its rod
+                        if (jp && entry && du < 0.88 && v >= 2.44 && v < 2.48) { openCol = timber * 0.8; lean = 0.70; }   // its rod
                     } else if (inBays && v <= gt) { band = timber * (v <= 0.50 ? 0.92 : 1.0); lean = 0.60; }   // stall riser and pilasters
-                } else if (shop) {
-                    float k = mod(h1, 6.0);
-                    vec3 paint = k < 0.5 ? vec3(0.660, 0.330, 0.290) : k < 1.5 ? vec3(0.330, 0.480, 0.420) : k < 2.5 ? vec3(0.300, 0.400, 0.560)
-                               : k < 3.5 ? vec3(0.820, 0.700, 0.420) : k < 4.5 ? vec3(0.500, 0.520, 0.580) : vec3(0.560, 0.300, 0.400);
-                    if (inBays && v > gf - 0.80 && v <= gf - 0.14) band = paint;                       // fascia
-                    else if (inBays && abs(fu) < w * 0.5 - 0.16 && v > 0.50 && v < gf - 0.86) {
-                        opening = 1.0;
-                        openCol = mix(vec3(0.640, 0.700, 0.780), vec3(0.740, 0.790, 0.840), smoothstep(0.5, gf - 0.9, v));
-                        if (abs(fu) > w * 0.5 - 0.22 || v < 0.56 || v > gf - 0.92) openCol = paint;
-                    } else if (inBays && v <= 0.50) band = paint * 0.9 + 0.05;                         // stall riser
                 } else if (inBays && abs(fu) < ww && v > 1.05 && v < gf - 0.60) {
                     opening = 1.0;
                     openCol = glass;
@@ -280,7 +295,7 @@ void main(void) {
         float blotch2 = texture2D(uPaper, wuv * 0.083 + 0.37).b;
         float density = 0.86 + 0.36 * (blotch - 0.5) + 0.16 * (blotch2 - 0.5);
         if (wall) {
-            float e = min(min(vUv0.x, vUv1.x - vUv0.x), min(vUv0.y + 0.6, vUv1.y - vUv0.y));
+            float e = min(min(vUv0.x, vUv1.x - vUv0.x), min(vUv0.y + 0.6, mod(vUv1.y, 128.0) - vUv0.y));
             float pool = 1.0 - smoothstep(0.0, 0.7 + 1.6 * blotch2, e);
             density += 0.30 * pool;
             // baked ambient: the foot of a wall sits in a cool shadow wash
