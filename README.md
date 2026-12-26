@@ -30,11 +30,11 @@ branch holds the built demo, cells included, as a single commit replaced on each
 
 ## How it is built
 
-Twelve pipeline stages build any area, then the viewer adds its look. Popincourt is shown below as an
+Thirteen pipeline stages build any area, then the viewer adds its look. Popincourt is shown below as an
 example (full details in [docs/PIPELINE.md](docs/PIPELINE.md)). Maps are drawn from interim files by
-`uv run python -m pipeline.figures`; all but the first, third and twelfth frame the same 280 x 210 m
-patch around the origin (here, boulevard Richard-Lenoir runs up the middle). The last four come from
-the viewer (`cd web && node scripts/stages.mjs`).
+`uv run python -m pipeline.figures`; all but the outline, the ground and the cell map frame the same
+280 x 210 m patch around the origin (here, boulevard Richard-Lenoir runs up the middle). The pictures
+from the landmarks on come from the viewer (`cd web && node scripts/stages.mjs`).
 
 **1. `district`, `osm`, `test_area`: where.** The arrondissement outline bounds the OpenStreetMap
 extract. The config's outline sets the walkable area and origin (here, the hull of two métro stations
@@ -102,7 +102,29 @@ rule along the kerb.
 
 ![Parked cars, bicycle parking and terraces](docs/stages/11_streetlife.png)
 
-**12. `export`: the cells.** Everything above is cut on the 150 m grid into one meshopt-compressed
+**12. `landmarks`.** IGN names the churches, the town hall, the big venues and the monuments. Each
+gets a model fitted to the LiDAR returns over it, so its bulk, towers and roof are measured; what is
+on its walls is still drawn by rule. Here, the Cirque d'Hiver comes out as a drum under a low cone.
+
+![A landmark fitted to LiDAR: the Cirque d'Hiver](docs/stages/17_landmark_fitted.png)
+
+Where the fit falls short you can model a landmark by hand. This step is optional: a file in
+`config/landmarks/` names the landmark and lists a few solids in metres (round "spindles" given as
+radius against height, and boxes with a flat, pyramid or gable top), each in a material such as
+stone, bronze or gilt. Two commands help you write one:
+
+```
+uv run python -m pipeline.landmarks profile "Colonne de Juillet"   # its measured radius at each height
+uv run python -m pipeline.landmarks draft "Colonne de Juillet"     # the fit, written out as a file to edit
+```
+
+The Colonne de Juillet (in the whole-arrondissement build, not in Popincourt) is done that way, from
+its measured heights and radii: [config/landmarks/colonne_de_juillet.yaml](config/landmarks/colonne_de_juillet.yaml).
+The numbers are meant to come from the LiDAR returns, not from photographs or drawings.
+
+![A landmark built by hand: the Colonne de Juillet](docs/stages/18_landmark_hand.png)
+
+**13. `export`: the cells.** Everything above is cut on the 150 m grid into one meshopt-compressed
 GLB file per cell (triangles and shipped size shown), alongside collision outlines and a height field.
 
 ![Cells with triangle counts and sizes](docs/stages/12_cells.png)
@@ -112,7 +134,7 @@ nothing else.
 
 ![The exported geometry from above, unshaded](docs/stages/13_cells_above.png)
 
-**13. The look (viewer, not pipeline).** The same cells through [web/src/look.ts](web/src/look.ts):
+**14. The look (viewer, not pipeline).** The same cells through [web/src/look.ts](web/src/look.ts):
 ink outlines, washes by class, and every window, door and shopfront drawn in the shader.
 
 ![The same view with the ink-and-watercolour look](docs/stages/14_look_above.png)
@@ -141,7 +163,8 @@ puts in `web/node_modules`. The screenshot and smoke scripts also need a headles
 `npx playwright install chromium` once.
 
 The first run downloads its data: about 0.7 GB and four minutes for Charonne, the smaller example
-(`--area charonne`), or about 1.5 GB for both.
+(`--area charonne`), about 1.5 GB for both neighbourhoods, or about 3 GB and a quarter of an hour
+more for the whole 11th arrondissement (`--area paris11`).
 
 ```
 cd web && npm install && cd ..
