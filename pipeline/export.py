@@ -230,7 +230,7 @@ def add_roof(m: Mesh, poly: Polygon, eave, z1, z2, shape, hsh):
         return z
 
     col = (CLASS_ROOF, hsh[0], hsh[1], 255)
-    wall = (CLASS_WALL, hsh[0], hsh[1], 255)
+    wall = (CLASS_WALL, hsh[0], hsh[1], BLIND)
     for band, geom in enumerate((poly.difference(r1), poly.intersection(r1).difference(r2), poly.intersection(r2))):
         for p in _polys(geom):
             if p.area < 0.05:
@@ -263,6 +263,18 @@ def add_roof(m: Mesh, poly: Polygon, eave, z1, z2, shape, hsh):
                           ((b[1] - a[1]) / L, -(b[0] - a[0]) / L, 0), wall, np.full((4, 2), 3.0), (6, 6), [0, 1, 2, 0, 2, 3])
 
 
+BLIND = 100
+
+
+def _lines(g):
+    """The line parts of a geometry (clipping an outline can return a mixed collection or nothing)."""
+    if g is None or g.is_empty:
+        return LineString()
+    if g.geom_type in ("LineString", "MultiLineString"):
+        return g
+    return shapely.union_all([q for q in getattr(g, "geoms", []) if q.geom_type in ("LineString", "MultiLineString")] or [LineString()])
+
+
 def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, prof=None, shape=None):
     """Extrude a footprint from `base` to `roof`. With `soffit`, also close it underneath (a part that
     bridges a passage). With `prof` = (eave, z1, z2) the walls stop at the eave and the roof is shaped."""
@@ -271,6 +283,9 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, 
         return
     top, roof = roof, (prof[0] if prof else roof)
     h = roof - ground
+    # a wall on the outline of its block faces a street or a courtyard and gets windows (COLOR_0 alpha 255);
+    # any other wall is a party wall, blind where it shows above a lower neighbour (alpha BLIND)
+    ol = _lines(shapely.clip_by_rect(shape[2], *(np.array(poly.bounds) + [-1, -1, 1, 1]))) if shape else None
     for ring in [poly.exterior, *poly.interiors]:
         v = np.asarray(ring.coords)[:-1]
         if len(v) < 3:
@@ -283,7 +298,8 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, 
             nx, ny = (b[1] - a[1]) / L[i], -(b[0] - a[0]) / L[i]  # right of travel = outward for CCW exterior
             pos = [(a[0], a[1], base), (b[0], b[1], base), (b[0], b[1], roof), (a[0], a[1], roof)]
             uv0 = [(off[i], base - ground), (off[i] + L[i], base - ground), (off[i] + L[i], h), (off[i], h)]
-            m.add(pos, (nx, ny, 0), (CLASS_WALL, hsh[0], hsh[1], 255), uv0, (tot[i], h), [0, 1, 2, 0, 2, 3])
+            front = ol is None or (not ol.is_empty and shapely.Point((a + b) / 2).distance(ol) < 0.35)
+            m.add(pos, (nx, ny, 0), (CLASS_WALL, hsh[0], hsh[1], 255 if front else BLIND), uv0, (tot[i], h), [0, 1, 2, 0, 2, 3])
     verts, tri = _triangulate(poly)
     if len(tri):
         if prof:
@@ -293,7 +309,7 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, 
             m.add(pos, (0, 0, 1), (CLASS_ROOF, hsh[0], hsh[1], 255), verts, (0, 0), tri)
         if soffit:
             pos = np.column_stack([verts, np.full(len(verts), base)])
-            m.add(pos, (0, 0, -1), (CLASS_WALL, hsh[0], hsh[1], 255), verts * 0.0, (1, 1),
+            m.add(pos, (0, 0, -1), (CLASS_WALL, hsh[0], hsh[1], BLIND), verts * 0.0, (1, 1),
                   np.asarray(tri).reshape(-1, 3)[:, ::-1].ravel())
 
 
@@ -861,6 +877,7 @@ def run(force: bool = False) -> dict:
         "frame": "local x=east, y=north, z=up (metres); glTF X=east, Y=up, Z=south",
         "cell_size": CELL, "ground_model": ground_model,
         "classes": {"wall": 0, "roof": 1, "roadway": 2, "pavement": 3, "ground": 4, "kerb": 5, "tree": 6},
+        "class_0": "walls; COLOR_0.a 255 = street or courtyard front (the shader draws windows on it), 100 = party wall",
         "class_4": "ground, cover told by COLOR_0.a: 255 plain, 40 grass, 80 planting, 120 gravel or sand, 160 water, 200 play surface",
         "class_6": "trees and street furniture, told apart by COLOR_0.a: 0 trunk, 255 foliage, 40 metal, 80 wood, 120 pale, 160 red glass, 200 yellow enamel",
         "class_encoding": "COLOR_0.r * 255 / 40",

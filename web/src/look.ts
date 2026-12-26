@@ -87,9 +87,89 @@ void main(void) {
     // street furniture shares two low ids: its outline against the ground fades with distance like a kerb's
     // ground covers take ids 8 to 12, so a line can fall between lawn, gravel and paving
     float cover = cls > 3.5 && cls < 4.5 && vColor.a < 0.89 ? floor(vColor.a * 255.0 / 40.0 + 0.5) : 0.0;
-    float id = prop ? 6.0 + mod(h1, 2.0) : building || tree ? 16.0 + mod(h1 + h2 * 7.0 + (crown ? 3.0 : 0.0), 239.0)
+    // buildings and trees take even ids; an opening in a wall takes its wall's id + 1, which the composite
+    // pass treats as fine detail
+    float id = prop ? 6.0 + mod(h1, 2.0) : building || tree ? 16.0 + 2.0 * mod(h1 + h2 * 7.0 + (crown ? 3.0 : 0.0), 119.0)
              : cover > 0.5 ? 7.0 + cover : cls;
     vec3 col;
+
+    // ---- facade: windows, doors and shopfronts laid out by rule on walls that face a street or courtyard.
+    // vUv0 = metres along the facade and above the ground, vUv1 = facade length and wall height.
+    float opening = 0.0;          // 1 glass, 2 door
+    vec3 openCol = vec3(1.0);
+    float trim = 0.0;             // shadow lines: string course, cornice, sills, balcony rails
+    vec3 band = vec3(0.0);        // shop fascia colour, if any
+    if (wall && vColor.a > 0.7) {
+        float U = vUv1.x, H = vUv1.y, u = vUv0.x, v = vUv0.y;
+        float bayW = 2.30 + mod(h1, 4.0) * 0.22;
+        float margin = 0.55;
+        float nb = floor((U - 2.0 * margin) / bayW);
+        if (nb >= 1.0 && H > 3.2) {
+            float w = (U - 2.0 * margin) / nb;
+            float bu = (u - margin) / w;
+            float bi = floor(bu);
+            float fu = (bu - bi - 0.5) * w;                       // metres from the middle of the bay
+            bool inBays = bi >= 0.0 && bi < nb;
+            float gf = H < 7.0 ? min(H, 3.0) : 3.7;               // height of the ground floor
+            float fh = 2.95 + mod(h2, 3.0) * 0.12;                // height of an upper floor
+            float nfl = floor((H - gf + 0.35) / fh);
+            float ww = min(1.25, w * 0.48) * 0.5;
+            float rnd = fract(sin(dot(vec2(bi + h1, floor((v - gf) / fh) * 7.0 + h2), vec2(12.9898, 78.233))) * 43758.5453);
+            vec3 glass = rnd > 0.72 ? vec3(0.900, 0.885, 0.840)   // a drawn curtain
+                       : mix(vec3(0.520, 0.600, 0.720), vec3(0.640, 0.710, 0.800), rnd);
+            if (v > gf) {
+                float fl = floor((v - gf) / fh), fv = v - gf - fl * fh;
+                bool grand = nfl >= 4.0 && mod(h1, 3.0) < 2.0;    // balconies on the second and the top-but-one floor
+                bool balcony = grand && (fl == 1.0 || fl == nfl - 2.0);
+                float sill = balcony ? 0.12 : 0.50, top = min(fh - 0.50, 2.40);
+                if (inBays && fl < nfl) {
+                    if (abs(fu) < ww && fv > sill && fv < top) {
+                        opening = 1.0;
+                        openCol = glass;
+                        // frame, central mullion and a transom, in the pale paint of the woodwork
+                        if (abs(fu) < 0.028 || abs(fu) > ww - 0.055 || fv > top - 0.055 || fv < sill + 0.055 || abs(fv - (top - 0.55)) < 0.022)
+                            openCol = vec3(0.945, 0.935, 0.900);
+                    } else if (abs(fu) < ww + 0.09 && fv > sill - 0.13 && fv <= sill) trim = 0.8;      // sill
+                    if (balcony && abs(fu) < ww + 0.28 && fv < 1.0 && (fv > 0.93 || fv < 0.07 || fract(fu * 8.0) < 0.22)) trim = 1.0;
+                }
+                if (balcony && fv < 0.07) trim = 1.0;             // the balcony slab runs the whole front
+                if (H - v < 0.42 && H - v > 0.24) trim = 0.7;     // cornice under the eave
+            } else {
+                bool shop = mod(h1 + h2, 5.0) < 3.0 && U > 4.5 && gf > 3.5;
+                float dbi = mod(h2, nb);
+                bool carriage = w > 2.85;
+                if (v > gf - 0.14) trim = 0.7;                    // string course over the ground floor
+                if (inBays && bi == dbi) {
+                    float dw = carriage ? 1.10 : 0.62, dh = carriage ? gf - 0.55 : 2.55;
+                    if (abs(fu) < dw && v < dh) {
+                        opening = 2.0;
+                        float k = mod(h2, 4.0);
+                        openCol = k < 0.5 ? vec3(0.380, 0.520, 0.460) : k < 1.5 ? vec3(0.380, 0.480, 0.640)
+                                : k < 2.5 ? vec3(0.600, 0.450, 0.340) : vec3(0.640, 0.370, 0.310);
+                        if (abs(fu) < 0.02 || abs(abs(fu) - dw * 0.5) < 0.015 && v > 0.35 && v < dh - 0.4) openCol *= 0.82;
+                    }
+                } else if (shop) {
+                    float k = mod(h1, 6.0);
+                    vec3 paint = k < 0.5 ? vec3(0.660, 0.330, 0.290) : k < 1.5 ? vec3(0.330, 0.480, 0.420) : k < 2.5 ? vec3(0.300, 0.400, 0.560)
+                               : k < 3.5 ? vec3(0.820, 0.700, 0.420) : k < 4.5 ? vec3(0.500, 0.520, 0.580) : vec3(0.560, 0.300, 0.400);
+                    if (inBays && v > gf - 0.80 && v <= gf - 0.14) band = paint;                       // fascia
+                    else if (inBays && abs(fu) < w * 0.5 - 0.16 && v > 0.50 && v < gf - 0.86) {
+                        opening = 1.0;
+                        openCol = mix(vec3(0.500, 0.570, 0.680), vec3(0.720, 0.780, 0.840), smoothstep(0.5, gf - 0.9, v));
+                        if (abs(fu) > w * 0.5 - 0.22 || v < 0.56 || v > gf - 0.92) openCol = paint;
+                    } else if (inBays && v <= 0.50) band = paint * 0.9 + 0.05;                         // stall riser
+                } else if (inBays && abs(fu) < ww && v > 1.05 && v < gf - 0.60) {
+                    opening = 1.0;
+                    openCol = abs(fu) < 0.028 || abs(fu) > ww - 0.055 || v > gf - 0.655 || v < 1.105 ? vec3(0.945, 0.935, 0.900) : glass;
+                } else if (inBays && abs(fu) < ww + 0.09 && v > 0.92 && v <= 1.05) trim = 0.8;
+            }
+        }
+        // far away the openings sink into the wall wash rather than flicker
+        float keep = 1.0 - 0.6 * smoothstep(60.0, 220.0, vDepth);
+        openCol = mix(vec3(0.86, 0.85, 0.84), openCol, keep);
+        trim *= 1.0 - smoothstep(40.0, 120.0, vDepth);
+        if (opening > 0.5) id += 1.0;
+    }
 
     if (uLook < 0.5) {
         // plain grey-box shading, for comparison
@@ -149,6 +229,9 @@ void main(void) {
             // baked ambient: the foot of a wall sits in a cool shadow wash
             float foot = exp(-max(vUv0.y, 0.0) / 1.3);
             base *= mix(vec3(1.0), SHADOW, 0.45 * foot);
+            if (band.r > 0.0) base = band;
+            if (opening > 0.5) { base = openCol; density = 0.80 + 0.30 * (blotch - 0.5); }
+            base *= mix(vec3(1.0), vec3(0.62, 0.65, 0.80), 0.75 * trim);
         }
         // thin wash = more paper showing; a dense wash deepens past the base colour
         col = mix(vec3(1.0), base, density);
@@ -249,7 +332,11 @@ void main(void) {
         if (abs(ci.a - c0.a) > 0.002) {
             // outlines between flat ground classes are fine detail: let them go at a distance
             bool fine = ci.a > 0.002 && c0.a > 0.002 && ci.a < 0.061 && c0.a < 0.061;
-            eId = max(eId, fine ? 1.0 - smoothstep(25.0, 70.0, min(di, d0)) : 1.0);
+            // a window or door against its own wall: ids one apart, the lower one even
+            float lo = floor(min(ci.a, c0.a) * 255.0 + 0.5), hi = floor(max(ci.a, c0.a) * 255.0 + 0.5);
+            bool openingEdge = lo > 15.5 && hi - lo < 1.5 && mod(lo, 2.0) < 0.5;
+            eId = max(eId, fine ? 1.0 - smoothstep(25.0, 70.0, min(di, d0))
+                         : openingEdge ? 0.85 * (1.0 - smoothstep(22.0, 75.0, min(di, d0))) : 1.0);
         }
     }
     // 1/depth is linear across a plane in screen space, so its second difference is zero on any
