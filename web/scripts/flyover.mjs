@@ -22,8 +22,11 @@ const at = async (t) => {
 if (mode === 'stills') {
   for (const t of [1, 4, 10, 16, 22, 27, 31, 35, 39, 43, 47, 51, 56, 59]) { await at(t); await p.screenshot({ path: `${out}/t${String(t).padStart(2, '0')}.png` }); }
 } else {
-  const ff = spawn(FFMPEG, ['-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', 'pipe:0',
-    '-y', '-an', '-r', String(FPS), '-c:v', 'libvpx-vp9', '-crf', '33', '-b:v', '4500k', '-deadline', 'good', '-cpu-used', '3', '-row-mt', '1', '-threads', '8', '-pix_fmt', 'yuv420p', `${out}/flyover.webm`], { stdio: ['pipe', 'inherit', 'inherit'] });
+  // FFMPEG=ffmpeg MP4=1 encodes H.264 (needs a full ffmpeg); otherwise VP9 with the encoder Playwright ships
+  const mp4 = !!process.env.MP4;
+  const enc = mp4 ? ['-c:v', 'libx264', '-preset', 'slow', '-crf', '25', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${out}/flyover.mp4`]
+    : ['-c:v', 'libvpx-vp9', '-crf', '33', '-b:v', '4500k', '-deadline', 'good', '-cpu-used', '3', '-row-mt', '1', '-threads', '8', '-pix_fmt', 'yuv420p', `${out}/flyover.webm`];
+  const ff = spawn(FFMPEG, ['-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', 'pipe:0', '-y', '-an', '-r', String(FPS), ...enc], { stdio: ['pipe', 'inherit', 'inherit'] });
   ff.on('exit', (c) => { if (c) { console.log('ffmpeg exited', c); process.exit(1); } });
   const n = DUR * FPS;
   for (let i = 0; i <= n; i++) {

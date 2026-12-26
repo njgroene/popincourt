@@ -10,7 +10,7 @@ const KEYS: Key[] = [
   [13, -85, -270, 36, -45, -185, 0],       // down to the crowns of the boulevard's trees
   [19, 5, -40, 27, 25, 40, 0],             // past the Richard-Lenoir entrances
   [24, 45, 105, 36, 115, 142, 0],          // bank east
-  [29, 150, 135, 58, 225, 70, 5],          // over the roofs towards Saint-Ambroise
+  [29, 150, 135, 58, 272, 104, 22],        // over the roofs, the church of Saint-Ambroise ahead
   [33, 232, 70, 26, 256, -10, 4],          // drop into rue Popincourt
   [37, 254, -5, 8, 276, -83, 4],           // low, at first-floor height, past the shopfronts
   [42, 276, -83, 7, 312, -158, 4],
