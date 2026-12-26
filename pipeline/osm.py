@@ -1,0 +1,89 @@
+"""M1 step 2: one Overpass query for the district buffered by 100 m, cached to disk."""
+from __future__ import annotations
+
+import json
+
+import geopandas as gpd
+from shapely.geometry import LineString, Point, Polygon
+
+from . import district
+from .common import RAW, TO_L93, TO_WGS, http_get
+
+OVERPASS = "https://overpass-api.de/api/interpreter"
+CACHE = RAW / "osm" / "district_buffer100.json"
+
+
+def _query() -> str:
+    poly = district.polygon().buffer(100).simplify(5)
+    coords = " ".join(f"{lat:.6f} {lon:.6f}" for lon, lat in (TO_WGS.transform(x, y) for x, y in poly.exterior.coords))
+    p = f'(poly:"{coords}")'
+    return f"""[out:json][timeout:300][maxsize:1073741824];
+(
+  way{p}[highway];
+  way{p}["area:highway"];
+  way{p}[railway];
+  way{p}[leisure];
+  way{p}[landuse];
+  way{p}[natural];
+  way{p}[waterway];
+  way{p}[man_made];
+  way{p}[barrier];
+  way{p}[amenity];
+  node{p}[railway];
+  node{p}[highway];
+  node{p}[natural];
+  node{p}[amenity];
+  node{p}[barrier];
+  node{p}[man_made];
+  relation{p}[public_transport];
+  relation{p}[type=multipolygon][highway];
+  relation{p}[type=multipolygon][leisure];
+  relation{p}[type=multipolygon][landuse];
+);
+out body geom;"""
+
+
+def raw() -> dict:
+    if not CACHE.exists():  # never re-query if the cache file exists
+        CACHE.parent.mkdir(parents=True, exist_ok=True)
+        r = http_get(OVERPASS, method="POST", data={"data": _query()}, tag="overpass", timeout=600)
+        r.raise_for_status()
+        j = r.json()
+        if "elements" not in j or not j["elements"]:
+            raise RuntimeError("empty Overpass response: " + r.text[:300])
+        CACHE.write_bytes(r.content)
+    return json.loads(CACHE.read_text())
+
+
+def ways(pred=None) -> gpd.GeoDataFrame:
+    """All ways (as lines, EPSG:2154) with their tags; optionally filtered by pred(tags)."""
+    rows = []
+    for e in raw()["elements"]:
+        if e["type"] != "way" or "geometry" not in e:
+            continue
+        t = e.get("tags", {})
+        if pred and not pred(t):
+            continue
+        pts = [TO_L93.transform(p["lon"], p["lat"]) for p in e["geometry"]]
+        if len(pts) < 2:
+            continue
+        rows.append({"osm_id": e["id"], "tags": t, "closed": e["nodes"][0] == e["nodes"][-1], "geometry": LineString(pts)})
+    return gpd.GeoDataFrame(rows, geometry="geometry", crs=2154)
+
+
+def nodes(pred=None) -> gpd.GeoDataFrame:
+    rows = []
+    for e in raw()["elements"]:
+        if e["type"] != "node":
+            continue
+        t = e.get("tags", {})
+        if pred and not pred(t):
+            continue
+        rows.append({"osm_id": e["id"], "tags": t, "geometry": Point(TO_L93.transform(e["lon"], e["lat"]))})
+    return gpd.GeoDataFrame(rows, geometry="geometry", crs=2154)
+
+
+if __name__ == "__main__":
+    j = raw()
+    from collections import Counter
+    print(j.get("osm3s"), Counter(e["type"] for e in j["elements"]))

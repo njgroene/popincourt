@@ -1,6 +1,10 @@
 {
   "crs": "EPSG:2154",
-  "x": null,
-  "y": null,
-  "note": "Local origin = OSM subway station node Richard-Lenoir (RL). Filled in by pipeline/test_area.py in M1."
+  "x": 653928.621,
+  "y": 6862425.786,
+  "wgs84": {
+    "lon": 2.3720497,
+    "lat": 48.860218
+  },
+  "note": "Local origin = OSM subway station node Richard-Lenoir (node 12181730456). Set by pipeline/test_area.py."
 }

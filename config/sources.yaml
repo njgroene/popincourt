@@ -1,3 +1,45 @@
-# Every data source used by the pipeline.
-# Filled in as each source is verified. `verified: false` means the address has not yet been checked.
-sources: []
+# Every data source used by the pipeline, filled in as each source is verified.
+# Open-licence sources only. Nothing from Google. No account or key is needed for any of them.
+sources:
+  - id: paris-arrondissements
+    title: Arrondissements (Ville de Paris)
+    used_for: the district polygon (c_ar = 11)
+    address: https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/arrondissements/exports/geojson?where=c_ar=11
+    dataset_id: arrondissements
+    fields: [c_ar, l_aroff, surface, geom]
+    licence: ODbL 1.0
+    attribution: "Ville de Paris, Direction de l'Urbanisme - opendata.paris.fr (ODbL)"
+    retrieved: 2026-12-26
+    verified: true
+
+  - id: osm-overpass
+    title: OpenStreetMap, through the Overpass API
+    used_for: street network, metro stations, the test-area rule, road geometry
+    address: https://overpass-api.de/api/interpreter
+    query: see pipeline/osm.py (one query, district buffered by 100 m, cached)
+    licence: ODbL 1.0
+    attribution: "© OpenStreetMap contributors (ODbL)"
+    retrieved: 2026-12-26
+    osm_base_timestamp: 2026-12-26T11:24:38Z
+    verified: true
+
+  - id: panoramax-geoparquet
+    title: Panoramax federation, weekly GeoParquet metadata export
+    used_for: photo metadata for the coverage audit (no photo file is downloaded)
+    address: https://api.panoramax.xyz/data/geoparquet/panoramax.parquet
+    notes: >
+      27,076,696,641 bytes, 126,727,789 rows in 1,032 row groups, last modified 2026-12-20.
+      Spatially sorted; read remotely by HTTP range request (footer plus 4 row groups, metadata columns only).
+    licence: per item. City photos are etalab-2.0 (Licence Ouverte 2.0); volunteer photos here are CC-BY-SA-4.0 or etalab-2.0.
+    attribution: "Panoramax contributors; city photos: Immergis pour la Ville de Paris (Licence Ouverte 2.0)"
+    retrieved: 2026-12-26
+    verified: true
+
+  - id: panoramax-api
+    title: Panoramax federation STAC API
+    used_for: collection check (stats:items of one collection); fallback for metadata if the export is unreadable
+    address: https://api.panoramax.xyz/api
+    licence: per item, as above
+    attribution: "Panoramax contributors"
+    retrieved: 2026-12-26
+    verified: true

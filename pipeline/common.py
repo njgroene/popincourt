@@ -1,0 +1,139 @@
+"""Shared paths, HTTP helper with a request/byte ledger, and coordinate helpers.
+
+Every network request made by the pipeline goes through `http_get` / `http_post`, which
+appends one line to data/raw/requests.jsonl. That ledger is what STATUS.md reports from.
+"""
+from __future__ import annotations
+
+import json
+import sys
+import time
+from pathlib import Path
+
+import requests
+from pyproj import Transformer
+
+ROOT = Path(__file__).resolve().parent.parent
+CONFIG = ROOT / "config"
+RAW = ROOT / "data" / "raw"
+INTERIM = ROOT / "data" / "interim"
+OUT = ROOT / "data" / "out"
+REPORTS = ROOT / "reports"
+LEDGER = RAW / "requests.jsonl"
+
+for _d in (RAW, INTERIM, OUT, REPORTS):
+    _d.mkdir(parents=True, exist_ok=True)
+
+BYTE_BUDGET = 30 * 1024**3
+USER_AGENT = "paris11-webtwin-pipeline/0.1 (open-data research; generic client)"
+PANORAMAX_API = "https://api.panoramax.xyz/api"
+
+TO_L93 = Transformer.from_crs("EPSG:4326", "EPSG:2154", always_xy=True)
+TO_WGS = Transformer.from_crs("EPSG:2154", "EPSG:4326", always_xy=True)
+
+CELL = 150.0  # metres
+
+
+class StopAndReport(RuntimeError):
+    """Raised where the handoff says 'stop and report'."""
+
+
+def raw_bytes() -> int:
+    return sum(p.stat().st_size for p in RAW.rglob("*") if p.is_file())
+
+
+def check_budget(extra: int = 0) -> None:
+    used = raw_bytes() + extra
+    if used >= BYTE_BUDGET:
+        raise StopAndReport(f"download budget reached: {used} bytes under data/raw")
+
+
+def _log(entry: dict) -> None:
+    entry["t"] = time.strftime("%Y-%m-%dT%H:%M:%S")
+    with LEDGER.open("a") as f:
+        f.write(json.dumps(entry) + "\n")
+
+
+_session = requests.Session()
+_session.headers["User-Agent"] = USER_AGENT
+_last_panoramax = 0.0
+_consecutive_429 = 0
+
+
+def _throttle(url: str) -> None:
+    """At most 2 requests per second to any Panoramax host."""
+    global _last_panoramax
+    if "panoramax" in url:
+        wait = 0.55 - (time.monotonic() - _last_panoramax)
+        if wait > 0:
+            time.sleep(wait)
+        _last_panoramax = time.monotonic()
+
+
+def http_get(url: str, *, params=None, tag: str = "", timeout: float = 120, stream_to: Path | None = None,
+             headers=None, method: str = "GET", data=None) -> requests.Response:
+    """GET (or POST) with ledger logging, Panoramax throttling and 429 handling."""
+    global _consecutive_429
+    check_budget()
+    while True:
+        _throttle(url)
+        r = _session.request(method, url, params=params, timeout=timeout, stream=stream_to is not None,
+                             headers=headers, data=data)
+        n = 0
+        if r.status_code == 429:
+            _consecutive_429 += 1
+            _log({"url": r.url, "status": 429, "bytes": 0, "tag": tag})
+            if _consecutive_429 >= 3:
+                raise StopAndReport("three HTTP 429 responses in a row from " + url)
+            time.sleep(60)
+            continue
+        _consecutive_429 = 0
+        if stream_to is not None and r.ok:
+            tmp = stream_to.with_suffix(stream_to.suffix + ".part")
+            stream_to.parent.mkdir(parents=True, exist_ok=True)
+            with tmp.open("wb") as f:
+                for chunk in r.iter_content(1 << 20):
+                    f.write(chunk)
+                    n += len(chunk)
+            tmp.rename(stream_to)
+        else:
+            n = len(r.content)
+        _log({"url": r.url[:600], "status": r.status_code, "bytes": n, "tag": tag})
+        return r
+
+
+def download(url: str, dest: Path, *, tag: str = "", params=None, timeout: float = 600) -> Path:
+    """Download to dest unless it already exists (re-runnable)."""
+    if dest.exists() and dest.stat().st_size > 0:
+        return dest
+    r = http_get(url, params=params, tag=tag, timeout=timeout, stream_to=dest)
+    if not r.ok:
+        raise RuntimeError(f"{r.status_code} for {url}: {r.text[:300] if not r.raw.closed else ''}")
+    return dest
+
+
+def load_origin() -> tuple[float, float]:
+    o = json.loads((CONFIG / "origin.json").read_text())
+    if o.get("x") is None:
+        raise RuntimeError("config/origin.json not set; run pipeline.test_area first")
+    return float(o["x"]), float(o["y"])
+
+
+def ledger_summary() -> dict:
+    out: dict = {"requests": 0, "bytes": 0, "by_tag": {}}
+    if not LEDGER.exists():
+        return out
+    for line in LEDGER.read_text().splitlines():
+        e = json.loads(line)
+        out["requests"] += 1
+        out["bytes"] += e.get("bytes", 0)
+        t = out["by_tag"].setdefault(e.get("tag") or "other", {"requests": 0, "bytes": 0})
+        t["requests"] += 1
+        t["bytes"] += e.get("bytes", 0)
+    return out
+
+
+if __name__ == "__main__":  # exploratory fetch, logged like any other request
+    resp = http_get(sys.argv[1], tag=sys.argv[2] if len(sys.argv) > 2 else "explore")
+    sys.stderr.write(f"{resp.status_code} {len(resp.content)} bytes {resp.headers.get('content-type')}\n")
+    sys.stdout.write(resp.text[: int(sys.argv[3]) if len(sys.argv) > 3 else 3000])

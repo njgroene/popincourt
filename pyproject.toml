@@ -1,0 +1,25 @@
+[project]
+name = "popincourt-pipeline"
+version = "0.1.0"
+description = "Offline geodata pipeline for the Paris 11 web twin"
+requires-python = ">=3.11"
+dependencies = [
+  "requests",
+  "numpy",
+  "shapely>=2",
+  "pyproj",
+  "geopandas",
+  "pyogrio",
+  "pyarrow",
+  "duckdb",
+  "matplotlib",
+  "pyyaml",
+  "laspy[lazrs]",
+  "mapbox-earcut",
+  "scipy",
+  "pillow",
+  "py7zr",
+]
+
+[tool.uv]
+package = false
