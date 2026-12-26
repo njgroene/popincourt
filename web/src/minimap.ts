@@ -23,10 +23,11 @@ export class MiniMap {
   private minX = Infinity; private minY = Infinity; private maxX = -Infinity; private maxY = -Infinity;
   private expanded = false;
   private tick = 0;
+  private x = 0; private y = 0; private yaw = 0;
   private dpr = Math.min(window.devicePixelRatio || 1, 3);
   private segs: { name: string; ax: number; ay: number; bx: number; by: number }[] = [];
 
-  constructor(private map: MapData, shapes: Shapes) {
+  constructor(private map: MapData, private shapes: Shapes) {
     for (const poly of shapes.bounds) for (const [x, y] of poly[0]) {
       this.minX = Math.min(this.minX, x); this.maxX = Math.max(this.maxX, x);
       this.minY = Math.min(this.minY, y); this.maxY = Math.max(this.maxY, y);
@@ -48,15 +49,71 @@ export class MiniMap {
     this.full.style.cssText = `position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:none;` +
       `box-shadow:0 0 0 1.5px ${INK}aa,0 6px 30px rgba(60,69,93,.25);border-radius:6px;touch-action:none;cursor:pointer;`;
     document.body.append(d, this.label, this.full);
-    const toggle = (e: Event) => { e.preventDefault(); e.stopPropagation(); this.toggle(); };
+    // One tap opens or closes the overview; three quick taps on a spot move the player there.
+    // The single tap waits a moment so that it does not fire at the start of a triple.
+    let taps = 0, timer = 0;
+    const tap = (e: PointerEvent) => {
+      e.preventDefault(); e.stopPropagation();
+      clearTimeout(timer);
+      if (++taps >= 3) {
+        taps = 0;
+        const spot = this.free(...this.locate(e));
+        if (spot) { this.onTeleport(spot[0], spot[1]); this.tick = 0; }
+        return;
+      }
+      timer = window.setTimeout(() => { if (taps === 1) this.toggle(); taps = 0; }, 320);
+    };
     for (const el of [d, this.full]) {
-      el.addEventListener('pointerup', toggle);
+      el.addEventListener('pointerup', tap);
       // keep these taps away from the game's look, joystick and tap gestures
       for (const t of ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'click']) el.addEventListener(t, (e) => e.stopPropagation());
     }
     window.addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) this.toggle(); });
     window.addEventListener('resize', () => this.sizeFull());
     this.sizeFull();
+  }
+
+  /** Called with the place to move the player to (metres east, north). */
+  onTeleport: (x: number, y: number) => void = () => {};
+
+  /** The place on the ground under a tap on the disc or on the overview. */
+  private locate(e: PointerEvent): [number, number] {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const u = e.clientX - r.left, v = e.clientY - r.top;
+    if (e.currentTarget === this.full) {
+      return [this.minX + (u / r.width) * (this.maxX - this.minX), this.maxY - (v / r.height) * (this.maxY - this.minY)];
+    }
+    const m = (2 * RADIUS_M) / r.width, a = u * m - RADIUS_M, b = v * m - RADIUS_M;
+    const c = Math.cos(this.yaw), sn = Math.sin(this.yaw);
+    return [this.x + a * c + b * sn, this.y - (-a * sn + b * c)];
+  }
+
+  private static inRing(ring: Ring, x: number, y: number): boolean {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, yi] = ring[i], [xj, yj] = ring[j];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+
+  private walkable(x: number, y: number): boolean {
+    if (!this.shapes.bounds.some((p) => MiniMap.inRing(p[0], x, y) && !p.slice(1).some((h) => MiniMap.inRing(h, x, y)))) return false;
+    // inside a building's outer ring counts as blocked, courtyards included: they have no way out
+    return !this.shapes.buildings.some((b) => MiniMap.inRing(b.rings[0], x, y));
+  }
+
+  /** The walkable place nearest to (x, y), searched outwards to 40 m; null if there is none. */
+  private free(x: number, y: number): [number, number] | null {
+    if (this.walkable(x, y)) return [x, y];
+    for (let r = 1; r <= 40; r++) {
+      const n = Math.ceil(r * 6);
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2, qx = x + Math.cos(a) * r, qy = y + Math.sin(a) * r;
+        if (this.walkable(qx, qy)) return [qx, qy];
+      }
+    }
+    return null;
   }
 
   hide() { this.disc.style.display = this.label.style.display = this.full.style.display = 'none'; this.expanded = false; this.tick = -1e9; }
@@ -125,6 +182,7 @@ export class MiniMap {
   /** x, y in metres east/north of the origin; yaw in radians, 0 = north, positive towards west. */
   update(x: number, y: number, yaw: number) {
     this.tick++;
+    this.x = x; this.y = y; this.yaw = yaw;
     if (this.tick < 0) return;
     if (this.tick % 15 === 1) this.label.textContent = this.nearestStreet(x, y);
     if (this.expanded && this.tick % 6 === 1) this.drawFull(x, y, yaw);

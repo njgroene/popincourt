@@ -54,6 +54,7 @@ async function main() {
   controls.yaw = (num('yaw', 20) * Math.PI) / 180;     // degrees, 0 = north, positive = towards west
   controls.pitch = (num('pitch', 0) * Math.PI) / 180;
   [px, py] = collision.move(px, py, 0, 0, RADIUS);
+  minimap.onTeleport = (x, y) => { [px, py] = collision.move(x, y, 0, 0, RADIUS); world.update(px, py); };
 
   let showHud = params.get('hud') === '1';
   hud.style.display = showHud ? 'block' : 'none';
@@ -63,8 +64,8 @@ async function main() {
 
   const touch = 'ontouchstart' in window;
   hint.textContent = touch
-    ? 'Left thumb: walk (push to the rim to run) · right thumb: look · triple tap: readout · four-finger tap: grey-box · tap the map to open it'
-    : 'Click to look · WASD to walk · Shift to run · H: readout · L: look pass / grey-box · M: map';
+    ? 'Left thumb: walk (push to the rim to run) · right thumb: look · triple tap: readout · four-finger tap: grey-box · tap the map to open it, triple tap it to jump there'
+    : 'Click to look · WASD to walk · Shift to run · H: readout · L: look pass / grey-box · M: map · triple click the map to jump there';
   if (params.has('shot')) hint.style.display = 'none';
   setTimeout(() => (hint.style.opacity = '0'), 9000);
 
