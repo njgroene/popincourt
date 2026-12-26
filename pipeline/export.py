@@ -23,6 +23,7 @@ import mapbox_earcut as earcut
 import numpy as np
 import pandas as pd
 import shapely
+import shapely.affinity
 from shapely.geometry import LineString, Polygon
 from shapely.geometry.polygon import orient
 
@@ -293,7 +294,7 @@ def add_tree(m: Mesh, x, y, ground, height, crown_r, crown_base, trunk_r, hsh):
               np.zeros((len(p), 2)), (crown_r, rz), ICO_F.ravel())
 
 
-METAL, WOOD, PALE = 64, 128, 192  # COLOR_0 alpha of street furniture: its material
+METAL, WOOD, PALE, RED, YELLOW = 40, 80, 120, 160, 200  # COLOR_0 alpha of street furniture: its material
 
 
 def add_prism(m: Mesh, x, y, r, z0, z1, sides, col, taper=1.0, turn=0.0):
@@ -418,9 +419,65 @@ def metro_well(e):
     return T, u, v, run, L, _rect(T, u, v, L, metro.WIDTH, (L / 2, 0))
 
 
+def add_plate(m: Mesh, shape, origin, u, z, thick, col):
+    """A flat cut-out standing upright: `shape` is a polygon (holes allowed) drawn in a vertical plane,
+    x along the unit vector u from `origin`, y up from altitude z. Both faces and the cut edges."""
+    u = np.asarray(u, float)
+    n = np.array([u[1], -u[0]])
+    lift = lambda p, side: np.column_stack([origin[0] + u[0] * p[:, 0] + n[0] * side * thick / 2,
+                                            origin[1] + u[1] * p[:, 0] + n[1] * side * thick / 2, z + p[:, 1]])
+    for poly in _polys(shape):
+        poly = orient(poly, 1.0)
+        verts, tri = _triangulate(poly)
+        if not len(tri):
+            continue
+        tri = np.asarray(tri).reshape(-1, 3)
+        zero = np.zeros((len(verts), 2))
+        m.add(lift(verts, 1), (n[0], n[1], 0), col, zero, (0, 0), tri.ravel())
+        m.add(lift(verts, -1), (-n[0], -n[1], 0), col, zero, (0, 0), tri[:, ::-1].ravel())
+        for ring in [poly.exterior, *poly.interiors]:
+            r = np.asarray(ring.coords)[:-1]
+            d = np.roll(r, -1, axis=0) - r
+            L = np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-9)
+            e2 = np.column_stack([d[:, 1] / L, -d[:, 0] / L])           # outward in the plane of the drawing
+            nrm = np.column_stack([u[0] * e2[:, 0], u[1] * e2[:, 0], e2[:, 1]])
+            a, b2 = lift(r, 1), lift(r, -1)
+            k = len(r); i = np.arange(k); j = (i + 1) % k
+            pos = np.concatenate([a[i], a[j], b2[j], b2[i]]).reshape(4, k, 3).transpose(1, 0, 2).reshape(-1, 3)
+            quad = (np.arange(k)[:, None] * 4 + np.array([0, 3, 2, 0, 2, 1])).ravel()
+            m.add(pos, np.repeat(nrm, 4, axis=0), col, np.zeros((4 * k, 2)), (0, 0), quad)
+
+
+def _bezier(p, n=14):
+    from math import comb
+    p = np.asarray(p, float)
+    k = len(p) - 1
+    t = np.linspace(0, 1, n)[:, None]
+    return sum(comb(k, i) * (1 - t) ** (k - i) * t ** i * p[i] for i in range(k + 1))
+
+
+def _stem(ctrl, w0, w1, n=14):
+    """A curved stem as a polygon: a Bézier centre line that thins from w0 to w1."""
+    c = _bezier(ctrl, n)
+    d = np.gradient(c, axis=0)
+    d /= np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-9)[:, None]
+    nrm = np.column_stack([-d[:, 1], d[:, 0]]) * np.linspace(w0, w1, n)[:, None] / 2
+    return Polygon(np.concatenate([c + nrm, (c - nrm)[::-1]])).buffer(0)
+
+
+def _bud(cx, cy, a, b, n=14, point=0.0):
+    """An egg: half-width a, half-height b, drawn out to a tip at the top (point > 0) or bottom (point < 0)."""
+    t = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    y = np.sin(t)
+    x = np.cos(t) * (1 - 0.35 * np.abs(point) * (np.sign(point) * y + 1) / 2 * 2)
+    return Polygon(np.column_stack([cx + a * x, cy + b * y]))
+
+
 def add_metro(m: Mesh, e, z, hsh):
-    """Stair well open at the street end, railing on the other three sides, a sign mast beside the opening.
-    A generic entrance: no station has its own ironwork drawn."""
+    """An entrance in the manner of the Art Nouveau cast-iron surrounds of the Paris métro: a railing of
+    leaf-shaped shields in arched frames, and two tall plant stems at the open end that bend over to carry
+    red lamps and hold an enamel sign between them. Built from flat cut-out plates, like paper silhouettes.
+    It is an evocation drawn from scratch, not a survey of any real entrance, and the sign has no lettering."""
     T, u, v, run, L, _ = metro_well(e)
     W, D = metro.WIDTH, e["depth"]
     col = lambda mat: (CLASS_TREE, hsh[0], hsh[1], mat)
@@ -428,18 +485,45 @@ def add_metro(m: Mesh, e, z, hsh):
     for i in range(n):  # each tread is a block standing on the bottom of the well
         add_slab(m, _rect(T, u, v, run / n, W, ((i + 0.5) * run / n, 0)), z - D - 0.3, z - (i + 1) * D / n, col(PALE))
     add_slab(m, _rect(T, u, v, L - run, W, (run + (L - run) / 2, 0)), z - D - 0.3, z - D, col(PALE))
-    # the sides of the well are blocks set just outside it; their inner faces are what is seen
-    sides = [_rect(T, u, v, L + 0.3, 0.15, (L / 2 + 0.15, s * (W / 2 + 0.075))) for s in (-1, 1)]
-    sides.append(_rect(T, u, v, 0.15, W, (L + 0.075, 0)))
-    for p in sides:
-        add_slab(m, p, z - D - 0.3, z - 0.02, col(PALE))
-        add_slab(m, p.buffer(-0.04, join_style="mitre"), z + 0.12, z + 1.0, col(METAL), bottom=True)
-    for s in (-1, 1):  # posts at the open end, then the mast with its sign and lamp
-        add_prism(m, *(T + v * s * (W / 2 + 0.075)), 0.07, z - 0.05, z + 1.12, 5, col(METAL))
-    c = T + v * (W / 2 + 0.075)
-    add_prism(m, c[0], c[1], 0.07, z + 1.0, z + 3.5, 5, col(METAL), taper=0.7)
-    add_slab(m, _rect(c, v, u, 0.95, 0.08, (-0.3, 0)), z + 2.75, z + 3.2, col(PALE), bottom=True)
-    add_prism(m, c[0], c[1], 0.17, z + 3.5, z + 3.85, 6, col(PALE), taper=1.25)
+    # the sides of the well are blocks set just outside it; their inner faces are what is seen, and their
+    # tops stand a little proud of the pavement as the stone base of the railing
+    e_off = W / 2 + 0.075
+    for p in [_rect(T, u, v, L + 0.3, 0.15, (L / 2 + 0.15, s * e_off)) for s in (-1, 1)] + [_rect(T, u, v, 0.15, W, (L + 0.075, 0))]:
+        add_slab(m, p, z - D - 0.3, z + 0.14, col(PALE))
+    # railing: along each of the three closed sides, posts with a shield in an arched frame between them
+    zb = z + 0.14
+    shield = _bud(0, 0.50, 0.25, 0.36, 16, point=0.9)
+    frame = _bud(0, 0.50, 0.36, 0.47, 18, point=0.6)
+    frame = frame.difference(shapely.affinity.scale(frame, 0.84, 0.88, origin=(0, 0.50)))
+    runs = [(T + v * e_off, u, L + 0.15), (T - v * e_off, u, L + 0.15), (T + u * (L + 0.075) - v * e_off, v, 2 * e_off)]
+    for o, d, length in runs:
+        bays = max(1, int(round(length / 0.85)))
+        w = length / bays
+        for k in range(bays + 1):
+            p = o + d * k * w
+            add_prism(m, p[0], p[1], 0.045, zb, zb + 1.08, 5, col(METAL), taper=0.7)
+            add_prism(m, p[0], p[1], 0.03, zb + 1.08, zb + 1.2, 5, col(METAL), taper=2.0)
+        sx = min(1.0, (w - 0.12) / 0.72)
+        for k in range(bays):
+            c = o + d * (k + 0.5) * w
+            add_plate(m, shapely.affinity.scale(frame, sx, 1, origin=(0, 0)), c, d, zb, 0.035, col(METAL))
+            add_plate(m, shapely.affinity.scale(shield, sx, 1, origin=(0, 0)), c, d, zb, 0.05, col(METAL))
+        add_slab(m, _rect(o + d * length / 2, d, np.array([-d[1], d[0]]), length, 0.05), zb + 0.02, zb + 0.07, col(METAL), bottom=True)
+    # the portal at the open end, drawn in the plane across the stairs (x = across, from the centre line)
+    h = e_off
+    parts, lamps = [], []
+    for s in (-1, 1):
+        flip = lambda g: shapely.affinity.scale(g, s, 1, origin=(0, 0))
+        parts.append(flip(_stem([(h, 0.0), (h + 0.42, 1.5), (h + 0.38, 3.1), (h - 0.05, 3.95), (h - 0.62, 3.9), (h - 0.60, 3.45)], 0.20, 0.06, 18)))
+        parts.append(flip(_stem([(h + 0.02, 0.1), (h - 0.30, 1.4), (h - 0.05, 2.5), (h - 0.50, 2.95)], 0.10, 0.05, 12)))  # inner tendril to the sign
+        parts.append(flip(_bud(h - 0.60, 3.47, 0.15, 0.10, 10)))                                               # the calyx over the lamp
+        lamps.append(flip(_bud(h - 0.60, 3.27, 0.12, 0.17, 12, point=-0.9)))
+    sign = _bud(0, 2.95, h - 0.42, 0.26, 20)
+    parts.append(sign.buffer(0.07).difference(sign.buffer(-0.01)))
+    add_plate(m, shapely.union_all(parts), T, v, zb - 0.14, 0.07, col(METAL))
+    add_plate(m, sign, T, v, zb - 0.14, 0.05, col(YELLOW))
+    for g in lamps:
+        add_plate(m, g, T, v, zb - 0.14, 0.16, col(RED))
 
 
 def furniture_solids(kind, geom, radius, to_road):
@@ -675,7 +759,7 @@ def run(force: bool = False) -> dict:
         "frame": "local x=east, y=north, z=up (metres); glTF X=east, Y=up, Z=south",
         "cell_size": CELL, "ground_model": ground_model,
         "classes": {"wall": 0, "roof": 1, "roadway": 2, "pavement": 3, "ground": 4, "kerb": 5, "tree": 6},
-        "class_6": "trees and street furniture, told apart by COLOR_0.a: 0 trunk, 255 foliage, 64 metal, 128 wood, 192 pale",
+        "class_6": "trees and street furniture, told apart by COLOR_0.a: 0 trunk, 255 foliage, 40 metal, 80 wood, 120 pale, 160 red glass, 200 yellow enamel",
         "class_encoding": "COLOR_0.r * 255 / 40",
         "start": start_point(ox, oy),
         "ground": {"file": "ground.bin", "format": "int16 little-endian, centimetres, row-major from south-west",
