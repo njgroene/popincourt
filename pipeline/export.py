@@ -27,7 +27,7 @@ import shapely.affinity
 from shapely.geometry import LineString, Polygon
 from shapely.geometry.polygon import orient
 
-from . import furniture, grid, groundcover, heights, infill, lettering, lidar, metro, osm, roofs, shops, test_area, trees
+from . import church, furniture, grid, groundcover, heights, infill, lettering, lidar, metro, osm, roofs, shops, test_area, trees
 from .common import CELL, OUT, ROOT, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -894,6 +894,13 @@ def run(force: bool = False) -> dict:
     CELLS_DIR.mkdir(parents=True, exist_ok=True)
     ox, oy = load_origin()
     b = pd.concat([heights.load()[infill.COLS], infill.load()], ignore_index=True)
+    # the church of Saint-Ambroise is modelled as a church: its building parts give way to one footprint
+    cf = church.footprint()
+    parts = b.geometry.representative_point().within(cf.buffer(1.0)).values
+    if parts.any():
+        row = {"bid": church.BID, "height": church.EAVE, "ground_z": float(b.ground_z[parts].median()), "height_source": "church",
+               "in_test_area": bool(b.in_test_area[parts].any()), "geometry": cf}
+        b = pd.concat([b[~parts], gpd.GeoDataFrame([row], geometry="geometry", crs=b.crs)], ignore_index=True)
     cut = passages()
     profiles = roofs.load()
     blk = roofs.blocks(b)
@@ -983,6 +990,9 @@ def run(force: bool = False) -> dict:
             g = r.ground_z - z0
             hsh = zlib.crc32(r.bid.encode())
             hs, low = (hsh & 255, (hsh >> 8) & 255), float(min(zs.min(), g)) - 0.5
+            if r.bid == church.BID:
+                church.add(m, g, low, CLASS_WALL, CLASS_ROOF, _triangulate, _runs)
+                continue
             prof = [g + v for v in profiles[r.bid]] if r.bid in profiles else None
             if not r.geometry.intersects(cut):
                 add_building(m, r.geometry, low, g, g + r.height, hs, prof=prof, shape=shape, pois=pois.get(r.bid))

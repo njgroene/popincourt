@@ -297,6 +297,57 @@ void main(void) {
         if (opening > 0.5) id += 1.0;
     }
 
+    // ---- a church (Saint-Ambroise): its walls say what they are in the alpha, and each wall has its own
+    // coordinates: vUv0 = metres along it and above its foot, vUv1 = its length and height.
+    if (wall && vColor.a > 0.41 && vColor.a < 0.57) {
+        float code = floor(vColor.a * 255.0 + 0.5);
+        float U = vUv1.x, H = vUv1.y, u = vUv0.x, v = vUv0.y;
+        vec3 glassC = vec3(0.470, 0.540, 0.690);                 // deep, quiet glass
+        float px = fwidth(u);
+        if (code < 115.0) {
+            // a round-headed window in each bay
+            float nb = max(1.0, floor(U / 5.6 + 0.5)), w = U / nb;
+            float fu = (fract(u / w) - 0.5) * w;
+            float hw = min(0.85, w * 0.20), sill = 0.30 * H, spring = 0.70 * H;
+            if (v > sill && abs(fu) < hw && (v < spring || length(vec2(fu, v - spring)) < hw)) { opening = 1.0; openCol = glassC; }
+            else if (H - v < 0.55 && H - v > 0.25) trim = 0.4;
+        } else if (code < 125.0) {
+            // a gable: the rose, and under it (where the wall is tall) three lancets
+            vec2 c = vec2(u - U * 0.5, v - (H < 12.0 ? 0.50 : 0.64) * H);
+            float R = min(U * 0.22, 3.2), r = length(c);
+            if (r < R) {
+                opening = 1.0;
+                float spoke = abs(fract(atan(c.y, c.x) * 12.0 / 6.2832) - 0.5) * 6.2832 / 12.0 * r;   // distance to the nearest of 12 spokes
+                bool stone = r > R - 0.22 || (r > 0.42 * R && r < 0.50 * R) || r < 0.14 * R || (r > 0.5 * R && spoke < 0.07 && px < 0.14);
+                openCol = stone ? vec3(0.900, 0.880, 0.820) : glassC;
+            } else if (H > 12.0) {
+                float fu = abs(c.x) < 1.0 ? c.x : abs(c.x) - 2.3;
+                float top = (abs(c.x) < 1.0 ? 0.40 : 0.36) * H;
+                if (abs(c.x) < 3.2 && abs(fu) < 0.55 && v > 0.16 * H && (v < top || length(vec2(fu, v - top)) < 0.55)) { opening = 1.0; openCol = glassC; }
+            }
+        } else if (code < 135.0) {
+            // a tower face: a window half way up, a pair of louvred belfry openings, string courses
+            float fu = u - U * 0.5;
+            float bf = abs(fu) - U * 0.17, bw = U * 0.085;
+            if (abs(bf) < bw && v > 0.70 * H && (v < 0.89 * H || length(vec2(bf, v - 0.89 * H)) < bw)) {
+                opening = 1.0;
+                openCol = vec3(0.400, 0.430, 0.520) * (1.0 - 0.18 * step(fract(v / 0.45), 0.3) * (1.0 - smoothstep(0.03, 0.10, fwidth(v))));
+            } else if (abs(fu) < U * 0.07 && v > 0.36 * H && (v < 0.50 * H || length(vec2(fu, v - 0.50 * H)) < U * 0.07)) { opening = 1.0; openCol = glassC; }
+            else if (abs(v - 0.30 * H) < 0.15 || abs(v - 0.64 * H) < 0.15 || H - v < 0.5) trim = 0.4;
+        } else {
+            // the porch: three open arches, the middle one wider, and a cornice
+            float fu = u - U * 0.5;
+            float side = abs(fu) - U * 0.31;
+            float f = abs(fu) < U * 0.16 ? fu : side, hw = abs(fu) < U * 0.16 ? 2.3 : 1.7, spring = abs(fu) < U * 0.16 ? 5.6 : 4.9;
+            if (abs(f) < hw && (v < spring || length(vec2(f, v - spring)) < hw)) { opening = 1.0; openCol = vec3(0.420, 0.440, 0.540); }
+            else if (H - v < 0.6 && H - v > 0.25) trim = 0.4;
+        }
+        float keep = 1.0 - 0.6 * smoothstep(80.0, 240.0, vDepth);
+        openCol = mix(vec3(0.86, 0.85, 0.84), openCol, keep);
+        lean = 0.78;
+        if (opening > 0.5) id += 1.0;
+    }
+
     if (uLook < 0.5) {
         // plain grey-box shading, for comparison
         col = vec3(0.80) * (0.50 + 0.50 * (ndl * 0.5 + 0.5));
