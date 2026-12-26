@@ -18,6 +18,7 @@ try {
     if (eye) q.set('eye', eye);
     if (fov) q.set('fov', fov);
     if (process.env.LOOK) q.set('look', process.env.LOOK);
+    if (process.env.SKY) q.set('sky', process.env.SKY);   // e.g. SKY=night-rain-autumn
     const page = await context.newPage();
     page.on('console', (m) => { if (m.type() === 'error') console.error('[page]', m.text()); });
     await page.goto(`http://localhost:4182/?${q}`);

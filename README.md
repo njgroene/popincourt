@@ -25,6 +25,8 @@ shaders draw it in ink and watercolour on paper.
 - **Runs in a browser.** PlayCanvas on WebGL2 lets you walk in first person, with touch controls, a
   mini map you can zoom, open and jump around with, and a menu of the district's quarters to start
   from.
+- **Any hour, any weather.** Day, dusk or night, clear, rain or snow, green, autumn or bare trees, or,
+  by default, the hour and weather as they are in Paris right now. See [below](#hour-weather-and-season).
 
 Only the code lives on `main`; the pipeline downloads the data and never commits it. The `gh-pages`
 branch holds the built demo, cells included, as a single commit replaced on each update.
@@ -146,6 +148,41 @@ Here, on foot at the origin, without and with the look:
 
 ![Street view with the look](docs/stages/16_street_look.png)
 
+## Hour, weather and season
+
+A second menu, under the quarters, starts on **Paris now** and can instead set the hour (day, dusk,
+night), the weather (clear, rain, snow) and the trees (green, autumn, bare). It changes nothing in
+the model: the same cells are washed
+differently by the shaders ([web/src/sky.ts](web/src/sky.ts) chooses, [web/src/look.ts](web/src/look.ts)
+draws). An address can ask for one too: `?sky=night-rain` or `?sky=dusk-snow-bare`.
+
+At night the wash turns deep blue and the light comes from where it really stands: every street lamp
+in the city's lighting register throws a warm pool on the ground and walls around it, and one light
+hangs over each métro entrance. Which windows are lit is drawn by lot.
+
+![Night: lamp light on the pavement, lit windows](docs/sky/night.png)
+
+![Dusk](docs/sky/dusk.png)
+
+Rain darkens and cools the paving, leaves puddles that show the sky, and runs down the sheet as short
+strokes lifted out of the wash.
+
+![Rain](docs/sky/rain.png)
+
+Snow is bare paper: it lies on whatever faces up, and the carriageway stays half clear. Bare trees
+are drawn as their twigs only.
+
+![Snow, with bare trees](docs/sky/snow.png)
+
+![Autumn](docs/sky/autumn.png)
+
+**Paris now** follows the clock and the sky over Paris: the hour from sunrise and sunset, rain, snow
+or cloud from the current weather, and the trees from the month. It is what a visitor
+sees first. The weather is asked of [Open-Meteo](https://open-meteo.com/) from the visitor's browser,
+at most every ten minutes and only while this choice is on; pick anything else and the page asks for
+nothing. Open-Meteo's free service is for non-commercial use, so a commercial build should drop this
+choice or use a key.
+
 ## Layout
 
 ```
@@ -202,6 +239,7 @@ The data stays outside this repository under its own licences: OpenStreetMap and
 ODbL 1.0, and IGN under Licence Ouverte 2.0. Sources and credits are in
 [ATTRIBUTION.md](ATTRIBUTION.md) and `config/sources.yaml`. Files the pipeline derives from that
 data, including the cells a built viewer serves, carry the same terms, so the viewer shows a credit
-line. Please keep it if you host a build.
+line. Please keep it if you host a build. The weather for "Paris now" comes from
+[Open-Meteo](https://open-meteo.com/) under CC BY 4.0, and is credited on screen while it is used.
 
 Created in [T3 Code](https://t3.codes).

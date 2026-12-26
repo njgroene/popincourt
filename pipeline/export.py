@@ -733,6 +733,8 @@ def add_tree(m: Mesh, x, y, ground, height, crown_r, crown_base, trunk_r, hsh):
 
 
 METAL, WOOD, PALE, RED, YELLOW = 40, 80, 120, 160, 200  # COLOR_0 alpha of street furniture: its material
+LAMP = 132    # the glass of a street lamp: drawn as PALE by day, lit at night
+LIGHTS = []   # [x, y, height] of every light, for the viewer's night (lamps.json)
 # COLOR_0 alpha of CLASS_GROUND: what the ground is covered with (255 = plain courtyard ground)
 COVER = {"grass": 40, "bed": 80, "gravel": 120, "water": 160, "play": 200}
 
@@ -810,12 +812,12 @@ def add_furniture(m: Mesh, kind, geom, z, height, radius, to_road, hsh):
         elif kind == "lamp":
             add_prism(m, x, y, radius, z - 0.1, z + height, 5, col(METAL), taper=0.6)
             if height <= 5.0:   # cast-iron street lantern: the light sits on the mast
-                add_prism(m, x, y, 0.13, z + height, z + height + 0.5, 6, col(PALE), taper=1.8)
+                add_prism(m, x, y, 0.13, z + height, z + height + 0.5, 6, col(LAMP), taper=1.8)
                 add_prism(m, x, y, 0.27, z + height + 0.5, z + height + 0.62, 6, col(METAL), taper=0.3)
             else:               # tall steel mast: a short arm over the carriageway and the light at its end
                 c, u = np.array([x, y]), -away
                 add_slab(m, _rect(c, u, np.array([-u[1], u[0]]), 1.3, 0.07, (0.6, 0)), z + height - 0.08, z + height, col(METAL), bottom=True)
-                add_slab(m, _rect(c, u, np.array([-u[1], u[0]]), 0.6, 0.24, (1.3, 0)), z + height - 0.14, z + height, col(PALE), bottom=True)
+                add_slab(m, _rect(c, u, np.array([-u[1], u[0]]), 0.6, 0.24, (1.3, 0)), z + height - 0.14, z + height, col(LAMP), bottom=True)
         return
     if kind == "railing":
         for line in getattr(geom, "geoms", [geom]):
@@ -1341,6 +1343,10 @@ def run(force: bool = False) -> dict:
             hsh = zlib.crc32(f"f{r.Index}".encode())
             add_furniture(m, r.kind, r.geometry, float(r.z), r.height, r.radius, (r.road_dx, r.road_dy),
                           (hsh & 255, (hsh >> 8) & 255))
+            if r.kind == "lamp":   # a tall mast holds its light 1.3 m out over the carriageway
+                arm = np.array([r.road_dx, r.road_dy], float)
+                arm = arm / max(np.hypot(*arm), 1e-6) * (1.3 if r.height > 5.0 else 0.0)
+                LIGHTS.append([r.geometry.x + arm[0], r.geometry.y + arm[1], r.height])
             for sol in furniture_solids(r.kind, r.geometry, r.radius, (r.road_dx, r.road_dy)):
                 if sol[0] == "post":
                     posts.append([round(sol[1] - ox, 2), round(sol[2] - oy, 2), round(sol[3], 2)])
@@ -1408,7 +1414,7 @@ def run(force: bool = False) -> dict:
         "class_0": "walls; COLOR_0.a 255 = street or courtyard front (the shader draws windows on it), 100 = party wall",
         "class_2": "carriageway; COLOR_0.a 255 plain, 120 cycle track, 200 white paint (crossing bands)",
         "class_4": "ground, cover told by COLOR_0.a: 255 plain, 40 grass, 80 planting, 120 gravel or sand, 160 water, 200 play surface",
-        "class_6": "trees and street furniture, told apart by COLOR_0.a: 0 trunk, 255 foliage, 28 dark rubber, 40 metal, 80 wood, 120 pale, 160 red glass, 186 car paint (picked by COLOR_0.g), 200 yellow enamel, 212 and 222 lettering",
+        "class_6": "trees and street furniture, told apart by COLOR_0.a: 0 trunk, 255 foliage, 28 dark rubber, 40 metal, 80 wood, 120 pale, 132 lamp glass (pale by day, lit at night), 160 red glass, 186 car paint (picked by COLOR_0.g), 200 yellow enamel, 212 and 222 lettering",
         "class_encoding": "COLOR_0.r * 255 / 40",
         "start": start_point(ox, oy),
         "ground": {"file": "ground.bin", "format": "int16 little-endian, centimetres, row-major from south-west",
@@ -1421,6 +1427,9 @@ def run(force: bool = False) -> dict:
                                                                  "steepest_on_streets": [[d, round(x - ox, 1), round(y - oy, 1), round(yaw), f] for d, x, y, yaw, f, st in sorted(STEEP, reverse=True) if st][:40]}, "roof_detail": ROOF_DETAIL}, indent=1))
     index_file.write_text(json.dumps(index, indent=1))
     (OUT / "flyover.json").write_text(json.dumps(area_cfg.get("flyover") or []))
+    # every light, in decimetres from the origin: street lamps, and one over the mouth of each métro entrance
+    lights = LIGHTS + [[e["top"][0], e["top"][1], 3.4] for e in entrances]
+    (OUT / "lamps.json").write_text(json.dumps([[round((x - ox) * 10), round((y - oy) * 10), round(h * 10)] for x, y, h in lights], separators=(",", ":")))
 
     # collision: building footprints as 2D polygons in local coordinates, plus the walkable boundary
     def rings(p):

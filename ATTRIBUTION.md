@@ -7,7 +7,7 @@ The code is MIT-licensed (`LICENSE`). The data is not: it keeps the licences bel
 the pipeline derives from it, including the cell files a built viewer serves. The viewer shows a credit
 line for that reason; keep it if you host a build.
 
-- **Ville de Paris** (opendata.paris.fr): arrondissement boundaries; "Volumes bâtis" (buildings missing from
+- **Ville de Paris** (opendata.paris.fr): arrondissement boundaries and administrative quarters; "Volumes bâtis" (buildings missing from
   BD TOPO); "Les arbres" (tree positions, genus and trunk girth).
   "Plan de voirie - mobiliers urbains" and "Éclairage public" (street furniture and street lamps).
   "Plan de voirie" pavements, central reservations and traffic islands (surveyed kerbs).
@@ -21,3 +21,6 @@ line for that reason; keep it if you host a build.
 - **Panoramax**: photo metadata (positions, dates, cameras) for the coverage audit. City photos are by
   Immergis pour la Ville de Paris under Licence Ouverte 2.0 (etalab-2.0); volunteer photos are by Panoramax
   contributors under CC-BY-SA 4.0 or Licence Ouverte 2.0.
+- **Open-Meteo** (open-meteo.com): the current weather and the day's sunrise and sunset in Paris, asked for by the
+  viewer only when "Paris now" is chosen. Nothing of it is stored or shipped. CC BY 4.0; free for
+  non-commercial use.

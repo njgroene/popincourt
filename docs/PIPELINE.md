@@ -172,6 +172,9 @@ Each step is shown with a picture of what it produces in the [README](../README.
   the others get a plain railing and a mast with a yellow M. Both are drawn as types, not surveyed:
   the real plain entrances vary more than this.
 - **Lettering.** An alphabet drawn for the project; no font file.
+- **Night.** Lamp positions and mast heights are from the lighting register (`lamps.json`, written by
+  `export`); how far each one lights, and which windows are lit, is by rule. Rain, snow and the state
+  of the trees are choices in the viewer, not data.
 
 The look (ink and watercolour) is entirely in `web/src/look.ts` and does not depend on the area.
 

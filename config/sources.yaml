@@ -173,6 +173,27 @@ sources:
     retrieved: 2026-12-26
     verified: true
 
+  - id: paris-quartiers
+    title: Quartiers administratifs (Ville de Paris)
+    dataset_id: quartier_paris
+    used_for: the quarters listed in the viewer's menu and outlined on its map, each with a starting point
+    address: https://opendata.paris.fr/explore/dataset/quartier_paris/
+    notes: "Queried once per area, for its arrondissements only."
+    licence: ODbL 1.0
+    attribution: "Ville de Paris - opendata.paris.fr (ODbL)"
+    retrieved: 2026-12-26
+    verified: true
+
+  - id: open-meteo
+    title: Open-Meteo weather forecast API
+    used_for: the viewer's "Paris now" sky (current weather code, temperature, snow depth, sunrise and sunset in Paris)
+    address: https://api.open-meteo.com/v1/forecast
+    notes: "Asked for by the visitor's browser at run time, at most every ten minutes, while 'Paris now' is chosen. Not downloaded by the pipeline, not stored, not shipped. No key; the free service is for non-commercial use (terms read 2026-12-27; the licence page itself could not be read)."
+    licence: CC BY 4.0
+    attribution: "Weather: Open-Meteo"
+    retrieved: 2026-12-27
+    verified: true
+
 # Identified but not used in this handoff (addresses verified to exist on 2026-12-26).
 not_used:
   - id: paris-emprise-batie

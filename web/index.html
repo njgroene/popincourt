@@ -17,7 +17,7 @@
         font: 13px/1.4 Georgia, serif; color: #3d4560; background: rgba(244, 239, 228, 0.78); border-radius: 6px;
         padding: 6px 12px; text-align: center; pointer-events: none; transition: opacity 0.6s; max-width: 86vw; }
       #areas { position: fixed; left: max(10px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top));
-        font: italic 14px/1.2 Georgia, serif; color: #3c455d; }
+        z-index: 5; font: italic 14px/1.2 Georgia, serif; color: #3c455d; }
       #areas button, #areas .list { background: rgba(244, 239, 228, 0.9); border: 1.2px solid rgba(60, 69, 93, 0.55);
         border-radius: 6px; }
       #areas button { font: inherit; color: inherit; padding: 8px 12px; min-height: 36px; cursor: pointer; }
@@ -27,6 +27,19 @@
       #areas a + a { border-top: 1px solid rgba(60, 69, 93, 0.2); }
       #areas a.here { color: #b5482f; font-weight: bold; }
       #areas a.other { font-size: 12px; opacity: 0.75; }
+      #sky { position: fixed; left: max(10px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 46px);
+        z-index: 4; font: italic 14px Georgia, serif; color: #3c455d; }
+      #sky button, #sky .sheet { background: rgba(244, 239, 228, 0.9); border: 1.2px solid rgba(60, 69, 93, 0.55); border-radius: 6px; }
+      #sky button { font: inherit; font-size: 13px; color: inherit; padding: 6px 10px; min-height: 32px; cursor: pointer; }
+      #sky .sheet { display: none; margin-top: 5px; overflow: hidden; }
+      #sky.open .sheet { display: block; }
+      #sky a { color: inherit; text-decoration: none; white-space: nowrap; }
+      #sky a.on { color: #b5482f; font-weight: bold; }
+      #sky .now { display: block; padding: 10px 14px; }
+      #sky .now small { display: block; font-size: 11px; font-weight: normal; opacity: 0.75; margin-top: 2px; }
+      #sky .row { display: flex; border-top: 1px solid rgba(60, 69, 93, 0.2); }
+      #sky .row a { flex: 1; text-align: center; padding: 10px 12px; }
+      #sky .row a + a { border-left: 1px solid rgba(60, 69, 93, 0.2); }
       #credit { position: fixed; left: 50%; bottom: max(4px, env(safe-area-inset-bottom)); transform: translateX(-50%);
         font: 10px/1.3 Georgia, serif; color: rgba(60, 69, 93, 0.8); background: rgba(244, 239, 228, 0.6);
         border-radius: 4px; padding: 1px 7px; white-space: nowrap; pointer-events: none; }

@@ -47,6 +47,13 @@ uniform sampler2D uGlyphs;
 uniform float uLook;
 uniform float uDebug;
 uniform float uFar;
+// the hour, the weather and the season (sky.ts): by default a clear summer day, which changes nothing
+uniform vec3 uAmbient;      // the wash every unlit surface takes: white by day, deep blue at night
+uniform vec4 uSeason;       // x autumn leaves, y bare trees, z snow lying, w wet ground
+uniform float uGlow;        // how far lamps and windows are lit
+uniform vec3 uSkyRef;       // what a puddle shows of the sky, before the hour's wash
+uniform sampler2D uLights;  // lamp light over the area, seen from above
+uniform vec4 uLightBox;     // its corner (x, z) and 1 / its size
 varying vec3 vWorld;
 varying vec3 vNormalW;
 varying vec3 vNormalV;
@@ -97,6 +104,17 @@ void main(void) {
         float d = texture2D(uGlyphs, vUv0).r;
         if (vDepth > 45.0 || d < 0.74 + 0.20 * smoothstep(20.0, 45.0, vDepth)) discard;
     }
+    // winter: a crown is only its twigs, a broken scribble the street shows through
+    if (crown && uSeason.y > 0.5) {
+        // three sets of thin wavering strokes that climb through the crown; only they are kept. Far off they
+        // thicken to stay a pixel wide.
+        vec3 q = vWorld + vec3(h1, h2, h1 + h2) * 0.37;
+        q += (texture2D(uPaper, q.xz * 0.045 + q.y * 0.03).gba - 0.5) * 2.2;
+        vec3 t = vec3(q.x + 0.42 * q.y, q.x - 0.38 * q.y + 0.6 * q.z, q.z - 0.35 * q.y) * vec3(1.25, 1.05, 1.15);
+        vec3 w = max(vec3(0.032), 0.6 * fwidth(t));
+        vec3 band = step(abs(fract(t) - 0.5), w);
+        if (band.x + band.y + band.z < 0.5 || vDepth > 140.0) discard;
+    }
 
     // every building and every tree has its own id, so that an ink line falls between neighbours
     // street furniture shares two low ids: its outline against the ground fades with distance like a kerb's
@@ -115,6 +133,7 @@ void main(void) {
     float trim = 0.0;             // shadow lines: string course, cornice, sills, balcony rails
     vec3 band = vec3(0.0);        // shop fascia colour, if any
     float lean = -1.0;            // how far a shopfront colour leans away from the wall, when it says so itself
+    float wseed = fract(sin(h1 * 12.9898 + h2 * 78.233) * 43758.5453);   // which windows are lit at night: per wall, or per window
     if (wall && vColor.a > 0.7) {
         // a wall that holds a real shop says so: its kind in the alpha, its first bay and bay count next to the height
         float code = floor(vColor.a * 255.0 + 0.5);
@@ -137,6 +156,7 @@ void main(void) {
             float ww = min(1.25, w * 0.48) * 0.5;
             float rnd = fract(sin(dot(vec2(bi + h1, floor((v - gf) / fh) * 7.0 + h2), vec2(12.9898, 78.233))) * 43758.5453);
             vec3 glass = mix(vec3(0.640, 0.710, 0.800), vec3(0.720, 0.770, 0.830), rnd);   // one quiet blue-grey, barely varied
+            wseed = fract(rnd * 7.31 + 0.13);
             if (v > gf) {
                 float fl = floor((v - gf) / fh), fv = v - gf - fl * fh;
                 bool grand = nfl >= 4.0 && mod(h1, 3.0) < 2.0;    // balconies on the second and the top-but-one floor
@@ -416,6 +436,13 @@ void main(void) {
             float k = mod(h1, 3.0);                           // foliage: three related greens, one per tree
             base = k < 0.5 ? vec3(0.700, 0.790, 0.600) : k < 1.5 ? vec3(0.640, 0.760, 0.620) : vec3(0.760, 0.800, 0.570);
             base *= 1.0 + (h2 / 255.0 - 0.5) * 0.08;
+            if (uSeason.x > 0.0) {
+                // autumn: gold, amber and rust, a tree in six still green
+                float a = fract(h2 * 0.371 + h1 * 0.113);
+                vec3 leaf = a < 0.36 ? vec3(0.930, 0.760, 0.360) : a < 0.70 ? vec3(0.890, 0.600, 0.320) : vec3(0.820, 0.470, 0.330);
+                base = mix(base, leaf, 0.88 * uSeason.x * step(0.16, fract(h1 * 0.731 + h2 * 0.217)));
+            }
+            if (uSeason.y > 0.5) base = vec3(0.560, 0.510, 0.500);
             wuv = vWorld.xz + vWorld.y * 0.7 + vec2(h1, h2);
         } else if (prop) {
             base = letter ? (vColor.a > 0.85 ? vec3(0.300, 0.310, 0.400) : vec3(0.975, 0.960, 0.915))   // lettering, dark or pale
@@ -448,6 +475,20 @@ void main(void) {
             if (opening > 0.5) { base = mix(base, openCol, lean >= 0.0 ? lean : opening > 1.5 ? 0.55 : 0.70); density = 0.80 + 0.30 * (blotch - 0.5); }
             base *= mix(vec3(1.0), vec3(0.62, 0.65, 0.80), 0.75 * trim);
         }
+        // rain: paving and roadway darken and cool, and puddles on them show the sky
+        float pud = 0.0;
+        if (uSeason.w > 0.0 && cls > 1.5 && cls < 5.5 && cover < 0.5) {
+            base *= mix(vec3(1.0), vec3(0.78, 0.83, 0.91), uSeason.w);
+            pud = cls < 3.5 ? uSeason.w * smoothstep(0.61, 0.64, texture2D(uPaper, vWorld.xz * 0.019 + 0.2).a) : 0.0;
+            base = mix(base, uSkyRef, 0.85 * pud);
+            density = mix(density, 1.0, 0.5 * uSeason.w);
+        }
+        // snow lies on whatever faces up, as bare paper; traffic keeps the carriageway half clear
+        if (uSeason.z > 0.0 && !wall) {
+            float cov = uSeason.z * smoothstep(0.30, 0.75, n.y) * (0.75 + 0.5 * blotch);
+            if (cls > 1.5 && cls < 2.5) cov *= 0.35 + 0.5 * blotch2;
+            base = mix(base, vec3(1.0), clamp(cov, 0.0, 1.0));
+        }
         // thin wash = more paper showing; a dense wash deepens past the base colour
         col = mix(vec3(1.0), base, density);
         if (uDebug > 0.5) col = vec3(fract(vUv0.x / 5.0), fract(vUv0.y / 3.0), wall ? vUv1.y / 30.0 : 0.0);
@@ -461,6 +502,21 @@ void main(void) {
             col *= mix(SHADOW, vec3(1.0), 0.45 + 0.55 * shade);
         } else {
             col *= mix(SHADOW, vec3(1.0), 0.20 + 0.80 * lit);
+        }
+
+        // the hour: unlit surfaces take its wash; under a lamp the colour comes back, warm
+        float lamp = 0.0;
+        if (uGlow > 0.0) {
+            lamp = texture2D(uLights, (vWorld.xz - uLightBox.xy) * uLightBox.zw).r;
+            lamp *= wall ? exp(-max(vUv0.y, 0.0) / 5.0) : cls < 1.5 ? 0.0 : crown ? 0.6 : 1.0;
+            lamp = clamp(lamp * uGlow * (1.0 + 0.25 * pud), 0.0, 1.0);
+        }
+        col *= mix(uAmbient, vec3(1.0, 0.87, 0.64), lamp);
+        col = mix(col, vec3(1.0, 0.92, 0.72), 0.30 * pud * lamp);       // a puddle under a lamp shines
+        if (uGlow > 0.0) {
+            // a lit window, a shopfront left on, the glass of a street lamp
+            if (wall && opening > 0.5 && opening < 1.5 && wseed < (lean >= 0.0 ? 0.55 : 0.30)) col = mix(col, vec3(1.0, 0.86, 0.56) * (0.86 + 0.28 * blotch), uGlow);
+            if (prop && vColor.a > 0.5 && vColor.a < 0.55) col = mix(col, vec3(1.0, 0.97, 0.82), uGlow);
         }
     }
 
@@ -488,6 +544,9 @@ uniform float uFar;
 uniform float uLook;
 uniform float uLine;      // ink line half-width in pixels
 uniform float uFadeEnd;
+uniform vec3 uSkyLow;     // the sky's wash near the horizon and overhead: white (bare paper) on a clear day
+uniform vec3 uSkyHigh;
+uniform vec4 uFx;         // x rain, y falling snow, w seconds
 varying vec2 vUv;
 
 const vec3 PAPER = vec3(${PAPER.join(', ')});
@@ -563,7 +622,8 @@ void main(void) {
     ink *= 0.62 + 0.38 * grain.r;                    // dry line on grained paper
 
     // ---- wash
-    vec3 wash = c.a < 0.002 ? vec3(1.0) : c.rgb;
+    vec3 sky = mix(uSkyLow, uSkyHigh, smoothstep(0.30, 0.95, vUv.y)) * (0.97 + 0.06 * field.b);
+    vec3 wash = c.a < 0.002 ? sky : c.rgb;
     if (c.a > 0.002) {
         // screen-space ambient term: recesses and corners take the cool shadow wash
         vec3 p = viewPos(vUv, dc);
@@ -591,13 +651,35 @@ void main(void) {
     vec2 q = abs(vUv * 2.0 - 1.0);
     float rim = pow(pow(q.x, 4.0) + pow(q.y, 4.0), 0.25) + (field.g - 0.5) * 0.16;
     float thin = smoothstep(0.86, 1.07, rim) * 0.9;
-    wash = mix(wash, vec3(1.0), max(fade, thin));
+    wash = mix(wash, mix(sky, vec3(1.0), thin), max(fade, thin));
     ink *= 1.0 - 0.6 * smoothstep(0.95, 1.10, rim);
 
     vec3 paper = PAPER * (0.955 + 0.075 * grain.r) * (0.985 + 0.03 * grain.g);
     // paper grain shows through the wash: pigment sits more thinly on the tooth of the paper
     wash = mix(wash, vec3(1.0), (grain.r - 0.5) * 0.10);
     vec3 outc = mix(paper * wash, INK * (0.9 + 0.2 * grain.r), clamp(ink, 0.0, 1.0) * 0.86);
+    float aspect = uScreen.x / uScreen.y;
+    if (uFx.x > 0.0) {
+        // rain: short slanting strokes lifted out of the wash, a third of the columns at a time, running down the sheet
+        float rx = vUv.x * aspect * 70.0 + vUv.y * 7.0, col0 = floor(rx);
+        float ry = vUv.y * 2.4 + uFx.w * 2.6 + fract(sin(col0 * 91.7) * 43758.5453) * 9.0;
+        float pick = fract(sin(dot(vec2(col0, floor(ry)), vec2(127.1, 311.7))) * 43758.5453);
+        float stroke = step(0.66, pick) * (1.0 - smoothstep(0.05, 0.16, abs(fract(rx) - 0.5)))
+                     * smoothstep(0.0, 0.25, fract(ry)) * (1.0 - smoothstep(0.45, 0.75, fract(ry)));
+        outc = mix(outc, paper * mix(sky, vec3(1.0), 0.6), stroke * 0.42 * uFx.x);
+    }
+    if (uFx.y > 0.0) {
+        // snow: two sheets of soft flakes, the nearer larger and faster, swaying as they fall
+        float fl = 0.0;
+        for (int i = 0; i < 2; i++) {
+            vec2 gq = vUv * vec2(aspect, 1.0) * (i == 0 ? 8.0 : 14.0)
+                    + vec2(sin(uFx.w * 0.6 + float(i) * 2.0 + vUv.y * 3.0) * 0.25, uFx.w * (i == 0 ? 0.85 : 0.55));
+            vec2 cell = floor(gq), f = fract(gq) - 0.5;
+            vec2 hs = fract(sin(vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)))) * 43758.5453);
+            fl = max(fl, step(0.40, hs.x) * (1.0 - smoothstep(0.035, 0.085, length(f - (hs - 0.5) * 0.7))));
+        }
+        outc = mix(outc, paper, fl * 0.92 * uFx.y);
+    }
     pcFragColor0 = vec4(outc, 1.0);
 }`;
 

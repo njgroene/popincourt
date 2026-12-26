@@ -2,6 +2,7 @@ import * as pc from 'playcanvas';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { Collision } from './collision';
 import type { Quarter } from './minimap';
+import { Sky } from './sky';
 import { Controls } from './controls';
 import { FLY_DURATION, flyPose, setFlyKeys } from './flyover';
 import { FAR, Look, PAPER } from './look';
@@ -155,6 +156,9 @@ async function main() {
     ? 'Left thumb: walk, push further to run · right thumb: look · tap the map to open it, pinch it to zoom, drag it to move it, hold it to aim and let go to jump there'
     : 'Click to look · WASD to walk · Shift to run · H: readout · L: look pass / grey-box · M: map · wheel on the map to zoom, drag to move it, hold to aim and release to jump there';
   const credit = document.getElementById('credit')!;   // the data's attribution stays on screen
+  const sources = credit.textContent ?? '';
+  const sky = new Sky(device, `${base}lamps.json${ver}`, params.get('sky'), !params.has('shot') && !params.has('fly'));
+  sky.onCredit = (t) => { credit.textContent = sources + t; };
   if (params.has('shot')) hint.style.display = credit.style.display = 'none';
   setTimeout(() => (hint.style.opacity = '0'), 9000);
 
@@ -190,6 +194,7 @@ async function main() {
   app.on('update', (dt: number) => {
     dt = Math.min(dt, 0.1);
     look.resize();
+    sky.update(dt);
     const i = controls.intent();
     const speed = WALK + (RUN - WALK) * i.pace;
     // yaw 0 faces north (+y); forward = (-sin yaw, cos yaw), right = (cos yaw, sin yaw)
