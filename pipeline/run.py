@@ -7,7 +7,7 @@ import time
 
 STEPS = [
     ("district", "load"), ("osm", "raw"), ("test_area", "polygon"), ("panoramax", "items"), ("coverage", "run"),
-    ("bdtopo", "load"), ("lidar", "dtm"), ("volumes", "alignment"), ("heights", "load"), ("infill", "load"), ("trees", "load"), ("furniture", "load"), ("export", "run"), ("pathcheck", "run"), ("viewpoints", "run"), ("minimap", "run"),
+    ("bdtopo", "load"), ("lidar", "dtm"), ("volumes", "alignment"), ("heights", "load"), ("infill", "load"), ("trees", "load"), ("furniture", "load"), ("groundcover", "load"), ("export", "run"), ("pathcheck", "run"), ("viewpoints", "run"), ("minimap", "run"),
 ]
 
 if __name__ == "__main__":

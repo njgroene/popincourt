@@ -10,11 +10,18 @@ therefore on the small side for trees in leaf.
 A tree with fewer points keeps the register's height if that is plausible, else SAPLING_HEIGHT, and is
 marked "register"/"default": it was planted after the flight, is small, or is no longer there.
 Trees whose trunk falls inside a building footprint are dropped (register position errors).
+
+The register lists public trees only. Trees in courtyards and private gardens are found in the LiDAR
+alone ("lidar-only"): the vegetation points are rasterised to a canopy height model at CHM_RES, and a
+local maximum at least PEAK_MIN high, at least PEAK_SPACING from a higher one, outside every building
+footprint and clear of every registered tree's crown, with at least PEAK_PTS points in its crown, is
+taken as a tree top. Its trunk is placed under the top, which is only roughly where a real trunk is.
 """
 from __future__ import annotations
 
 import geopandas as gpd
 import numpy as np
+import pandas as pd
 import shapely
 from scipy.spatial import cKDTree
 
@@ -27,6 +34,7 @@ VEG = INTERIM / "lidar_vegetation.npz"
 MEDIUM_VEG, HIGH_VEG = 4, 5
 MIN_ABOVE, REACH, MIN_PTS = 2.5, 6.0, 25
 SAPLING_HEIGHT = 5.0
+CHM_RES, PEAK_MIN, PEAK_SPACING, PEAK_PTS = 1.0, 4.5, 3.5, 30
 
 
 def vegetation() -> np.ndarray | None:
@@ -53,6 +61,66 @@ def vegetation() -> np.ndarray | None:
     veg = np.concatenate(acc) if acc else np.zeros((0, 3))
     np.savez(VEG, veg=veg)
     return veg
+
+
+def canopy() -> dict | None:
+    """Canopy height model: highest vegetation point above the ground model per CHM_RES cell (0 where none)."""
+    veg = vegetation()
+    if veg is None or not len(veg):
+        return None
+    d = lidar.dtm()
+    h = veg[:, 2] - lidar.sample_dtm(d, veg[:, 0], veg[:, 1])
+    x0, y0, x1, y1 = grid.build_area().bounds
+    nx, ny = int((x1 - x0) / CHM_RES) + 1, int((y1 - y0) / CHM_RES) + 1
+    ix = np.clip(((veg[:, 0] - x0) / CHM_RES).astype(int), 0, nx - 1)
+    iy = np.clip(((veg[:, 1] - y0) / CHM_RES).astype(int), 0, ny - 1)
+    top = np.zeros((ny, nx), np.float32)
+    np.maximum.at(top, (iy, ix), np.clip(h, 0, 60).astype(np.float32))
+    n = np.zeros((ny, nx), np.int32)
+    np.add.at(n, (iy, ix), 1)
+    low = np.zeros((ny, nx), np.int32)  # points between 0.4 and 2.5 m: shrubs and hedges
+    m = (h > 0.4) & (h < 2.5)
+    np.add.at(low, (iy[m], ix[m]), 1)
+    return {"x0": x0, "y0": y0, "res": CHM_RES, "top": top, "n": n, "low": low}
+
+
+def _lidar_only(t: gpd.GeoDataFrame, built) -> list[tuple]:
+    from scipy import ndimage
+    c = canopy()
+    if c is None:
+        return []
+    top = np.where(c["top"] > MIN_ABOVE, c["top"], 0)
+    smooth = ndimage.gaussian_filter(top, 1.0)
+    k = int(round(PEAK_SPACING / CHM_RES)) * 2 + 1
+    peak = (smooth == ndimage.maximum_filter(smooth, size=k)) & (top >= PEAK_MIN)
+    iy, ix = np.nonzero(peak)
+    px, py = c["x0"] + (ix + 0.5) * CHM_RES, c["y0"] + (iy + 0.5) * CHM_RES
+    keep = ~shapely.contains_xy(built, px, py) & shapely.contains_xy(grid.build_area(), px, py)
+    if len(t):
+        dist, j = cKDTree(np.column_stack([t.geometry.x, t.geometry.y])).query(np.column_stack([px, py]))
+        keep &= dist > np.maximum(t.crown_r.values[j], 2.5) + 1.0
+    px, py, iy, ix = px[keep], py[keep], iy[keep], ix[keep]
+    if not len(px):
+        return []
+    # every canopy cell goes to its nearest tree top, registered trees included, to size the crowns
+    cy, cx = np.nonzero(top > 0)
+    cxy = np.column_stack([c["x0"] + (cx + 0.5) * CHM_RES, c["y0"] + (cy + 0.5) * CHM_RES])
+    tops = np.concatenate([np.column_stack([px, py]), np.column_stack([t.geometry.x, t.geometry.y])]) if len(t) else np.column_stack([px, py])
+    dist, j = cKDTree(tops).query(cxy, distance_upper_bound=REACH)
+    ok = np.isfinite(dist) & (j < len(px))
+    cells = np.bincount(j[ok], minlength=len(px))
+    pts = np.bincount(j[ok], weights=c["n"][cy[ok], cx[ok]], minlength=len(px))
+    d = lidar.dtm()
+    ground = lidar.sample_dtm(d, px, py)
+    rows = []
+    for i in range(len(px)):
+        if pts[i] < PEAK_PTS:
+            continue
+        h = float(np.clip(top[iy[i], ix[i]], 3.0, 40.0))
+        r = float(np.clip(np.sqrt(cells[i] * CHM_RES ** 2 / np.pi), 1.2, 5.5))
+        rows.append((f"L{len(rows)}", h, r, float(np.clip(h * 0.4, 2.2, h * 0.55)), float(np.clip(h * 0.012, 0.06, 0.4)),
+                     float(ground[i]), "lidar-only", int(pts[i]), shapely.Point(px[i], py[i])))
+    return rows
 
 
 def load() -> gpd.GeoDataFrame:
@@ -103,6 +171,13 @@ def load() -> gpd.GeoDataFrame:
     t["in_test_area"] = t.within(test_area.polygon()).values
     keep = [c for c in ["idbase", "libellefrancais", "genre", "espece", "domanialite", "stadedeveloppement"] if c in t.columns]
     t = t[keep + ["height", "crown_r", "crown_base", "trunk_r", "ground_z", "source", "n_pts", "in_test_area", "geometry"]]
+    t["idbase"] = t["idbase"].astype(str)
+    extra = _lidar_only(t, built) if d is not None else []
+    if extra:
+        e = gpd.GeoDataFrame(extra, columns=["idbase", "height", "crown_r", "crown_base", "trunk_r", "ground_z", "source", "n_pts", "geometry"],
+                             geometry="geometry", crs=2154)
+        e["in_test_area"] = e.within(test_area.polygon()).values
+        t = gpd.GeoDataFrame(pd.concat([t, e], ignore_index=True), geometry="geometry", crs=2154)
     t.to_file(OUT, driver="GPKG")
     return t
 

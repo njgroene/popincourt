@@ -27,7 +27,7 @@ import shapely.affinity
 from shapely.geometry import LineString, Polygon
 from shapely.geometry.polygon import orient
 
-from . import furniture, grid, heights, infill, lidar, metro, osm, test_area, trees
+from . import furniture, grid, groundcover, heights, infill, lidar, metro, osm, test_area, trees
 from .common import CELL, OUT, ROOT, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -295,6 +295,8 @@ def add_tree(m: Mesh, x, y, ground, height, crown_r, crown_base, trunk_r, hsh):
 
 
 METAL, WOOD, PALE, RED, YELLOW = 40, 80, 120, 160, 200  # COLOR_0 alpha of street furniture: its material
+# COLOR_0 alpha of CLASS_GROUND: what the ground is covered with (255 = plain courtyard ground)
+COVER = {"grass": 40, "bed": 80, "gravel": 120, "water": 160, "play": 200}
 
 
 def add_prism(m: Mesh, x, y, r, z0, z1, sides, col, taper=1.0, turn=0.0):
@@ -542,7 +544,7 @@ def furniture_solids(kind, geom, radius, to_road):
     return [("ring", geom.minimum_rotated_rectangle if kind in ("bench", "panel") else geom)]
 
 
-def add_surface(m: Mesh, geom, box, cls, dz, zfun):
+def add_surface(m: Mesh, geom, box, cls, dz, zfun, alpha=255):
     """Drape a flat polygon class on the ground model: cut on the SUB grid, triangulate, lift by dz."""
     x0, y0, _, _ = box.bounds
     part = geom.intersection(box)
@@ -562,7 +564,7 @@ def add_surface(m: Mesh, geom, box, cls, dz, zfun):
                 if not len(tri):
                     continue
                 pos = np.column_stack([verts, zfun(verts[:, 0], verts[:, 1]) + dz])
-                m.add(pos, (0, 0, 1), (cls, 0, 0, 255), verts, (0, 0), tri)
+                m.add(pos, (0, 0, 1), (cls, 0, 0, alpha), verts, (0, 0), tri)
 
 
 def add_kerbs(m: Mesh, roadway, box, zfun):
@@ -666,6 +668,29 @@ def run(force: bool = False) -> dict:
     wells = shapely.union_all([metro_well(e)[5].buffer(0.15, join_style="mitre") for e in entrances]) if entrances else Polygon()
     roadway, pavement, ground = roadway.difference(wells), pavement.difference(wells), ground.difference(wells)
     solids += [metro_well(e)[5].buffer(0.15, join_style="mitre") for e in entrances]  # the stairs are not walkable
+    # ground covers, clipped to open ground and applied in priority order; each takes its patch out of
+    # the pavement and the plain ground. Sand read from the photographs counts on public ground only.
+    gc = groundcover.load()
+    open_ground = shapely.union_all([pavement, ground])
+    parks = shapely.union_all(list(gc[gc.cover == "park"].geometry.values)) if (gc.cover == "park").any() else Polygon()
+    public = shapely.union_all([pavement, parks])
+    covers, taken, pitches = {}, Polygon(), []
+    for name in groundcover.ORDER:
+        sel = gc[gc.cover == name]
+        if not len(sel):
+            continue
+        geom = shapely.union_all(list(sel.geometry.values))
+        if name == "gravel":
+            photo = shapely.union_all(list(sel[sel.source == "ortho"].geometry.values) or [Polygon()])
+            geom = shapely.union_all(list(sel[sel.source != "ortho"].geometry.values) + [photo.intersection(public)])
+        geom = geom.intersection(open_ground).difference(taken)
+        geom = shapely.union_all([p for p in _polys(geom.buffer(0)) if p.area > 1.0] or [Polygon()])
+        taken = taken.union(geom)
+        key = {"pitch": "gravel", "park": "gravel"}.get(name, name)
+        covers[key] = covers[key].union(geom) if key in covers else geom
+        if name == "pitch":
+            pitches += _polys(geom)
+    pavement, ground = pavement.difference(taken), ground.difference(taken)
     # the street plan draws the railings of the same entrances; keep one set
     fu = fu[~fu.intersects(wells.buffer(0.6))] if not wells.is_empty else fu
 
@@ -720,6 +745,14 @@ def run(force: bool = False) -> dict:
         add_surface(m, roadway, box, CLASS_ROAD, 0.0, zfun)
         add_surface(m, pavement, box, CLASS_PAVEMENT, KERB, zfun)
         add_surface(m, ground, box, CLASS_GROUND, KERB, zfun)
+        for name, geom in covers.items():
+            add_surface(m, geom, box, CLASS_GROUND, KERB - (0.1 if name == "water" else 0.0), zfun, COVER[name])
+        for k, p in enumerate(pitches):  # a boules pitch has a low timber edge
+            if box.contains(p.representative_point()):
+                c = np.asarray(p.exterior.simplify(0.2).coords)
+                zp = float(zfun(c[0, 0], c[0, 1])) + KERB
+                for a2, b2 in zip(c[:-1], c[1:]):
+                    add_slab(m, LineString([a2, b2]).buffer(0.06, cap_style="square"), zp - 0.05, zp + 0.12, (CLASS_TREE, k, 77, WOOD))
         add_kerbs(m, roadway, box, zfun)
         name = grid.cell_name(ix, iy)
         if m.n == 0:
@@ -759,6 +792,7 @@ def run(force: bool = False) -> dict:
         "frame": "local x=east, y=north, z=up (metres); glTF X=east, Y=up, Z=south",
         "cell_size": CELL, "ground_model": ground_model,
         "classes": {"wall": 0, "roof": 1, "roadway": 2, "pavement": 3, "ground": 4, "kerb": 5, "tree": 6},
+        "class_4": "ground, cover told by COLOR_0.a: 255 plain, 40 grass, 80 planting, 120 gravel or sand, 160 water, 200 play surface",
         "class_6": "trees and street furniture, told apart by COLOR_0.a: 0 trunk, 255 foliage, 40 metal, 80 wood, 120 pale, 160 red glass, 200 yellow enamel",
         "class_encoding": "COLOR_0.r * 255 / 40",
         "start": start_point(ox, oy),

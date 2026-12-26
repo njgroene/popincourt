@@ -7,7 +7,8 @@ is `config/sources.yaml`. Nothing from Google is used. No photograph is shipped.
   BD TOPO); "Les arbres" (tree positions, genus and trunk girth).
   "Plan de voirie - mobiliers urbains" and "Éclairage public" (street furniture and street lamps).
   Open Database License (ODbL) 1.0.
-- **IGN**: BD TOPO building footprints and LiDAR HD point clouds (building heights, ground model).
+- **IGN**: BD TOPO building footprints and LiDAR HD point clouds (building heights, ground model, trees and
+  shrubs); BD ORTHO aerial photographs, used to classify ground cover only and not shipped.
   Licence Ouverte 2.0 (etalab-2.0).
 - **OpenStreetMap**: street network, stations, road geometry. © OpenStreetMap contributors, ODbL 1.0.
 - **Panoramax**: photo metadata (positions, dates, cameras) for the coverage audit. City photos are by

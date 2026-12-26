@@ -116,6 +116,17 @@ sources:
     retrieved: 2026-12-26
     verified: true
 
+  - id: ign-bd-ortho
+    title: BD ORTHO aerial orthophotos, true colour and colour infrared (IGN)
+    used_for: classifying ground cover only (grass, sand); never shipped, no pixel reaches the cells
+    address: https://data.geopf.fr/wms-r/wms
+    layers: [ORTHOIMAGERY.ORTHOPHOTOS, ORTHOIMAGERY.ORTHOPHOTOS.IRC]
+    notes: "10 tiles of 500 m at 20 cm per layer, GeoTIFF, EPSG:2154. The flight date of the mosaic was not looked up; the images are leaf-on."
+    licence: Licence Ouverte 2.0 (etalab-2.0)
+    attribution: "IGN - BD ORTHO (Licence Ouverte 2.0)"
+    retrieved: 2026-12-26
+    verified: true
+
 # Identified but not used in this handoff (addresses verified to exist on 2026-12-26).
 not_used:
   - id: paris-emprise-batie

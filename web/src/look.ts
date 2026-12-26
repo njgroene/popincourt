@@ -85,7 +85,10 @@ void main(void) {
 
     // every building and every tree has its own id, so that an ink line falls between neighbours
     // street furniture shares two low ids: its outline against the ground fades with distance like a kerb's
-    float id = prop ? 6.0 + mod(h1, 2.0) : building || tree ? 8.0 + mod(h1 + h2 * 7.0 + (crown ? 3.0 : 0.0), 247.0) : cls;
+    // ground covers take ids 8 to 12, so a line can fall between lawn, gravel and paving
+    float cover = cls > 3.5 && cls < 4.5 && vColor.a < 0.89 ? floor(vColor.a * 255.0 / 40.0 + 0.5) : 0.0;
+    float id = prop ? 6.0 + mod(h1, 2.0) : building || tree ? 16.0 + mod(h1 + h2 * 7.0 + (crown ? 3.0 : 0.0), 239.0)
+             : cover > 0.5 ? 7.0 + cover : cls;
     vec3 col;
 
     if (uLook < 0.5) {
@@ -108,8 +111,13 @@ void main(void) {
             base = vec3(0.912, 0.892, 0.858);                 // pavement: light warm grey wash
             wuv = vWorld.xz;
         } else if (cls < 4.5) {
-            base = vec3(0.905, 0.895, 0.835);                 // courtyards and other ground
-            wuv = vWorld.xz;
+            base = cover < 0.5 ? vec3(0.905, 0.895, 0.835)    // courtyards and other ground
+                 : cover < 1.5 ? vec3(0.740, 0.840, 0.600)    // grass
+                 : cover < 2.5 ? vec3(0.610, 0.740, 0.560)    // planting: shrubs, beds, hedges
+                 : cover < 3.5 ? vec3(0.930, 0.885, 0.770)    // gravel and stabilised sand
+                 : cover < 4.5 ? vec3(0.640, 0.790, 0.880)    // water
+                 : vec3(0.880, 0.720, 0.620);                 // play surface
+            wuv = vWorld.xz * (cover > 0.5 && cover < 2.5 ? 2.2 : 1.0);
         } else if (cls < 5.5) {
             base = vec3(0.840, 0.825, 0.790);                 // kerb stone
             wuv = vWorld.xz;
@@ -240,7 +248,7 @@ void main(void) {
         if (ci.a > 0.002 && c0.a > 0.002) eNormal = max(eNormal, 1.0 - dot(n0, normalOf(gi)));
         if (abs(ci.a - c0.a) > 0.002) {
             // outlines between flat ground classes are fine detail: let them go at a distance
-            bool fine = ci.a > 0.002 && c0.a > 0.002 && ci.a < 0.03 && c0.a < 0.03;
+            bool fine = ci.a > 0.002 && c0.a > 0.002 && ci.a < 0.061 && c0.a < 0.061;
             eId = max(eId, fine ? 1.0 - smoothstep(25.0, 70.0, min(di, d0)) : 1.0);
         }
     }
