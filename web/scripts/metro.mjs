@@ -64,11 +64,11 @@ try {
   await shot('1_button');
   await press('#metro-go');
   await page.waitForSelector('#metro.open');
-  const picks = await page.$$eval('#metro .pick .disc', (els) => els.map((e) => e.textContent));
+  const picks = await page.evaluate(() => [...document.querySelectorAll('#metro .pick')].map((e) => e.dataset.line));
   check('it asks for the line first', from.lines.length < 2 || picks.join() === from.lines.join(), picks.join(', '));
   await clear('the sheet of lines lies on nothing', parts);
   await shot('2_lines');
-  if (from.lines.length > 1) await press(`#metro .pick:has(.disc:text-is("${line.ref}"))`);
+  if (from.lines.length > 1) await press(`#metro .pick[data-line="${line.ref}"]`);
   // the stop is chosen on the map: the line lies across it, all of it in view and clear of the strip below
   await page.waitForFunction(() => window.__state.map === true);
   await page.waitForTimeout(700);
@@ -140,7 +140,7 @@ try {
     await page.waitForSelector('#metro-go', { state: 'visible', timeout: 5000 });
     await press('#metro-go');
     await page.waitForSelector('#metro.open');
-    if (far.start.lines.length > 1) await press(`#metro .pick:has(.disc:text-is("${far.ref}"))`);
+    if (far.start.lines.length > 1) await press(`#metro .pick[data-line="${far.ref}"]`);
     await page.waitForSelector(`#metro .stop:text-is("${far.st.name}")`);
     await page.waitForTimeout(600);
     const tall = await box();
@@ -160,7 +160,7 @@ try {
     await page.waitForSelector('#metro-go', { state: 'visible', timeout: 5000 });
     await press('#metro-go');
     await page.waitForSelector('#metro.open');
-    if (await page.locator('#metro .pick').count()) await press(`#metro .pick:has(.disc:text-is("${l.ref}"))`);
+    if (await page.locator('#metro .pick').count()) await press(`#metro .pick[data-line="${l.ref}"]`);
     await page.waitForFunction(() => window.__state.map === true);
     await page.waitForTimeout(900);
     await shot(`line_${l.ref}`);

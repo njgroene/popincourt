@@ -2,6 +2,8 @@
 // north-up overview with street names that zooms and pans. Drawn in the same paper, wash and ink as the scene.
 // Only the part in view is painted, from a grid index, so the size of the area does not matter.
 
+import { lineDisc } from './disc';
+
 type Ring = [number, number][];
 export interface MapData {
   roadway: Ring[][];
@@ -548,8 +550,7 @@ export class MiniMap {
         const ax = sx(pts[i - 1].x), ay = sy(pts[i - 1].y), bx = sx(pts[i].x), by = sy(pts[i].y);
         if (Math.hypot(bx - ax, by - ay) < 90 * u) continue;
         const mx = (ax + bx) / 2, my = (ay + by) / 2;
-        c.beginPath(); c.arc(mx, my, 7.5 * u, 0, 7); c.fillStyle = INK; c.fill();
-        c.fillStyle = PAPER; c.font = `bold ${(line.ref.length > 2 ? 7 : 9) * u}px Georgia,serif`; c.fillText(line.ref, mx, my + 0.5 * u);
+        lineDisc(c, line.ref, mx, my, 7.5 * u, INK, PAPER);
       }
     }
     // Labels that would run into one already set are left out; quarters and stations first, then the longest streets.

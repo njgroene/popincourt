@@ -3,6 +3,8 @@
 // Then the page goes back to paper and the walker comes up elsewhere. It is drawn here, in the map's ink and
 // washes: a plain train of no particular make, no livery, no signs but the station's name and the line's number.
 
+import { lineDisc } from './disc';
+
 const PAPER = '#f4efe4', INK = '#3c455d', ACCENT = '#b5482f';
 const WALL = '#ece5d3', CEILING = '#d8d0bd', FLOOR = '#d3cbb7', PIT = '#676c7c', NEAR = '#ddd5c2';
 const BODY = '#e9e2cf', BAND = '#8496aa', GLASS = '#cfdde3', UNDER = '#4b5163';
@@ -97,8 +99,7 @@ function scene(c: CanvasRenderingContext2D, w: number, h: number, station: strin
   // where to: the line's number and the stop
   c.font = `italic bold ${4.4 * u}px Georgia,serif`;
   const text = `to ${to}`, tw = c.measureText(text).width, bx = w / 2 - (tw + 9 * u) / 2;
-  c.fillStyle = INK; c.beginPath(); c.arc(bx + 3.4 * u, 92.5 * u, 3.4 * u, 0, 7); c.fill();
-  c.fillStyle = PAPER; c.font = `bold ${(line.length > 2 ? 3 : 4) * u}px Georgia,serif`; c.fillText(line, bx + 3.4 * u, 92.7 * u);
+  lineDisc(c, line, bx + 3.4 * u, 92.5 * u, 3.4 * u, INK, PAPER);
   c.fillStyle = INK; c.font = `italic bold ${4.4 * u}px Georgia,serif`; c.textAlign = 'left'; c.fillText(text, bx + 9 * u, 92.7 * u, w - bx - 10 * u);
   c.restore();
 }

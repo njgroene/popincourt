@@ -7,6 +7,7 @@
 
 export interface Station { name: string; x: number; y: number; lines: string[]; at: [number, number, number]; doors: [number, number][] }
 export interface Net { lines: { ref: string; stations: string[] }[]; stations: Station[] }
+import { lineDiscElement } from './disc';
 import { departure } from './ride';
 
 interface Area { name: string; title: string }
@@ -156,8 +157,8 @@ export class Metro {
     row.className = 'lines';
     for (const ref of from.lines) {
       const line = this.net.lines.find((l) => l.ref === ref);
-      const b = document.createElement('button'), disc = document.createElement('span'), text = document.createElement('span');
-      b.className = 'pick'; disc.className = 'disc'; disc.textContent = ref;
+      const b = document.createElement('button'), disc = lineDiscElement(ref, 34, '#3c455d', '#f4efe4'), text = document.createElement('span');
+      b.className = 'pick'; b.dataset.line = ref;
       const ends = line && line.stations.length > 1 ? [line.stations[0], line.stations[line.stations.length - 1]].filter((n) => n !== from.name) : [];
       text.textContent = ends.length ? `towards ${ends.join(' or ')}` : `line ${ref}`;
       b.append(disc, text);
