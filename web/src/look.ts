@@ -196,6 +196,7 @@ void main(void) {
     vec3 band = vec3(0.0);        // shop fascia colour, if any
     float lean = -1.0;            // how far a shopfront colour leans away from the wall, when it says so itself
     bool unlit = false;           // the part of an opening that is no glass: a frame, a door leaf, a shutter
+    float over = 0.0;             // how much of the glass here is behind ironwork: a railing stays a dark line against a lit window
     vec3 deco = vec3(0.0);        // what a period puts on the wall: shutters, a stone surround, a spandrel, a parapet
     float decoLean = 0.0;         // and how far the wall leans towards it
     float wseed = fract(sin(h1 * 12.9898 + h2 * 78.233) * 43758.5453);   // which windows are lit at night: per wall, or per window
@@ -249,7 +250,7 @@ void main(void) {
                             opening = 1.0; openCol = glass;
                             float bar = (abs(fu) < 0.022 || abs(fv - (sill + (top - sill) * 0.64)) < 0.020) ? 1.0 - smoothstep(0.02, 0.06, pxu) : 0.0;   // the casement's cross
                             openCol = mix(openCol, white, 0.8 * bar);
-                            if (abs(fv - sill - 0.34) < 0.022) openCol = mix(openCol, iron, 0.75 * (1.0 - smoothstep(0.03, 0.09, pxv)));         // a bar across it
+                            if (abs(fv - sill - 0.34) < 0.022) { over = 0.75 * (1.0 - smoothstep(0.03, 0.09, pxv)); openCol = mix(openCol, iron, over); }   // a bar across it
                         } else if (shutters && abs(fu) < ww + sw) {
                             float lou = step(fract(fv / 0.075), 0.34) * (1.0 - smoothstep(0.015, 0.06, pxv));
                             deco = (hk < 0.5 ? vec3(0.760, 0.775, 0.770) : hk < 1.5 ? vec3(0.640, 0.725, 0.790) : hk < 2.5 ? vec3(0.670, 0.760, 0.680) : vec3(0.790, 0.755, 0.690)) * (1.0 - 0.30 * lou);
@@ -331,7 +332,7 @@ void main(void) {
                             float bars = mix(step(fract(u / 0.125), 0.20), 0.20, smoothstep(0.03, 0.10, pxu));
                             float k = max(bars, step(fv - lo, 0.035) + step((along || own ? 0.98 : sill + 0.52) - 0.045, fv));
                             k = min(k, 1.0) * (1.0 - 0.5 * smoothstep(50.0, 160.0, vDepth));
-                            if (opening > 0.5) openCol = mix(openCol, iron, 0.78 * k); else { deco = mix(deco.r > 0.0 ? deco : eraWall(era, h1), iron, 0.78 * k); decoLean = max(decoLean, 0.9 * k); }
+                            if (opening > 0.5) { openCol = mix(openCol, iron, 0.78 * k); over = 0.78 * k; } else { deco = mix(deco.r > 0.0 ? deco : eraWall(era, h1), iron, 0.78 * k); decoLean = max(decoLean, 0.9 * k); }
                         }
                     }
                     if (era < 2.5 && fl < 1.0 && opening < 0.5 && deco.r <= 0.0) trim = max(trim, 0.16 * step(fract(fv / 0.42), 0.07) * (1.0 - smoothstep(0.03, 0.10, pxv)));   // refends on the first floor
@@ -367,7 +368,7 @@ void main(void) {
                             bool solid = mod(h2, 2.0) < 1.0;
                             float k = solid ? 1.0 : min(1.0, mix(step(fract(u / 0.11), 0.18), 0.18, smoothstep(0.03, 0.10, pxu)) + step(0.97, fv)) * (1.0 - 0.5 * smoothstep(50.0, 160.0, vDepth));
                             vec3 c = solid ? mix(panel, white, 0.45) : iron;
-                            if (opening > 0.5) { openCol = mix(openCol, c, (solid ? 1.0 : 0.78) * k); if (solid) unlit = true; }
+                            if (opening > 0.5) { openCol = mix(openCol, c, (solid ? 1.0 : 0.78) * k); if (solid) unlit = true; else over = 0.78 * k; }
                             else { deco = mix(eraWall(era, h1), c, k); decoLean = 0.9; }
                             if (solid && fv > 0.97) trim = 0.3;
                         }
@@ -381,7 +382,7 @@ void main(void) {
                         opening = 1.0; openCol = glass * 0.90;                                                       // set back, so darker
                         if (fv < 1.00) {
                             float k = min(1.0, step(abs(fract(fv / 0.22) - 0.5), 0.06) * (1.0 - smoothstep(0.03, 0.09, pxv)) + step(0.95, fv));
-                            openCol = mix(openCol, mod(h2, 2.0) < 1.0 ? white : iron, 0.8 * k);
+                            openCol = mix(openCol, mod(h2, 2.0) < 1.0 ? white : iron, 0.8 * k); over = 0.8 * k;
                         }
                     } else if (floorHere && !recess && abs(fu) < ww && fv > sill && fv < top) {
                         opening = 1.0; openCol = glass;
@@ -422,7 +423,7 @@ void main(void) {
                         opening = 1.0;
                         openCol = glass;
                     } else if (abs(fu) < ww + 0.09 && fv > sill - 0.10 && fv <= sill) trim = 0.35;     // sill
-                    if (balcony && abs(fu) < ww + 0.28 && fv > 0.90 && fv < 0.96) trim = 0.5;          // a single rail
+                    if (balcony && abs(fu) < ww + 0.28 && fv > 0.90 && fv < 0.96) { trim = 0.5; over = 0.7; }   // a single rail
                 }
                 if (balcony && fv < 0.07) trim = 0.5;             // the balcony slab runs the whole front
                 if (H - v < 0.42 && H - v > 0.24) trim = 0.4;     // cornice under the eave
@@ -844,7 +845,10 @@ void main(void) {
         col = mix(col, vec3(1.0, 0.92, 0.72), 0.30 * pud * lamp);       // a puddle under a lamp shines
         if (uGlow > 0.0) {
             // a lit window, a shopfront left on, the glass of a street lamp
-            if (wall && opening > 0.5 && opening < 1.5 && !unlit && wseed < (lean >= 0.0 ? 0.55 : uHome)) col = mix(col, vec3(1.0, 0.86, 0.56) * (0.86 + 0.28 * blotch), uGlow);
+            if (wall && opening > 0.5 && opening < 1.5 && !unlit && wseed < (lean >= 0.0 ? 0.55 : uHome)) {
+                col = mix(col, vec3(1.0, 0.86, 0.56) * (0.86 + 0.28 * blotch), uGlow);
+                col = mix(col, vec3(0.170, 0.165, 0.230), over * uGlow);      // a railing in front of the light: dark against it
+            }
             if (prop && vColor.a > 0.5 && vColor.a < 0.55) col = mix(col, vec3(1.0, 0.97, 0.82), uGlow);
             // signs keep their daytime colour: a shop's name and, where the shop is lit, its fascia; the enamel
             // sign of a métro entrance; the red lamps of an Art Nouveau one
