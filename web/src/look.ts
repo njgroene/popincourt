@@ -251,9 +251,9 @@ void main(void) {
                             openCol = mix(openCol, white, 0.8 * bar);
                             if (abs(fv - sill - 0.34) < 0.022) openCol = mix(openCol, iron, 0.75 * (1.0 - smoothstep(0.03, 0.09, pxv)));         // a bar across it
                         } else if (shutters && abs(fu) < ww + sw) {
-                            float lou = step(fract(fv / 0.075), 0.30) * (1.0 - smoothstep(0.015, 0.05, pxv));
-                            deco = (hk < 0.5 ? vec3(0.800, 0.810, 0.800) : hk < 1.5 ? vec3(0.700, 0.770, 0.820) : hk < 2.5 ? vec3(0.730, 0.800, 0.730) : vec3(0.830, 0.800, 0.750)) * (1.0 - 0.20 * lou);
-                            decoLean = 0.80;
+                            float lou = step(fract(fv / 0.075), 0.34) * (1.0 - smoothstep(0.015, 0.06, pxv));
+                            deco = (hk < 0.5 ? vec3(0.760, 0.775, 0.770) : hk < 1.5 ? vec3(0.640, 0.725, 0.790) : hk < 2.5 ? vec3(0.670, 0.760, 0.680) : vec3(0.790, 0.755, 0.690)) * (1.0 - 0.30 * lou);
+                            decoLean = 0.92;
                             if (abs(fu) > ww + sw - 0.03 || fv < sill + 0.03 || fv > top - 0.03) trim = 0.22 * (1.0 - smoothstep(0.03, 0.09, pxu));   // the leaf's edge
                         }
                     } else if (floorHere && abs(fu) < ww + 0.07 && fv > sill - 0.08 && fv <= sill) trim = 0.35;      // sill
@@ -271,41 +271,62 @@ void main(void) {
                     bool own = nine && nfl >= 3.0 && (fl == 1.0 || fl == nfl - 1.0 || mod(bi + fl * 2.0 + h2, 5.0) < 1.0);
                     float sill = along || own ? 0.10 : 0.42, top = min(fh - 0.42, 2.62);
                     float head = nine ? top - 0.11 * (fu * fu) / (ww * ww) : top;
-                    float sw = min(0.27, w * 0.5 - ww - 0.17);                                                        // a folded leaf
+                    float sw = min(0.31, w * 0.5 - ww - 0.15);                                                        // a folded leaf
+                    vec3 stone = eraWall(era, h1), inShade = stone * vec3(0.700, 0.725, 0.810);
                     bool leaves = !nine && sw > 0.14 && mod(h2, 4.0) < (era < 2.5 ? 1.0 : 2.0);                       // one front in four, then one in two
                     if (floorHere && abs(fu) < ww && fv > sill && fv < head) {
                         opening = 1.0; openCol = glass;
                         float bar = (abs(fu) < 0.024 || abs(fv - (top - 0.52)) < 0.020) ? 1.0 - smoothstep(0.02, 0.06, pxu) : 0.0;                // two leaves under a fanlight
                         openCol = mix(openCol, white, 0.8 * bar);
                     } else if (leaves && floorHere && abs(fu) > ww + 0.015 && abs(fu) < ww + 0.015 + sw && fv > sill + 0.03 && fv < top) {
-                        float lou = step(fract(fv / 0.07), 0.30) * (1.0 - smoothstep(0.015, 0.05, pxv));
-                        deco = (mod(h2, 8.0) < 4.0 ? vec3(0.935, 0.936, 0.928) : vec3(0.845, 0.868, 0.880)) * (1.0 - 0.17 * lou); decoLean = 0.88;
-                        if (abs(fu) > ww + sw - 0.012 || fv > top - 0.03 || fv < sill + 0.06) trim = 0.24 * (1.0 - smoothstep(0.03, 0.09, pxu));
+                        float lou = step(fract(fv / 0.07), 0.34) * (1.0 - smoothstep(0.015, 0.06, pxv));
+                        deco = (mod(h2, 8.0) < 4.0 ? vec3(0.885, 0.895, 0.895) : vec3(0.770, 0.812, 0.845)) * (1.0 - 0.28 * lou); decoLean = 0.94;
+                        float leaf = abs(fu) - ww - 0.015;                                                           // across the leaf: its edges, and the fold down its middle
+                        if (leaf > sw - 0.022 || leaf < 0.018 || abs(leaf - sw * 0.5) < 0.010 || fv > top - 0.035 || fv < sill + 0.065)
+                            trim = 0.62 * (1.0 - smoothstep(0.04, 0.14, pxu));
                     } else if (floorHere && abs(fu) < ww + 0.13 && fv > sill - 0.07 && fv < top + 0.17) {
-                        deco = pale; decoLean = brick ? 0.80 : 0.40;                                                   // the stone surround
-                        if (fv > top + 0.10) trim = 0.30;                                                             // the moulding over it
+                        deco = pale; decoLean = brick ? 0.80 : 0.62;                                                   // the stone surround
+                        if (fv > top + 0.10) trim = 0.42;                                                             // the moulding over it
+                        else if (abs(fu) > ww + 0.105) trim = 0.34 * (1.0 - smoothstep(0.04, 0.12, pxu));             // and its outer edge
                     }
                     // the main floors: a moulding over the window, on its own small shelf
-                    if (!nine && floorHere && (fl == 1.0 || (era < 2.5 && fl == 0.0)) && abs(fu) < ww + 0.22 && fv > top + 0.17 && fv < top + 0.31) {
-                        deco = pale; decoLean = 0.45; trim = fv > top + 0.24 ? 0.50 * (1.0 - smoothstep(0.04, 0.12, pxv)) : 0.0;
+                    bool main = !nine && floorHere && (fl == 1.0 || (era < 2.5 && fl == 0.0));
+                    if (main && abs(fu) < ww + 0.28 && fv > top + 0.13 && fv < top + 0.34) {
+                        float m = fv - (top + 0.13);
+                        if (m < 0.06) { deco = inShade; decoLean = 0.80 * (1.0 - smoothstep(0.05, 0.16, pxv)); trim = 0.0; }   // the shadow the shelf throws
+                        else { deco = pale; decoLean = 0.85; trim = m > 0.165 ? 0.60 * (1.0 - smoothstep(0.05, 0.16, pxv)) : 0.0; }   // the shelf, and the line of its top
+                    }
+                    // two small brackets under the ends of that shelf (not where a folded shutter lies)
+                    if (main && !leaves && abs(abs(fu) - (ww + 0.20)) < 0.055 && fv > top - 0.20 && fv <= top + 0.13) {
+                        float taper = (fv - (top - 0.20)) / 0.33;
+                        if (abs(abs(fu) - (ww + 0.20)) < 0.022 + 0.033 * taper) {
+                            deco = pale; decoLean = 0.85 * (1.0 - smoothstep(0.05, 0.16, pxu));
+                            trim = abs(abs(fu) - (ww + 0.20)) > 0.006 + 0.033 * taper ? 0.55 * (1.0 - smoothstep(0.03, 0.10, pxu)) : 0.0;
+                        }
                     }
                     // what carries the balcony of the floor above: brackets on the piers under the second floor, a cornice of
                     // small blocks under the top one, and the shadow of the slab
                     bool upTop = fl + 1.0 == nfl - 1.0, upMain = fl == 0.0 && (era < 2.5 || mod(h1, 3.0) > 0.5);
-                    if (!nine && nfl >= 4.0 && (upTop || upMain) && fv > fh - 0.30 && bi >= 0.0 && bi <= nb) {
-                        float t = (fv - (fh - 0.30)) / 0.30;                                                          // 0 at the foot of a bracket, 1 under the slab
-                        bool block = upTop ? fract(u / 0.46) < 0.30 && t > 0.42 : (w * 0.5 - abs(fu)) < 0.05 + 0.10 * t;
-                        float far = 1.0 - smoothstep(0.05, 0.16, pxu);
-                        if (block) { deco = pale * 0.88; decoLean = 0.85 * far; trim = max(trim, 0.36 * far); }
-                        if (t > 0.50) trim = max(trim, block ? 0.46 : 0.72 * (0.6 + 0.4 * far));                      // the slab's shadow, deepest between the brackets
-                        else if (upTop && t > 0.30 && t < 0.42) trim = max(trim, 0.30);                               // the cornice's lower fillet
+                    if (!nine && nfl >= 4.0 && (upTop || upMain) && fv > fh - 0.46 && bi >= 0.0 && bi <= nb) {
+                        float t = (fv - (fh - 0.46)) / 0.46;                                                          // 0 at the foot of a bracket, 1 under the slab
+                        float far = 1.0 - smoothstep(0.07, 0.26, pxu);                                                // from far off only the shadow is left
+                        // a bracket on each pier, widening upwards; under the top balcony a row of small blocks instead
+                        float off = upTop ? abs(fract(u / 0.54) - 0.5) * 0.54 : w * 0.5 - abs(fu);                    // metres from the middle of a block
+                        float wide = upTop ? 0.105 : 0.070 + 0.120 * t;
+                        bool block = off < wide && (!upTop || t > 0.52);
+                        if (t > 0.46) { deco = inShade; decoLean = 0.90 * (0.62 + 0.38 * far); trim = 0.0; }         // the slab's shadow on the wall
+                        if (block && far > 0.02) {
+                            deco = mix(deco.r > 0.0 ? deco : stone, pale, far); decoLean = max(decoLean, 0.90 * far);  // the bracket stands out of it, lit
+                            trim = off > wide - 0.024 || (!upTop && t < 0.07) || (upTop && t < 0.58) ? 0.70 * far : 0.0;   // its outline
+                        }
+                        if (upTop && t > 0.36 && t <= 0.46) { deco = pale; decoLean = 0.80; trim = t < 0.39 ? 0.50 : 0.0; }   // the cornice's lower moulding
                     }
                     if (brick && fl < nfl && fv < 0.17 && fl > 0.5 && opening < 0.5) { deco = pale; decoLean = 0.80; trim = fv < 0.03 ? 0.25 : 0.0; }   // a stone band at each floor
                     // ironwork: bars and a rail, along the whole front or across one window
                     bool rails = fl < nfl && ((along && fv < 0.98) || (floorHere && abs(fu) < ww + (own ? 0.24 : 0.0) && fv > (own ? 0.0 : sill) && fv < (own ? 0.98 : sill + 0.52)));
                     if (rails) {
-                        float lo = along || own ? 0.09 : sill;
-                        if ((along || own) && fv < 0.09) trim = 0.55;                                                 // the slab, and its shadow
+                        float lo = along || own ? 0.11 : sill;
+                        if ((along || own) && fv < 0.11) { deco = pale; decoLean = 0.85; trim = fv < 0.028 ? 0.75 : 0.0; }   // the slab: a pale stone edge over a dark line
                         else {
                             float bars = mix(step(fract(u / 0.125), 0.20), 0.20, smoothstep(0.03, 0.10, pxu));
                             float k = max(bars, step(fv - lo, 0.035) + step((along || own ? 0.98 : sill + 0.52) - 0.045, fv));

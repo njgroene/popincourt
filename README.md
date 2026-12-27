@@ -544,7 +544,7 @@ building into one of eight periods, cut where Paris fronts change, with no new d
 | Period | Years | How its front is drawn |
 |---|---|---|
 | faubourg | to 1850 | whitewashed plaster, narrow bays, tall windows with a guard bar, shutters on one front in two, a slim cornice; one roof in three tiled |
-| Haussmann | 1851 to 1870 | pale cut stone with a channelled ground floor, French windows in stone surrounds with a moulding over those of the main floors, a balcony on brackets along the second floor and one on a cornice along the top floor, folding shutters on one front in four |
+| Haussmann | 1851 to 1870 | pale cut stone with a channelled ground floor, French windows in outlined stone surrounds, a shelf on two small brackets over those of the main floors, a balcony on brackets along the second floor and one on a cornice of small blocks along the top floor, each with its shadow on the wall, folding shutters on one front in four |
 | fin de siècle | 1871 to 1894 | the same order in plainer stone or plaster, an iron guard at every window, folding shutters on one front in two |
 | 1900 | 1895 to 1914 | stone still, or brick with stone bands on one front in three; arched window heads, a balconet here and there |
 | interwar | 1915 to 1939 | brick or render, wide three-light windows, flat bands, balconies with solid fronts |
