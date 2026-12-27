@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Popincourt: shopfront designs</title>
+    <!-- A design sheet, for `vite` (dev) only: src/sheet.ts draws it, scripts/sheet.mjs takes its picture. Not part of the build. -->
+    <style>
+      html, body { margin: 0; background: #f4efe4; }
+      body.night { background: #2b3566; }
+      canvas { display: block; outline: none; }
+      #labels { position: absolute; left: 0; top: 0; }
+      .label { position: absolute; text-align: center; font: 15px/1.3 Georgia, serif; color: #3d4560; }
+      .label b { display: block; font-size: 19px; }
+      .label span { display: block; margin: 2px 24px 0; }
+      body.night .label { color: #e6e2d6; }
+    </style>
+  </head>
+  <body>
+    <canvas id="app"></canvas>
+    <div id="labels"></div>
+    <script type="module" src="/src/sheet.ts"></script>
+  </body>
+</html>

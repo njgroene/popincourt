@@ -121,6 +121,8 @@ async function main() {
   app.root.addChild(camera);
 
   const look = new Look(app, camera);
+  // for pictures: ?design=7 draws every bakery with one design; ?bakeries draws every food shop as a bakery (cells exported before bakeries were a kind)
+  if (params.has('design') || params.has('bakeries')) look.meshMaterial.setParameter('uFront', [num('design', -1), params.has('bakeries') ? 1 : 0]);
   // one build holds every exported area: the first in the list unless the address names another
   const ver = await version();
   const areas: AreaEntry[] = await fetch(`${import.meta.env.BASE_URL}data/areas.json${ver}`).then((r) => r.json());

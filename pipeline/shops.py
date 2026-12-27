@@ -1,7 +1,8 @@
 """Real shops, restaurants and services from OpenStreetMap, as points with a front type.
 
-Sources: the two cached Overpass answers (pipeline/osm.py). Each place gets one of ten kinds, which is
-all the viewer draws of it: the front type. The name is kept for later use (lettering is not drawn).
+Sources: the two cached Overpass answers (pipeline/osm.py). Each place gets one of eleven kinds, which is
+all the viewer draws of it: the front type. A trade that has its own table of fronts in the viewer (so far
+the bakery) is a kind of its own, added at the end of KINDS so that the older kinds keep their numbers. The name is kept for later use (lettering is not drawn).
 Places tagged on a floor other than the ground floor are left out.
 """
 from __future__ import annotations
@@ -17,11 +18,12 @@ from .common import INTERIM
 OUT = INTERIM / "shops.gpkg"
 STATS = INTERIM / "shops_stats.json"
 
-KINDS = ["restaurant", "japanese", "food_shop", "shop", "pharmacy", "service", "vacant", "cafe", "bar", "fast_food"]
+KINDS = ["restaurant", "japanese", "food_shop", "shop", "pharmacy", "service", "vacant", "cafe", "bar", "fast_food", "bakery"]
 DRINK = {"restaurant": "restaurant", "cafe": "cafe", "ice_cream": "cafe", "bar": "bar", "pub": "bar", "nightclub": "bar",
          "biergarten": "bar", "fast_food": "fast_food", "food_court": "fast_food"}
 JAPANESE = re.compile(r"japanese|sushi|ramen|udon|soba|izakaya|okonomiyaki|yakitori|bento|donburi|tempura|gyoza")
-FOOD = {"bakery", "pastry", "butcher", "greengrocer", "cheese", "deli", "seafood", "wine", "alcohol", "convenience",
+BAKERY = {"bakery", "pastry"}
+FOOD = {"butcher", "greengrocer", "cheese", "deli", "seafood", "wine", "alcohol", "convenience",
         "supermarket", "chocolate", "confectionery", "tea", "coffee", "frozen_food", "health_food", "organic",
         "beverages", "pasta", "spices", "dairy", "farm"}
 SERVICE_SHOP = {"hairdresser", "beauty", "laundry", "dry_cleaning", "estate_agent", "travel_agency", "massage",
@@ -47,6 +49,8 @@ def kind(t: dict) -> str | None:
         return "service" if t.get("office") in OFFICE else None
     if s == "vacant":
         return "vacant"
+    if s in BAKERY:
+        return "bakery"
     if s in FOOD:
         return "food_shop"
     if s == "chemist":

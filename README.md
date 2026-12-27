@@ -131,12 +131,21 @@ Saint-Martin area has seven.
 
 ![A basin, a swing bridge and a footbridge, the locks beyond](docs/stages/44_canal_above.png)
 
-**12. `shops`.** Each shop, restaurant, café and bar in OpenStreetMap is sorted into ten front types;
+**12. `shops`.** Each shop, restaurant, café and bar in OpenStreetMap is sorted into eleven front types;
 the export finds its nearest street front and gives it bays, paint and its name in lettering. The
 `hours` step then reads each place's `opening_hours` into a weekly table, which the viewer opens and
 shuts the place by ([below](#opening-hours)).
 
 ![Shops by front type](docs/stages/10_shops.png)
+
+A trade can have fronts of its own. Bakeries (`shop=bakery`, `shop=pastry`) are the first: twenty designs
+drawn by rule in the shader from one table ([web/src/look.ts](web/src/look.ts): `BK_A`, `BK_B`, `BK_C`, one
+row a design: frame, paint, fascia, transom, riser, door, awning, what stands behind the glass, how it is
+shut, its lamps). A shop takes one by its hash and the period of its building (`BK_PICK`), so a marble front
+of the 1950s does not turn up under a house of 1840. Nothing is surveyed: a front is a type, not a portrait
+of the shop. `cd web && node scripts/sheet.mjs` draws the sheets below with the viewer's own shader.
+
+![The twenty bakery fronts, by day](docs/design/boulangeries_day.png)
 
 **13. `streetlife`.** Parking bays, bicycle parking and terrace permits come from the City's
 registers. Positions are surveyed; how many bays hold a car is drawn by lot, with cars laid out by
