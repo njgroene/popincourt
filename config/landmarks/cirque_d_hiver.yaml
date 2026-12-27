@@ -1,0 +1,44 @@
+# Cirque d'Hiver, rue Amelot (Jacques Hittorff, 1852). The fitted model stays (`replace: false`): it has
+# the many-sided drum and the low cone of the roof right. This file adds what a fit cannot give.
+#
+# Measured from the LiDAR returns: the axis; the roof's edge 21.3 m from it at 16.2 m, rising evenly to
+# 23.0 m at 4 m; the lantern on top (3.6 m radius, its roof at 26.1 to 27.3 m, a finial to 29.2 m); the
+# canopy over the door on the west side, about 6 m up.
+#
+# From published descriptions: twenty sides, a column at each corner, a frieze of reliefs round the top
+# of the wall, the entrance on the rue Amelot. The two mounted figures either side of the door come from
+# the statues step. The frieze is a plain coloured band here, and its colour is not from a source.
+#
+# Frame: a = out of the door (west), c = to the left of someone walking out; heights above the ground.
+match: Cirque d'Hiver
+replace: false
+origin: [653597.35, 6862774.74]
+axis_deg: 180
+parts:
+  - spindle:               # the lantern: wall, eave, roof, finial
+      sides: 20
+      material: pale
+      profile: [[22.6, 3.5], [25.6, 3.5]]
+  - spindle:
+      sides: 20
+      material: roof
+      profile: [[25.6, 3.9], [26.1, 3.9], [26.5, 2.0], [27.3, 0.9], [27.5, 0.3]]
+  - spindle:
+      sides: 6
+      material: gilt
+      profile: [[27.5, 0.22], [28.0, 0.3], [28.3, 0.12], [29.2, 0.0]]
+  - spindle:               # the frieze, as a band under the eave
+      sides: 40
+      material: red
+      profile: [[13.4, 21.62], [15.0, 21.62], [15.0, 21.5], [13.4, 21.5]]
+  - spindle:               # the cornice over it
+      sides: 40
+      profile: [[15.0, 21.75], [15.6, 21.9], [16.2, 21.9], [16.2, 21.0]]
+  - group:                 # a column at each of the twenty corners
+      about_deg: [0, 18, 36, 54, 72, 90, 108, 126, 144, 162, 180, 198, 216, 234, 252, 270, 288, 306, 324, 342]
+      parts:
+        - spindle: {at: [21.45, 0], sides: 8, material: pale, profile: [[0, 0.5], [1.2, 0.5], [1.2, 0.36], [12.6, 0.3], [12.8, 0.46], [13.4, 0.5]]}
+  # ---------------- the entrance: a porch with a pediment, the door under it
+  - box: {rect: [20.6, -4.2, 22.9, 4.2], z: [0, 6.2], roof: gable, top: 7.9}
+  - box: {rect: [22.9, -2.6, 23.0, 2.6], z: [0, 4.4], material: wood}
+  - box: {rect: [22.9, -4.2, 23.05, 4.2], z: [5.0, 6.0], material: red}

@@ -18,8 +18,12 @@ shaders draw it in ink and watercolour on paper.
   terraces, parked cars and bicycle stands sit where open data puts them, with shopfronts carrying
   OpenStreetMap names.
 - **Landmarks with their own shape.** Churches, the town hall, the big venues and monuments are
-  fitted to the LiDAR points over them, and a short hand-written file can refine or add one (the Colonne
-  de Juillet and the Monument à la République have one). The bulk is measured; the detail on the walls is still drawn by rule.
+  fitted to the LiDAR points over them, and a short hand-written file can refine or add one (five have
+  one so far, among them the Colonne de Juillet and the Monument à la République). The bulk is measured;
+  the detail on the walls is still drawn by rule.
+- **Statues and Wallace fountains.** Every statue and bust Wikidata places in the area, and every
+  Wallace fountain of the City's register, stands where the register says. Their shapes are plain
+  stand-ins by rule, not likenesses.
 - **Drawn, not photographed.** No photo textures or photogrammetry, and photographs are never
   shipped.
 - **Runs in a browser.** PlayCanvas on WebGL2 lets you walk in first person, with touch controls, a
@@ -114,8 +118,8 @@ on its walls is still drawn by rule. Here, the Cirque d'Hiver comes out as a dru
 
 Where the fit falls short you can model a landmark by hand. This step is optional: a file in
 `config/landmarks/` names the landmark and lists a few solids in metres (round "spindles" given as
-radius against height, boxes with a flat, pyramid or gable top, and tapering "limbs" between two
-points), each in a material such as stone, bronze or gilt. Two commands help you write one:
+radius against height, boxes with a flat, pyramid or gable top, tapering "limbs" between two
+points, and plain "figures"), each in a material such as stone, bronze or gilt. Two commands help you write one:
 
 ```
 uv run python -m pipeline.landmarks profile "Colonne de Juillet"   # its measured radius at each height
@@ -135,6 +139,44 @@ Its sizes and positions (the drum, the column, the three seated figures, the lio
 monument. It is a stand-in made of simple solids, not a likeness.
 
 ![A landmark placed by hand: the Monument à la République](docs/stages/19_landmark_placed.png)
+
+Three more are done by hand in the whole-arrondissement build. Le Triomphe de la République at place
+de la Nation replaces a fit that could only be a lathe-turned block: an oval base, a chariot, two
+lions and seven figures, laid out from the few hundred returns there are and from published
+descriptions of the group ([le_triomphe_de_la_republique.yaml](config/landmarks/le_triomphe_de_la_republique.yaml)).
+Its people are `figure` solids: a pose, a height and a place, drawn as the same plain stand-in the
+statues below use.
+
+![A group built from figures: Le Triomphe de la République](docs/stages/22_landmark_group.png)
+
+The two Colonnes du Trône are one file stood at two points, every size read off the returns of both
+columns, which agree to 0.2 m ([colonnes_du_trone.yaml](config/landmarks/colonnes_du_trone.yaml)).
+
+![One model at two places: the Colonnes du Trône](docs/stages/23_landmark_twin.png)
+
+And a file can add to a fit rather than replace it. The Cirque d'Hiver keeps its fitted drum and cone
+and gains its lantern, a cornice, a column at each of its twenty corners and the porch
+([cirque_d_hiver.yaml](config/landmarks/cirque_d_hiver.yaml)).
+
+![A fit with parts added by hand: the Cirque d'Hiver](docs/stages/24_landmark_added.png)
+
+**Statues (`statues`, run just before `landmarks`).** Wikidata lists public sculptures with a position,
+what each is (statue, bust, equestrian statue), what it shows and what it is made of; the City's
+drinking-fountain register lists the Wallace fountains. That is enough to say where a statue stands
+and roughly what kind of thing it is, and nothing more: neither register holds a shape, and LiDAR does
+not see a statue under trees. So each one is a stand-in made of the same solids as a hand landmark: a
+stone pedestal and a plain figure in one of a few poses (standing, seated, kneeling, a bust, a rider),
+in bronze, stone or marble as the register says. Sizes, most poses and the way it faces are by rule.
+None is a likeness. A short file, [config/statues.yaml](config/statues.yaml), corrects one statue at a
+time where more is known: Le Botteleur kneels over his bundle of hay because descriptions of it say so.
+
+![A statue from the register: Le Botteleur, square Maurice-Gardette](docs/stages/20_statue.png)
+
+In the 11th that gives six statues and busts, the two mounted figures beside the Cirque d'Hiver's door
+and nine Wallace fountains. Works that are gone, plaques and reliefs on walls, and sculptures that are
+not figures are left out, each with its reason in `statues_stats.json`.
+
+![A seated statue and a Wallace fountain, esplanade Roger-Linet](docs/stages/21_statue_fountain.png)
 
 **13. `export`: the cells.** Everything above is cut on the 150 m grid into one meshopt-compressed
 GLB file per cell (triangles and shipped size shown), alongside collision outlines and a height field.
@@ -216,7 +258,8 @@ choice or use a key.
 ## Layout
 
 ```
-config/     areas/<name>.yaml (one per neighbourhood), sources.yaml (data sources), origin.json (Popincourt's origin)
+config/     areas/<name>.yaml (one per neighbourhood), landmarks/*.yaml (hand models), statues.yaml (corrections to
+            statues), sources.yaml (data sources), origin.json (Popincourt's origin)
 pipeline/   Python package, one module per step
 web/        Vite + TypeScript + PlayCanvas viewer
 data/       downloads, intermediate files and viewer data, per area (gitignored, never committed)
@@ -266,7 +309,7 @@ area's origin, degrees).
 The code is under the [MIT licence](LICENSE).
 
 The data stays outside this repository under its own licences: OpenStreetMap and Ville de Paris under
-ODbL 1.0, and IGN under Licence Ouverte 2.0. Sources and credits are in
+ODbL 1.0, IGN under Licence Ouverte 2.0, and Wikidata under CC0. Sources and credits are in
 [ATTRIBUTION.md](ATTRIBUTION.md) and `config/sources.yaml`. Files the pipeline derives from that
 data, including the cells a built viewer serves, carry the same terms, so the viewer shows a credit
 line. Please keep it if you host a build. The weather for "Paris now" comes from

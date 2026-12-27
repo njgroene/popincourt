@@ -86,6 +86,7 @@ through `pipeline/common.py` and is logged in `data/raw/requests.jsonl`; the pip
 | `start` | `{street, cross, inset_m}`: start on a street, a few metres in from a corner. Or `{x, y, yaw}`. | on the nearest clear pavement of the named street nearest the origin |
 | `walk_to` | List of `{station: ..}` and `{street: ..}` the path check must reach from the origin | every métro station in the area |
 | `landmarks` | `auto`: every landmark IGN names in the area gets a model fitted to LiDAR (`pipeline/landmarks.py`). `saint_ambroise`: the one model written by hand (`pipeline/church.py`). A list may hold both. | none |
+| `statues` | `false` leaves out the statues, busts and Wallace fountains of the registers (`pipeline/statues.py`). | `true` |
 | `audits` | Optional steps. Only `panoramax` (the photo-coverage audit of the first handoff). | none |
 | `flyover` | Keyframes `[seconds, x, y, z, look-at x, y, z]` for `?fly=1` | no flight |
 | `layout: legacy` | Popincourt only: its files stay where they were before areas existed | |
@@ -115,7 +116,8 @@ viewer's frame is metres east and north of the origin.
 | `groundcover` | OSM, LiDAR HD, IGN orthophotos | Lawns, beds, sand, water, play surfaces | mapped where OSM has it, otherwise classified |
 | `shops` | OSM | Each place with one of ten front types and a name | position and name mapped; front type by rule |
 | `streetlife` | Paris terrace permits, on-street parking register | Terraces, bicycle racks, parked cars | **position from the register, layout by rule, occupancy drawn by lot** |
-| `landmarks` | IGN BD TOPO (named places, bell towers) + LiDAR HD + optional hand files in `config/landmarks/` | A model for each church, town hall, museum, big venue and free-standing monument | which buildings: surveyed; walls and roof shape: measured; what is on the walls: by rule; a hand file overrides the fit |
+| `statues` | Wikidata (public sculptures with a position: three small SPARQL questions per area) + Paris drinking-fountain register (Wallace fountains) + optional corrections in `config/statues.yaml` | A stand-in for each statue, bust and Wallace fountain: a pedestal and a plain figure in one of a few poses | **position and what it is: from the registers; every size, most poses and the way it faces: by rule** |
+| `landmarks` | IGN BD TOPO (named places, bell towers) + LiDAR HD + optional hand files in `config/landmarks/` + the statues of the step before | A model for each church, town hall, museum, big venue and free-standing monument; the statues stood on the ground | which buildings: surveyed; walls and roof shape: measured; what is on the walls: by rule; a hand file overrides the fit |
 | `export` | all of the above, plus `kerbs` (Paris street plan: pavements, reservations, islands, separators, crossings, cycle tracks) and `metro` (OSM) | The cells (GLB, 150 m grid), collision, heightfield, start point | see below |
 | `pathcheck` | the shipped collision | Can the targets be walked to | checked |
 | `viewpoints`, `minimap` | OSM | Six review views; the map | by rule |
@@ -162,9 +164,12 @@ Each step is shown with a picture of what it produces in the [README](../README.
   that reaches there (a building IGN draws on that spot gives way to it). It lists
   solids in metres in the landmark's own frame: `spindle` (radius against height, with a number of
   sides), `box` (a rectangle or outline between two heights, with a flat, pyramid or gable top),
-  `limb` (a tapering round bar between two points) and `group` (some of these repeated, turned about
-  the axis by each angle of `about_deg`), each in a material (stone, roof, bronze, metal, wood, pale,
-  red, gilt). `profile` also takes a point (`profile 653332,6863241`). To write one:
+  `limb` (a tapering round bar between two points), `figure` (the plain stand-in the statues step
+  draws: `pose` standing, seated, kneeling, bust, equestrian or lion, a `height`, the height `z` of
+  its feet, `at`, `face_deg`, and for a standing one `robe` and `arms`) and `group` (some of these
+  repeated, turned about the axis by each angle of `about_deg`), each in a material (stone, roof,
+  bronze, metal, wood, pale, red, gilt). `places: [[x, y], ...]` stands the same model at several
+  points, and `name` beside `match` names a monument IGN leaves unnamed. `profile` also takes a point (`profile 653332,6863241`). To write one:
   `python -m pipeline.landmarks profile "<name>"` prints the measured radius at each height of a
   monument, and `python -m pipeline.landmarks draft "<name>"` writes the fit out as a file to edit;
   then delete `landmarks.json` and re-run `landmarks` and `export`. The Colonne de Juillet is done
@@ -172,7 +177,25 @@ Each step is shown with a picture of what it produces in the [README](../README.
   could not show a gallery wider than the shaft, or tell stone from bronze. The numbers in a hand
   file are meant to come from the LiDAR returns, not from photographs or drawings. The Monument à
   la République (`config/landmarks/monument_a_la_republique.yaml`) is placed by its file: sizes and
-  positions from the returns, what the parts are from published descriptions, no likeness.
+  positions from the returns, what the parts are from published descriptions, no likeness. Three
+  more are done the same way: Le Triomphe de la République at place de la Nation
+  (`le_triomphe_de_la_republique.yaml`, in place of the fit: a chariot, two lions and seven figures on
+  an oval base), the two Colonnes du Trône (`colonnes_du_trone.yaml`, one model at two places, every
+  size from the returns) and the Cirque d'Hiver (`cirque_d_hiver.yaml`, added to the fit: lantern,
+  cornice, a column at each of its twenty corners, the porch).
+- **Statues and Wallace fountains.** `statues` asks Wikidata for every sculpture with a position in
+  the area's bounding box (CC0; cached, never asked twice) and reads the Wallace fountains from the
+  City's drinking-fountain register. Neither says what a work looks like, and LiDAR cannot: a statue
+  under trees has no returns of its own. So each is a stand-in: a stone pedestal and a plain figure
+  in a pose picked from the register's words (bust, equestrian, seated, kneeling, else standing; a
+  robe if it shows a woman), in the register's material, facing the nearest street or path. Sizes are
+  one rule (a standing figure of 2.1 m on a 1.5 m pedestal) unless Wikidata has a height. No statue
+  is a likeness. Left out, with the reason in `statues_stats.json`: works that are gone, works on a
+  building, plaques and reliefs, sculptures that are not figures, double entries, and anything where
+  a monument with its own model stands. `config/statues.yaml` corrects one entry by its Wikidata id
+  (pose, sizes, facing, position, extra solids, or leave it out). In the 11th: 6 statues and busts,
+  2 mounted figures at the Cirque d'Hiver and 9 Wallace fountains; Wikidata lists 83 sculptures in
+  the area, most of them the City's history panels and wall plaques.
 - **Roof detail.** Dormers and chimneys are by rule.
 - **Métro entrances.** Position and direction from OpenStreetMap; the Art Nouveau surround is drawn
   only where OpenStreetMap carries the monument listing of a Guimard entrance (12 of 95 in the 11th);
@@ -203,10 +226,13 @@ The look (ink and watercolour) is entirely in `web/src/look.ts` and does not dep
   floor follows a slope by 1.2 m at most, and fronts lower than 7 m not at all), the quays or the
   Seine.
 - **Landmarks.** The fitted models give a landmark its true bulk, towers and roof, not its
-  architecture: no portico, no columns, no sculpture, and a statue is a tapering block. A landmark
+  architecture: no portico, no columns, no sculpture, and a monument is a tapering block. A landmark
   IGN does not list as a named place with a real outline (many theatres are a point) stays an
-  ordinary building. Two have a hand model: the Colonne de Juillet (a file) and Saint-Ambroise
+  ordinary building. Six have a hand model: five files in `config/landmarks/` and Saint-Ambroise
   (older, written as code in `pipeline/church.py`).
+- **Statues.** A statue is where Wikidata puts it, which can be a few metres off, and looks like
+  every other statue in its pose: the registers hold no shape, size or direction. Works Wikidata
+  does not list, or lists without a position, are missing.
 - **Ground faults and real steps.** The fault filter cannot tell a courtyard slab a storey up from a
   real terrace, stair or quay wall: both are flattened if they are smaller than about 13 m across.
   A larger step survives (in Popincourt, the 3.5 m between boulevard Beaumarchais and rue Amelot).
