@@ -20,7 +20,7 @@ shaders draw it in ink and watercolour on paper.
 - **Landmarks with their own shape.** Churches, the town hall, the big venues and monuments are
   fitted to the LiDAR points over them, and a short hand-written file can refine or add one (ten have
   one so far, among them the Colonne de Juillet, the Monument à la République, the town hall of the
-  11th, two churches and the Bataclan). The bulk is measured; the detail on the walls is still drawn by rule.
+  11th, two churches and the Bataclan: see [custom models](#custom-models-landmarks-built-by-hand)). The bulk is measured; the detail on the walls is still drawn by rule.
 - **Statues and Wallace fountains.** Every statue and bust Wikidata places in the area, and every
   Wallace fountain of the City's register, stands where the register says. Their shapes are plain
   stand-ins by rule, not likenesses.
@@ -116,6 +116,8 @@ on its walls is still drawn by rule. Here, the Cirque d'Hiver comes out as a dru
 
 ![A landmark fitted to LiDAR: the Cirque d'Hiver](docs/stages/17_landmark_fitted.png)
 
+### Custom models: landmarks built by hand
+
 Where the fit falls short you can model a landmark by hand. This step is optional: a file in
 `config/landmarks/` names the landmark and lists a few solids in metres (round "spindles" given as
 radius against height, boxes with a flat, pyramid, gable or mansard top, tapering "limbs" between two
@@ -191,12 +193,19 @@ turrets, the three doors, the transept, the buttressed aisles, the round apse an
 
 ![A church built by hand: Saint-Joseph des Nations](docs/stages/26_landmark_church.png)
 
+From the street it is the front that counts: the three doors, a round window over each side door,
+the two tall windows and the clock on the tower.
+
+![Saint-Joseph des Nations from the street](docs/stages/30_landmark_church_street.png)
+
 Sainte-Marguerite is the district's oldest church and the least regular: a pedimented front on the
 street, a low nave whose roof climbs in three pitches, a much higher crossing and choir behind it,
 arms and chapels of different heights and a slate-hung bell tower on the south side
 ([eglise_sainte_marguerite.yaml](config/landmarks/eglise_sainte_marguerite.yaml)).
 
 ![An old church built by hand: Sainte-Marguerite](docs/stages/27_landmark_old_church.png)
+
+![Sainte-Marguerite's front on rue Saint-Bernard, the tower behind](docs/stages/31_landmark_old_church_front.png)
 
 The Bataclan is known by its painted front, which no fit can give: the file builds it from flat bands
 of colour over a wall, with the balcony, the café's canopy, the tiled roof and the attic where the
@@ -206,12 +215,18 @@ photograph in it; the photographs gave the counts and which colour goes where.
 
 ![A theatre front built by hand: the Bataclan](docs/stages/28_landmark_theatre.png)
 
+![The Bataclan from above: the front building and the hall behind it](docs/stages/32_landmark_theatre_above.png)
+
 Not every odd fit wants a hand model. The Église du Bon Pasteur came out 5.5 m high with a slate roof
 and a rose window too big for its wall. The height was right: it is a 1972 church sunk into the
 grounds of a housing estate, and its roof is a garden. Two rules in the fit now cover such a church
 anywhere: a gable end gets a rose only where the wall can hold one, and a flat roof whose returns the
 survey classes as vegetation is drawn as a roof garden, over plain walls. Its file adds one thing, the
 door on the sunken forecourt ([eglise_du_bon_pasteur.yaml](config/landmarks/eglise_du_bon_pasteur.yaml)).
+
+| As first fitted | With the two rules and its door |
+| --- | --- |
+| ![The Bon Pasteur as first fitted: a rose window cut off by the ground](docs/stages/33_roof_garden_before.png) | ![The same wall now: plain, with a door](docs/stages/34_roof_garden_after.png) |
 
 ![A roof garden found by the fit: the Église du Bon Pasteur](docs/stages/29_landmark_roof_garden.png)
 
@@ -342,7 +357,8 @@ npm run dev                        # serves every exported area; the active one 
 npm run build                      # static bundle in web/dist (cell data copied to dist/data)
 npm run screenshots                # six look screenshots into reports/look (headless Chromium)
 node scripts/smoke.mjs             # scripted check of controls, collision and gestures
-npm run deploy                     # build the 11th alone (AREAS=paris11), then publish web/dist to the gh-pages branch
+npm run deploy                     # build the 11th alone (AREAS=paris11), draw the link-share picture, publish web/dist to the gh-pages branch
+node scripts/preview.mjs           # the picture a shared link shows (web/dist/preview.jpg); SITE_URL=<address> at build time for a fork
 ```
 
 Downloads stay cached under `data/raw` and are never fetched twice, so you can re-run a failed step.
