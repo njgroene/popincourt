@@ -141,6 +141,12 @@ shuts the place by ([below](#opening-hours)).
 registers. Positions are surveyed; how many bays hold a car is drawn by lot, with cars laid out by
 rule along the kerb.
 
+Café tables follow the building line around corners, spread out on wide pavements or stand
+behind a rail in the parking lane. The permit supplies dimensions. The drawing guesses the rest,
+including striped blinds, the shade of nearby trees and the choice of chairs. Closed terraces
+are left out. See the [nine layouts](docs/design/terraces-layouts.png), [eight sets of furniture](docs/design/terraces-furniture.png)
+and [six views in the 11th](docs/design/terraces-streets.png).
+
 ![Parked cars, bicycle parking and terraces](docs/stages/11_streetlife.png)
 
 **14. `landmarks`.** IGN names the churches, the town hall, the big venues and the monuments. Each

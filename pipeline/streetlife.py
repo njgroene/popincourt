@@ -5,7 +5,7 @@ length and width. The point is the address, not the terrace, so each one is laid
 
   open terrace          against the nearest street front, tables in rows along the wall
   counter-terrace       at the kerb: on a timber deck in the carriageway when the permit says "sur
-                        stationnement", otherwise on the pavement beside the kerb; both get parasols
+                        stationnement", otherwise on the pavement beside the kerb; trees can replace parasols
   display (étalage)     a trestle with crates against the front
   closed terrace        not drawn (a glazed room, not street furniture)
 Summer-only permits are drawn like the others: the drawing shows the street in season.
@@ -32,7 +32,7 @@ import numpy as np
 import shapely
 from shapely.geometry import Point, Polygon
 
-from . import grid, test_area
+from . import grid, terraces, test_area
 from .common import INTERIM, RAW_AREA, TO_WGS, download
 from .furniture import API
 
@@ -175,7 +175,7 @@ def _box(c, u, a, b, off=(0.0, 0.0)):
     return Polygon([c - u * a / 2 - v * b / 2, c + u * a / 2 - v * b / 2, c + u * a / 2 + v * b / 2, c - u * a / 2 + v * b / 2])
 
 
-def place(items, roadway, open_ground, built, blockers, fronts, lanes=None):
+def place(items, roadway, open_ground, built, blockers, fronts, lanes=None, *, trees=(), shops=None):
     """Lay every item out on the drawn street. Returns (objects, stats); an object is a dict with a kind,
     a centre `c`, a unit direction `u`, whether it stands on the carriageway, and what it needs to be drawn."""
     shapely.prepare(roadway); shapely.prepare(open_ground); shapely.prepare(built)
@@ -186,6 +186,7 @@ def place(items, roadway, open_ground, built, blockers, fronts, lanes=None):
     kerb, front = _Line(lanes.boundary), _Line(fronts)
     block = shapely.STRtree(blockers) if len(blockers) else None
     blocked = lambda g: block is not None and len(block.query(g, predicate="intersects")) > 0
+    design = terraces.Designer(trees, shops)
     taken, out = _Taken(), []
     stats = {k: 0 for k in ("cars", "bicycles", "hoops", "docks", "tables", "terraces", "decks", "stalls", "parasols",
                             "bay_far_from_kerb", "place_does_not_fit", "terrace_far_from_front", "terrace_no_room")}
@@ -293,7 +294,8 @@ def place(items, roadway, open_ground, built, blockers, fronts, lanes=None):
             taken.add(foot)
             units = [(c + u * ((k - (m - 1) / 2) * UNIT), u) for m in [max(1, int((L - 0.5) // UNIT))] for k in range(m)]
             out.append({"kind": "deck", "c": c, "u": u, "n": nrm, "road": True, "h": hs, "L": L, "W": W, "units": units, "solid": foot})
-            stats["decks"] += 1; stats["tables"] += len(units); stats["parasols"] += max(1, len(units) // 2)
+            design.finish(out[-1], "deck")
+            stats["decks"] += 1; stats["tables"] += len(units); stats["parasols"] += len(out[-1]["shade"])
         else:  # terrace, kerbside, stall
             if r.kind == "kerbside":
                 line, lring, ls = kerb, ring, s0
@@ -326,35 +328,67 @@ def place(items, roadway, open_ground, built, blockers, fronts, lanes=None):
                 out.append({"kind": "stall", "c": c, "u": u, "n": nrm, "road": False, "h": hs, "L": L, "W": W, "solid": foot})
                 stats["stalls"] += 1
                 continue
-            rows = 1 if r.width < 1.5 else int(min(3, r.width // ROW))
+            kerbside = r.kind == "kerbside"
+            rows = min(3, max(1, int((r.width + 0.25) // ROW)))
             cols = max(1, int(L // UNIT))
-            units = []
+            units, feet, aisles, depths = [], [], [], []
+            wide = split = False
+            # Treat the permitted depth as occupied space, excluding the public aisle.
+            # Choose the arrangement once so an adjacent column cannot close that aisle.
+            anchor = line.at(lring, ls)
+            edge = kerb.snap(lring.interpolate(ls), 7.5) if not kerbside and r.width >= 2.4 else None
+            across = False
+            if anchor and edge:
+                origin = anchor[0]
+                normal = side(origin, anchor[1], open_ground)
+                dist = edge[0].distance(Point(origin))
+                across = normal is not None and dist >= 2.85 and roadway.intersects(Point(origin + normal * (dist + .15)))
             for k in range(cols):
                 at = line.at(lring, ls + (k - (cols - 1) / 2) * UNIT)
                 nrm = at and side(at[0], at[1], open_ground)
                 if nrm is None:
                     continue
-                c, u = at
-                for j in range(rows):
-                    cc = c + nrm * (near + j * ROW)
-                    foot = _box(cc, u, 1.7, 0.72)
-                    if not open_ground.contains(foot) or blocked(foot) or taken.hits(foot):
+                c, _ = at
+                u = np.array([nrm[1], -nrm[0]])  # left normal always points away from the support
+                space = not kerbside and r.width >= 2.6 and open_ground.contains(_box(c + nrm * 2.8, u, 1.8, 5.4))
+                # A deep permit may reach the kerb. Keep its middle open all the way along.
+                offsets = [near + j * (1.32 if space else ROW) for j in range(rows)]
+                if across:
+                    offsets = [near, edge[0].distance(Point(c)) - .55]
+                    if offsets[-1] < near + .72 + PASS or not roadway.intersects(Point(c + nrm * (offsets[-1] + .7))):
+                        offsets.pop()
+                # Try the deepest group first, then fall back to fewer rows.
+                while offsets:
+                    centres = [c + nrm * d for d in offsets]
+                    group = [_box(cc, u, 1.7, 0.72) for cc in centres]
+                    start = offsets[0 if across else -1] + 0.36
+                    gap = offsets[-1] - .36 - start if across and len(group) > 1 else PASS
+                    aisle = _box(c + nrm * (start + gap / 2), u, 1.7, gap)
+                    if all(open_ground.contains(g) and not blocked(g) and not taken.hits(g)
+                           and not any(g.intersects(f) for f in feet) for g in group + [aisle]) and not any(
+                            g.intersects(a) for g in group for a in aisles):
+                        units.extend((cc, u) for cc in centres)
+                        feet.extend(group)
+                        aisles.append(aisle)
+                        depths.extend(range(len(group)))
+                        split |= across and len(group) > 1
+                        wide |= space and len(group) > 1
                         break
-                    if r.kind == "terrace" and not open_ground.contains(Point(*(cc + nrm * (0.36 + PASS)))):
-                        break
-                    if r.kind == "kerbside" and built.intersects(_box(cc + nrm * 0.8, u, 1.7, 1.6)):
-                        break
-                    units.append((cc, u, foot, j == rows - 1 or r.kind == "kerbside"))
+                    offsets.pop()
             if not units:
                 stats["terrace_no_room"] += 1
                 continue
-            for cc, u, foot, _ in units:
-                taken.add(foot)
-            shade = [cc for i, (cc, u, foot, outer) in enumerate(units) if r.kind == "kerbside" and i % 2 == 0]
-            out.append({"kind": "terrace", "c": units[0][0], "u": units[0][1], "road": False, "h": hs,
-                        "units": [(cc, u) for cc, u, _, _ in units], "shade": shade,
-                        "solids": [foot for _, _, foot, _ in units]})
-            stats["terraces"] += 1; stats["tables"] += len(units); stats["parasols"] += len(shade)
+            for g in feet + aisles:
+                taken.add(g)
+            c, u = units[0]
+            corner = any(u @ t < 0.88 for _, t in units)
+            plan = ("kerb" if kerbside else "corner" if corner else "passage" if split else
+                    "square" if wide else "double" if max(depths) else "front")
+            o = {"kind": "terrace", "c": c, "u": u, "road": False, "h": hs,
+                 "units": units, "solids": feet, "depths": depths}
+            design.finish(o, plan)
+            out.append(o)
+            stats["terraces"] += 1; stats["tables"] += len(units); stats["parasols"] += len(o["shade"])
     return out, stats
 
 
@@ -457,32 +491,6 @@ def add_hoop(m, c, u, z, hsh):
            -t / 2, t / 2, z, (6, hsh[0], hsh[1], 40))
 
 
-def add_unit(m, c, u, z, hsh, chair):
-    """A café table with a chair either side of it, along u."""
-    from .export import _rect, add_prism, add_slab
-    v = np.array([-u[1], u[0]])
-    col = lambda mat: (6, hsh[0], hsh[1], mat)
-    add_prism(m, c[0], c[1], 0.035, z - 0.05, z + 0.70, 4, col(40))
-    add_prism(m, c[0], c[1], 0.31, z + 0.70, z + 0.735, 8, col(120))
-    add_slab(m, Point(c[0], c[1]).buffer(0.2, quad_segs=1), z - 0.02, z + 0.025, col(40))
-    for sgn in (-1.0, 1.0):
-        cc = c + u * (0.60 * sgn)
-        add_slab(m, _rect(cc, u, v, 0.40, 0.40), z + 0.43, z + 0.47, col(chair), bottom=True)
-        add_slab(m, _rect(cc, u, v, 0.035, 0.40, (0.20 * sgn, 0)), z + 0.47, z + 0.86, col(chair))
-        for a in (-0.17, 0.17):
-            for b in (-0.17, 0.17):
-                p = cc + u * a + v * b
-                add_prism(m, p[0], p[1], 0.022, z - 0.05, z + 0.43, 3, col(40))
-
-
-def add_parasol(m, c, z, hsh, mat):
-    from .export import add_prism, add_slab
-    col = lambda k: (6, hsh[0], hsh[1], k)
-    add_prism(m, c[0], c[1], 0.03, z - 0.05, z + 2.55, 4, col(40))
-    add_slab(m, Point(c[0], c[1]).buffer(1.35, quad_segs=2), z + 2.10, z + 2.14, col(mat), bottom=True)
-    add_prism(m, c[0], c[1], 1.35, z + 2.14, z + 2.55, 8, col(mat), taper=0.04, turn=np.pi / 8)
-
-
 def add(m, o, z, timed=None):
     """Draw one placed object on ground altitude z. `timed`: the TEXCOORD_1 that marks what is out only while
     the place it belongs to is open (export.py): the tables and parasols of a terrace, a pavement display."""
@@ -490,7 +498,6 @@ def add(m, o, z, timed=None):
     c, u, hsh = o["c"], o["u"], o["h"]
     v = np.array([-u[1], u[0]])
     col = lambda mat: (6, hsh[0], hsh[1], mat)
-    chair = (80, 80, 160, 40, 200)[hsh[1] % 5]         # rattan twice as likely as red, green or yellow
     if o["kind"] == "car":
         add_car(m, c, u, z, hsh, o["scale"])
     elif o["kind"] in ("hoop", "dock"):
@@ -502,28 +509,8 @@ def add(m, o, z, timed=None):
             bh = (paint & 255, paint >> 8)
             add_bicycle(m, c + v * off + u * (along - (0.25 if o["kind"] == "dock" else 0.0)), u if paint % 2 or o["kind"] == "dock" else -u, z, bh,
                         5 if o["kind"] == "dock" else paint >> 3)
-    elif o["kind"] == "terrace":
-        since = len(m.uv1)
-        for cc, uu in o["units"]:
-            add_unit(m, cc, uu, z, hsh, chair)
-        for cc in o["shade"]:
-            add_parasol(m, cc, z, hsh, (120, 160, 200)[hsh[0] % 3])
-        if timed:
-            m.stamp(since, timed)
-    elif o["kind"] == "deck":
-        n, L, W = o["n"], o["L"], o["W"]
-        add_slab(m, _rect(c, u, v, L, W), z - 0.02, z + 0.16, col(80))
-        for g in (_rect(c + n * (W / 2 - 0.04), u, v, L, 0.07), _rect(c + u * (L / 2 - 0.04), u, v, 0.07, W), _rect(c - u * (L / 2 - 0.04), u, v, 0.07, W)):
-            add_slab(m, g, z + 0.16, z + 1.0, col(80))
-        add_slab(m, _rect(c + n * (W / 2 - 0.2), u, v, L - 0.3, 0.22), z + 1.0, z + 1.22, (6, hsh[0], hsh[1], 255))   # planting along the rail
-        since = len(m.uv1)
-        for i, (cc, uu) in enumerate(o["units"]):
-            cc = cc - n * 0.12
-            add_unit(m, cc, uu, z + 0.16, hsh, chair)
-            if i % 2 == 0:
-                add_parasol(m, cc, z + 0.16, hsh, (120, 160, 200)[hsh[0] % 3])
-        if timed:
-            m.stamp(since, timed)
+    elif o["kind"] in ("terrace", "deck"):
+        terraces.draw(m, o, z, timed)
     elif o["kind"] == "stall":
         since = len(m.uv1)
         L, W = o["L"], o["W"]
