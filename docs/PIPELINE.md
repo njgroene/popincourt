@@ -156,16 +156,22 @@ Each step is shown with a picture of what it produces in the [README](../README.
   openings on towers; the others keep ordinary windows. A landmark loses its shopfronts.
   `landmarks_stats.json` lists what was modelled and what was skipped.
 - **Hand models (optional).** A file in `config/landmarks/` replaces or adds to the fitted model of
-  the landmark it names under `match` (the IGN name), in any area that landmark falls in. It lists
+  the landmark it names under `match` (the IGN name), in any area that landmark falls in; or it adds
+  one IGN does not list, standing at `place: [x, y]` (Lambert-93) under its own `name`, in any area
+  that reaches there (a building IGN draws on that spot gives way to it). It lists
   solids in metres in the landmark's own frame: `spindle` (radius against height, with a number of
-  sides) and `box` (a rectangle or outline between two heights, with a flat, pyramid or gable top),
-  each in a material (stone, roof, bronze, metal, wood, pale, red, gilt). To write one:
+  sides), `box` (a rectangle or outline between two heights, with a flat, pyramid or gable top),
+  `limb` (a tapering round bar between two points) and `group` (some of these repeated, turned about
+  the axis by each angle of `about_deg`), each in a material (stone, roof, bronze, metal, wood, pale,
+  red, gilt). `profile` also takes a point (`profile 653332,6863241`). To write one:
   `python -m pipeline.landmarks profile "<name>"` prints the measured radius at each height of a
   monument, and `python -m pipeline.landmarks draft "<name>"` writes the fit out as a file to edit;
   then delete `landmarks.json` and re-run `landmarks` and `export`. The Colonne de Juillet is done
   this way (`config/landmarks/colonne_de_juillet.yaml`): its fit had the right height and widths but
   could not show a gallery wider than the shaft, or tell stone from bronze. The numbers in a hand
-  file are meant to come from the LiDAR returns, not from photographs or drawings.
+  file are meant to come from the LiDAR returns, not from photographs or drawings. The Monument à
+  la République (`config/landmarks/monument_a_la_republique.yaml`) is placed by its file: sizes and
+  positions from the returns, what the parts are from published descriptions, no likeness.
 - **Roof detail.** Dormers and chimneys are by rule.
 - **Métro entrances.** Position and direction from OpenStreetMap; the Art Nouveau surround is drawn
   only where OpenStreetMap carries the monument listing of a Guimard entrance (12 of 95 in the 11th);

@@ -18,8 +18,8 @@ shaders draw it in ink and watercolour on paper.
   terraces, parked cars and bicycle stands sit where open data puts them, with shopfronts carrying
   OpenStreetMap names.
 - **Landmarks with their own shape.** Churches, the town hall, the big venues and monuments are
-  fitted to the LiDAR points over them, and a short hand-written file can refine one (the Colonne de
-  Juillet has one). The bulk is measured; the detail on the walls is still drawn by rule.
+  fitted to the LiDAR points over them, and a short hand-written file can refine or add one (the Colonne
+  de Juillet and the Monument à la République have one). The bulk is measured; the detail on the walls is still drawn by rule.
 - **Drawn, not photographed.** No photo textures or photogrammetry, and photographs are never
   shipped.
 - **Runs in a browser.** PlayCanvas on WebGL2 lets you walk in first person, with touch controls, a
@@ -113,8 +113,8 @@ on its walls is still drawn by rule. Here, the Cirque d'Hiver comes out as a dru
 
 Where the fit falls short you can model a landmark by hand. This step is optional: a file in
 `config/landmarks/` names the landmark and lists a few solids in metres (round "spindles" given as
-radius against height, and boxes with a flat, pyramid or gable top), each in a material such as
-stone, bronze or gilt. Two commands help you write one:
+radius against height, boxes with a flat, pyramid or gable top, and tapering "limbs" between two
+points), each in a material such as stone, bronze or gilt. Two commands help you write one:
 
 ```
 uv run python -m pipeline.landmarks profile "Colonne de Juillet"   # its measured radius at each height
@@ -126,6 +126,14 @@ its measured heights and radii: [config/landmarks/colonne_de_juillet.yaml](confi
 The numbers are meant to come from the LiDAR returns, not from photographs or drawings.
 
 ![A landmark built by hand: the Colonne de Juillet](docs/stages/18_landmark_hand.png)
+
+A file can also add a landmark IGN does not list, by giving the point it stands on. The Monument à
+la République is done that way: [config/landmarks/monument_a_la_republique.yaml](config/landmarks/monument_a_la_republique.yaml).
+Its sizes and positions (the drum, the column, the three seated figures, the lion, the raised hand
+25 m up) are read off the LiDAR returns; what each part is comes from published descriptions of the
+monument. It is a stand-in made of simple solids, not a likeness.
+
+![A landmark placed by hand: the Monument à la République](docs/stages/19_landmark_placed.png)
 
 **13. `export`: the cells.** Everything above is cut on the 150 m grid into one meshopt-compressed
 GLB file per cell (triangles and shipped size shown), alongside collision outlines and a height field.

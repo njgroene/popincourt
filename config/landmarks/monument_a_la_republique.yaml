@@ -1,0 +1,120 @@
+# Monument à la République, place de la République (Léopold and Charles Morice, 1883).
+# IGN does not list it as a landmark, so this file places it: `place` is the monument's axis.
+#
+# Where things are and how big comes from the LiDAR returns (python -m pipeline.landmarks profile
+# 653332,6863241, and a look at the returns level by level): the axis, the terrace (10.4 m radius, 0.54 m
+# high), the lower drum (6.5 m, top at 4.8 m), the ledge the seated figures share (4.5 m, 5.4 m), the
+# column (2.5 m), its cap (3.45 m at 14.3 m), the top of the pedestal (15.5 m), the head (23.9 m) and the
+# raised hand (25.0 m, 2.3 m off the axis); the three seated figures at 120 degrees (tops 11.1 to 12.0 m);
+# the lion's plinth (1.7 m) and the lion on it (back 3.6 m, head 4.3 m), which give the way it all faces.
+#
+# What the parts are comes from published descriptions of the monument, not from the returns: a bronze
+# figure of the Republic holding up an olive branch, her left hand on a tablet, a sword at her side; three
+# seated stone figures against the column (Liberty with a torch at her left, Equality with a flag at her
+# right, Fraternity with two children behind); twelve bronze reliefs round the drum; a bronze lion and
+# a ballot urn in front.
+#
+# It is a stand-in built from round and square solids, not a likeness: no face, no drapery, no relief is
+# drawn, and nothing is traced from a photograph or a drawing.
+#
+# Frame: a = towards the front (the lion's side), c = towards the figure's left, heights above the ground.
+name: Monument à la République
+place: [653331.97, 6863240.88]
+axis_deg: 226            # the way the figure faces, anticlockwise from east
+parts:
+  # ---------------- stone: terrace, drum, ledge, column
+  - spindle:             # the low round terrace about the base
+      sides: 40
+      profile: [[-0.4, 10.4], [0.54, 10.4], [0.54, 6.5]]
+  - spindle:             # lower drum: plinth, wall, cornice
+      sides: 36
+      profile: [[0.54, 6.5], [1.3, 6.5], [1.3, 6.3], [3.9, 6.3], [4.1, 6.5], [4.8, 6.5], [4.8, 4.5]]
+  - spindle:             # the ledge, the column with its base and cap, the two steps under the figure
+      sides: 28
+      profile: [[4.8, 4.5], [5.4, 4.5], [5.4, 2.9], [6.0, 2.9], [6.3, 2.5], [12.9, 2.5], [13.4, 3.0], [13.6, 3.45],
+                [14.3, 3.45], [14.3, 2.45], [15.2, 2.45], [15.2, 2.2], [15.5, 2.2], [15.5, 1.9]]
+  - group:               # twelve bronze reliefs round the drum
+      about_deg: [15, 45, 75, 105, 135, 165, 195, 225, 255, 285, 315, 345]
+      parts:
+        - box: {ring: [[6.28, -1.25], [6.42, -1.25], [6.42, 1.25], [6.28, 1.25]], z: [1.7, 3.5], material: bronze}
+
+  # ---------------- in front: the lion on its plinth, and the urn
+  - box: {rect: [5.8, -3.0, 8.3, 3.4], z: [0.54, 1.7]}
+  - box: {rect: [8.3, -3.0, 8.9, 3.4], z: [0.54, 1.1]}
+  - limb: {from: [7.0, 1.2, 3.0], to: [7.0, -0.9, 3.15], r: [0.58, 0.66], sides: 8, material: bronze}     # body, head towards the figure's right
+  - limb: {from: [7.0, -0.8, 3.3], to: [7.05, -1.7, 3.75], r: [0.74, 0.5], sides: 8, material: bronze}    # mane and head
+  - limb: {from: [7.05, -1.7, 3.7], to: [7.1, -2.15, 3.5], r: [0.32, 0.2], material: bronze}              # muzzle
+  - limb: {from: [6.75, -0.8, 2.9], to: [6.75, -0.9, 1.7], r: [0.22, 0.17], material: bronze}             # legs
+  - limb: {from: [7.25, -0.8, 2.9], to: [7.3, -1.2, 1.7], r: [0.22, 0.17], material: bronze}
+  - limb: {from: [6.75, 0.95, 2.9], to: [6.75, 1.1, 1.7], r: [0.24, 0.17], material: bronze}
+  - limb: {from: [7.25, 0.95, 2.9], to: [7.25, 0.8, 1.7], r: [0.24, 0.17], material: bronze}
+  - limb: {from: [7.0, 1.6, 3.2], to: [6.9, 2.2, 2.3], r: [0.1, 0.07], sides: 5, material: bronze}        # tail
+  - spindle:             # the urn
+      at: [7.85, 0.2]
+      sides: 8
+      material: bronze
+      profile: [[1.7, 0.26], [1.85, 0.4], [2.45, 0.44], [2.6, 0.3], [2.75, 0.38], [2.8, 0.0]]
+
+  # ---------------- bronze: the figure of the Republic
+  - spindle:             # the garland at her feet
+      sides: 14
+      material: bronze
+      profile: [[15.5, 1.85], [16.0, 1.8], [16.2, 1.45]]
+  - spindle:             # robe, waist, shoulders, neck
+      sides: 10
+      material: bronze
+      profile: [[16.2, 1.4], [17.2, 1.2], [18.6, 0.98], [19.8, 0.86], [20.6, 0.8], [21.4, 0.95], [22.0, 1.0], [22.35, 0.7], [22.6, 0.36]]
+  - spindle:             # head
+      at: [0.1, 0]
+      sides: 8
+      material: bronze
+      profile: [[22.6, 0.34], [22.9, 0.48], [23.35, 0.5], [23.65, 0.4], [23.9, 0.15]]
+  - spindle:             # the cap, its tip forward
+      at: [0.32, 0]
+      sides: 6
+      material: bronze
+      profile: [[23.5, 0.3], [23.9, 0.2], [24.05, 0.0]]
+  - limb: {from: [0.1, -0.9, 22.0], to: [0.45, -1.65, 23.2], r: [0.3, 0.24], material: bronze}            # right arm, raised
+  - limb: {from: [0.45, -1.65, 23.2], to: [0.72, -2.1, 24.3], r: [0.24, 0.17], material: bronze}
+  - spindle:             # the olive branch in her hand
+      at: [0.75, -2.18]
+      sides: 6
+      material: bronze
+      profile: [[24.2, 0.06], [24.55, 0.26], [24.8, 0.2], [25.0, 0.0]]
+  - limb: {from: [0.1, 0.9, 22.0], to: [0.35, 1.4, 20.6], r: [0.3, 0.24], material: bronze}               # left arm, down to the tablet
+  - limb: {from: [0.35, 1.4, 20.6], to: [0.5, 1.4, 19.7], r: [0.24, 0.18], material: bronze}
+  - box: {rect: [0.3, 1.0, 0.55, 1.75], z: [16.0, 19.6], material: bronze}                                # the tablet
+  - limb: {from: [0.35, -0.85, 20.3], to: [-0.1, -1.05, 17.3], r: [0.07, 0.05], sides: 4, material: bronze}   # the sword
+
+  # ---------------- stone: the three seated figures, backs to the column
+  - group:
+      about_deg: [66, -61, 180]
+      parts:
+        - box: {rect: [2.4, -0.95, 3.5, 0.95], z: [5.4, 6.5]}                                             # seat
+        - spindle: {at: [3.05, 0], sides: 8, profile: [[6.5, 0.8], [7.6, 0.72], [8.6, 0.82], [9.25, 0.78], [9.55, 0.3]]}
+        - spindle: {at: [3.1, 0], sides: 8, profile: [[9.55, 0.28], [9.85, 0.42], [10.25, 0.42], [10.55, 0.2], [10.6, 0.0]]}
+        - limb: {from: [3.2, 0.42, 6.95], to: [4.25, 0.45, 6.85], r: [0.4, 0.34]}                         # thighs
+        - limb: {from: [3.2, -0.42, 6.95], to: [4.25, -0.45, 6.85], r: [0.4, 0.34]}
+        - limb: {from: [4.25, 0.45, 6.85], to: [4.4, 0.45, 5.5], r: [0.32, 0.24]}                         # shins
+        - limb: {from: [4.25, -0.45, 6.85], to: [4.4, -0.45, 5.5], r: [0.32, 0.24]}
+  - group:               # Liberty, at the figure's left: a torch held up, the other hand on her knee
+      about_deg: 66
+      parts:
+        - limb: {from: [3.1, 0.8, 9.0], to: [3.5, 1.2, 10.3], r: [0.24, 0.18]}
+        - limb: {from: [3.5, 1.2, 10.1], to: [3.55, 1.25, 11.6], r: [0.1, 0.2]}
+        - spindle: {at: [3.55, 1.25], sides: 6, profile: [[11.55, 0.2], [11.85, 0.14], [12.05, 0.0]]}
+        - limb: {from: [3.1, -0.8, 9.0], to: [3.9, -0.6, 7.3], r: [0.24, 0.18]}
+  - group:               # Equality, at her right: a furled flag on its pole, the other hand on her knee
+      about_deg: -61
+      parts:
+        - limb: {from: [3.1, -0.8, 9.0], to: [3.75, -1.0, 8.4], r: [0.24, 0.18]}
+        - limb: {from: [3.9, -1.05, 5.45], to: [3.6, -1.0, 11.64], r: 0.07, sides: 4}
+        - limb: {from: [3.72, -1.02, 8.8], to: [3.61, -1.0, 11.3], r: [0.22, 0.12]}
+        - limb: {from: [3.1, 0.8, 9.0], to: [3.9, 0.6, 7.3], r: [0.24, 0.18]}
+  - group:               # Fraternity, behind: an arm about each of two children
+      about_deg: 180
+      parts:
+        - limb: {from: [3.1, 0.8, 9.0], to: [3.8, 1.0, 7.5], r: [0.24, 0.18]}
+        - limb: {from: [3.1, -0.8, 9.0], to: [3.8, -1.0, 7.5], r: [0.24, 0.18]}
+        - spindle: {at: [3.95, 1.1], sides: 6, profile: [[5.4, 0.36], [6.6, 0.32], [6.9, 0.14], [7.1, 0.24], [7.4, 0.22], [7.55, 0.0]]}
+        - spindle: {at: [3.95, -1.1], sides: 6, profile: [[5.4, 0.36], [6.6, 0.32], [6.9, 0.14], [7.1, 0.24], [7.4, 0.22], [7.55, 0.0]]}

@@ -23,13 +23,17 @@ a tower); every other landmark keeps ordinary windows. Nothing is read from phot
 
 Hand models (optional). A fitted model gives the bulk and nothing finer, and a thin monument is hard
 to fit at all. A file `config/landmarks/<any name>.yaml` replaces or adds to the fitted model of the
-landmark whose IGN name it gives under `match`. It is a short list of solids in the landmark's own
-frame, in metres: `spindle` (a round or many-sided solid given as radius against height) and `box`
-(a rectangle or outline between two heights, with a flat, pyramid or gable top). The numbers are
-meant to be read off the fit and the LiDAR returns, not off photographs or drawings:
+landmark whose IGN name it gives under `match`; or, for one IGN does not list, it gives `place: [x, y]`
+(Lambert-93) and a `name`, and the landmark is added where it says (skipped in an area that does not
+reach there). It is a short list of solids in the landmark's own frame, in metres: `spindle` (a round or
+many-sided solid given as radius against height), `box` (a rectangle or outline between two heights,
+with a flat, pyramid or gable top), `limb` (a tapering round bar between two points: an arm, a pole, the
+body of an animal) and `group` (some of these, repeated turned about the axis by each angle of
+`about_deg`). Sizes and positions are meant to be read off the fit and the LiDAR returns:
 
     uv run python -m pipeline.landmarks draft "Colonne de Juillet"     # the fit, written as a hand file to edit
     uv run python -m pipeline.landmarks profile "Colonne de Juillet"   # measured radius at each height
+    uv run python -m pipeline.landmarks profile 653332,6863241         # the same round a point
 
 Saint-Ambroise has an older hand model written as code (church.py) and keeps it.
 
@@ -522,7 +526,7 @@ def _hand_files() -> list[dict]:
     out = []
     for f in sorted(HAND.glob("*.yaml")) if HAND.exists() else []:
         d = yaml.safe_load(f.read_text()) or {}
-        if d.get("match"):
+        if d.get("match") or d.get("place"):
             out.append({**d, "file": f.name})
     return out
 
@@ -541,33 +545,67 @@ def _resolve(hand: dict, lm: dict) -> list[dict]:
     e, n = np.array([np.cos(t), np.sin(t)]), np.array([-np.sin(t), np.cos(t)])
     W = lambda a, c: [float(v) for v in o + e * a + n * c]
     out = []
-    for part in hand.get("parts", []):
-        (kind, q), = part.items()
-        mat = q.get("material", "stone")
-        if mat not in MATERIALS:
-            raise ValueError(f"{hand['file']}: unknown material {mat!r}; one of {sorted(MATERIALS)}")
-        if kind == "spindle":
-            a, c = q.get("at", [0, 0])
-            prof = [[float(z), float(r)] for z, r in q["profile"]]
-            out.append({"type": "spindle", "centre": W(a, c), "sides": int(q.get("sides", 12)), "turn": float(q.get("turn_deg", 0.0)) + float(hand.get("axis_deg", 0.0)),
-                        "material": mat, "profile": prof, "top": max(z for z, _ in prof)})
-        elif kind == "box":
-            if "rect" in q:
-                a0, c0, a1, c1 = q["rect"]
-                ring = [(a0, c0), (a1, c0), (a1, c1), (a0, c1)]
+
+    def solids(parts, rot):
+        cr, sr = np.cos(np.radians(rot)), np.sin(np.radians(rot))
+        R = lambda a, c: W(a * cr - c * sr, a * sr + c * cr)     # a point of the part, turned about the axis
+        for part in parts:
+            (kind, q), = part.items()
+            if kind == "group":
+                turns = q.get("about_deg", 0.0)
+                for t_ in turns if isinstance(turns, list) else [turns]:
+                    solids(q["parts"], rot + float(t_))
+                continue
+            mat = q.get("material", "stone")
+            if mat not in MATERIALS:
+                raise ValueError(f"{hand['file']}: unknown material {mat!r}; one of {sorted(MATERIALS)}")
+            if kind == "spindle":
+                a, c = q.get("at", [0, 0])
+                prof = [[float(z), float(r)] for z, r in q["profile"]]
+                out.append({"type": "spindle", "centre": R(a, c), "sides": int(q.get("sides", 12)), "turn": float(q.get("turn_deg", 0.0)) + float(hand.get("axis_deg", 0.0)) + rot,
+                            "material": mat, "profile": prof, "top": max(z for z, _ in prof)})
+            elif kind == "box":
+                if "rect" in q:
+                    a0, c0, a1, c1 = q["rect"]
+                    ring = [(a0, c0), (a1, c0), (a1, c1), (a0, c1)]
+                else:
+                    ring = q["ring"]
+                z0, z1 = q["z"]
+                out.append({"type": "box", "ring": [R(a, c) for a, c in ring], "z": [float(z0), float(z1)], "roof": q.get("roof", "flat"), "top": float(q.get("top", z1)),
+                            "material": mat, "walls": q.get("walls", "blind")})
+            elif kind == "limb":
+                (a0, c0, z0), (a1, c1, z1) = q["from"], q["to"]
+                r = q.get("r", 0.2)
+                r0, r1 = (r if isinstance(r, list) else [r, r])
+                out.append({"type": "limb", "p0": [*R(a0, c0), float(z0)], "p1": [*R(a1, c1), float(z1)], "r": [float(r0), float(r1)], "sides": int(q.get("sides", 6)),
+                            "material": mat, "top": float(max(z0 + r0, z1 + r1))})
             else:
-                ring = q["ring"]
-            z0, z1 = q["z"]
-            out.append({"type": "box", "ring": [W(a, c) for a, c in ring], "z": [float(z0), float(z1)], "roof": q.get("roof", "flat"), "top": float(q.get("top", z1)),
-                        "material": mat, "walls": q.get("walls", "blind")})
-        else:
-            raise ValueError(f"{hand['file']}: unknown solid {kind!r}; spindle or box")
+                raise ValueError(f"{hand['file']}: unknown solid {kind!r}; spindle, box, limb or group")
+
+    solids(hand.get("parts", []), 0.0)
     return out
 
 
 def _apply_hand(out: list[dict]) -> list[str]:
     used = []
     for hand in _hand_files():
+        if hand.get("place"):
+            # a landmark IGN does not list: it stands where the file says, on the ground measured round it
+            x, y = (float(v) for v in hand["place"])
+            if not grid.build_area().contains(Point(x, y)):
+                continue
+            ring = Point(x, y).buffer(float(hand.get("ground_ring", 12.0)), 8).exterior.coords[:-1]
+            g = float(np.median(lidar.sample_dtm(lidar.dtm(), np.array([p[0] for p in ring]), np.array([p[1] for p in ring]))))
+            # IGN may draw a monument's pedestal as a building: whatever stands on the axis gives way to the model
+            built = gpd.GeoDataFrame(__import__("pandas").concat([heights.load()[infill.COLS], infill.load()], ignore_index=True), geometry="geometry", crs=2154)
+            under = built[built.intersects(Point(x, y).buffer(float(hand.get("clear", 2.0))))]
+            lm = {"id": "hand:" + hand["file"].rsplit(".", 1)[0], "name": hand.get("name", hand["file"]), "nature": "Monument", "detail": "", "kind": "monument",
+                  "ground": g, "parts": [], "bids": [str(v) for v in under.bid]}
+            lm["hand"] = _resolve({**hand, "origin": [x, y]}, lm)
+            lm["hand_file"] = hand["file"]
+            out.append(lm)
+            used.append(hand["file"])
+            continue
         for lm in out:
             if lm["name"] == hand["match"] or lm["id"] == hand["match"]:
                 lm["hand"] = _resolve(hand, lm)
@@ -599,10 +637,11 @@ def draft(name: str) -> str:
 
 def profile(name: str) -> None:
     """Print the measured radius of a monument at each height, to write a hand file from."""
+    at = re.fullmatch(r"\s*([\d.]+)\s*,\s*([\d.]+)\s*", name)
     lm = next((v for v in selection() if v["name"] == name), None)
-    if lm is None:
+    if lm is None and not at:
         raise SystemExit(f"no landmark named {name!r} in area {area.NAME}")
-    p = lm["geometry"].centroid
+    p = Point(float(at[1]), float(at[2])) if at else lm["geometry"].centroid
     q = _monument_points(p)
     g = float(np.median(q[q[:, 3] == 2][:, 2]))
     q = q[~np.isin(q[:, 3], [2, 3, 4, 5, 9, 65, 66]) & (q[:, 2] > g + 0.3)]
@@ -628,6 +667,8 @@ def top(lm: dict) -> float:
 def _solid_outline(h: dict) -> Polygon:
     if h["type"] == "box":
         return Polygon(h["ring"])
+    if h["type"] != "spindle":
+        return Polygon()
     low = [r for z, r in h["profile"] if z <= 0.6]
     return Point(*h["centre"]).buffer(max(low), max(h["sides"] // 4, 2)) if low and max(low) > 0 else Polygon()
 
@@ -635,7 +676,7 @@ def _solid_outline(h: dict) -> Polygon:
 def footprint(lm: dict) -> Polygon:
     """The ground the landmark stands on: its fitted parts and the hand solids that reach the ground."""
     polys = [_poly(p["ring"]).buffer(0) for p in lm["parts"]]
-    polys += [g for g in (_solid_outline(h) for h in lm.get("hand", []) if (h["z"][0] if h["type"] == "box" else h["profile"][0][0]) <= 0.6) if not g.is_empty]
+    polys += [g for g in (_solid_outline(h) for h in lm.get("hand", []) if h["type"] in ("box", "spindle") and (h["z"][0] if h["type"] == "box" else h["profile"][0][0]) <= 0.6) if not g.is_empty]
     return shapely.union_all(polys).buffer(0.05).buffer(-0.05)
 
 
@@ -769,8 +810,35 @@ def add(m, lm: dict, ground: float, base: float, cls_wall: int, cls_roof: int, t
             if len(tri):
                 m.add(np.column_stack([verts, np.full(len(verts), ground + z1)]), (0, 0, 1), lid, np.zeros((len(verts), 2)), (0, 0), tri)
 
+    def limb(h):
+        p0, p1, (r0, r1), n = np.array(h["p0"], float), np.array(h["p1"], float), h["r"], int(h["sides"])
+        p0[2] += ground; p1[2] += ground
+        d = p1 - p0
+        d /= max(np.linalg.norm(d), 1e-9)
+        u = np.cross(d, [0.0, 0.0, 1.0] if abs(d[2]) < 0.9 else [1.0, 0.0, 0.0])
+        u /= np.linalg.norm(u)
+        v = np.cross(d, u)
+        ang = 2 * np.pi * np.arange(n) / n
+        rim = np.outer(np.cos(ang), u) + np.outer(np.sin(ang), v)
+        a, b, col = p0 + rim * r0, p1 + rim * r1, paint(h.get("material", "stone"))
+
+        def out(t, away):                              # a triangle, turned to face away from a point
+            t = np.asarray(t, float)
+            if np.cross(t[1] - t[0], t[2] - t[0]) @ (t.mean(axis=0) - away) < 0:
+                t = t[::-1]
+            tri3(t, col)
+
+        mid = (p0 + p1) / 2
+        for i in range(n):
+            j = (i + 1) % n
+            out([a[i], a[j], b[j]], mid); out([a[i], b[j], b[i]], mid)
+            if r0 > 1e-4:
+                out([p0, a[i], a[j]], mid)
+            if r1 > 1e-4:
+                out([p1, b[i], b[j]], mid)
+
     for h in lm.get("hand", []):
-        (spindle if h["type"] == "spindle" else box)(h)
+        {"spindle": spindle, "box": box, "limb": limb}[h["type"]](h)
 
     for part in lm["parts"]:
         if part["model"]["type"] == "spindle":

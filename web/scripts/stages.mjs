@@ -16,6 +16,7 @@ const VIEWS = [
   { file: '16_street_look.png', x: -2.5, y: 0.8, yaw: 163.5, pitch: 4, look: 1 },
   { file: '17_landmark_fitted.png', x: -400, y: 290, yaw: -45, pitch: -30, eye: 60, look: 1 },                       // Cirque d'Hiver
   { file: '18_landmark_hand.png', area: 'paris11', x: -850, y: -610, yaw: -45, pitch: 14, eye: 6, look: 1 },   // Colonne de Juillet
+  { file: '19_landmark_placed.png', area: 'paris11', x: -1171.3, y: 1017, yaw: -12, pitch: 17, eye: 3, look: 1 },   // Monument à la République
 ];
 const server = await preview({ root, preview: { port: 4181, strictPort: true }, logLevel: 'error' });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
