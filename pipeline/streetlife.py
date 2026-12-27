@@ -305,6 +305,9 @@ def place(items, roadway, open_ground, built, blockers, fronts, lanes=None):
                     continue
                 line, (lring, ls) = front, sn
                 near = 0.45
+            if not (np.isfinite(r.length) and np.isfinite(r.width)):      # a permit with no size in the register: the smallest terrace
+                r = r._replace(length=r.length if np.isfinite(r.length) else 1.9, width=r.width if np.isfinite(r.width) else 0.6)
+                stats["terrace_size_missing"] = stats.get("terrace_size_missing", 0) + 1
             L = float(np.clip(r.length, 1.9, 14.0))
             if r.kind == "stall":
                 at = line.at(lring, ls)

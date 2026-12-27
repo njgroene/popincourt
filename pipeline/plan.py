@@ -139,6 +139,17 @@ def _suggest(ext) -> list[str]:
     return out
 
 
+def _footprint_pages(box_km2: float) -> int:
+    """Requests still needed for IGN's footprints: they come 1,000 a page, about two pages per km2 of the box in Paris.
+    0 when the pages on disk end with a short one (the last)."""
+    from . import bdtopo
+    from .common import RAW_AREA
+    pages = sorted((RAW_AREA / "bdtopo").glob("batiment_*.geojson"))
+    if pages and len(json.loads(pages[-1].read_text())["features"]) < bdtopo.PAGE:
+        return 0
+    return max(2, math.ceil(2.3 * box_km2) - len(pages))
+
+
 def build() -> dict:
     """The plan for the active area: what is on disk, what is still to fetch."""
     from . import area, consent, district, osm
@@ -186,7 +197,7 @@ def build() -> dict:
         # sources cut to the area's bounding box: what is left is the share of their files not yet on disk
         named = "auto" in area.LANDMARKS
         parts = [("ign-bdtopo", "bdtopo", "IGN BD TOPO: buildings, named places", "ign", "building footprints, which buildings are landmarks", 1.0,
-                  [("batiment_000000.geojson", 6, 0.85)] + ([("zone_d_activite_ou_d_interet.json", 1, 0.1), ("construction_ponctuelle.json", 1, 0.05)] if named else [])),
+                  [("batiment_000000.geojson", _footprint_pages(box_km2), 0.85)] + ([("zone_d_activite_ou_d_interet.json", 1, 0.1), ("construction_ponctuelle.json", 1, 0.05)] if named else [])),
                  ("paris-opendata", "paris", "City of Paris open data: eighteen registers cut to the area", "paris",
                   "trees, street furniture, lamps, kerbs, terraces, parking, building volumes, quarters, fountains", 2.0,
                   [(n + ".geojson", 1, 1 / len(PARIS)) for n in PARIS] + [("eclairage_meta.json", 1, 0.0)])]
@@ -195,7 +206,7 @@ def build() -> dict:
                           [(n + ".json", 2, 1 / len(WIKIDATA)) for n in WIKIDATA]))
         for tag, sub, source, lic, what, fixed, files in parts:
             est = (RATES[sub] * box_km2 + fixed) * MB
-            miss = [(n, r, share) for n, r, share in files if not (RAW_AREA / sub / n).exists()]
+            miss = [(n, r, share) for n, r, share in files if not (RAW_AREA / sub / n).exists() or (n.startswith("batiment") and r)]
             item(tag, source, lic, what, sum(r for _, r, _ in miss), est * sum(share for *_, share in miss) + (0.2 * MB if miss else 0), _size(RAW_AREA / sub))
         if area.get("markets", True):                 # a register of its own: an agreement to the eighteen above does not cover it
             from . import markets
@@ -215,7 +226,7 @@ def build() -> dict:
             item("panoramax-api", "Panoramax API", "panoramax", "the photo-coverage audit", 0 if have else 5, 0 if have else MB, 0)
         if fronts.wanted():                            # read by the fronts step, never shipped: exact once the photographs are chosen
             left = fronts.pending()
-            n = fronts.allowance() if left is None else left
+            n = fronts.allowance(ext) if left is None else left
             item(fronts.TAG, "Panoramax photographs taken all round, at 2048 px, from the IGN and OpenStreetMap France instances: "
                  + (f"up to {n}" if left is None else f"{n} chosen and not yet on disk"), "panoramax",
                  "reading each front: brick or stone, the wall's tone, bays, floors; never shipped", n, n * fronts.PHOTO_MB * MB,

@@ -132,7 +132,7 @@ def approve(plan: dict) -> dict:
     s = _state()
     sources: dict = {}
     for it in plan["items"]:
-        if it["tag"] in PROBES or not it["requests"]:
+        if it["tag"] in PROBES or not it["requests"] or it.get("covered"):   # what an earlier agreement covers is not agreed to twice
             continue
         t = sources.setdefault(it["tag"], {"requests": 0, "bytes": 0})
         t["requests"] += int(it["requests"])

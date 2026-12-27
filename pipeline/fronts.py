@@ -59,12 +59,14 @@ def wanted() -> bool:
     return area_cfg.get("fronts", True) is not False and area_cfg.get("eras", True) is not False
 
 
-def allowance() -> int:
-    """The most photographs this area may fetch."""
+def allowance(ground=None) -> int:
+    """The most photographs this area may fetch. `ground` is what the plan knows of the area before its outline is made."""
     f = area_cfg.get("fronts")
     if isinstance(f, dict) and f.get("photos"):
         return int(f["photos"])
     from . import test_area
+    if ground is not None and not test_area.OUT_FILE.exists():   # the plan must not build the outline: that may need a download
+        return int(round(PER_KM2 * ground.area / 1e6))
     return int(round(PER_KM2 * test_area.polygon().area / 1e6))
 
 

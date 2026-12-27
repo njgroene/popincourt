@@ -99,6 +99,21 @@ def decide(period: int, verdict: str, note: str = "") -> None:
     DECISIONS.write_text(json.dumps(d, indent=1, ensure_ascii=False) + "\n")
 
 
+def _inline(path) -> str:
+    """A picture as an address that holds it (1200 pixels wide at most): the page is then one file, and opens from anywhere,
+    whatever the viewer it is opened in lets a page reach."""
+    import base64
+    import io
+    from PIL import Image
+    if not path.exists():
+        return ""
+    im = Image.open(path).convert("RGB")
+    im.thumbnail((1200, 1200))
+    buf = io.BytesIO()
+    im.save(buf, "JPEG", quality=82)
+    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
 def _page(vs: list[dict], now: str) -> None:
     out = ["<!doctype html><meta charset='utf-8'><title>Fronts: drawn and photographed</title>",
            "<style>body{font:15px/1.45 system-ui,sans-serif;margin:24px;max-width:1500px;color:#223}h2{margin-top:36px}"
@@ -107,7 +122,7 @@ def _page(vs: list[dict], now: str) -> None:
            ".gate.ok{border-color:#3a7;background:#eefaf2}.gate.no{border-color:#c33;background:#fdeeee}code{background:#eef;padding:1px 4px}</style>",
            f"<h1>{html.escape(area.TITLE)}: the fronts as drawn, beside the fronts as photographed</h1>",
            "<p>Left, a street photograph from Panoramax. Right, the viewer from the same place, looking the same way. The photographs are "
-           "for looking at only: nothing in them is traced or measured, and neither they nor this page are shipped. The dates behind the "
+           "for looking at only: nothing in them is traced or measured, and neither they nor this page are shipped (the page holds its pictures: it is one file). The dates behind the "
            "periods are IGN's and coarse, and a front is drawn as the type of its period, not as itself: look for whether the street reads "
            f"right, not for a match window by window. Sheet {now}.</p>"]
     for period in sorted({v["period"] for v in vs}):
@@ -120,7 +135,7 @@ def _page(vs: list[dict], now: str) -> None:
             out.append(f"<p class='gate'>Waits for a decision: <code>AREA={area.NAME} uv run python -m pipeline.review --accept {period}</code> "
                        f"or <code>--refine {period} \"what is wrong\"</code></p>")
         for v in (v for v in vs if v["period"] == period):
-            out.append(f"<figure><div class='pair'><img src='{v['photo']}' loading='lazy'><img src='{v['name']}.png' loading='lazy'></div>"
+            out.append(f"<figure><div class='pair'><img src='{_inline(DIR / v['photo'])}' loading='lazy'><img src='{_inline(DIR / (v['name'] + '.png'))}' loading='lazy'></div>"
                        f"<figcaption>{html.escape(v['street'])}, spot {v['spot']}. Photograph {v['when']} by {html.escape(str(v['by']))} "
                        f"({html.escape(str(v['licence']))}).</figcaption></figure>")
     SHEET.write_text("\n".join(out))
