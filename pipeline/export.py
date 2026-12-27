@@ -1443,8 +1443,9 @@ def run(force: bool = False) -> dict:
     # street life: terraces, bicycles and cars, laid out on the drawn street around what already stands there
     soft = shapely.union_all([g for k, g in covers.items() if k != "gravel"] or [Polygon()])
     blockers = [g.buffer(0.25) for g in fu.geometry.values] + [r.geometry.buffer(r.trunk_r + 0.35) for r in tr.itertuples()]
+    sh = shops.load()
     life, life_stats = streetlife.place(streetlife.load(), roadway, open_ground.difference(soft).difference(wells.buffer(0.5)),
-                                        shapely.union_all(b.geometry.values), blockers, shape[3],
+                                        shapely.union_all(b.geometry.values), blockers, shape[3], trees=tr.geometry.values, shops=sh,
                                         lanes=roadway.union(shapely.union_all([g.buffer(0.05) for g in kerbs.layer("separators").geometry.values])))
     for o in life:
         o["ix"], o["iy"] = int(np.floor((o["c"][0] - ox) / CELL)), int(np.floor((o["c"][1] - oy) / CELL))
@@ -1473,7 +1474,6 @@ def run(force: bool = False) -> dict:
           len(o.get("units", o.get("bikes", [])))] for o in life]))
 
     # real shops: each place goes to the nearest building within 8 m
-    sh = shops.load()
     near = b.sindex.nearest(sh.geometry.values, max_distance=8.0, return_all=False)
     # hours: each place that has a weekly table is numbered with its row in shops.gpkg + 1 (hours.py)
     hrs = hours.load()
