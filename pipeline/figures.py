@@ -16,6 +16,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import shapely
 from matplotlib.collections import LineCollection, PatchCollection
 from matplotlib.colors import LightSource, Normalize
@@ -343,7 +344,32 @@ def markets():
     _save(fig, "53_market_layout.png")
 
 
-ALL = [outline, footprints, ground, heights, roofs, trees, streets, furniture, groundcover, shops, streetlife, cells, markets]
+def eras():
+    """Each building by the period it was put up in; paler where the period is taken from a neighbour."""
+    from . import eras as eras_step
+    if not eras_step.RESULT.exists():
+        return
+    win = (-450.0, -340.0, 450.0, 335.0)
+    fig, ax = _fig(win)
+    gc = _read(OUT / "ground_classes.gpkg", clip=False)
+    gc[gc.cls == "roadway"].clip(shapely.box(*win)).plot(ax=ax, color=ROAD, zorder=1)
+    of = json.loads(eras_step.RESULT.read_text())
+    b = pd.concat([gpd.read_file(INTERIM / "buildings.gpkg")[["bid", "geometry"]], gpd.read_file(INTERIM / "infill.gpkg")[["bid", "geometry"]]], ignore_index=True)
+    b["geometry"] = _local(b.geometry)
+    b = b[b.intersects(shapely.box(*win))]
+    cols = ["#c9c4b8", "#e9dfc6", "#d9b45a", "#c98f4a", "#b8563f", "#8a4a5c", "#6f8fb0", "#7fb0a0", "#4f6f8a"]
+    label = ["", "to 1850", "1851 to 1870, Haussmann's years", "1871 to 1894", "1895 to 1914", "1915 to 1939", "1940 to 1974", "1975 to 1999", "since 2000"]
+    for e in range(1, 9):
+        for assumed, alpha in ((0, 1.0), (1, 0.5)):
+            g = b[[of.get(k, [0, 1]) == [e, assumed] for k in b.bid]]
+            if len(g):
+                g.plot(ax=ax, color=cols[e], alpha=alpha, edgecolor=INK, lw=0.25, zorder=3)
+    _scale(ax, win, 100)
+    _legend(ax, [(label[e], cols[e], "s") for e in range(1, 9)] + [("paler: taken from a neighbour", "#dddddd", "s")])
+    _save(fig, "60_eras_map.png")
+
+
+ALL = [outline, footprints, ground, heights, roofs, trees, streets, furniture, groundcover, shops, streetlife, cells, markets, eras]
 
 if __name__ == "__main__":
     import sys

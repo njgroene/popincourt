@@ -162,6 +162,7 @@ plan says what a run will fetch and nothing is fetched without an agreement (abo
 | `osm.scope` | `area`: ask Overpass for the neighbourhood and 200 m round it. `arrondissement`: for the arrondissements listed and 100 m round them, shared by every area in them. | `arrondissement` where that extract is already on disk or the outline names stations or streets, else `area` |
 | `landmarks` | `auto`: every landmark IGN names in the area gets a model fitted to LiDAR (`pipeline/landmarks.py`). `saint_ambroise`: the one model written by hand (`pipeline/church.py`). A list may hold both. | none |
 | `markets` | `false` leaves out the open-air markets (`pipeline/markets.py`); their register is then not in the download plan. | `true` |
+| `eras` | `false` leaves out the period of each building (`pipeline/eras.py`): every front is then drawn by the one old rule. | `true` |
 | `hours` | `false` leaves out the opening hours (`pipeline/hours.py`): every place is then drawn open at all hours, and every terrace out. | `true` |
 | `statues` | `false` leaves out the statues, busts and Wallace fountains of the registers (`pipeline/statues.py`). | `true` |
 | `audits` | Optional steps. Only `panoramax` (the photo-coverage audit of the first handoff). | none |
@@ -190,6 +191,7 @@ viewer's frame is metres east and north of the origin.
 | `lidar` | IGN LiDAR HD | Ground model on a 2 m grid; building points | measured; cells more than 0.5 m off the median of their 26 m surroundings are dropped as faults and filled from their neighbours |
 | `volumes`, `infill` | Paris "Volumes bâtis" | Low buildings BD TOPO misses | added only where LiDAR confirms them |
 | `heights` | LiDAR HD, BD TOPO as fallback | One height per building | measured (90th percentile of roof points) |
+| `eras` | IGN BD TOPO (`date_d_apparition` of the footprints already on disk; nothing is downloaded) | One of eight periods per building (to 1850, 1851–1870, 1871–1894, 1895–1914, 1915–1939, 1940–1974, 1975–1999, since 2000); `eras_stats.json` counts them | **year as IGN gives it, six times in ten a round decade; a building with no year (four in ten in the 11th) takes the period of the dated building it shares the longest wall with, else of most of the dated buildings within 45 m, else the commonest of the area, and is marked `assumed`** |
 | `roofs` | LiDAR HD | Eave, mansard break and upper roof height per building | measured; shape by rule (roofs slope back from the block's outline) |
 | `trees` | Paris tree register + LiDAR HD | Position and genus; height and crown | position surveyed, size measured |
 | `furniture` | Paris street plan, lighting register | Bollards, benches, bins, kiosks, shelters, lamps | position surveyed; **type guessed from the size of the plan symbol** |
@@ -235,6 +237,7 @@ is `look`. Places are given in the viewer's metres, and the page gives the addre
 | `transit` | a station with no stairs mapped near it | brings the rider up on the pavement nearest the station's point |
 | `transit` | a station no track with a line's number passes | noted: it is on the map, and no line calls at it |
 | `transit` | a station with no ground near it that can be walked away from | open: says which |
+| `eras` | no building of the area carries a year | noted: every front is drawn by the one old rule |
 | `hours` | an `opening_hours` value that cannot be read (words, holidays only, a rule by the sun) | the place takes the hours of another place of its kind; the report says how many |
 | `hours` | more places than a front can be numbered with (16,383) | noted: the places beyond keep no hours and are drawn open |
 | `export` | the hours on disk are of another list of places than the shops step gives | noted: every place is drawn open until the hours step has run again |
@@ -296,8 +299,16 @@ route in the built viewer and prints the height the walker stood at on each leg.
   road class. Crossing outlines are surveyed; their painted bands are by rule.
 - **Buildings.** Footprint and height are real. Each street front stands on the ground in front of
   it: the upper floors keep one level, and on a slope the ground floor is stretched or squeezed, by
-  1.2 m at most, so that doors and shop windows meet the ground along the whole front. **Everything on a facade is drawn in the shader by rule**: window bays (2.3 to 3 m, from a
+  1.2 m at most, so that doors and shop windows meet the ground along the whole front. **Everything on a facade is drawn in the shader by rule**: window bays (from a
   hash of the building), floor heights, doors. No facade is read from the real building.
+- **Fronts by period.** The rule a front is drawn by is that of its building's period (`eras`): the
+  width of a bay (`export.BAY_WIDTH`, which `bayWidth` in `web/src/look.ts` must repeat: 1.9 to
+  2.3 m before 1850, 3.4 to 4.4 m for 1940–1974), the height of a floor, wall and roof colour,
+  windows, balconies, doors. The period is real where the building is dated; what is drawn is the
+  type of the period, not the building. The export writes it in the first colour byte of every wall
+  and roof vertex beside the class, as class × 40 + period (0 for no period: the one old rule), so
+  a cell exported before the step existed, whose byte is class × 40, is still drawn as it was. A
+  landmark carries no period.
 - **Shopfronts.** Which building a shop is in, its kind and its name are from OpenStreetMap. Which
   bays it takes, its paint, and whether it gets the Japanese-inspired treatment (Japanese
   restaurants, and one in four other restaurants and shops) are by rule.

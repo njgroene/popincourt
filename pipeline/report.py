@@ -156,6 +156,13 @@ def steps() -> list[dict]:
         note = f"{p['low_or_short'] + p['no_front'] + p['same_bay']} places found no front of their own" if p else "fronts are placed by the export"
         return made, OK, note
 
+    def eras():
+        s = _json(INTERIM / "eras_stats.json")
+        a = s["assumed"]
+        made = (f"{s['buildings']} buildings: {s['dated']} dated, {a['wing']} by a shared wall, {a['street']} by their street, {a['area']} by the area; "
+                + ", ".join(f"{n.replace('_', ' ')} {v['dated'] + v['assumed']}" for n, v in s["by_period"].items()))
+        return made, OK, ""
+
     def hours():
         s, o = _json(INTERIM / "hours_stats.json"), (_json(OUT / "hours.json") if (OUT / "hours.json").exists() else None)
         made = (f"{s['places']} places: {s['with_hours']} with their own hours, {s['assumed']} take those of another of their kind"
@@ -238,7 +245,7 @@ def steps() -> list[dict]:
                "infill": (infill, INTERIM / "infill.gpkg"), "roofs": (roofs, INTERIM / "roofs.json"), "trees": (trees, INTERIM / "trees.gpkg"),
                "furniture": (furniture, INTERIM / "furniture_stats.json"), "groundcover": (groundcover, INTERIM / "groundcover_stats.json"),
                "water": (water, INTERIM / "water_stats.json"),
-               "bridges": (bridges, INTERIM / "bridges_stats.json"), "shops": (shops, INTERIM / "shops_stats.json"), "hours": (hours, INTERIM / "hours_stats.json"),
+               "bridges": (bridges, INTERIM / "bridges_stats.json"), "shops": (shops, INTERIM / "shops_stats.json"), "hours": (hours, INTERIM / "hours_stats.json"), "eras": (eras, INTERIM / "eras_stats.json"),
                "streetlife": (streetlife, INTERIM / "streetlife.gpkg"), "statues": (statues, INTERIM / "statues_stats.json"),
                "landmarks": (landmarks, INTERIM / "landmarks_stats.json"), "export": (export, OUT / "cells" / "index.json"),
                "pathcheck": (pathcheck, OUT / "pathcheck.json"), "viewpoints": (viewpoints, OUT / "viewpoints.json"),

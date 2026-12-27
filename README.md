@@ -36,6 +36,9 @@ shaders draw it in ink and watercolour on paper.
 - **Shops by their hours.** Each shop, café and restaurant opens and shuts by its own hours from
   OpenStreetMap: shutters down on a Sunday, lit windows on a winter evening, the terrace out only
   while the café is open. See [below](#opening-hours).
+- **Fronts by their period.** IGN dates most buildings, so a house of 1840, a cut-stone block of
+  1865, a brick one of 1905 and a slab of 1970 are each drawn as fronts of their time are, side by
+  side as they stand in the street. See [below](#fronts-by-their-period).
 - **One clock: the time in Paris.** By default the map shows the hour and the weather as they are in
   Paris right now, with the sun where it really stands, the shadows it throws and the markets of the
   day. The clock can be set to another hour, and rain, snow, autumn or bare trees chosen. See [below](#hour-weather-and-season).
@@ -59,7 +62,9 @@ and two streets grown by 50 m, origin at one station), and every touching 150 m 
 
 **2. `bdtopo`, `volumes`, `infill`: footprints.** IGN's surveyed footprints come first, plus low
 buildings they miss (kiosks, courtyard sheds) from the City's volumes, only where LiDAR shows
-something standing.
+something standing. IGN's footprints also carry the year most buildings date from; the `eras`
+step sorts each building into one of eight periods, which its front is later drawn by
+([below](#fronts-by-their-period)).
 
 ![Building footprints](docs/stages/02_footprints.png)
 
@@ -328,7 +333,8 @@ nothing else.
 ![The exported geometry from above, unshaded](docs/stages/13_cells_above.png)
 
 **16. The look (viewer, not pipeline).** The same cells through [web/src/look.ts](web/src/look.ts):
-ink outlines, washes by class, and every window, door and shopfront drawn in the shader.
+ink outlines, washes by class, and every window, door and shopfront drawn in the shader, each
+front by the rule of its building's period.
 
 ![The same view with the ink-and-watercolour look](docs/stages/14_look_above.png)
 
@@ -525,6 +531,67 @@ every place open, as before. `node scripts/hours.mjs <outdir> [area]` (in `web/`
 of open places against the tables at three hours, a front lit and then dark, and a terrace that
 stops the walker at lunch and not before dawn. `hours: false` in an area's config leaves the step
 out.
+
+## Fronts by their period
+
+Nothing on a wall is surveyed: every window, balcony and door is drawn in the shader by rule. With
+one rule for all, a street of the 11th came out as one house repeated, when in fact a faubourg
+house of 1840, a cut-stone block of the 1860s, a brick one of 1905 and a slab of 1970 stand side by
+side. IGN's BD TOPO, already on disk for the footprints, gives most buildings the year they date
+from (`date_d_apparition`). The `eras` step ([pipeline/eras.py](pipeline/eras.py)) sorts each
+building into one of eight periods, cut where Paris fronts change, with no new download:
+
+| Period | Years | How its front is drawn |
+|---|---|---|
+| faubourg | to 1850 | plaster, narrow bays, tall windows with shutters and a guard bar, a slim cornice; one roof in three tiled |
+| Haussmann | 1851 to 1870 | cut stone with a channelled ground floor, French windows in stone surrounds, a balcony along the second floor and the top one, a strong cornice |
+| fin de siècle | 1871 to 1894 | the same order in plainer stone or plaster, an iron guard at every window |
+| 1900 | 1895 to 1914 | brick with stone bands, arched window heads, a balconet here and there |
+| interwar | 1915 to 1939 | brick or render, wide three-light windows, flat bands, balconies with solid fronts |
+| modern | 1940 to 1974 | a concrete grid: glazing from post to post over coloured spandrels, or a balcony along each floor; a flat roof |
+| late | 1975 to 1999 | pale cladding with its joints, square windows, loggias |
+| contemporary | since 2000 | tall glazing unevenly spaced behind glass guards, coloured panels, battens |
+
+![The buildings of the 11th by period](docs/stages/60_eras_map.png)
+
+The period also sets the width of a bay (1.9 m for a faubourg house, over 3 m for a slab) and the
+height of a floor, the colour of the wall, and what the ground floor does: a carriage door on the
+wider bays up to 1914, a glazed hall door since.
+
+![Brick of about 1900, a faubourg house, cut stone](docs/stages/61_eras_street.png)
+
+![Before 1850: plaster and shutters](docs/stages/62_era_faubourg.png)
+
+![A front dated 1869: balconies along the second floor and the top one](docs/stages/63_era_haussmann.png)
+
+![Brick with stone bands, dated 1913](docs/stages/65_era_1900.png)
+
+![A slab dated 1969](docs/stages/67_era_modern.png)
+
+![Dated 2002](docs/stages/69_era_contemporary.png)
+
+The windows of each period light up at night like any others:
+
+![The same three fronts at half past eight](docs/stages/70_eras_evening.png)
+
+How far to trust it:
+
+- **The year is IGN's, and coarse.** Six dates in ten are a round decade (1880 and 1900 alone are a
+  fifth of them), so a building near a cut may sit one period off. A building rebuilt behind an old
+  front, or refaced since, is dated by whichever year the register kept.
+- **Four buildings in ten have no year.** In the 11th 4,040 of 6,759 are dated. The others are
+  mostly courtyard wings and workshops: 2,088 take the period of the dated building they share the
+  longest wall with, 628 that of most of the dated buildings within 45 m, 3 the commonest of the
+  area. The map shows those paler.
+- **The period is real; the front is its type.** A building of 1865 gets the Haussmann rule, not
+  its own front: the number of bays, where the balconies run, brick or stone are all drawn by lot
+  within the period. Most houses built under Haussmann in a faubourg street were plainer than the
+  boulevard type drawn here.
+- **Landmarks keep their own models**, and shopfronts are drawn as before.
+
+The export writes the period beside the class of each wall and roof vertex, so the cells grow by
+nothing. `eras: false` in an area's config leaves the step out; an area exported before the step
+existed keeps the one old rule until it is built again.
 
 ## Layout
 

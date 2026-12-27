@@ -28,7 +28,7 @@ import shapely.ops
 from shapely.geometry import LineString, Polygon
 from shapely.geometry.polygon import orient
 
-from . import area as area_cfg, bridges, church, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, infill, lettering, lidar, metro, osm, roofs, shops, streetlife, test_area, trees
+from . import area as area_cfg, bridges, church, eras, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, infill, lettering, lidar, metro, osm, roofs, shops, streetlife, test_area, trees
 from .common import CELL, OUT, ROOT, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -289,8 +289,8 @@ def add_roof(m: Mesh, poly: Polygon, eave, z1, z2, shape, hsh):
         z[dist(pts, r1b) < 0.02] = z1
         return z
 
-    col = (CLASS_ROOF, hsh[0], hsh[1], 255)
-    wall = (CLASS_WALL, hsh[0], hsh[1], BLIND)
+    col = (CLASS_ROOF + 8 * _era(hsh), hsh[0], hsh[1], 255)
+    wall = (CLASS_WALL + 8 * _era(hsh), hsh[0], hsh[1], BLIND)
     for band, geom in enumerate((poly.difference(r1), poly.intersection(r1).difference(r2), poly.intersection(r2))):
         for p in _polys(geom):
             if p.area < 0.05:
@@ -334,7 +334,7 @@ def add_roof_detail(m: Mesh, poly, rings, prof, ol, hof, hsh):
     slope is at least DORMER_MIN high. A chimney stack stands on a party wall, at most two per building,
     at least 2.5 m back from the block's outline, with a row of pots."""
     eave, z1, z2 = prof
-    roofc, wallc = (CLASS_ROOF, hsh[0], hsh[1], 255), (CLASS_WALL, hsh[0], hsh[1], BLIND)
+    roofc, wallc = (CLASS_ROOF + 8 * _era(hsh), hsh[0], hsh[1], 255), (CLASS_WALL + 8 * _era(hsh), hsh[0], hsh[1], BLIND)
     rise = z1 - eave
     stacks = 0
     for ri, (v, L, off, tot, rid, front, street) in enumerate(rings):
@@ -460,8 +460,16 @@ def _sign(kind, first, n, hsh):
 
 
 
+# The period a building is of (eras.py) rides in the class byte: the cells store class * 40 + period, which the
+# viewer still reads as the class. A building's hash is passed about as (byte, byte, period); the period sets
+# the width of a window bay here and in the viewer (look.ts: bayWidth), and how the front is drawn there.
+BAY_WIDTH = [(2.30, 0.22), (1.90, 0.12), (2.45, 0.12), (2.35, 0.14), (2.50, 0.16), (3.00, 0.24), (3.40, 0.34), (3.00, 0.28), (3.20, 0.36)]
+_era = lambda hsh: hsh[2] if len(hsh) > 2 else 0
+
+
 def _bays(U, H, hsh):
-    w = 2.30 + (hsh[0] % 4) * 0.22
+    w0, dw = BAY_WIDTH[_era(hsh)]
+    w = w0 + (hsh[0] % 4) * dw
     nb = int(np.floor((U - 2 * BAY_MARGIN) / w))
     if nb < 1 or H < 7.0:  # under 7 m the viewer draws a low ground floor that cannot take a shopfront
         return 0, 0.0
@@ -507,8 +515,9 @@ def _shop_bays(rings, pois, hq, hsh):
         nb, w = _bays(rings[ri][3][i], hq(ri, r), hsh)
         arr, bays, door = [None] * nb, sorted(slot), hsh[1] % nb
         for j, bay in enumerate(bays):
-            lo = max(bay - SHOP_SIDE, 0 if j == 0 else (bays[j - 1] + bay) // 2 + 1)
-            hi = min(bay + SHOP_SIDE, nb - 1 if j == len(bays) - 1 else (bay + bays[j + 1]) // 2)
+            side = SHOP_SIDE if w < 3.0 else 1         # on a front of wide bays a shop takes fewer of them
+            lo = max(bay - side, 0 if j == 0 else (bays[j - 1] + bay) // 2 + 1)
+            hi = min(bay + side, nb - 1 if j == len(bays) - 1 else (bay + bays[j + 1]) // 2)
             lo, hi = (max(lo, door + 1), hi) if bay > door else (lo, min(hi, door - 1))
             n = min(hi - lo + 1, 15)
             for k in range(lo, lo + n):
@@ -669,7 +678,7 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, 
                     row = row if tot[i] < ROW_STEP else 0
                 gr = gof(ri, rid[i]) if front[i] else ground
                 uv1 = (tot[i] + ROW_STEP * (row % ROW_LOW), (hof(ri, rid[i]) if front[i] else hq) + 128.0 * (seg + 2048 * (row // ROW_LOW)))
-                colr = (CLASS_WALL, hsh[0], hsh[1], alpha)
+                colr = (CLASS_WALL + 8 * _era(hsh), hsh[0], hsh[1], alpha)
                 prof_run = slope.get((ri, int(rid[i]))) if front[i] else None
                 if prof_run is None:
                     p0, p1 = a + (b - a) * (s0 / L[i]), a + (b - a) * (s1 / L[i])
@@ -704,10 +713,10 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, 
                 add_roof_detail(m, poly, rings, prof, ol, hof, hsh)
         else:
             pos = np.column_stack([verts, np.full(len(verts), roof)])
-            m.add(pos, (0, 0, 1), (CLASS_ROOF, hsh[0], hsh[1], 255), verts, (0, 0), tri)
+            m.add(pos, (0, 0, 1), (CLASS_ROOF + 8 * _era(hsh), hsh[0], hsh[1], 255), verts, (0, 0), tri)
         if soffit:
             pos = np.column_stack([verts, np.full(len(verts), base)])
-            m.add(pos, (0, 0, -1), (CLASS_WALL, hsh[0], hsh[1], BLIND), verts * 0.0, (1, 1),
+            m.add(pos, (0, 0, -1), (CLASS_WALL + 8 * _era(hsh), hsh[0], hsh[1], BLIND), verts * 0.0, (1, 1),
                   np.asarray(tri).reshape(-1, 3)[:, ::-1].ravel())
 
 
@@ -1460,6 +1469,7 @@ def run(force: bool = False) -> dict:
         k = keys[np.argmin(np.abs(keys[:, 0] - b.at[i, "ix"]) + np.abs(keys[:, 1] - b.at[i, "iy"]))]
         b.at[i, "ix"], b.at[i, "iy"] = int(k[0]), int(k[1])
 
+    era_of = eras.load()
     entries, tmp = [], CELLS_DIR / "_raw.glb"
     for (ix, iy), box in sorted(cells.items()):
         m = Mesh()
@@ -1469,7 +1479,7 @@ def run(force: bool = False) -> dict:
             zs = zfun(ring[:, 0], ring[:, 1])
             g = r.ground_z - z0
             hsh = zlib.crc32(r.bid.encode())
-            hs, low = (hsh & 255, (hsh >> 8) & 255), float(min(zs.min(), g)) - 0.5
+            hs, low = (hsh & 255, (hsh >> 8) & 255, era_of.get(r.bid, 0)), float(min(zs.min(), g)) - 0.5
             if CHURCH and r.bid == church.BID:
                 church.add(m, g, low, CLASS_WALL, CLASS_ROOF, _triangulate, _runs)
                 # its east end lies beyond the last cell: a plain apron of paving goes with the church itself
@@ -1480,7 +1490,7 @@ def run(force: bool = False) -> dict:
                 continue
             if r.bid.startswith("landmark:"):
                 if r.bid in marks:
-                    landmarks.add(m, marks[r.bid], g, low, CLASS_WALL, CLASS_ROOF, _triangulate, _runs, hs)
+                    landmarks.add(m, marks[r.bid], g, low, CLASS_WALL, CLASS_ROOF, _triangulate, _runs, hs[:2])
                 continue
             prof = [g + v for v in profiles[r.bid]] if r.bid in profiles else None
             if not r.geometry.intersects(cut):
@@ -1551,12 +1561,12 @@ def run(force: bool = False) -> dict:
             continue
         pos, nrm, col, uv0, uv1, idx = m.arrays()
         uv0 = uv0.astype(np.float64)  # flat surfaces carry Lambert-93 here; shift to local before float32
-        flat = col[:, 0] != CLASS_WALL
-        flat &= col[:, 0] != CLASS_KERB
-        flat &= col[:, 0] != CLASS_TREE
+        cls = col[:, 0] & 7
+        flat = (cls != CLASS_WALL) & (cls != CLASS_KERB) & (cls != CLASS_TREE)
         uv0[flat, 0] -= ox; uv0[flat, 1] -= oy
-        # col r holds the class as an integer 0..5; spread it over the byte range for a robust decode
-        col = col.copy(); col[:, 0] = col[:, 0] * 40
+        # col r holds the class as an integer 0..6, and 8 * the building's period on walls and roofs: the class
+        # is spread over the byte range for a robust decode, and the period (under 20) rides in what is left over
+        col = col.copy(); col[:, 0] = cls * 40 + (col[:, 0] >> 3)
         gl_pos = np.column_stack([pos[:, 0] - ox, pos[:, 2], -(pos[:, 1] - oy)])
         gl_nrm = np.column_stack([nrm[:, 0], nrm[:, 2], -nrm[:, 1]])
         extras = {"name": name, "ix": ix, "iy": iy}
@@ -1590,7 +1600,7 @@ def run(force: bool = False) -> dict:
         "class_2": "carriageway; COLOR_0.a 255 plain, 120 cycle track, 200 white paint (crossing bands)",
         "class_4": "ground, cover told by COLOR_0.a: 255 plain, 40 grass, 80 planting, 120 gravel or sand, 160 water, 200 play surface",
         "class_6": "trees and street furniture, told apart by COLOR_0.a: 0 trunk, 255 foliage, 28 dark rubber, 40 metal, 80 wood, 120 pale, 132 lamp glass (pale by day, lit at night), 160 red glass, 176 red lamp (lit at night), 186 car paint (picked by COLOR_0.g), 200 yellow enamel, 204 enamel sign (lit at night), 212 and 222 lettering",
-        "class_encoding": "COLOR_0.r * 255 / 40",
+        "class_encoding": "round(COLOR_0.r * 255 / 40); on walls and roofs what is left over is the building's period, 1 to 8 (eras.py), 0 = none",
         "start": start_point(ox, oy, pavement, shapely.union_all(
             [p for p in solids if not p.is_empty and p.distance(here) < 200] + [shapely.Point(x + ox, y + oy).buffer(r) for x, y, r in near_posts]
             + [g.buffer(0.5) for g in tr.geometry[tr.distance(here) < 200]])),

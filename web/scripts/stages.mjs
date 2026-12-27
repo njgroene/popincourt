@@ -53,6 +53,17 @@ const VIEWS = [
   { file: '57_hours_late.png', area: 'paris11', x: -109.4, y: -136.7, yaw: 125, pitch: 4, look: 1, sky: 'day', when: 'tue-2230' },      // later: the street shut, fewer windows lit
   { file: '58_terrace_out.png', area: 'paris11', x: 483.4, y: 132.6, yaw: -33, pitch: -6, look: 1, sky: 'day', when: 'tue-1100' },      // a bar open: its tables out
   { file: '59_terrace_in.png', area: 'paris11', x: 483.4, y: 132.6, yaw: -33, pitch: -6, look: 1, sky: 'day', when: 'sun-1100' },       // the same bar on its closing day
+  // fronts by the period of the building (pipeline/eras.py), one street and one front of each period
+  { file: '61_eras_street.png', area: 'paris11', x: -162.4, y: 127.6, yaw: -43, pitch: 20, fov: 75, look: 1, sky: 'day' },         // brick of 1900, a faubourg house, cut stone: three periods side by side
+  { file: '62_era_faubourg.png', area: 'paris11', x: -823.4, y: -306.3, yaw: -81, pitch: 20, fov: 75, look: 1, sky: 'day' },      // before 1850
+  { file: '63_era_haussmann.png', area: 'paris11', x: -115.9, y: 84.9, yaw: -43, pitch: 16, fov: 80, look: 1, sky: 'day' },       // 1851 to 1870
+  { file: '64_era_fin_de_siecle.png', area: 'paris11', x: -102.5, y: 265.9, yaw: 123, pitch: 16, fov: 80, look: 1, sky: 'day' },  // 1871 to 1894
+  { file: '65_era_1900.png', area: 'paris11', x: 129.0, y: -545.8, yaw: -75, pitch: 16, fov: 80, look: 1, sky: 'day' },           // 1895 to 1914
+  { file: '66_era_interwar.png', area: 'paris11', x: 161.5, y: 627.6, yaw: -17, pitch: 16, fov: 80, look: 1, sky: 'day' },        // 1915 to 1939
+  { file: '67_era_modern.png', area: 'paris11', x: 490.7, y: -472.8, yaw: -43, pitch: 16, fov: 80, look: 1, sky: 'day' },         // 1940 to 1974
+  { file: '68_era_late.png', area: 'paris11', x: 1029.6, y: -449.3, yaw: -76, pitch: 16, fov: 80, look: 1, sky: 'day' },           // 1975 to 1999
+  { file: '69_era_contemporary.png', area: 'paris11', x: 446.2, y: 545.9, yaw: -17, pitch: 16, fov: 80, look: 1, sky: 'day' },    // since 2000
+  { file: '70_eras_evening.png', area: 'paris11', x: -162.4, y: 127.6, yaw: -43, pitch: 20, fov: 75, look: 1, sky: 'day', when: 'tue-2030' },   // the same three fronts at half past eight
 ];
 const REPORT = [{ file: '42_report.png', area: 'canal' }, { file: '43_report_walk.png', area: 'canal', part: 'figure' }];
 const server = await preview({ root, preview: { port: 4181, strictPort: true }, logLevel: 'error' });

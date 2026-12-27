@@ -36,6 +36,7 @@ STEPS = [
     ("volumes", "alignment", "City building volumes, alignment check", None),
     ("heights", "load", "building heights from LiDAR", None),
     ("infill", "load", "buildings missing from BD TOPO", None),
+    ("eras", "run", "the period of each building, from the year IGN dates it to", None),
     ("roofs", "load", "roof profiles from LiDAR", None),
     ("trees", "load", "trees (City register + LiDAR)", None),
     ("furniture", "load", "street furniture and lamps", None),
