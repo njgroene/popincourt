@@ -7,6 +7,7 @@
 
 export interface Station { name: string; x: number; y: number; lines: string[]; at: [number, number, number]; doors: [number, number][] }
 export interface Net { lines: { ref: string; stations: string[] }[]; stations: Station[] }
+import { onTap } from './tap';
 import { lineDiscElement } from './disc';
 import { departure } from './ride';
 
@@ -40,7 +41,7 @@ export class Metro {
     this.note.id = 'metro-note';
     (document.getElementById('dock') ?? document.body).prepend(this.note, this.button);     // above the hint, the note topmost
     document.body.append(this.sheet);
-    this.button.addEventListener('click', () => this.open());
+    onTap(this.button, () => this.open());
     // keep taps on these away from the game's look, joystick and tap gestures
     for (const el of [this.button, this.sheet]) for (const t of ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'mousedown', 'click', 'wheel']) el.addEventListener(t, (e) => e.stopPropagation());
     window.addEventListener('keydown', (e) => {
@@ -115,7 +116,7 @@ export class Metro {
     const b = document.createElement('button');
     b.className = 'stop';
     b.textContent = text;
-    b.addEventListener('click', go);
+    onTap(b, go);
     return b;
   }
 
@@ -126,11 +127,11 @@ export class Metro {
     if (back) {
       const b = document.createElement('button');
       b.className = 'back'; b.textContent = '‹ Lines';
-      b.addEventListener('click', back);
+      onTap(b, back);
       title.appendChild(b);
     }
     shut.className = 'shut'; shut.textContent = '×'; shut.setAttribute('aria-label', 'Close');
-    shut.addEventListener('click', () => this.close());
+    onTap(shut, () => this.close());
     title.append(name, shut);
     this.sheet.appendChild(title);
   }
@@ -162,7 +163,7 @@ export class Metro {
       const ends = line && line.stations.length > 1 ? [line.stations[0], line.stations[line.stations.length - 1]].filter((n) => n !== from.name) : [];
       text.textContent = ends.length ? `towards ${ends.join(' or ')}` : `line ${ref}`;
       b.append(disc, text);
-      b.addEventListener('click', () => this.stops(from, ref, true));
+      onTap(b, () => this.stops(from, ref, true));
       row.appendChild(b);
     }
     this.sheet.appendChild(row);

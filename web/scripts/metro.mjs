@@ -32,6 +32,20 @@ try {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   const press = (sel) => (phone ? page.tap(sel) : page.click(sel));
+  // a tap on a control while the walking thumb rests on the screen: on a touch screen no click comes of it
+  const beside = async (sel) => {
+    const b = await page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel);
+    const cdp = await page.context().newCDPSession(page);
+    const thumb = { x: screen[0] * 0.15, y: screen[1] * 0.45, id: 1 };
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [thumb] });
+    await page.waitForTimeout(250);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [thumb, { x: b[0], y: b[1], id: 2 }] });
+    await page.waitForTimeout(80);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [thumb] });
+    await page.waitForTimeout(250);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.detach();
+  };
   const shot = (name) => page.screenshot({ path: resolve(out, `${phone ? `phone${kind === '1' ? '' : kind}_` : ''}${name}.png`) });
   // which of these lie on which: only what can be seen counts
   const overlaps = (sels) => page.evaluate((list) => {
@@ -62,6 +76,16 @@ try {
   check('the button names the station', (await page.textContent('#metro-go')).includes(from.name), await page.textContent('#metro-go'));
   await clear('button, hint, menus and mini map lie clear of each other', parts);
   await shot('1_button');
+  if (phone) {
+    await beside('#metro-go');
+    const opened = await page.waitForSelector('#metro.open', { timeout: 3000 }).then(() => true, () => false);
+    check('a tap on the button while a thumb rests on the screen opens the sheet', opened);
+    await page.waitForTimeout(800);
+    check('and the tap goes no further than the button', await page.evaluate(() => document.querySelector('#metro.open .pick, #metro.open .stop') !== null && !document.body.classList.contains('map-open')));
+    await beside('#metro .shut');
+    await page.waitForTimeout(300);
+    check('the same on the cross: the sheet shuts', await page.evaluate(() => !document.querySelector('#metro.open')));
+  }
   await press('#metro-go');
   await page.waitForSelector('#metro.open');
   const picks = await page.evaluate(() => [...document.querySelectorAll('#metro .pick')].map((e) => e.dataset.line));
