@@ -207,28 +207,46 @@ export class Markets {
     for (const a of Array.from(this.row?.querySelectorAll('a') ?? []) as HTMLElement[]) a.classList.toggle('on', a.dataset.mode === this.mode);
   }
 
-  // ---- a word at the foot of the screen while the walker is on a market's pitch
+  // ---- a card at the foot of the screen while the walker is on a market's pitch: its name, its days and
+  // hours, whether it is open, and an eye that shows the markets outside their hours or hides them again
   private dock() {
     const note = this.note = document.createElement('div');
     note.id = 'market-note';
+    note.innerHTML = '<div class="words"><b></b><small></small></div><button type="button" class="eye">'
+      + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+      + '<path d="M2.5 12C5.2 7.2 8.5 5 12 5s6.8 2.2 9.5 7c-2.7 4.8-6 7-9.5 7s-6.8-2.2-9.5-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/>'
+      + '<path class="slash" d="M4.5 20.5l15-17"/></svg><kbd>K</kbd></button>';
+    const eye = note.querySelector('.eye') as HTMLElement;
+    // on the press itself: a tap made while a thumb rests on the screen to walk never becomes a click
+    eye.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.toggle(); });
+    eye.addEventListener('click', (e) => { if (e.detail === 0) this.toggle(); });   // from the keyboard
+    window.addEventListener('keydown', (e) => { if (e.code === 'KeyK' && !e.repeat && !e.ctrlKey && !e.metaKey) this.toggle(); });
     document.getElementById('dock')?.prepend(note);
   }
 
+  /** Outside their hours: shown, or not. */
+  toggle() { this.set(this.mode === 'always' ? 'hours' : 'always'); }
+
   private say(m: Market | null) {
     if (!this.note) return;
-    const held = m ? this.held(m) : false, key = m ? `${m.id}${held}${this.mode}` : '';
+    const held = m ? this.held(m) : false, coming = !!m && this.stands(m) && this.states.some((s) => s.market === m && s.status === 'loading');
+    const key = m ? `${m.id}${held}${this.mode}${coming}` : '';
     if (key === this.noted) return;
     this.noted = key;
     this.note.classList.toggle('open', !!m);
     if (!m) return;
-    const { day } = this.now(), h = m.hours[day];
-    this.note.textContent = '';
-    const b = document.createElement('b'); b.textContent = m.name;
-    this.note.append(b, held && h ? ` · ${m.what} · open now, until ${hm(h[1])}` : ` · ${m.what} · ${when(m)}`);
-    if (held) return;
-    const more = document.createElement(this.mode === 'always' ? 'span' : 'button');
-    more.textContent = this.mode === 'always' ? 'Not held at this hour in Paris: shown all the same.' : 'Not held at this hour in Paris. Show the markets all the same';
-    if (this.mode !== 'always') more.addEventListener('click', () => this.set('always'));
-    this.note.append(document.createElement('br'), more);
+    const { day } = this.now(), h = m.hours[day], always = this.mode === 'always';
+    const state = coming ? 'setting up…' : held && h ? `open until ${hm(h[1])}` : always ? 'closed, shown anyway' : 'closed now';
+    this.note.querySelector('b')!.textContent = m.name;
+    const small = this.note.querySelector('small')!, word = document.createElement('i');
+    word.textContent = state;
+    word.className = held ? 'open' : '';
+    small.textContent = `${m.what === 'food' ? '' : `${m.what} · `}${when(m, true)} · `;
+    small.appendChild(word);
+    const eye = this.note.querySelector('.eye') as HTMLElement, label = always ? 'Markets are shown outside their hours too. Show them at their hours only' : 'Show the markets outside their hours too';
+    eye.classList.toggle('on', always);
+    eye.setAttribute('aria-pressed', String(always));
+    eye.setAttribute('aria-label', label);
+    eye.title = label;
   }
 }

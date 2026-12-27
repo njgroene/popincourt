@@ -53,8 +53,9 @@ what is measured and what is drawn by rule, and what does not carry over.
 
    An open-air market has its stalls up while it is held, by the day and hour in Paris, and the
    street is bare the rest of the week. "Markets always", at the foot of the hour-and-weather menu,
-   keeps every market up whatever the hour; the choice is remembered. On a market's pitch a note
-   names it and its days and hours, with the same choice as a link when it is not being held. Both
+   keeps every market up whatever the hour; the choice is remembered. On a market's pitch a card
+   names it, its days and hours and whether it is open, with an eye that makes the same choice and
+   unmakes it (the key K does too; the eye answers a tap even while a thumb rests on the screen). Both
    maps show the pitches, fuller while the stalls stand. `?markets=always` (or `hours`, or `never`)
    sets the choice from the address, and `?when=thu-0930` stops the markets' clock at a day and hour.
    A stall stops the walker like any other furniture, for as long as it stands.

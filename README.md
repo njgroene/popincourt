@@ -437,26 +437,31 @@ than the register gives.
 
 ![Marché Popincourt on the boulevard Richard-Lenoir, under bare trees](docs/stages/49_market_above.png)
 
+![How the stalls are fitted on a pitch](docs/stages/53_market_layout.png)
+
 A market is not part of the street the rest of the week, so its stalls are a file of their own,
 which the viewer adds when the market is held and takes away after. "Held" goes by the day and the
 hour in Paris: Marché Bastille is there on Thursday and Sunday mornings and the boulevard is bare
-on a Monday. On a pitch, a note says which market stands there and when:
+on a Monday. On a pitch, a small card says which market stands there, on which days and at what
+hours, and whether it is open now:
 
 ![The boulevard de Belleville on a day without its market](docs/stages/51_market_closed.png)
 
-"Show the markets all the same" in that note, or "Markets always" at the foot of the hour and
-weather menu, keeps every market up whatever the hour. The choice is remembered.
+The eye on that card (or the key K, or "Markets always" at the foot of the hour and weather menu)
+shows every market outside its hours too, and hides them again. The choice is remembered.
 
 ![The same place with the stalls up](docs/stages/52_market_shown.png)
 
 Stalls stop the walker for as long as they stand; the pitches are on both maps, fuller while the
 stalls are up. `?markets=always` sets the choice from the address, and `?when=thu-0930` stops the
-markets' clock at a day and an hour, to see a given market. The stalls are plain stand-ins: no
-trader's name, no lettering, nobody behind the table, and how many of them turn up on a given
-morning is not something the register says. Where the drawn street leaves less room than the
-register's length of front (trees and parked cars on a narrow reservation), fewer stalls are drawn
-and the build report says how many metres of each. `node scripts/markets.mjs <outdir> [area]` (in
-`web/`) checks all of this in a headless browser, on a desktop and on three sizes of phone.
+clock at a day and an hour, to see a given market. The stalls are plain stand-ins: no trader's
+name, no lettering, nobody behind the table, and how many of them turn up on a given morning is
+not something the register says. The pitch in the register is the whole reservation from kerb to
+kerb; the stalls drawn on it cover about a quarter of that. Where the drawn street leaves less
+room than the register's length of front (trees and parked cars on a narrow reservation), fewer
+stalls are drawn and the build report says how many metres of each. `node scripts/markets.mjs
+<outdir> [area]` (in `web/`) checks all of this in a headless browser, on a desktop and on three
+sizes of phone, down to a tap on the eye made while a thumb rests on the screen to walk.
 
 ![The organic market, place du Père-Chaillet](docs/stages/50_market_square.png)
 

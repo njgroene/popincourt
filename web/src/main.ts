@@ -176,7 +176,7 @@ async function main() {
   const touch = 'ontouchstart' in window;
   hint.textContent = touch
     ? 'Left thumb: walk, push further to run · right thumb: look · tap the map to open it, pinch it to zoom, drag it to move it, hold it to aim and let go to jump there'
-    : 'Click to look · WASD to walk · Shift to run · H: readout · L: look pass / grey-box · M: map · E at a métro entrance: ride · wheel on the map to zoom, drag to move it, hold to aim and release to jump there';
+    : 'Click to look · WASD to walk · Shift to run · H: readout · L: look pass / grey-box · M: map · K: markets outside their hours · E at a métro entrance: ride · wheel on the map to zoom, drag to move it, hold to aim and release to jump there';
   const credit = document.getElementById('credit')!;   // the data's attribution stays on screen
   const sources = credit.textContent ?? '';
   const sky = new Sky(device, camera, `${base}lamps.json${ver}`, `${base}shade.*${ver}`, params.get('sky'), !params.has('shot') && !params.has('fly'));

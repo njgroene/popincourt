@@ -62,7 +62,7 @@ try {
     await page.waitForTimeout(600);
   };
   const state = () => page.evaluate(() => ({ x: window.__state.x, y: window.__state.y, map: window.__state.map, m: window.__state.markets }));
-  const note = () => page.evaluate(() => { const e = document.querySelector('#market-note'); return e && getComputedStyle(e).display !== 'none' ? e.textContent : ''; });
+  const note = () => page.evaluate(() => { const e = document.querySelector('#market-note'); return e && getComputedStyle(e).display !== 'none' ? e.querySelector('.words').textContent : ''; });   // the words, not the eye's key
   const overlaps = (sels) => page.evaluate((list) => {
     const boxes = list.map((q) => [q, document.querySelector(q)]).filter(([, e]) => e && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).opacity !== '0' && e.getClientRects().length)
       .map(([q, e]) => [q, e.getBoundingClientRect()]);
@@ -84,7 +84,7 @@ try {
   let s = await state();
   check('a day the market is not held: no stalls', s.m.mode === 'hours' && s.m.standing.length === 0 && s.m.ready.length === 0, JSON.stringify(s.m));
   let text = await note();
-  check('the note names the market and its days', text.includes(market.name) && /Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday/.test(text), text);
+  check('the card names the market, its days and that it is closed', text.includes(market.name) && /Mon|Tue|Wed|Thu|Fri|Sat|Sun/.test(text) && /closed now$/.test(text), text);
   await clear('note, menus and mini map lie clear of each other');
   await shot('1_not_held');
   // walking where a stall would stand: nothing stops the walker
@@ -111,10 +111,11 @@ try {
   await press('#market-note button');
   await page.waitForFunction((id) => window.__state.markets.ready.includes(id), market.id, { timeout: 30000 });
   s = await state();
-  check('"show the markets all the same": the stalls come', s.m.mode === 'always' && s.m.ready.includes(market.id), JSON.stringify(s.m));
+  check('the eye on the card: the stalls come', s.m.mode === 'always' && s.m.ready.includes(market.id), JSON.stringify(s.m));
   await page.waitForTimeout(1500);
   text = await note();
-  check('the note says they are shown outside their hours', /shown all the same/.test(text), text);
+  check('the card says they are shown outside their hours', /closed, shown anyway$/.test(text), text);
+  check('the eye is lit', await page.evaluate(() => document.querySelector('#market-note .eye').classList.contains('on')));
   await clear('with the stalls up nothing lies on anything else');
   await shot('2_always');
   await page.evaluate((deg) => window.__turn(deg), yawInto);
@@ -122,6 +123,26 @@ try {
   s = await state();
   const stopped = (s.x - aisle[0]) * -n[0] + (s.y - aisle[1]) * -n[1];
   check('a stall stops the walker', stopped < 1.3 && !inStall(s.x, s.y), `${stopped.toFixed(2)} m towards it`);
+  // the eye again: gone; and with a thumb resting on the screen to walk, a tap on it still counts
+  await press('#market-note .eye');
+  await page.waitForFunction(() => window.__state.markets.ready.length === 0, null, { timeout: 10000 });
+  s = await state();
+  check('the eye again: the stalls go', s.m.mode === 'hours' && !(await page.evaluate(() => document.querySelector('#market-note .eye').classList.contains('on'))), JSON.stringify(s.m));
+  if (phone) {
+    const b = await page.evaluate(() => { const r = document.querySelector('#market-note .eye').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    const cdp = await page.context().newCDPSession(page);
+    const thumb = { x: screen[0] * 0.15, y: screen[1] * 0.5, id: 1 };
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [thumb] });
+    await page.waitForTimeout(250);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [thumb, { x: b[0], y: b[1], id: 2 }] });
+    await page.waitForTimeout(80);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [thumb] });
+    await page.waitForTimeout(250);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } else await page.keyboard.press('KeyK');
+  await page.waitForFunction((id) => window.__state.markets.ready.includes(id), market.id, { timeout: 30000 }).catch(() => {});
+  s = await state();
+  check(phone ? 'a tap on the eye while a thumb rests on the screen' : 'the key K', s.m.mode === 'always' && s.m.ready.includes(market.id), JSON.stringify(s.m));
   // the menu holds the choice
   await press('#sky > button');
   await page.waitForSelector('#sky.open');
@@ -160,7 +181,7 @@ try {
   s = await state();
   check('held at this hour: the stalls are up', s.m.mode === 'hours' && s.m.ready.includes(market.id), JSON.stringify(s.m));
   text = await note();
-  check('the note says it is open and until when', /open now, until/.test(text), text);
+  check('the card says it is open and until when', /open until \d+:\d\d$/.test(text), text);
   await shot('5_open');
   await open({ ...at, when: `${SHORT[dayOn]}-${pad(t1 + 15)}` });
   s = await state();

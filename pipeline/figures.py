@@ -310,7 +310,40 @@ def cells():
     _save(fig, "12_cells.png")
 
 
-ALL = [outline, footprints, ground, heights, roofs, trees, streets, furniture, groundcover, shops, streetlife, cells]
+def markets():
+    """One market's pitch with what stands on it, and the stalls the rule fits in between."""
+    f = OUT / "markets.json"
+    ms = json.loads(f.read_text())["markets"] if f.exists() else []
+    if not ms:
+        print("no market in this area: no picture")
+        return
+    m = max(ms, key=lambda q: q["bays"] / max(1.0, (q["box"][2] - q["box"][0]) * (q["box"][3] - q["box"][1])))   # the most stalls for its picture
+    x0, y0, x1, y1 = m["box"]
+    win = (x0 - 22, y0 - 14, x1 + 22, y1 + 14)
+    fig, ax = _fig(win, 7.5)
+    inside = lambda x, y: win[0] < x < win[2] and win[1] < y < win[3]
+    cls = gpd.read_file(OUT / "ground_classes.gpkg")
+    gpd.GeoSeries([_local(cls[cls.cls == "roadway"].geometry.iloc[0]).intersection(shapely.box(*win))]).plot(ax=ax, color=ROAD, zorder=1)
+    col = json.loads((OUT / "collision.json").read_text())
+    for b in col["buildings"]:
+        if any(inside(x, y) for x, y in b["rings"][0]):
+            ax.fill(*np.array(b["rings"][0]).T, color=BUILT, ec=INK, lw=0.3, zorder=2)
+    for s in col["solids"]:
+        if inside(*s[0]):
+            ax.fill(*np.array(s).T, color="#8f9bb0", zorder=3)
+    ax.add_collection(PatchCollection([Circle((t[0], t[1]), max(t[3] * 0.45, 1.0)) for t in col["trees"] if inside(t[0], t[1])], color="#9dbb86", alpha=0.55, zorder=4))
+    ax.add_collection(PatchCollection([Circle((t[0], t[1]), 0.35) for t in col["trees"] if inside(t[0], t[1])], color="#5f7f52", zorder=6))
+    for r in m["rings"]:
+        ax.plot(*np.array(r + r[:1]).T, color="#b0553f", lw=1.3, ls=(0, (5, 3)), zorder=7)
+    for k, s in enumerate(m["solids"]):
+        ax.fill(*np.array(s).T, color=("#d9694f", "#e3b04b", "#7fae6a")[k % 3], ec=INK, lw=0.4, zorder=5)
+    _scale(ax, win, 20)
+    _legend(ax, [(f"{m['name']}: its pitch in the City's register", "#b0553f", "_"), (f"stalls laid out by rule ({m['front_m']} m of front; the register has {m['register_m']} m)", "#d9694f", "s"),
+                 ("tree, with its crown", "#5f7f52", "o"), ("parked cars, benches and other furniture", "#8f9bb0", "s")])
+    _save(fig, "53_market_layout.png")
+
+
+ALL = [outline, footprints, ground, heights, roofs, trees, streets, furniture, groundcover, shops, streetlife, cells, markets]
 
 if __name__ == "__main__":
     import sys
