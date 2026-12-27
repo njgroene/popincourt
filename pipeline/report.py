@@ -144,9 +144,15 @@ def steps() -> list[dict]:
         bridges_.load()                                   # which bridges have a hand file is looked up afresh
         s = _json(INTERIM / "bridges_stats.json")
         b, w = s["bridges"], s["hand_model_wanted"]
-        ruled = [x for x in b if x.get("outline") or x.get("over")]
-        made = f"{len(b)} bridge(s), {sum(x['over_water'] for x in b)} over open water, {sum(bool(x.get('hand_file')) for x in ruled)} of {len(ruled)} with a hand model" + (": " + ", ".join(x["name"] for x in b[:8]) if b else "")
-        return made, (LOOK if w else OK), (f"the bridge rule: {len(w)} stand as a plain deck and want a hand model" if w else "")
+        ruled = [x for x in b if not x.get("left")]
+        left = [x for x in b if x.get("left") and (x.get("outline") or x.get("over"))]
+        drafts = [x for x in ruled if x.get("draft") and not x.get("part_of")]
+        made = (f"{len(b)} bridge(s), {sum(x['over_water'] for x in b)} over open water; the rule holds for {len(ruled)}, "
+                f"{sum(bool(x.get('hand_file')) for x in ruled)} with a hand model" + (f" ({len(drafts)} still a draft)" if drafts else "")
+                + (f"; {len(left)} left a plain deck for a stated reason" if left else ""))
+        if w:
+            return made, FAILED, f"the bridge rule is broken: {len(w)} without a hand model ({', '.join(w[:6])})"
+        return made, (LOOK if drafts else OK), (f"{len(drafts)} bridge model(s) are drafts from the survey and wait to be looked at" if drafts else "")
 
     def shops():
         s, p = _json(INTERIM / "shops_stats.json"), _json(INTERIM / "shops_placed.json")

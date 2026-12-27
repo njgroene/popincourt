@@ -14,8 +14,8 @@ A person can start you with one line, for example:
 
 | | |
 |---|---|
-| **Yours** | the area's config file, running steps, re-running a step that failed, repairing what a step reports as repairable, the order of work, small fixes to the pipeline when a new area shows a fault in it |
-| **The person's** | agreeing to a download plan; every decision gate (`review`); whether to write a hand model for a landmark or a bridge; pushing, deploying, opening a pull request; anything that adds a data source or a host |
+| **Yours** | the area's config file, running steps, re-running a step that failed, repairing what a step reports as repairable, the order of work, a hand model for every bridge (rule 9), small fixes to the pipeline when a new area shows a fault in it |
+| **The person's** | agreeing to a download plan; every decision gate (`review`); whether to write a hand model for a landmark; whether a bridge may be left without one (`leave:` in `config/bridges.yaml`); pushing, deploying, opening a pull request; anything that adds a data source or a host |
 
 Rules that hold whatever you are asked, short of the person changing them in so many words:
 
@@ -40,6 +40,9 @@ Rules that hold whatever you are asked, short of the person changing them in so 
    `--accept` or `--refine` for them.
 8. **Say what happened.** A step that failed, a check you skipped, a fault left open: report it as
    it is.
+9. **Every bridge gets a hand model.** The `bridges` step fails, and the run stops, while a bridge of
+   the area has none: no area is built with a bare deck in it. Writing them is your work, not a
+   question for the person: see "Bridges" below. Only the person may leave a bridge out.
 
 ## Adding a neighbourhood
 
@@ -106,7 +109,34 @@ uv run python -m pipeline.run --area <name>
 It takes from a few minutes to half an hour, most of it downloading: run it in the background and
 wait for it, do not poll. Each step skips work already on disk, so a run that stopped is simply run
 again. Exit codes: `0` done; `3` stopped to ask for an agreement (step 4); anything else, a step
-failed and the report names it.
+failed and the report names it. A first run of an area with bridges stops at `bridges`: that is
+the bridge rule (below), not a fault.
+
+### Bridges
+
+The run stops at `bridges` (it is the step's failure, exit code 1) when a bridge has no model. Then:
+
+```
+AREA=<name> uv run python -m pipeline.bridges                    # every bridge, and what it stands as
+AREA=<name> uv run python -m pipeline.bridges draft <way id>     # a first model, measured in the LiDAR returns
+AREA=<name> uv run python -m pipeline.bridges draft <way id> <way id> ...   # one bridge mapped in several pieces
+```
+
+A draft is a file in `config/landmarks/` with `draft: true`: the span, the deck's line of heights,
+its width and what stands along each edge are measured; the pavements, every thickness and all that
+is under the deck are set by rule, and its comments say which is which. It counts as a model, so the
+run goes on. It is not finished: after the build, look at each bridge in the viewer from its deck and
+from beside it (`node scripts/shot.mjs`), correct the file (a girder that is really a screen, a
+parapet the survey missed, a viaduct or a gantry the draft says stands over the deck and did not
+draw, steps that must come down to the drawn ground), write in its first lines what the bridge is and
+what was measured, take `draft: true` out, and run again. The path check must cross every one. The
+files already in that folder are the examples: footbridges with steps, a swing bridge, road bridges
+over a canal, girder bridges over railway tracks, a boulevard bridge with a métro viaduct over it.
+
+The rule leaves out, by itself and with the reason in the report: a stretch of street only tagged as
+a bridge, a bridge OpenStreetMap marks private, one wholly beyond the outline. Anything else that
+you think should be left out is the person's decision; if they agree, it goes into
+`config/bridges.yaml` under `leave:` with the reason.
 
 ### 6. Read the report, and pass it on
 
@@ -123,8 +153,10 @@ found. Give the person the whole table, not a summary of it, then deal with each
 | a fault **repaired** | nothing; mention it |
 | a fault **noted** | nothing; it is a limit of the data |
 | a fault **open** with a place | look at it in the viewer (`?x=..&y=..`, or a picture: `node scripts/shot.mjs`), then fix the cause if it is in the config or the code, or describe it to the person |
-| `bridges`: a bridge wants a hand model | tell the person; write `config/landmarks/<bridge>.yaml` only if they ask (examples in that folder) |
-| `landmarks`: a town hall on its fitted model | the same |
+| `bridges` failed: a bridge has no hand model | write it: "Bridges" below. The run goes no further until each has one |
+| `bridges`: a model is still a draft | look at that bridge in the viewer, correct its file, take `draft: true` out |
+| `bridges`: a bridge left a plain deck, with its reason | nothing; pass the list on |
+| `landmarks`: a town hall on its fitted model | tell the person; write `config/landmarks/<name>.yaml` only if they ask (examples in that folder) |
 | `review`: periods wait for a decision | step 8 |
 | `pathcheck`: a target not reached, a street cut off | the outline probably runs along a street: move its edge and run again |
 | a step `failed` | read the error in the report, fix it, run the pipeline again |
@@ -170,7 +202,7 @@ decision lapses by itself), and show the new sheet.
 End with, in this order: the report table; the download figures against what was agreed
 (`consent.json` has both); what the checks said, each by name; what is open and whose move it is;
 where the pictures are. Then, only if asked: commit the config (`config/areas/<name>.yaml`,
-`<name>.origin.json`, any hand files), never `data/`.
+`<name>.origin.json`, the bridge files and any other hand files), never `data/`.
 
 ## How the fronts are made, in one paragraph
 

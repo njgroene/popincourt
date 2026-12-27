@@ -1343,7 +1343,13 @@ def run(force: bool = False) -> dict:
         on_deck |= (fu.kind == "railing") & (fu.geometry.intersection(bridge_decks.buffer(3.0)).length >= 0.5 * fu.geometry.length.clip(lower=0.01))
         on_deck |= (fu.geom_type == "Point") & fu.intersects(bridge_decks)
         FURNITURE_ON_ROAD["taken_off_bridge_decks"] = int(on_deck.sum())
-        fu = fu[~on_deck]
+        fu = fu[~on_deck].copy()
+        # a long railing along a quay runs on across the foot of a modelled bridge's steps: it is opened there, the rest stays
+        across = (fu.kind == "railing").values & fu.intersects(modelled).values if not modelled.is_empty else np.zeros(len(fu), bool)
+        if across.any():
+            fu.loc[across, "geometry"] = fu[across].geometry.difference(modelled.buffer(0.7))
+            fu = fu[~fu.geometry.is_empty]
+        FURNITURE_ON_ROAD["railings_opened_at_bridge_steps"] = int(across.sum())
     # nothing of the street plan stands in open water (a post the two surveys put a step past the quay's edge)
     wet = covers.get("water", Polygon())
     if not wet.is_empty:
@@ -1414,6 +1420,9 @@ def run(force: bool = False) -> dict:
     life_stats["furniture"] = FURNITURE_ON_ROAD
     issues.clear("export")
     f_ = FURNITURE_ON_ROAD
+    if f_.get("railings_opened_at_bridge_steps"):
+        issues.found("railings_across_steps", f"{f_['railings_opened_at_bridge_steps']} railings of the street plan ran across the steps of a modelled bridge",
+                     n=f_["railings_opened_at_bridge_steps"], fixed="opened where the steps come down; the rest of each railing stays", step="export")
     if f_.get("taken_off_bridge_decks"):
         issues.found("railings_across_decks", f"{f_['taken_off_bridge_decks']} railings and posts of the street plan stood on or across bridge decks", n=f_["taken_off_bridge_decks"],
                      fixed="taken off: they follow stairs and arches the plan knows and would close the deck", step="export")

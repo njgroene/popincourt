@@ -211,7 +211,7 @@ viewer's frame is metres east and north of the origin.
 | `furniture` | Paris street plan, lighting register | Bollards, benches, bins, kiosks, shelters, lamps | position surveyed; **type guessed from the size of the plan symbol** |
 | `groundcover` | OSM, LiDAR HD, IGN orthophotos | Lawns, beds, sand, water, play surfaces | mapped where OSM has it, otherwise classified |
 | `water` | groundcover + LiDAR HD | The level of each stretch of open water (a basin, a lock chamber) | measured on the water where the survey has returns off it, else on a dry floor (a drained lock, an empty basin), else set between the stretches beside it, else 0.15 m under its bank (a pond, a water mirror) |
-| `bridges` | OSM (`man_made=bridge` outlines; roads and paths tagged `bridge` that no outline covers) + hand files in `config/landmarks/` | Each bridge of the area with its name, kind, length and width; which have a hand model and which want one | found by rule; **the rule is a hand model for every bridge**, see below |
+| `bridges` | OSM (`man_made=bridge` outlines; roads and paths tagged `bridge` that no outline covers) + hand files in `config/landmarks/` | Each bridge of the area with its name, kind, length and width; which have a hand model, which are left out and why | found by rule; **the hard rule is a hand model for every bridge: the step fails while one has none**, see below |
 | `shops` | OSM | Each place with one of ten front types and a name | position and name mapped; front type by rule |
 | `hours` | OSM (`opening_hours` of the places the shops step keeps; nothing is downloaded) | A weekly table for each place; the export numbers each front, name and terrace with its place and writes `hours.json` (tables, places) and, in `collision.json`, which outlines are terrace tables (`timed`) | **hours mapped for about half the places; the others take the hours of another place of their kind, and are marked `assumed`**; a terrace's place: the nearest café within 15 m, by rule |
 | `streetlife` | Paris terrace permits, on-street parking register | Terraces, bicycle racks, parked cars | **position from the register, layout by rule, occupancy drawn by lot** |
@@ -245,7 +245,8 @@ is `look`. Places are given in the viewer's metres, and the page gives the addre
 | the runner | a step's output is older than what it is made from (a hand file edited, landmarks newer than the cells, cells newer than the path check) | removes that output and runs the step again |
 | every download | a gateway error (502, 503, 504) | asks again after 20 s, then 60 s (never OpenStreetMap, whose queries are sent once) |
 | `water` | a stretch of water with no return off its surface | sets it between the stretches beside it, or under its bank |
-| `bridges` | a bridge without a hand model | open: names the file to write |
+| `bridges` | a bridge without a hand model | **the step fails and the run stops**: names the bridge and the command that drafts its model |
+| `bridges` | a bridge model that is still the draft made from the survey; a bridge left a plain deck (private, beyond the outline, or named in `config/bridges.yaml`) | open: look at it in the viewer and finish the file; noted, with the reason |
 | `landmarks` | a town hall on its fitted model; a named place with nothing to fit | open: names the file to write; noted |
 | `export` | railings and barriers of the street plan across a bridge; objects standing in open water; pavement posts just off the kerb | takes them off; leaves them out; stands them back on the pavement |
 | `pathcheck` | the start stands on ground that leads nowhere | moves it to the nearest pavement of the main walkable ground |
@@ -274,29 +275,52 @@ What is not checked is listed further down, under what does not carry over.
 
 A bridge cannot be read off the data the way a house can. LiDAR's ground stops at the abutments, the
 footprints have no arch, and every bridge is its own design: an iron footbridge with stairs, a swing
-bridge, a stone arch. So the pipeline does not generate one (`pipeline/bridges.py`). It finds the
-bridges of the area, gives each the least that keeps the walk whole, and names those that want a model
-made by hand, as it does for a town hall.
+bridge, a stone arch, a concrete girder bridge over twenty tracks. So the pipeline does not generate
+one (`pipeline/bridges.py`). It finds the bridges of the area and holds each to a rule.
 
-- **Until it has a hand model a bridge is a plain deck**: the ground at the level of the banks,
-  walkable and bare. No arch, no stairs, no structure. The railings the City's street plan draws there
-  follow the stairs and the arch the deck does not have, and a swing bridge's barriers stand across its
-  road; the export takes them off (`taken_off_bridge_decks` in `streetlife_placed.json`), or the deck
-  could not be crossed.
-- **The rule holds for a bridge with an outline of its own, or over open water or open railway.** A
-  stretch of street that OpenStreetMap only tags `bridge` (over a covered canal, over the métro) is
-  listed and left as the street it looks like: the 11th has six, and none is a bridge to the eye.
+- **The rule is hard: every bridge has a hand model, and the `bridges` step fails while one has
+  none.** The run stops there; nothing is exported with a bare deck in it. The message names each
+  bridge and its OpenStreetMap way.
+- **A bridge has its hand model** when a file in `config/landmarks/` names it with `bridge: <name>`
+  (or the way's number). A bridge mapped in several pieces (a carriageway each way, a pavement each
+  side) is one bridge: the file names one piece and lists the others under `with: [<way id>, ...]`,
+  and its frame is that of the piece it names.
+- **A first model is drafted from the survey**: `AREA=<name> uv run python -m pipeline.bridges draft
+  <way id> [<way id> ...]` measures the bridge in the LiDAR returns and writes the file. Measured:
+  where the deck starts and ends (the returns classed as bridge deck), its line of heights, its
+  width, what stands along each edge and how high (nothing, a parapet, or a girder one walks
+  beside), whether something stands over the deck (a viaduct: reported in the file, not drawn), and
+  how far below the ground lies. By rule, and labelled so in the file: the pavements, every
+  thickness, and all that is under the deck (abutments, piers every 22 m with round arches where
+  OpenStreetMap says arch, every 28 m otherwise, one pier every 80 m under a deck hung between two
+  girders). `python -m pipeline.bridges measure <way id>` prints the measurements alone.
+- **A draft says `draft: true`.** It counts as a model, so the build goes on, and the report lists
+  it as an open fault until someone has looked at the bridge in the viewer, corrected the file and
+  taken the line out.
+- **What the rule holds for:** a bridge with an outline of its own, or over open water or open
+  railway. **What it leaves out**, each named in the report with its reason: a stretch of street that
+  OpenStreetMap only tags `bridge` (over a covered canal, over the métro), left as the street it
+  looks like; a bridge marked `access=private` or `no` (a station's service deck); a bridge wholly
+  beyond the outline, in the strip built as a backdrop; and a bridge named under `leave:` in
+  `config/bridges.yaml` (`leave: {<way id>: <why>}`), which is a person's decision. These stay plain
+  decks: the ground at the level of the banks, walkable and bare, with the street plan's railings
+  taken off them (`taken_off_bridge_decks` in `streetlife_placed.json`). A covered walk between two
+  buildings (`indoor=yes`) is part of those buildings and not a bridge here.
 - **Open water is closed to the walker** (`water` in `collision.json`), and the decks are cut out of
   it, so a bridge is the only way across. The mini map draws the water and offers no jump onto it.
-- **A bridge has its hand model** when a file in `config/landmarks/` names it with `bridge: <name>`
-  (or the OpenStreetMap way's number). The others are listed under `hand_model_wanted` in
-  `bridges_stats.json` and in the report; the run says so and does not stop.
+- **The ground is smooth, and a bridge must meet it.** The ground model smooths a quay wall or a
+  cutting's edge into a slope (`lidar.py`). Where the survey puts the foot of a bridge's steps on a
+  terrace that the drawn ground has smoothed away, the file brings the steps down to the drawn
+  ground and says so (`passerelle_michele_morgan.yaml`); the path check finds the cases.
 
 A bridge's hand file is written in the bridge's own frame: `a` runs along it from its western end
 (`from: east` turns it round), `c` across it to the left, heights above `ground` (the bank's altitude).
-Three solids are made for bridges and run along that frame or, with `across: true`, across it:
-`ribbon` (a strip on a line of heights: a deck, an arch rib), `stairs` (treads between two heights;
-`down_to` makes the flight a solid block of stone) and `railing` (rails, posts and crossed bars).
+Four solids are made for bridges and run along that frame or, with `across: true`, across it:
+`ribbon` (a strip on a line of heights: a deck, an arch rib; with `up_to: z` it is filled up to a
+level top, the wall over an arch), `stairs` (treads between two heights; `down_to` makes the flight a
+solid block of stone), `railing` (rails, posts and crossed bars) and `truss` (the same figure at the
+size of a girder: `height`, a panel `every` so many metres, `fill: zigzag` for one bar a panel).
+`stone: cream | ochre | white | grey | rose` picks the wash of the masonry.
 
 The file also says what is walked on, under `walk`: a list of rectangles, each with a line of heights
 along the bridge (`along: [[a, z], ...]`, `c: [c0, c1]` wide) or across it (`across: [[c, z], ...]`,
@@ -305,9 +329,12 @@ stands the walker on them (`decks` in `cells/index.json`), and the export closes
 wall line wherever it stands more than 0.45 m off the ground beside it, so the way on is where the
 steps meet the quay and nowhere else. A modelled bridge has water under it; a plain deck is ground.
 
-The canal's seven are the examples: four arched iron footbridges with steps on their own line, one
-whose landings are reached by steps along the quay (`passerelle_emmanuelle_riva.yaml`), and two road
-bridges level with the quays. Their heights were read off the LiDAR returns along each bridge's axis.
+The examples: the canal's four arched iron footbridges with steps on their own line, one whose
+landings are reached by steps along the quay (`passerelle_emmanuelle_riva.yaml`), its road bridges
+level with the quays; and from the 10th, two bridges that carry a street over the tracks of the Gare
+de l'Est between tall girders (`rue_la_fayette.yaml`, `rue_de_l_aqueduc.yaml`) and the two bridges of
+the boulevard de la Chapelle with the métro viaduct's bowed spans over them
+(`boulevard_de_la_chapelle_*.yaml`). Their heights were read off the LiDAR returns.
 To check one on foot: `cd web && npm run build && node scripts/walk.mjs <area> x:y x:y ...` walks a
 route in the built viewer and prints the height the walker stood at on each leg.
 
@@ -487,8 +514,10 @@ The look (ink and watercolour) is entirely in `web/src/look.ts` and does not dep
   meet. That is all a lock is here: no gate leaves, no sluices, no ladders, and a chamber stands at
   the level the survey happened to find it, full or drained. The quay wall is the outline of the
   water in OpenStreetMap, not a surveyed wall.
-- **Bridges** are plain decks until each has its hand model (above). In the canal area all seven
-  have one; their ironwork is by rule, not surveyed.
+- **Bridges** each have a hand model (above), or the build does not go through. What a model shows
+  above the deck is measured; ironwork, piers, arches and everything under a deck are by rule, not
+  surveyed. The aerial métro is drawn only where it crosses a modelled bridge: the rest of a viaduct
+  is not in the pipeline yet.
 - **A redrawn outline** is noticed and the area rebuilt. One drawn larger than the ground its
   downloads cover needs those downloads again: the plan lists them and the run asks first. The old
   files are set aside, not deleted.

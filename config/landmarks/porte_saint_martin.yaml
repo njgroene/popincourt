@@ -1,0 +1,40 @@
+# Porte Saint-Martin (Pierre Bullet, 1674): the triumphal arch at the head of the rue Saint-Martin. IGN lists it as
+# a monument and maps its four piers and its top as five small buildings, which the pipeline drew as houses; this file
+# places the gate itself and those footprints give way to it (`clear`).
+#
+# Measured, from IGN's footprints: four piers 1.8 m wide and 4.4 m deep, which leaves a middle opening 5.2 m wide and
+# two side openings 2.7 m wide; the top 19.0 x 6.0 m; the long side 19.4 degrees off east-west. From the LiDAR
+# returns: the top at 17.2 m (published: 18 m).
+#
+# From published descriptions: three arches; vermiculated limestone; an attic in marble; reliefs in the spandrels.
+#
+# By eye, not from a source: how high each arch rises, and the heights of the entablature, cornice and attic. The
+# reliefs are plain pale panels and the vermiculated stone is plain wall.
+#
+# Frame: a = through the gate towards the faubourg (north), c = along the gate; heights above the pavement.
+name: Porte Saint-Martin
+place: [652733.32, 6863428.22]
+axis_deg: 70.6
+ground_ring: 14
+stone: white             # pale limestone, as the houses round it
+clear: 10
+parts:
+  # ---------------- four piers
+  - box: {rect: [-2.2, 2.6, 2.2, 4.4], z: [0, 12.6]}
+  - box: {rect: [-2.2, -4.4, 2.2, -2.6], z: [0, 12.6]}
+  - box: {rect: [-2.2, 7.07, 2.2, 8.87], z: [0, 12.6]}
+  - box: {rect: [-2.2, -8.87, 2.2, -7.07], z: [0, 12.6]}
+  # ---------------- the wall over each arch, its underside the arch itself
+  - ribbon: {across: true, a: [-2.2, 2.2], up_to: 12.6, dz: [0, 0.1], along: [[-2.600, 7.800], [-2.578, 8.139], [-2.511, 8.473], [-2.402, 8.795], [-2.252, 9.100], [-2.063, 9.383], [-1.838, 9.638], [-1.583, 9.863], [-1.300, 10.052], [-0.995, 10.202], [-0.673, 10.311], [-0.339, 10.378], [-0.000, 10.400], [0.339, 10.378], [0.673, 10.311], [0.995, 10.202], [1.300, 10.052], [1.583, 9.863], [1.838, 9.638], [2.063, 9.383], [2.252, 9.100], [2.402, 8.795], [2.511, 8.473], [2.578, 8.139], [2.600, 7.800]]}
+  - ribbon: {across: true, a: [-2.2, 2.2], up_to: 12.6, dz: [0, 0.1], along: [[4.400, 4.900], [4.411, 5.074], [4.445, 5.246], [4.502, 5.411], [4.579, 5.567], [4.676, 5.713], [4.791, 5.844], [4.922, 5.959], [5.067, 6.056], [5.224, 6.133], [5.389, 6.190], [5.561, 6.224], [5.735, 6.235], [5.909, 6.224], [6.081, 6.190], [6.246, 6.133], [6.402, 6.056], [6.548, 5.959], [6.679, 5.844], [6.794, 5.713], [6.891, 5.567], [6.968, 5.411], [7.025, 5.246], [7.059, 5.074], [7.070, 4.900]]}
+  - ribbon: {across: true, a: [-2.2, 2.2], up_to: 12.6, dz: [0, 0.1], along: [[-7.070, 4.900], [-7.059, 5.074], [-7.025, 5.246], [-6.968, 5.411], [-6.891, 5.567], [-6.794, 5.713], [-6.679, 5.844], [-6.548, 5.959], [-6.403, 6.056], [-6.246, 6.133], [-6.081, 6.190], [-5.909, 6.224], [-5.735, 6.235], [-5.561, 6.224], [-5.389, 6.190], [-5.224, 6.133], [-5.068, 6.056], [-4.922, 5.959], [-4.791, 5.844], [-4.676, 5.713], [-4.579, 5.567], [-4.502, 5.411], [-4.445, 5.246], [-4.411, 5.074], [-4.400, 4.900]]}
+  # ---------------- entablature, cornice, attic
+  - box: {rect: [-2.2, -8.87, 2.2, 8.87], z: [12.6, 13.5]}
+  - box: {rect: [-3.0, -9.5, 3.0, 9.5], z: [13.5, 14.1], material: pale}
+  - box: {rect: [-2.3, -9.0, 2.3, 9.0], z: [14.1, 16.8], material: pale}
+  - box: {rect: [-2.5, -9.2, 2.5, 9.2], z: [16.8, 17.2], material: pale}
+  - group:                 # the same on both faces: a relief over each side arch, as a plain panel
+      about_deg: [0, 180]
+      parts:
+        - box: {rect: [2.2, 4.55, 2.32, 6.92], z: [7.4, 11.8], material: pale}
+        - box: {rect: [2.2, -6.92, 2.32, -4.55], z: [7.4, 11.8], material: pale}

@@ -125,8 +125,9 @@ water is closed to the walker: a bridge is the only way across.
 
 **11. `bridges`.** A bridge cannot be read off the data the way a house can: the ground stops at the
 abutments, the footprints have no arch, and every bridge is its own design. So this step only finds
-them (OpenStreetMap) and gives each a plain walkable deck, and a rule asks for the rest: every bridge
-gets a model made by hand ([below](#bridges-by-hand)). The Canal Saint-Martin area has seven.
+them (OpenStreetMap), and a hard rule does the rest: every bridge gets a model made by hand
+([below](#bridges-by-hand)), and the build stops at this step while one has none. The Canal
+Saint-Martin area has seven.
 
 ![A basin, a swing bridge and a footbridge, the locks beyond](docs/stages/44_canal_above.png)
 
@@ -265,7 +266,11 @@ photograph in it; the photographs gave the counts and which colour goes where.
 
 #### Bridges, by hand
 
-The second rule: **every bridge gets a hand model**, and until it has one it is a plain deck. A
+The second rule is a hard one: **every bridge gets a hand model**, and the build does not go past
+the `bridges` step while one has none. A first file is drafted from the survey
+(`python -m pipeline.bridges draft <way id>`: the span, the deck's heights, its width and what stands
+along its edges are measured; what is under the deck is set by rule) and then corrected by whoever
+runs the pipeline, after a look at the bridge in the viewer. A
 bridge's file is written in the bridge's own frame, along it and across it, and uses three more
 solids: a `ribbon` (a strip that follows a line of heights: a deck, an arch rib), `stairs` and a
 `railing`. The heights come from the LiDAR returns along the bridge's axis: where the steps start,
@@ -721,8 +726,9 @@ and says how), *open* (it needs you, and says what to do) or *noted* (a limit of
 what a build now puts right without asking: an outline redrawn since the area was built (it builds
 again), an output older than what it is made from (made again), a start point shut in a courtyard
 (moved to the nearest pavement), a strip of street the outline cuts off from the rest (left out of the
-walk), the street plan's railings standing across a bridge (taken off). What it hands to you: a bridge
-or a town hall without its hand model, a street something closes off, a bridge that cannot be crossed.
+walk), the street plan's railings standing across a bridge (taken off). What it hands to you: a town
+hall without its hand model, a bridge model still in draft, a street something closes off, a bridge
+that cannot be crossed. A bridge with no model at all stops the build.
 The full list is in [docs/PIPELINE.md](docs/PIPELINE.md#faults-found-repaired-or-handed-to-you).
 
 Every build ends by writing the report as one page, `data/areas/<name>/report.html`: what needs a
@@ -735,10 +741,9 @@ from it (courtyards, gardens), water, and any strip cut off or closed off.
 
 ![The map of where one can walk, from the same page](docs/stages/43_report_walk.png)
 
-Two rules ask for work by hand, and the report names what they still want: an area's town hall gets a
-hand model, and so does every bridge. Until a bridge has one it is a plain walkable deck over the
-water, which the walker cannot otherwise cross. With one, the walker climbs its steps and crosses on
-its deck: the seven bridges of the Canal Saint-Martin area are the examples
+Two rules ask for work by hand: an area's town hall gets a hand model (the report names one that
+still wants it), and so does every bridge, which is the harder rule: the build stops until each has
+one. The walker climbs a bridge's steps and crosses on its deck: the seven bridges of the Canal Saint-Martin area are the examples
 ([docs/PIPELINE.md](docs/PIPELINE.md#bridges-the-rule-is-a-hand-model-for-each)). What the pipeline
 checks and repairs by itself is listed [there too](docs/PIPELINE.md#faults-found-repaired-or-handed-to-you).
 

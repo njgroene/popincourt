@@ -1,0 +1,28 @@
+# Pont Maria Casarès over the canal Saint-Martin: a short road bridge level with the quays.
+# Drafted from the survey, then looked at in the viewer from the deck and from above.
+#
+# Measured in the LiDAR returns: the span (a = -4.0 to 20.0 m), the deck's line of heights, its width (c = -9.4 to 8.3),
+# and along each edge: left: none seen; right: none seen.
+# The ground beside the span lies 2.8 m below the bank.
+# Approaches: west: the street's level is followed to a = -15.0, where the drawn ground meets it; east: the street's level is followed to a = 31.0, where the drawn ground meets it.
+# By rule, not measured: the pavements, how thick the deck and its edges are, and everything under the deck (piers every 28 m, a girder under each edge).
+#
+# Frame: a = along the bridge from its western end, c = to the left of someone crossing eastwards;
+# heights above `ground`, the bank at the western end.
+bridge: Pont Maria Casarès
+ground: 46.2
+stone: grey
+walk:
+  - {along: [[-15.0, -0.25], [-11.0, -0.14], [-7.0, -0.02], [-4.0, 0.05], [8.0, 0.25], [20.0, 0.02], [23.0, -0.11], [27.0, -0.22], [31.0, -0.32]], c: [-9.1, 8.0]}
+parts:
+  - ribbon: {along: [[-7.0, -0.02], [-4.0, 0.05], [8.0, 0.25], [20.0, 0.02], [23.0, -0.11]], c: [-9.4, 8.3], dz: [-0.7, -0.02]}                    # the deck
+  - ribbon: {along: [[-15.0, -0.25], [-11.0, -0.14], [-7.0, -0.02]], c: [-9.4, 8.3], dz: [-4.0, -0.02]}                    # an approach: the street kept level where the drawn ground sags
+  - ribbon: {along: [[23.0, -0.11], [27.0, -0.22], [31.0, -0.32]], c: [-9.4, 8.3], dz: [-4.0, -0.02]}                    # an approach: the street kept level where the drawn ground sags
+  - ribbon: {along: [[-15.0, -0.25], [-11.0, -0.14], [-7.0, -0.02], [-4.0, 0.05], [8.0, 0.25], [20.0, 0.02], [23.0, -0.11], [27.0, -0.22], [31.0, -0.32]], c: [5.3, 8.0], dz: [-0.02, 0.14], material: pale}      # pavements, by rule
+  - ribbon: {along: [[-15.0, -0.25], [-11.0, -0.14], [-7.0, -0.02], [-4.0, 0.05], [8.0, 0.25], [20.0, 0.02], [23.0, -0.11], [27.0, -0.22], [31.0, -0.32]], c: [-9.1, -6.4], dz: [-0.02, 0.14], material: pale}
+  - railing: {along: [[-4.0, 0.05], [8.0, 0.25], [20.0, 0.02]], c: 8.15, every: 2.0, height: 1.05, material: green}          # left: a railing, by rule: none was seen
+  - railing: {along: [[-4.0, 0.05], [8.0, 0.25], [20.0, 0.02]], c: -9.25, every: 2.0, height: 1.05, material: green}          # right: a railing, by rule: none was seen
+  - ribbon: {along: [[-4.0, 0.05], [8.0, 0.25], [20.0, 0.02]], c: [-9.4, -8.9], dz: [-1.8, -0.02], material: metal}                    # a girder under the edge, by rule
+  - ribbon: {along: [[-4.0, 0.05], [8.0, 0.25], [20.0, 0.02]], c: [7.8, 8.3], dz: [-1.8, -0.02], material: metal}                    # a girder under the edge, by rule
+  - box: {rect: [-5.2, -9.1, -3.8, 8.0], z: [-3.3, -0.65]}              # an abutment, by rule
+  - box: {rect: [19.8, -9.1, 21.2, 8.0], z: [-3.3, -0.68]}              # an abutment, by rule

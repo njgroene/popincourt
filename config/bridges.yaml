@@ -1,0 +1,4 @@
+# Bridges left without a hand model for a reason no rule covers (pipeline/bridges.py, docs/PIPELINE.md).
+# The bridge rule is hard: every bridge gets a model. A line here is a person's decision, with its reason.
+leave:
+  1192622200: "a pavement carried over the railway cutting north of the Gare de l'Est; the ground model smooths the cutting's 10 m wall into a slope, so a model of it floats above the drawn street. Left out by the owner on 27 December 2026 until the ground model keeps such a wall"

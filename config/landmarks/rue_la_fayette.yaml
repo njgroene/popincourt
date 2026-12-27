@@ -1,0 +1,29 @@
+# Rue La Fayette over the tracks of the Gare de l'Est: the roadway and its pavements between two tall concrete girders of crossed bars.
+# Drafted from the survey, then looked at in the viewer from the deck and from above.
+#
+# Measured in the LiDAR returns: the span (a = 16.0 to 146.0 m), the deck's line of heights, its width (c = -9.7 to 9.0),
+# and along each edge: left: girder 7.6 m high at c = 9.7; right: girder 7.5 m high at c = -10.4.
+# The ground beside the span lies 9.0 m below the bank.
+# Approaches: west: cut by hand at a = 5, where the junction begins and the picture shows the deck arriving level; east: the street's level is followed to a = 169.0, where the drawn ground meets it.
+# By rule, not measured: the pavements, how thick the deck and its edges are, and everything under the deck (piers every 80 m, a girder under each edge).
+#
+# Frame: a = along the bridge from its western end, c = to the left of someone crossing eastwards;
+# heights above `ground`, the bank at the western end.
+bridge: Rue La Fayette
+ground: 53.99
+stone: grey
+walk:
+  - {along: [[5.0, -0.11], [9.0, -0.14], [13.0, -0.17], [16.0, -0.10], [27.8, -0.22], [39.6, -0.28], [51.5, -0.32], [63.3, -0.37], [75.1, -0.43], [86.9, -0.49], [98.7, -0.57], [110.5, -0.64], [122.4, -0.72], [134.2, -0.79], [146.0, -0.85], [149.0, -0.87], [153.0, -0.89], [157.0, -0.99], [161.0, -1.14], [165.0, -1.27], [169.0, -1.43]], c: [-9.8, 9.1]}
+parts:
+  - ribbon: {along: [[13.0, -0.17], [16.0, -0.10], [27.8, -0.22], [39.6, -0.28], [51.5, -0.32], [63.3, -0.37], [75.1, -0.43], [86.9, -0.49], [98.7, -0.57], [110.5, -0.64], [122.4, -0.72], [134.2, -0.79], [146.0, -0.85], [149.0, -0.87]], c: [-9.7, 9.0], dz: [-0.7, -0.02]}                    # the deck
+  - ribbon: {along: [[5.0, -0.11], [9.0, -0.14], [13.0, -0.17]], c: [-9.7, 9.0], dz: [-4.0, -0.02]}                    # an approach: the street kept level where the drawn ground sags
+  - ribbon: {along: [[149.0, -0.87], [153.0, -0.89], [157.0, -0.99], [161.0, -1.14], [165.0, -1.27], [169.0, -1.43]], c: [-9.7, 9.0], dz: [-4.0, -0.02]}                    # an approach: the street kept level where the drawn ground sags
+  - ribbon: {along: [[5.0, -0.11], [9.0, -0.14], [13.0, -0.17], [16.0, -0.10], [27.8, -0.22], [39.6, -0.28], [51.5, -0.32], [63.3, -0.37], [75.1, -0.43], [86.9, -0.49], [98.7, -0.57], [110.5, -0.64], [122.4, -0.72], [134.2, -0.79], [146.0, -0.85], [149.0, -0.87], [153.0, -0.89], [157.0, -0.99], [161.0, -1.14], [165.0, -1.27], [169.0, -1.43]], c: [6.3, 9.1], dz: [-0.02, 0.14], material: pale}      # pavements, by rule
+  - ribbon: {along: [[5.0, -0.11], [9.0, -0.14], [13.0, -0.17], [16.0, -0.10], [27.8, -0.22], [39.6, -0.28], [51.5, -0.32], [63.3, -0.37], [75.1, -0.43], [86.9, -0.49], [98.7, -0.57], [110.5, -0.64], [122.4, -0.72], [134.2, -0.79], [146.0, -0.85], [149.0, -0.87], [153.0, -0.89], [157.0, -0.99], [161.0, -1.14], [165.0, -1.27], [169.0, -1.43]], c: [-9.8, -7.0], dz: [-0.02, 0.14], material: pale}
+  - truss: {along: [[16.0, -0.10], [27.8, -0.22], [39.6, -0.28], [51.5, -0.32], [63.3, -0.37], [75.1, -0.43], [86.9, -0.49], [98.7, -0.57], [110.5, -0.64], [122.4, -0.72], [134.2, -0.79], [146.0, -0.85]], c: 9.7, height: 7.6, every: 7.6, chord: 0.7, post: 0.3, bar: 0.28, fill: zigzag}      # left: the girder, as high as measured; its panels by rule
+  - truss: {along: [[16.0, -0.10], [27.8, -0.22], [39.6, -0.28], [51.5, -0.32], [63.3, -0.37], [75.1, -0.43], [86.9, -0.49], [98.7, -0.57], [110.5, -0.64], [122.4, -0.72], [134.2, -0.79], [146.0, -0.85]], c: -10.4, height: 7.5, every: 7.5, chord: 0.7, post: 0.3, bar: 0.28, fill: zigzag}      # right: the girder, as high as measured; its panels by rule
+  - ribbon: {along: [[16.0, -0.10], [27.8, -0.22], [39.6, -0.28], [51.5, -0.32], [63.3, -0.37], [75.1, -0.43], [86.9, -0.49], [98.7, -0.57], [110.5, -0.64], [122.4, -0.72], [134.2, -0.79], [146.0, -0.85]], c: [-9.7, -9.2], dz: [-1.8, -0.02], material: metal}                    # a girder under the edge, by rule
+  - ribbon: {along: [[16.0, -0.10], [27.8, -0.22], [39.6, -0.28], [51.5, -0.32], [63.3, -0.37], [75.1, -0.43], [86.9, -0.49], [98.7, -0.57], [110.5, -0.64], [122.4, -0.72], [134.2, -0.79], [146.0, -0.85]], c: [8.5, 9.0], dz: [-1.8, -0.02], material: metal}                    # a girder under the edge, by rule
+  - box: {rect: [14.8, -9.4, 16.2, 8.7], z: [-9.5, -0.80]}              # an abutment, by rule
+  - box: {rect: [80.4, -9.4, 81.6, 8.7], z: [-9.5, -1.16]}              # a pier, by rule
+  - box: {rect: [145.8, -9.4, 147.2, 8.7], z: [-9.5, -1.55]}              # an abutment, by rule

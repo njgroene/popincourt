@@ -28,7 +28,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
-from shapely.geometry import Point, Polygon
+from shapely.geometry import Point, Polygon, LineString
 
 from . import area, issues, osm, test_area
 from .common import INTERIM, OUT, load_origin
@@ -288,14 +288,41 @@ def run() -> dict:
             continue
         c = np.asarray(deck.minimum_rotated_rectangle.exterior.coords)
         e = [(c[0] + c[1]) / 2, (c[2] + c[3]) / 2] if np.hypot(*(c[1] - c[0])) < np.hypot(*(c[2] - c[1])) else [(c[1] + c[2]) / 2, (c[3] + c[0]) / 2]
-        on = ra.walk & ra.mask(deck.buffer(2.5))
+        inner = deck.buffer(-0.6)                               # the deck itself: ground beside it or under a girder's foot is not a crossing
+        on = ra.walk & ra.mask(inner if not inner.is_empty else deck)
         lab, _ = ndimage.label(on, structure=np.ones((3, 3)))
-        ends = [ra.nearest(p[0], p[1], on) for p in e]
-        ok = all(q[0] is not None and q[1] < 6 for q in ends) and lab[ends[0][0]] == lab[ends[1][0]]
-        ok = bool(ok and np.isfinite(dist[ends[0][0]]))
-        res["bridges"][b["name"]] = ok
-        if not ok:
-            issues.found("bridge_not_crossed", f"{b['name']} cannot be walked across", where=(deck.centroid.x + ox, deck.centroid.y + oy),
+        # each end is the whole short side of the deck, not its middle point: a wide bridge may be walked on one half
+        # only (the outline runs along its axis), and under a girder's foot lies ground that is not the deck
+        ax = (e[1] - e[0]) / max(float(np.hypot(*(e[1] - e[0]))), 1e-6)
+        across = np.array([-ax[1], ax[0]]) * (min(np.hypot(*(c[1] - c[0])), np.hypot(*(c[2] - c[1]))) / 2 + 2.5)
+        zones = [on & ra.mask(LineString([p - across, p + across]).buffer(8.0)) for p in e]
+        near = all(z_.any() for z_ in zones)
+        through = (set(np.unique(lab[zones[0]])) & set(np.unique(lab[zones[1]]))) - {0} if near else set()
+        joined = bool(through)
+        ok = bool(joined and any(np.isfinite(dist[lab == i]).any() for i in through))
+        key = b["name"] if b["name"] not in res["bridges"] else f"{b['name']} ({b['id']})"      # several bridges may carry one street's name
+        res["bridges"][key] = ok
+        at = (deck.centroid.x + ox, deck.centroid.y + oy)
+        if ok:
+            continue
+        if b.get("left"):
+            # a bridge the rule leaves out is a plain deck and is owed no crossing: said, not handed to anyone
+            issues.found("bridge_left_not_crossed", f"{b['name']} is not crossed on foot; it is left a plain deck ({b['left'][:80]})", where=at, step="pathcheck")
+        elif not any(z_.any() for z_ in zones):
+            # no walkable ground at either end: railway land, a station's own footbridge, a deck inside a building.
+            # Not a crossing the walker is owed.
+            res["bridges"].pop(key)
+            res.setdefault("bridges_out_of_reach", []).append(key)
+            issues.found("bridge_out_of_reach", f"{b['name']} has no ground that can be walked on at either end: it stands where the walker "
+                         "cannot go (railway land, a private deck)", where=at, step="pathcheck")
+        elif joined:
+            issues.found("bridge_not_crossed", f"{b['name']} can be walked across, and no way leads to it from the streets", where=at,
+                         todo="the ground at its ends is closed off: look for a railing or a wall between it and the nearest pavement", step="pathcheck")
+        elif not near:
+            issues.found("bridge_not_crossed", f"{b['name']} cannot be walked across: no ground that can be walked on lies at one of its ends", where=at,
+                         todo="its deck is missing or lies off the ground at that end: look at it in the viewer; a hand file's `walk` gives a bridge its deck and steps", step="pathcheck")
+        else:
+            issues.found("bridge_not_crossed", f"{b['name']} cannot be walked across: its two ends are not joined", where=at,
                          todo="something stands across its deck or closes its ends: look at the railings round it (collision.json: solids, posts)", step="pathcheck")
 
     # ---- open water is never walked on
@@ -357,4 +384,5 @@ def left_out() -> set[str]:
 
 
 if __name__ == "__main__":
+    RESULT.unlink(missing_ok=True)      # run by hand it checks again; the pipeline keeps a result that is newer than its sources
     print(json.dumps(run(), indent=1, ensure_ascii=False))

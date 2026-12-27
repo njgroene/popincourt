@@ -32,12 +32,13 @@ reach there). It is a short list of solids in the landmark's own frame, in metre
 many-sided solid given as radius against height), `box` (a rectangle or outline between two heights,
 with a flat, pyramid or gable top, or a roof that climbs to a smaller outline: `taper`, `hip`), `limb` (a tapering round bar between two points: an arm, a pole, the
 body of an animal), `ribbon` (a strip that follows a line of heights `along: [[a, z], ...]`, straight or as a `curve`, `c: [c0, c1]` wide and
-`dz: [below, above]` thick: a deck, an arch, a handrail), `stairs` (treads `from: [a, z]` `to: [a, z]`, `c` wide; `down_to` makes the flight a solid
-block) and `railing` (a top rail, a foot rail, posts and crossed bars on a line of heights, at `c`); these three run across the frame with `across: true`
+`dz: [below, above]` thick: a deck, an arch, a handrail; `up_to: z` gives it a level top instead, the wall over an arch), `stairs` (treads `from: [a, z]` `to: [a, z]`, `c` wide; `down_to` makes the flight a solid
+block), `railing` (a top rail, a foot rail, posts and crossed bars on a line of heights, at `c`) and `truss` (the same figure as high as a girder: `height`, a panel `every` so many metres, `chord`, `post` and `bar` thick, `fill: zigzag` for one bar a panel); these four run across the frame with `across: true`
 (heights against c, `a` for the width). Then `figure` (a plain stand-in for a person, a rider or a lion: a pose, a height, where it
 stands and which way it faces; statues.py draws it) and `group` (some of these, repeated turned about the
 axis by each angle of `about_deg`). `places: [[x, y], ...]` stands the same model at several points (a pair
-of columns), and `name` beside `match` names a monument IGN leaves unnamed. Sizes and positions are meant
+of columns), `name` beside `match` names a monument IGN leaves unnamed, and `stone: cream | ochre | white | grey | rose` picks the wash
+of its walls (by lot otherwise). Sizes and positions are meant
 to be read off the fit and the LiDAR returns:
 
     uv run python -m pipeline.landmarks draft "Colonne de Juillet"     # the fit, written as a hand file to edit
@@ -97,6 +98,7 @@ HAND_WANTED = {"Mairie"}    # the rule: an area's town hall gets a hand model; a
 # None: a wall or roof colour; a number: the prop colour code in COLOR_0 alpha
 MATERIALS = {"stone": None, "roof": None, "bronze": 28, "metal": 40, "glass": 64, "tile": 71, "wood": 80, "green": 103, "yellow": 111,
              "pale": 120, "planted": 146, "red": 160, "gilt": 200}
+STONES = ["cream", "ochre", "white", "grey", "rose"]     # `stone:` in a hand file: the washes of look.ts (wallColour), in its order
 UNDER = 1.5                 # m: a hand box whose foot is this far off the ground gets an underside
 PLANTED = 2.0               # a flat roof is a garden when this many times more returns on it are classed vegetation than anything else
 
@@ -561,6 +563,8 @@ def load() -> list[dict]:
         return json.loads(OUT.read_text())
     out, skipped = _fit_all()
     used, stat = _apply_hand(out)
+    placed = {lm["name"] for lm in out if lm.get("hand_file")}
+    skipped = [s for s in skipped if s["name"] not in placed]      # a hand file stands it where it is: it has its model
     OUT.write_text(json.dumps(out, ensure_ascii=False))
     (INTERIM / "landmarks_stats.json").write_text(json.dumps({
         "modelled": [{"name": v["name"], "nature": v["nature"], "detail": v["detail"], "kind": v["kind"],
@@ -671,7 +675,7 @@ def _resolve(hand: dict, lm: dict) -> list[dict]:
                 r0, r1 = (r if isinstance(r, list) else [r, r])
                 out.append({"type": "limb", "p0": [*R(a0, c0), float(z0)], "p1": [*R(a1, c1), float(z1)], "r": [float(r0), float(r1)], "sides": int(q.get("sides", 6)),
                             "material": mat, "top": float(max(z0 + r0, z1 + r1))})
-            elif kind in ("ribbon", "stairs", "railing"):
+            elif kind in ("ribbon", "stairs", "railing", "truss"):
                 # these three run along the frame's a axis, or across it (`across: true`: heights against c, `a` gives the width)
                 P = (lambda s_, t_: R(t_, s_)) if q.get("across") else R
                 wide = q.get("a" if q.get("across") else "c")
@@ -680,7 +684,8 @@ def _resolve(hand: dict, lm: dict) -> list[dict]:
                     c0, c1 = wide
                     d0, d1 = q.get("dz", [-0.2, 0.0])
                     out.append({"type": "ribbon", "left": [[*P(ai, c1), float(zi)] for ai, zi in zip(a, z)], "right": [[*P(ai, c0), float(zi)] for ai, zi in zip(a, z)],
-                                "dz": [float(d0), float(d1)], "material": mat, "top": float(max(z) + d1)})
+                                "dz": [float(d0), float(d1)], "material": mat, "top": float(max(z) + d1),
+                                **({"up_to": float(q["up_to"]), "top": float(q["up_to"])} if q.get("up_to") is not None else {})})
                 elif kind == "stairs":                    # a flight of treads between two heights; `down_to` makes it a solid block
                     (a0, z0), (a1, z1) = q["from"], q["to"]
                     c0, c1 = wide
@@ -693,20 +698,26 @@ def _resolve(hand: dict, lm: dict) -> list[dict]:
                         out.append({"type": "box", "ring": [P(a_, c_) for a_, c_ in ring], "z": [foot, float(top_)], "roof": "flat", "top": float(top_),
                                     "material": mat, "walls": "blind"})
                 else:                                     # a railing on a line of heights: a top rail, a foot rail, posts, and crossed bars between them
-                    h_, every = float(q.get("height", 1.0)), float(q.get("every", 1.5))
+                    # a truss is the same figure at the size of a girder: chords, posts and crossed bars one walks beside
+                    big = kind == "truss"
+                    h_, every = float(q.get("height", 6.0 if big else 1.0)), float(q.get("every", q.get("height", 6.0) if big else 1.5))
+                    rail, post, bar = (float(q.get(k_, d_)) for k_, d_ in (("chord", 0.5 if big else 0.07), ("post", 0.18 if big else 0.035), ("bar", 0.14 if big else 0.016)))
                     a, z = _along(q["along"], q.get("curve", False), every, always=True)
                     c_ = float(wide if not isinstance(wide, list) else wide[0])
-                    for d0, d1 in ((h_ - 0.07, h_), (0.08, 0.13)):
-                        out.append({"type": "ribbon", "left": [[*P(ai, c_ + 0.035), float(zi)] for ai, zi in zip(a, z)], "right": [[*P(ai, c_ - 0.035), float(zi)] for ai, zi in zip(a, z)],
+                    for d0, d1 in ((h_ - rail, h_), ((0.0, rail) if big else (0.08, 0.13))):
+                        out.append({"type": "ribbon", "left": [[*P(ai, c_ + rail / 2), float(zi)] for ai, zi in zip(a, z)], "right": [[*P(ai, c_ - rail / 2), float(zi)] for ai, zi in zip(a, z)],
                                     "dz": [d0, d1], "material": mat, "top": float(max(z) + h_)})
+                    low = rail if big else 0.13
+                    fill = q.get("fill", "cross")             # cross: posts and crossed bars; zigzag: one bar a panel, up then down, posts at the ends only
                     for i, (ai, zi) in enumerate(zip(a, z)):
-                        out.append({"type": "limb", "p0": [*P(ai, c_), float(zi)], "p1": [*P(ai, c_), float(zi + h_)], "r": [0.035, 0.035], "sides": 4, "material": mat, "top": float(zi + h_)})
-                        if i and q.get("fill", "cross") == "cross":
-                            for za, zb in ((0.13, h_ - 0.07), (h_ - 0.07, 0.13)):
-                                out.append({"type": "limb", "p0": [*P(a[i - 1], c_), float(z[i - 1] + za)], "p1": [*P(ai, c_), float(zi + zb)], "r": [0.016, 0.016], "sides": 3,
+                        if fill != "zigzag" or i in (0, len(a) - 1):
+                            out.append({"type": "limb", "p0": [*P(ai, c_), float(zi)], "p1": [*P(ai, c_), float(zi + h_)], "r": [post, post], "sides": 4, "material": mat, "top": float(zi + h_)})
+                        if i and fill in ("cross", "zigzag"):
+                            for za, zb in ((low, h_ - rail), (h_ - rail, low)) if fill == "cross" else (((low, h_ - rail),) if i % 2 else ((h_ - rail, low),)):
+                                out.append({"type": "limb", "p0": [*P(a[i - 1], c_), float(z[i - 1] + za)], "p1": [*P(ai, c_), float(zi + zb)], "r": [bar, bar], "sides": 4 if big else 3,
                                             "material": mat, "top": float(max(z[i - 1], zi) + h_)})
             else:
-                raise ValueError(f"{hand['file']}: unknown solid {kind!r}; spindle, box, limb, ribbon, stairs, railing, figure or group")
+                raise ValueError(f"{hand['file']}: unknown solid {kind!r}; spindle, box, limb, ribbon, stairs, railing, truss, figure or group")
 
     solids(hand.get("parts", []), 0.0)
     return out
@@ -798,7 +809,8 @@ def _place_bridge(hand: dict, out: list[dict]) -> bool:
     its western end (`from: east` turns it round), `c` across it to the left, heights above the bank at a = 0
     (or above `ground`, an altitude). `walk` in the file is what the walker crosses on (_walk)."""
     from . import bridges
-    b = next((x for x in bridges.load() if str(hand["bridge"]) in (x["name"], str(x["id"]))), None)
+    found = bridges.load()
+    b = next((x for x in found if str(hand["bridge"]) == str(x["id"])), None) or next((x for x in found if str(hand["bridge"]) == x["name"]), None)
     if b is None:
         return False
     o, e, length = bridges.frame(b, hand.get("from", "west"))
@@ -808,6 +820,8 @@ def _place_bridge(hand: dict, out: list[dict]) -> bool:
           "at": [float(o[0] + e[0] * length / 2), float(o[1] + e[1] * length / 2)], "length": float(length)}
     lm["hand"] = _resolve({**hand, "origin": [float(o[0]), float(o[1])], "axis_deg": deg}, lm)
     lm["hand_file"] = hand["file"]
+    if hand.get("stone"):
+        lm["stone"] = hand["stone"]
     w = _walk(hand, o, e, g)
     if w:
         lm["walk"] = w
@@ -831,6 +845,8 @@ def _place(hand: dict, out: list[dict], id_: str, nature: str = "Monument") -> b
     lm = {"id": id_, "name": hand.get("name", hand["file"]), "nature": nature, "detail": "", "kind": "monument", "ground": g, "parts": [], "bids": bids}
     lm["hand"] = _resolve({**hand, "origin": [x, y]}, lm)
     lm["hand_file"] = hand["file"]
+    if hand.get("stone"):
+        lm["stone"] = hand["stone"]
     out.append(lm)
     return True
 
@@ -851,6 +867,8 @@ def _apply_hand(out: list[dict]) -> tuple[list[str], dict]:
             if lm["name"] == hand["match"] or lm["id"] == hand["match"]:
                 lm["hand"] = _resolve(hand, lm)
                 lm["hand_file"] = hand["file"]
+                if hand.get("stone"):
+                    lm["stone"] = hand["stone"]
                 if hand.get("name"):                      # IGN leaves some monuments unnamed
                     lm["name"] = hand["name"]
                 if hand.get("ground") is not None:        # the altitude the file's heights are measured from
@@ -1023,6 +1041,8 @@ def _cells(poly: Polygon, model):
 def add(m, lm: dict, ground: float, base: float, cls_wall: int, cls_roof: int, triangulate, runs, hsh, cls_prop: int = 6):
     """Mesh one landmark. `ground` is its ground level in the mesh's z, `base` how far down its walls go."""
     church_like = lm["kind"] == "church"
+    if lm.get("stone") in STONES:                         # the hand file names its stone: the viewer picks the wall's wash by this byte
+        hsh = (hsh[0] - hsh[0] % 5 + STONES.index(lm["stone"]) if hsh[0] < 250 else STONES.index(lm["stone"]), *hsh[1:])
     stone = lambda code: (cls_wall, hsh[0], hsh[1], code)
     slate = (cls_roof, hsh[0], hsh[1], 255)
     whole = footprint(lm).boundary if lm["parts"] else shapely.LineString()
@@ -1193,9 +1213,11 @@ def add(m, lm: dict, ground: float, base: float, cls_wall: int, cls_roof: int, t
     def ribbon(h):
         L, Rr, (d0, d1), col = np.array(h["left"], float), np.array(h["right"], float), h["dz"], paint(h.get("material", "stone"))
         up = np.array([0.0, 0.0, 1.0])
+        flat = h.get("up_to")                             # a level top: the wall over an arch, not a strip of one thickness
+        over = (lambda p: np.array([p[0], p[1], ground + flat])) if flat is not None else (lambda p: p + up * (ground + d1))
         for i in range(len(L) - 1):
             c = [L[i] + up * (ground + d0), Rr[i] + up * (ground + d0), Rr[i + 1] + up * (ground + d0), L[i + 1] + up * (ground + d0),
-                 L[i] + up * (ground + d1), Rr[i] + up * (ground + d1), Rr[i + 1] + up * (ground + d1), L[i + 1] + up * (ground + d1)]
+                 over(L[i]), over(Rr[i]), over(Rr[i + 1]), over(L[i + 1])]
             mid = np.mean(c, axis=0)
             faces = [(4, 5, 6, 7), (0, 1, 2, 3), (0, 3, 7, 4), (1, 2, 6, 5)] + ([(0, 1, 5, 4)] if i == 0 else []) + ([(3, 2, 6, 7)] if i == len(L) - 2 else [])
             for f in faces:

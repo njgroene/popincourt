@@ -1,0 +1,28 @@
+# Rue de l'Aqueduc over the tracks of the Gare de l'Est: a narrower deck between two girders higher than its neighbour's.
+# Drafted from the survey, then looked at in the viewer from the deck and from above.
+#
+# Measured in the LiDAR returns: the span (a = 18.0 to 130.0 m), the deck's line of heights, its width (c = -7.8 to 7.1),
+# and along each edge: left: girder 9.2 m high at c = 7.8; right: girder 9.6 m high at c = -7.9.
+# The ground beside the span lies 10.2 m below the bank.
+# Approaches: west: the street's level is followed to a = -5.0, where the drawn ground meets it; east: the street's level is followed to a = 145.0, where the drawn ground meets it.
+# By rule, not measured: the pavements, how thick the deck and its edges are, and everything under the deck (piers every 80 m, a girder under each edge).
+#
+# Frame: a = along the bridge from its western end, c = to the left of someone crossing eastwards;
+# heights above `ground`, the bank at the western end.
+bridge: Rue de l'Aqueduc
+ground: 55.05
+stone: grey
+walk:
+  - {along: [[-5.0, -0.01], [-1.0, -0.03], [3.0, -0.04], [7.0, -0.08], [11.0, -0.09], [15.0, -0.12], [18.0, -0.17], [30.4, -0.27], [42.9, -0.36], [55.3, -0.44], [67.8, -0.51], [80.2, -0.57], [92.7, -0.65], [105.1, -0.72], [117.6, -0.77], [130.0, -0.81], [133.0, -0.82], [137.0, -0.82], [141.0, -0.79], [145.0, -0.82]], c: [-7.3, 7.2]}
+parts:
+  - ribbon: {along: [[15.0, -0.12], [18.0, -0.17], [30.4, -0.27], [42.9, -0.36], [55.3, -0.44], [67.8, -0.51], [80.2, -0.57], [92.7, -0.65], [105.1, -0.72], [117.6, -0.77], [130.0, -0.81], [133.0, -0.82]], c: [-7.8, 7.1], dz: [-0.7, -0.02]}                    # the deck
+  - ribbon: {along: [[-5.0, -0.01], [-1.0, -0.03], [3.0, -0.04], [7.0, -0.08], [11.0, -0.09], [15.0, -0.12]], c: [-7.8, 7.1], dz: [-4.0, -0.02]}                    # an approach: the street kept level where the drawn ground sags
+  - ribbon: {along: [[133.0, -0.82], [137.0, -0.82], [141.0, -0.79], [145.0, -0.82]], c: [-7.8, 7.1], dz: [-4.0, -0.02]}                    # an approach: the street kept level where the drawn ground sags
+  - ribbon: {along: [[-5.0, -0.01], [-1.0, -0.03], [3.0, -0.04], [7.0, -0.08], [11.0, -0.09], [15.0, -0.12], [18.0, -0.17], [30.4, -0.27], [42.9, -0.36], [55.3, -0.44], [67.8, -0.51], [80.2, -0.57], [92.7, -0.65], [105.1, -0.72], [117.6, -0.77], [130.0, -0.81], [133.0, -0.82], [137.0, -0.82], [141.0, -0.79], [145.0, -0.82]], c: [5.0, 7.2], dz: [-0.02, 0.14], material: pale}      # pavements, by rule
+  - ribbon: {along: [[-5.0, -0.01], [-1.0, -0.03], [3.0, -0.04], [7.0, -0.08], [11.0, -0.09], [15.0, -0.12], [18.0, -0.17], [30.4, -0.27], [42.9, -0.36], [55.3, -0.44], [67.8, -0.51], [80.2, -0.57], [92.7, -0.65], [105.1, -0.72], [117.6, -0.77], [130.0, -0.81], [133.0, -0.82], [137.0, -0.82], [141.0, -0.79], [145.0, -0.82]], c: [-7.3, -5.1], dz: [-0.02, 0.14], material: pale}
+  - truss: {along: [[18.0, -0.17], [30.4, -0.27], [42.9, -0.36], [55.3, -0.44], [67.8, -0.51], [80.2, -0.57], [92.7, -0.65], [105.1, -0.72], [117.6, -0.77], [130.0, -0.81]], c: 7.8, height: 9.2, every: 9.2, chord: 0.7, post: 0.3, bar: 0.28, fill: zigzag}      # left: the girder, as high as measured; its panels by rule
+  - truss: {along: [[18.0, -0.17], [30.4, -0.27], [42.9, -0.36], [55.3, -0.44], [67.8, -0.51], [80.2, -0.57], [92.7, -0.65], [105.1, -0.72], [117.6, -0.77], [130.0, -0.81]], c: -7.9, height: 9.6, every: 9.6, chord: 0.7, post: 0.3, bar: 0.28, fill: zigzag}      # right: the girder, as high as measured; its panels by rule
+  - ribbon: {along: [[18.0, -0.17], [30.4, -0.27], [42.9, -0.36], [55.3, -0.44], [67.8, -0.51], [80.2, -0.57], [92.7, -0.65], [105.1, -0.72], [117.6, -0.77], [130.0, -0.81]], c: [-7.8, -7.3], dz: [-1.8, -0.02], material: metal}                    # a girder under the edge, by rule
+  - ribbon: {along: [[18.0, -0.17], [30.4, -0.27], [42.9, -0.36], [55.3, -0.44], [67.8, -0.51], [80.2, -0.57], [92.7, -0.65], [105.1, -0.72], [117.6, -0.77], [130.0, -0.81]], c: [6.6, 7.1], dz: [-1.8, -0.02], material: metal}                    # a girder under the edge, by rule
+  - box: {rect: [16.8, -7.5, 18.2, 6.8], z: [-10.7, -0.87]}              # an abutment, by rule
+  - box: {rect: [129.8, -7.5, 131.2, 6.8], z: [-10.7, -1.51]}              # an abutment, by rule

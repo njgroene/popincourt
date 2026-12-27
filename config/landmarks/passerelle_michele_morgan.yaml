@@ -7,16 +7,22 @@
 #
 # Frame: a = along the bridge from its western end, c = to the left of someone crossing eastwards;
 # heights above `ground`, the west quay.
+#
+# The quay either side is a terrace 1.2 to 1.6 m above the street, behind a wall. The ground model smooths that wall
+# into a slope (lidar.py), so the foot of the measured steps would hang a metre above the drawn ground: a last flight
+# at each end (a < -10.2, a > 21.3) brings them down to it. Those two flights are by rule, not surveyed.
 bridge: Passerelle Michèle Morgan
 ground: 40.54
 walk:
-  - {along: [[-10.2, 0.3], [-6.8, 2.0], [-5.8, 2.1], [1.6, 5.08]], c: [-1.6, 1.4]}        # steps and half-landing, west
+  - {along: [[-13.0, -1.0], [-10.2, 0.3], [-6.8, 2.0], [-5.8, 2.1], [1.6, 5.08]], c: [-1.6, 1.4]}        # steps and half-landing, west
   - {along: [[1.6, 5.08], [5.0, 5.29], [9.5, 5.0]], c: [-1.6, 1.4], curve: true}        # the walkway
-  - {along: [[9.5, 5.0], [16.2, 2.1], [17.2, 1.9], [21.3, 0.15]], c: [-1.6, 1.4]}        # half-landing and steps, east
+  - {along: [[9.5, 5.0], [16.2, 2.1], [17.2, 1.9], [21.3, 0.15], [24.3, -1.15]], c: [-1.6, 1.4]}        # half-landing and steps, east
 parts:
   # stone: the steps from each quay and the half-landings
+  - stairs: {from: [-13.0, -1.0], to: [-10.2, 0.3], c: [-1.7, 1.5], down_to: -2.0}
   - stairs: {from: [-10.2, 0.3], to: [-6.8, 2.0], c: [-1.7, 1.5], down_to: -1.5}
   - box: {rect: [-6.8, -1.7, -5.8, 1.5], z: [-1.5, 2.1]}
+  - stairs: {from: [24.3, -1.15], to: [21.3, 0.15], c: [-1.7, 1.5], down_to: -2.2}
   - stairs: {from: [21.3, 0.15], to: [17.2, 1.9], c: [-1.7, 1.5], down_to: -1.6}
   - box: {rect: [16.2, -1.7, 17.2, 1.5], z: [-1.6, 2.1]}
   # iron: the steps up the arch and the walkway
@@ -27,9 +33,9 @@ parts:
   - ribbon: {along: [[-5.8, 1.1], [-2.0, 3.6], [1.6, 4.7], [5.0, 5.05], [9.5, 4.65], [13.0, 3.5], [16.2, 1.0]], curve: true, c: [1.47, 1.63], dz: [-0.32, 0.0], material: green}
   - ribbon: {along: [[-5.8, 1.1], [-2.0, 3.6], [1.6, 4.7], [5.0, 5.05], [9.5, 4.65], [13.0, 3.5], [16.2, 1.0]], curve: true, c: [-1.83, -1.67], dz: [-0.32, 0.0], material: green}
   # railings, both sides
-  - railing: {along: [[-10.2, 0.3], [-6.8, 2.0], [-5.8, 2.1], [1.6, 5.08]], c: 1.47, every: 1.2, material: green}
+  - railing: {along: [[-13.0, -1.0], [-10.2, 0.3], [-6.8, 2.0], [-5.8, 2.1], [1.6, 5.08]], c: 1.47, every: 1.2, material: green}
   - railing: {along: [[1.6, 5.08], [5.0, 5.29], [9.5, 5.0]], curve: true, c: 1.47, every: 1.2, material: green}
-  - railing: {along: [[9.5, 5.0], [16.2, 2.1], [17.2, 1.9], [21.3, 0.15]], c: 1.47, every: 1.2, material: green}
-  - railing: {along: [[-10.2, 0.3], [-6.8, 2.0], [-5.8, 2.1], [1.6, 5.08]], c: -1.67, every: 1.2, material: green}
+  - railing: {along: [[9.5, 5.0], [16.2, 2.1], [17.2, 1.9], [21.3, 0.15], [24.3, -1.15]], c: 1.47, every: 1.2, material: green}
+  - railing: {along: [[-13.0, -1.0], [-10.2, 0.3], [-6.8, 2.0], [-5.8, 2.1], [1.6, 5.08]], c: -1.67, every: 1.2, material: green}
   - railing: {along: [[1.6, 5.08], [5.0, 5.29], [9.5, 5.0]], curve: true, c: -1.67, every: 1.2, material: green}
-  - railing: {along: [[9.5, 5.0], [16.2, 2.1], [17.2, 1.9], [21.3, 0.15]], c: -1.67, every: 1.2, material: green}
+  - railing: {along: [[9.5, 5.0], [16.2, 2.1], [17.2, 1.9], [21.3, 0.15], [24.3, -1.15]], c: -1.67, every: 1.2, material: green}
