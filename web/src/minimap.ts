@@ -50,6 +50,8 @@ export class MiniMap {
   private fx = 0; private fy = 0; private fk = 1;             // overview: the place at its middle, CSS pixels per metre
   private fkMin = 0.05;
   private quarters: Quarter[] = [];
+  private lines: { ref: string; stations: string[] }[] = [];
+  private picking: { ref: string; from: string; done: (name: string | null) => void } | null = null;   // a métro line whose stop is being chosen
   private names: { name: string; len: number; mx: number; my: number; ang: number }[] = [];
   private dpr = Math.min(window.devicePixelRatio || 1, 3);
   private segs: { name: string; ax: number; ay: number; bx: number; by: number }[] = [];
@@ -141,7 +143,13 @@ export class MiniMap {
       if (aiming) {
         const at = this.locate(e.currentTarget as HTMLElement, e.clientX, e.clientY), spot = this.free(at[0], at[1]);
         if (spot) { this.onTeleport(spot[0], spot[1]); if (this.expanded) this.toggle(); this.tick = 0; }
-      } else if (timer) this.toggle();
+      } else if (timer) {
+        const st = e.currentTarget === this.full ? this.stationAt(e.clientX, e.clientY) : null;
+        if (this.picking && e.currentTarget === this.full) {         // a line is shown: a tap chooses one of its stops, and nothing else
+          const p = this.picking;
+          if (st && st !== p.from) { this.picking = null; this.sheetDirty = true; this.tick = 0; p.done(st); }
+        } else if (st) this.onStation(st); else this.toggle();
+      }
       panning = false;
       cancel();
     };
@@ -163,6 +171,59 @@ export class MiniMap {
 
   /** Called with the place to move the player to (metres east, north). */
   onTeleport: (x: number, y: number) => void = () => {};
+
+  /** Called with the name of a station tapped on the overview. */
+  onStation: (name: string) => void = () => {};
+
+  /** The métro's lines, as lists of station names in order: drawn on the overview from station to station. */
+  setLines(lines: { ref: string; stations: string[] }[]) { this.lines = lines; this.sheetDirty = true; }
+
+  get open() { return this.expanded; }
+
+  /** Where a place of the ground lies on the overview, in page pixels (the tests tap stations with it). */
+  screenOf(x: number, y: number): [number, number] {
+    const r = this.full.getBoundingClientRect();
+    return [r.left + r.width / 2 + (x - this.fx) * this.fk, r.top + r.height / 2 - (y - this.fy) * this.fk];
+  }
+
+  private stationAt(cx: number, cy: number): string | null {
+    const [x, y] = this.locate(this.full, cx, cy);
+    const of = this.picking ? this.stops(this.picking.ref) : this.map.stations;
+    let best: string | null = null, far = (this.picking ? 26 : 18) / this.fk;    // within a fingertip of its mark
+    for (const s of of) { const d = Math.hypot(s.x - x, s.y - y); if (d < far) { far = d; best = s.name; } }
+    return best;
+  }
+
+  /** The stations of a line that lie in this area, in the line's order. */
+  private stops(ref: string): MapData['stations'] {
+    const at = new Map(this.map.stations.map((s) => [s.name, s]));
+    return (this.lines.find((l) => l.ref === ref)?.stations ?? []).map((n) => at.get(n)).filter((s): s is MapData['stations'][number] => !!s);
+  }
+
+  /** Choose a stop of a métro line on the overview. The map opens far enough out to show the whole line, the
+   *  streets go pale and the line is drawn across them with its stops; a tap on one calls `done` with its name.
+   *  Shutting the map calls it with null. `from` is the station the rider is at: marked, and not to be chosen. */
+  choose(ref: string, from: string, done: (name: string | null) => void) {
+    this.picking = { ref, from, done };
+    if (!this.expanded) { this.expanded = true; this.full.style.display = 'block'; }
+    const pts = this.stops(ref), W = this.full.width / this.dpr, H = this.full.height / this.dpr;
+    const left = 34, right = Math.min(180, W * 0.42), top = 56, bottom = 150;      // room for the names, and for the strip below
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const s of pts) { x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); y0 = Math.min(y0, s.y); y1 = Math.max(y1, s.y); }
+    if (pts.length) {
+      this.fk = Math.min(1.4, Math.max(this.fkMin, Math.min((W - left - right) / Math.max(1, x1 - x0), (H - top - bottom) / Math.max(1, y1 - y0))));
+      this.fx = (x0 + x1) / 2 + (right - left) / 2 / this.fk;
+      this.fy = (y0 + y1) / 2 - (bottom - top) / 2 / this.fk;
+    }
+    this.clampFull();
+  }
+
+  /** Leave the choosing of a stop without a word to whoever asked, and shut the map. */
+  endChoice() {
+    if (!this.picking) return;
+    this.picking = null;
+    if (this.expanded) this.toggle(); else { this.sheetDirty = true; this.tick = 0; }
+  }
 
   /** The quarters of the area: outlined and named on the overview. */
   setQuarters(q: Quarter[]) { this.quarters = q; this.sheetDirty = true; }
@@ -360,6 +421,8 @@ export class MiniMap {
 
   toggle() {
     this.expanded = !this.expanded;
+    const p = this.picking;
+    if (p && !this.expanded) { this.picking = null; this.sheetDirty = true; p.done(null); }
     this.full.style.display = this.expanded ? 'block' : 'none';
     if (this.expanded) { this.fx = this.x; this.fy = this.y; this.fk = Math.max(this.fkMin, Math.min(this.fk, 1.2)); if (this.fk === 1) this.fk = Math.max(this.fkMin, 0.45); this.clampFull(); }
     this.tick = 0;
@@ -436,6 +499,22 @@ export class MiniMap {
     c.fillStyle = PAPER; c.fillRect(0, 0, w, h);
     this.paint(c, this.fx, this.fy, w / 2, h / 2, k, x0, y0, x1, y1, u);
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    if (this.picking) { this.drawLine(c, w, h, u, sx, sy); this.sheetDirty = false; return; }
+    // the métro's lines, straight from station to station, with the line's number between two of its stops
+    const at = new Map(this.map.stations.map((s) => [s.name, s]));
+    for (const line of this.lines) {
+      const pts = line.stations.map((n) => at.get(n)).filter((s): s is MapData['stations'][number] => !!s);
+      if (pts.length < 2) continue;
+      c.beginPath(); pts.forEach((s, i) => (i ? c.lineTo(sx(s.x), sy(s.y)) : c.moveTo(sx(s.x), sy(s.y))));
+      c.lineWidth = 3.2 * u; c.lineCap = 'round'; c.strokeStyle = `${ACCENT}73`; c.stroke();
+      for (let i = 1; i < pts.length; i++) {             // its number on each stretch long enough to carry it
+        const ax = sx(pts[i - 1].x), ay = sy(pts[i - 1].y), bx = sx(pts[i].x), by = sy(pts[i].y);
+        if (Math.hypot(bx - ax, by - ay) < 90 * u) continue;
+        const mx = (ax + bx) / 2, my = (ay + by) / 2;
+        c.beginPath(); c.arc(mx, my, 7.5 * u, 0, 7); c.fillStyle = INK; c.fill();
+        c.fillStyle = PAPER; c.font = `bold ${(line.ref.length > 2 ? 7 : 9) * u}px Georgia,serif`; c.fillText(line.ref, mx, my + 0.5 * u);
+      }
+    }
     // Labels that would run into one already set are left out; quarters and stations first, then the longest streets.
     const taken: [number, number][] = [], gap = 13 * u;
     const claim = (cx: number, cy: number, ang: number, width: number): boolean => {
@@ -484,6 +563,37 @@ export class MiniMap {
     c.fillStyle = INK; c.font = `${11 * u}px Georgia,serif`; c.textAlign = 'right';
     c.fillText('N ↑', w - 12 * u, 16 * u);
     this.sheetDirty = false;
+  }
+
+  /** The overview as a métro map: the streets pale, one line across them, its stops named and ready to tap. */
+  private drawLine(c: CanvasRenderingContext2D, w: number, h: number, u: number, sx: (x: number) => number, sy: (y: number) => number) {
+    const { ref, from } = this.picking!, pts = this.stops(ref);
+    c.fillStyle = `${PAPER}94`; c.fillRect(0, 0, w, h);
+    c.lineJoin = 'round'; c.lineCap = 'round';
+    if (pts.length > 1) {
+      c.beginPath(); pts.forEach((s, i) => (i ? c.lineTo(sx(s.x), sy(s.y)) : c.moveTo(sx(s.x), sy(s.y))));
+      c.lineWidth = 9.5 * u; c.strokeStyle = INK; c.stroke();
+      c.lineWidth = 5.5 * u; c.strokeStyle = ACCENT; c.stroke();
+    }
+    pts.forEach((s, i) => {
+      const x = sx(s.x), y = sy(s.y), here = s.name === from;
+      c.beginPath(); c.arc(x, y, (here ? 9.5 : 8) * u, 0, 7); c.fillStyle = here ? ACCENT : PAPER; c.fill();
+      c.lineWidth = 2.6 * u; c.strokeStyle = INK; c.stroke();
+      if (here) { c.beginPath(); c.arc(x, y, 3.4 * u, 0, 7); c.fillStyle = PAPER; c.fill(); }
+      // The name goes beside the stop; where the line runs flat, above and below it in turn, so that
+      // neighbours do not run into each other. A name that would leave the sheet goes on the other side.
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+      const flat = Math.abs(b.y - a.y) < 0.5 * Math.abs(b.x - a.x);
+      c.font = `bold ${13 * u}px Georgia,serif`;
+      const width = c.measureText(s.name).width;
+      let tx = x, ty = y;
+      if (flat) { c.textAlign = 'center'; ty = y + (i % 2 ? 21 : -20) * u; tx = Math.min(w - width / 2 - 8 * u, Math.max(width / 2 + 8 * u, x)); }
+      else if (x + 15 * u + width < w - 8 * u) { c.textAlign = 'left'; tx = x + 15 * u; }
+      else { c.textAlign = 'right'; tx = x - 15 * u; }
+      c.lineWidth = 4.5 * u; c.strokeStyle = PAPER; c.strokeText(s.name, tx, ty);
+      c.fillStyle = here ? ACCENT : INK; c.fillText(s.name, tx, ty);
+    });
+    c.fillStyle = INK; c.textAlign = 'right'; c.font = `${11 * u}px Georgia,serif`; c.fillText('N ↑', w - 12 * u, 16 * u);
   }
 
   private drawFull(x: number, y: number, yaw: number) {

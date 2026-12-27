@@ -7,6 +7,7 @@ import { Controls } from './controls';
 import { FLY_DURATION, flyPose, setFlyKeys } from './flyover';
 import { FAR, Look, PAPER } from './look';
 import { MiniMap, type MapData } from './minimap';
+import { Metro, type Net } from './metro';
 import { World } from './world';
 
 const EYE = 1.65, WALK = 1.4, RUN = 8.0, RADIUS = 0.3;
@@ -143,8 +144,26 @@ async function main() {
   const eye = num('eye', EYE);                           // eye height; raise it (?eye=60) to inspect roofs
   const asked = quarters.find((q) => slug(q.name) === params.get('quarter'));   // ?quarter=saint-ambroise starts there
   if (asked && !params.has('x')) { px = asked.x; py = asked.y; if (!params.has('yaw')) controls.yaw = (asked.yaw * Math.PI) / 180; }
+  // the métro: ?station=voltaire starts at the head of that station's stairs, as a ride from another area ends
+  const net: Net = await fetch(`${base}metro.json${ver}`).then((r) => (r.ok ? r.json() : null)).catch(() => null) ?? { lines: [], stations: [] };
+  const metro = net.stations.length && !params.has('shot') && !params.has('fly')
+    ? new Metro(net, area, areas, (name) => `${import.meta.env.BASE_URL}data/${name}/metro.json${ver}`) : null;
+  minimap.setLines(net.lines);
+  const arrive = metro?.station(params.get('station'));
+  if (arrive && !params.has('x')) { px = arrive.at[0]; py = arrive.at[1]; if (!params.has('yaw')) controls.yaw = (arrive.at[2] * Math.PI) / 180; }
   [px, py] = collision.move(px, py, 0, 0, RADIUS);
   minimap.onTeleport = (x, y) => { [px, py] = collision.move(x, y, 0, 0, RADIUS); world.update(px, py); };
+  if (metro) {
+    metro.onRide = (s) => {
+      [px, py] = collision.move(s.at[0], s.at[1], 0, 0, RADIUS);
+      controls.yaw = (s.at[2] * Math.PI) / 180; controls.pitch = 0;
+      world.update(px, py);
+      if (minimap.open) minimap.toggle();
+    };
+    minimap.onStation = (name) => metro.fromMap(name, px, py);
+    metro.pick = (ref, from, done) => minimap.choose(ref, from, done);
+    metro.unpick = () => minimap.endChoice();
+  }
 
   let showHud = params.get('hud') === '1';
   hud.style.display = showHud ? 'block' : 'none';
@@ -155,7 +174,7 @@ async function main() {
   const touch = 'ontouchstart' in window;
   hint.textContent = touch
     ? 'Left thumb: walk, push further to run · right thumb: look · tap the map to open it, pinch it to zoom, drag it to move it, hold it to aim and let go to jump there'
-    : 'Click to look · WASD to walk · Shift to run · H: readout · L: look pass / grey-box · M: map · wheel on the map to zoom, drag to move it, hold to aim and release to jump there';
+    : 'Click to look · WASD to walk · Shift to run · H: readout · L: look pass / grey-box · M: map · E at a métro entrance: ride · wheel on the map to zoom, drag to move it, hold to aim and release to jump there';
   const credit = document.getElementById('credit')!;   // the data's attribution stays on screen
   const sources = credit.textContent ?? '';
   const sky = new Sky(device, camera, `${base}lamps.json${ver}`, `${base}shade.*${ver}`, params.get('sky'), !params.has('shot') && !params.has('fly'));
@@ -192,6 +211,7 @@ async function main() {
 
   let streamTimer = 0, frameMs = 16.7, frames = 0, settledFrames = 0;
   const stats = { draws: 0, tris: 0 };
+  (window as never as Record<string, unknown>).__mapAt = (x: number, y: number) => minimap.screenOf(x, y);                        // for the métro test
   (window as never as Record<string, unknown>).__turn = (deg: number) => { controls.yaw = (deg * Math.PI) / 180; };   // for the walking test
   app.on('update', (dt: number) => {
     dt = Math.min(dt, 0.1);
@@ -226,6 +246,7 @@ async function main() {
 
     if (!fly) minimap.update(px, py, controls.yaw);
     if (menu?.here && frames % 30 === 0) menu.here(px, py);
+    if (metro && frames % 12 === 0) metro.update(px, py);
 
     streamTimer -= dt;
     if (streamTimer <= 0) { world.update(px, py); streamTimer = 0.25; }
@@ -235,7 +256,7 @@ async function main() {
     settledFrames = world.settled(px, py) ? settledFrames + 1 : 0;
     (window as never as Record<string, unknown>).__state = {
       ready: settledFrames > 20, settled: settledFrames, frames, frameMs, x: px, y: py, z: standZ, draws: stats.draws, tris: stats.tris,
-      cells: world.counts, passes: look.fullScreenPasses, look: look.enabled, device: device.deviceType, sun: sky.sunState,
+      map: minimap.open, cells: world.counts, passes: look.fullScreenPasses, look: look.enabled, device: device.deviceType, sun: sky.sunState,
     };
     if (showHud && frames % 10 === 0) {
       const n = world.counts;

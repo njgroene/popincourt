@@ -24,6 +24,7 @@ what is measured and what is drawn by rule, and what does not carry over.
    uv run python -m pipeline.run --area <name>     # asks you to agree to that plan, then every step; each skips work already done
    cd web && AREA=<name> npm run build              # one build holds every exported area; <name> opens first
    AREA=<name> node scripts/smoke.mjs               # walking, collision, touch
+   node scripts/metro.mjs <outdir> <name>           # a ride on the métro, from the button to the other station
    ```
 
    `echo <name> > config/active_area` makes it the default for both the pipeline and the viewer.
@@ -42,6 +43,12 @@ what is measured and what is drawn by rule, and what does not carry over.
    When an area holds whole administrative quarters (the 11th has four), the menu lists them first:
    choosing one moves the walker to a pavement by the métro station nearest its middle, without a
    reload, and `?quarter=<name>` starts there. The button shows the quarter being walked through.
+
+   Near a station's stairs a button (or the key E) offers the métro: the line first, where there is
+   more than one, then the stop, tapped on the overview, which shows that line across the paled
+   streets. A train is seen leaving and the walker comes up at the head of the other station's
+   stairs. Stops the line has in other areas of the build are listed under the map and open that
+   area; `?station=<name>` starts at a station.
 
    The mini map zooms with a pinch or the wheel. A tap opens the overview, which zooms the same way
    and moves with a drag; holding a point aims, and letting go jumps there and closes the overview.
@@ -172,6 +179,7 @@ viewer's frame is metres east and north of the origin.
 | `export` | all of the above, plus `kerbs` (Paris street plan: pavements, reservations, islands, separators, crossings, cycle tracks) and `metro` (OSM) | The cells (GLB, 150 m grid), collision, heightfield, start point | see below |
 | `pathcheck` | the shipped collision | Can the targets be walked to from where the player starts, without crossing a building or open water; is every bridge crossed; is any street cut off or closed off; `walk.png`, the map of it | checked, and repaired where it can be (below) |
 | `viewpoints`, `minimap` | OSM | Six review views; the map, with open water | by rule |
+| `transit` | OSM (stations, stop positions, tracks with the line's number, stairs), the path check | `metro.json`: the lines calling at each station, the stations of each line in order, and for each station a place to come up, at the head of one of its stairs | lines and order surveyed; the place to come up by rule (the walkable spot 2.5 m past the head of the nearest stairs) |
 | `quarters` | Paris open data (`quartier_paris`) | The quarters lying inside the area, each with an outline and a starting point | outline surveyed; start by rule (pavement nearest the métro station closest to the middle) |
 | `shade` | heights, infill, roofs, landmarks, trees, ground model | `shade.png`: the height of the ground and of every roof on a 2 m grid, seen from above; `shade.json`: its place and scale, and the trees. The viewer works out the sun's shadows from it | heights as in the model; a landmark as a stack of its outlines; nothing thinner than 2.6 m |
 
@@ -198,6 +206,9 @@ is `look`. Places are given in the viewer's metres, and the page gives the addre
 | `export` | railings and barriers of the street plan across a bridge; objects standing in open water; pavement posts just off the kerb | takes them off; leaves them out; stands them back on the pavement |
 | `pathcheck` | the start stands on ground that leads nowhere | moves it to the nearest pavement of the main walkable ground |
 | `pathcheck` | a strip of street inside the outline that no street inside it leads to (the outline runs along a street) | leaves it out of the walk, with any station on it: no target, no map marker, no viewpoint there. Moving the outline's edge is still cleaner |
+| `transit` | a station with no stairs mapped near it | brings the rider up on the pavement nearest the station's point |
+| `transit` | a station no track with a line's number passes | noted: it is on the map, and no line calls at it |
+| `transit` | a station with no ground near it that can be walked away from | open: says which |
 | `pathcheck` | a street inside the area that cannot be reached; a bridge that cannot be crossed; open water that can be walked on; a target not reached | open: says where to look |
 
 What is not checked is listed further down, under what does not carry over.

@@ -29,6 +29,8 @@ shaders draw it in ink and watercolour on paper.
 - **Runs in a browser.** PlayCanvas on WebGL2 lets you walk in first person, with touch controls, a
   mini map you can zoom, open and jump around with, and a menu of the district's quarters to start
   from.
+- **The métro, to get about.** At the stairs of a station you choose a line, then a stop on the map; a
+  train pulls out and you come up at that station. See [below](#the-metro).
 - **Any hour, any weather.** Day, dusk or night, clear, rain or snow, green, autumn or bare trees, or,
   by default, the hour and weather as they are in Paris right now, with the sun where it really stands
   and the shadows it throws. See [below](#hour-weather-and-season).
@@ -384,6 +386,38 @@ sees first. The weather is asked of [Open-Meteo](https://open-meteo.com/) from t
 at most every ten minutes and only while this choice is on; pick anything else and the page asks for
 nothing. Open-Meteo's free service is for non-commercial use, so a commercial build should drop this
 choice or use a key.
+
+## The métro
+
+The stations are in OpenStreetMap, with their stairs, their tracks and the number of the line each
+track carries. The `transit` step reads from that, with no new download, which lines call at each
+station of the area and in what order the stations lie along each line, and finds for each station
+a spot on the pavement at the head of one of its stairs where the path check says a walker can
+stand.
+
+In the viewer a button comes up near a station's stairs (or press E). Where two lines meet it asks
+which line:
+
+![Choosing a line at Père Lachaise](docs/stages/45_metro_lines.png)
+
+Then the overview map opens as a métro map: the streets go pale, the line lies across them, and you
+tap your stop.
+
+![Line 2 across the map of the 11th](docs/stages/46_metro_map.png)
+
+A train pulls out of the station you are leaving, and you come up at the other one, at the head of
+its stairs and facing away from them.
+
+![The train leaving Père Lachaise](docs/stages/47_metro_train.png)
+
+Stops the same line has in other areas of the build are listed under the map, and choosing one
+opens that area at that station; `?station=<name>` starts there as well. On the plain overview a
+tap on a station rides to it when one line joins it to the station you are standing at. The lines
+are known by their numbers only, and the train and the platform are plain drawings of no particular
+make: no livery, no signs but the station's name. Stations just outside an area's outline
+(République or Bastille for the 11th) are not part of it yet. `node scripts/metro.mjs <outdir>
+[area]` (in `web/`) rides through all of this in a headless browser and checks where the walker
+ends up.
 
 ## Layout
 

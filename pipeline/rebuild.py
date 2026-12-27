@@ -118,7 +118,7 @@ def _made_from(step: str):
         made = [f for f in I.iterdir() if f.is_file() and f.name not in BOOKKEEPING and not f.name.startswith("plan")] if I.exists() else []
         return made, [index]
     return {"pathcheck": ([collision], [walked]), "viewpoints": ([index, walked], [O / "viewpoints.json"]),
-            "minimap": ([collision, walked], [O / "minimap.json"]), "shade": ([index], [O / "shade.png", O / "shade.json"])}.get(step, ([], []))
+            "minimap": ([collision, walked], [O / "minimap.json"]), "transit": ([collision, walked], [O / "metro.json"]), "shade": ([index], [O / "shade.png", O / "shade.json"])}.get(step, ([], []))
 
 
 def refresh(step: str) -> None:
