@@ -1,7 +1,9 @@
 """Shared paths, HTTP helper with a request/byte ledger, and coordinate helpers.
 
-Every network request made by the pipeline goes through `http_get` / `http_post`, which
-appends one line to data/raw/requests.jsonl. That ledger is the record of what was downloaded.
+Every network request made by the pipeline goes through `http_get`, which first asks consent.py
+whether the person running it has agreed to that download (there is no fixed cap: see consent.py and
+plan.py), then appends one line to data/raw/requests.jsonl. That ledger is the record of what was
+downloaded.
 """
 from __future__ import annotations
 
@@ -13,11 +15,11 @@ from pathlib import Path
 import requests
 from pyproj import Transformer
 
-from . import area
+from . import area, consent
 
 ROOT = area.ROOT
 CONFIG = area.CONFIG
-RAW = area.RAW              # downloads shared by every area (LiDAR tiles, OSM per arrondissement); the byte budget counts all of it
+RAW = area.RAW              # downloads shared by every area (LiDAR tiles, an arrondissement's OpenStreetMap extract)
 RAW_AREA = area.RAW_AREA    # downloads cut to this area's bounding box
 INTERIM = area.INTERIM
 OUT = area.OUT
@@ -27,7 +29,6 @@ LEDGER = RAW / "requests.jsonl"
 for _d in (RAW, RAW_AREA, INTERIM, OUT, REPORTS):
     _d.mkdir(parents=True, exist_ok=True)
 
-BYTE_BUDGET = 30 * 1024**3
 USER_AGENT = "paris-webtwin-pipeline/0.2 (open-data research; generic client)"
 PANORAMAX_API = "https://api.panoramax.xyz/api"
 
@@ -43,12 +44,6 @@ class StopAndReport(RuntimeError):
 
 def raw_bytes() -> int:
     return sum(p.stat().st_size for p in RAW.rglob("*") if p.is_file())
-
-
-def check_budget(extra: int = 0) -> None:
-    used = raw_bytes() + extra
-    if used >= BYTE_BUDGET:
-        raise StopAndReport(f"download budget reached: {used} bytes under data/raw")
 
 
 def _log(entry: dict) -> None:
@@ -75,10 +70,14 @@ def _throttle(url: str) -> None:
 
 def http_get(url: str, *, params=None, tag: str = "", timeout: float = 120, stream_to: Path | None = None,
              headers=None, method: str = "GET", data=None) -> requests.Response:
-    """GET (or POST) with ledger logging, Panoramax throttling and 429 handling."""
+    """GET (or POST) with ledger logging, Panoramax throttling and 429 handling.
+
+    A gateway error (502, 503, 504) is the server's passing trouble: the request is tried again after 20 s and
+    after 60 s, then given up. Overpass is the exception: a query that fails there is not sent again by itself."""
     global _consecutive_429
-    check_budget()
+    hiccups = 0
     while True:
+        consent.before(tag, url)                      # raises ConsentNeeded unless an approved plan covers it
         _throttle(url)
         r = _session.request(method, url, params=params, timeout=timeout, stream=stream_to is not None,
                              headers=headers, data=data)
@@ -86,22 +85,41 @@ def http_get(url: str, *, params=None, tag: str = "", timeout: float = 120, stre
         if r.status_code == 429:
             _consecutive_429 += 1
             _log({"url": r.url, "status": 429, "bytes": 0, "tag": tag})
+            consent.after(tag, 0)
             if _consecutive_429 >= 3:
                 raise StopAndReport("three HTTP 429 responses in a row from " + url)
             time.sleep(60)
             continue
         _consecutive_429 = 0
+        if r.status_code in (502, 503, 504) and hiccups < 2 and "overpass" not in url:
+            _log({"url": r.url[:600], "status": r.status_code, "bytes": 0, "tag": tag, "retry": hiccups + 1})
+            consent.after(tag, 0)
+            r.close()
+            time.sleep((20, 60)[hiccups])
+            hiccups += 1
+            continue
         if stream_to is not None and r.ok:
             tmp = stream_to.with_suffix(stream_to.suffix + ".part")
             stream_to.parent.mkdir(parents=True, exist_ok=True)
+            room = consent.room(tag)
             with tmp.open("wb") as f:
                 for chunk in r.iter_content(1 << 20):
                     f.write(chunk)
                     n += len(chunk)
+                    if n > room:                          # far more than was agreed to: stop here and ask
+                        break
+            if n > room:
+                r.close()
+                tmp.unlink(missing_ok=True)
+                _log({"url": r.url[:600], "status": r.status_code, "bytes": n, "tag": tag, "stopped": "over the agreed size"})
+                consent.after(tag, n)
+                consent.before(tag, url)
+                raise consent.ConsentNeeded(f"{url} is larger than the plan for '{tag}' allows; stopped after {n / 1e6:.0f} MB")
             tmp.rename(stream_to)
         else:
             n = len(r.content)
         _log({"url": r.url[:600], "status": r.status_code, "bytes": n, "tag": tag})
+        consent.after(tag, n)
         return r
 
 

@@ -49,6 +49,24 @@ def _place(spec, dist) -> tuple[str, Point]:
     return f"lon {spec['lon']}, lat {spec['lat']}", Point(TO_L93.transform(float(spec["lon"]), float(spec["lat"])))
 
 
+def outline_geometry():
+    """The outline as far as the config alone gives it (clipped to the district), or None when it names
+    stations or streets, which OpenStreetMap has to place first. Lets the OpenStreetMap queries and the
+    download plan be cut to the neighbourhood before anything about it has been fetched."""
+    o = area.get("outline") or {}
+    kind, c = o.get("kind"), o.get("centre") or {}
+    if kind == "around" and "lon" in c:
+        poly = Point(TO_L93.transform(float(c["lon"]), float(c["lat"]))).buffer(float(o["radius_m"]), quad_segs=16)
+    elif kind == "district":
+        poly = district.polygon()
+    elif kind == "polygon":
+        poly = gpd.read_file(ROOT / o["file"]).to_crs(2154).geometry.union_all()
+    else:
+        return None
+    poly = poly.intersection(district.polygon())
+    return poly if poly.geom_type == "Polygon" else max(poly.geoms, key=lambda g: g.area)
+
+
 def build() -> dict:
     dist = district.polygon()
     o = area.get("outline") or {}

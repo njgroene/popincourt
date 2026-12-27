@@ -6,6 +6,7 @@ type Ring = [number, number][];
 interface CollisionFile {
   bounds: Ring[][]; buildings: { id: string; rings: Ring[] }[];
   trees?: [number, number, number, number][]; posts?: [number, number, number][]; solids?: Ring[]; metro?: [number, number, string][];
+  water?: Ring[][];   // open water, closed to the walker: outer ring first, then islands and bridge decks
 }
 
 const GRID = 16; // metres per bucket
@@ -28,6 +29,7 @@ export class Collision {
     for (const [x, y, r] of data.trees ?? []) round(x, y, Math.max(r, 0.15), 8);
     for (const [x, y, r] of data.posts ?? []) round(x, y, r, 6);
     rings.push(...(data.solids ?? []));
+    for (const poly of data.water ?? []) rings.push(...poly);
     let n = 0;
     for (const r of rings) n += r.length;
     c.seg = new Float32Array(n * 4);

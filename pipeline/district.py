@@ -20,7 +20,7 @@ def load() -> gpd.GeoDataFrame:
         return gpd.read_file(out)
     parts = []
     for n in area.ARRONDISSEMENTS:
-        raw = download(URL, RAW / "paris" / f"arrondissement_{n}.geojson", params={"where": f"c_ar={n}"}, tag="paris-opendata")
+        raw = download(URL, RAW / "paris" / f"arrondissement_{n}.geojson", params={"where": f"c_ar={n}"}, tag="paris-outline")
         g = gpd.read_file(raw)
         if len(g) != 1:
             raise StopAndReport(f"expected one feature for arrondissement {n}, got {len(g)}")

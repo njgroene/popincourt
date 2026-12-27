@@ -1,0 +1,292 @@
+"""What an area still has to download, drawn up before anything is fetched, for the person running the
+pipeline to agree to (consent.py). There is no cap on downloads: there is this plan.
+
+    python -m pipeline.plan --area canal             show the plan (and write interim/plan.json)
+    python -m pipeline.plan --area canal --approve   agree to the plan last shown
+    python -m pipeline.run  --area canal             shows the plan and asks, when something is not covered
+    python -m pipeline.run  --area canal --yes       agrees to the plan as it stands, then runs
+
+Each line is one source: who publishes it and under which licence, what the pipeline wants it for, how
+many requests it will take and about how much it weighs, and what is already on disk. LiDAR tiles are
+exact (the server is asked for each tile's size); OpenStreetMap is one request per bundle; the rest
+are estimates from what the 11th arrondissement cost per square kilometre (RATES), good to about half
+as much again. A source that takes more than 1.5 times its estimate stops the run and asks again.
+
+To draw the plan up, a few small requests are made without asking (consent.PROBES): the outline of the
+arrondissement, the index of LiDAR tiles and each new tile's size, and a count of what IGN maps as
+water and railway there, from which bundles are suggested. They are counted at the foot of the plan.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import os
+import shutil
+import sys
+
+import yaml
+
+MB = 1024 ** 2
+# what the 11th cost: megabytes per km2 (of the bounding box for sources asked by box, of the query's polygon for OpenStreetMap)
+RATES = {"paris": 42.0, "bdtopo": 4.0, "wikidata": 0.5, "osm-base": 2.9, "osm-shops": 0.3, "osm-water": 0.3, "osm-extra": 0.5}
+ORTHO_TILE, LIDAR_TILE = 18.5 * MB, 130 * MB    # one 500 m aerial image; a LiDAR tile whose size the server would not give
+# the files each step leaves under data/raw/areas/<name>: what is missing from these is what is left to fetch. A step that
+# fetches something not listed here is stopped by the gate, and the next plan shows it as a line of its own.
+PARIS = ["arbres", "fountains_wallace", "furniture_bornes", "furniture_concessions", "furniture_eclairage", "furniture_env",
+         "furniture_transport", "kerbs_crossings", "kerbs_cycle", "kerbs_islands", "kerbs_medians", "kerbs_mixed", "kerbs_pavements",
+         "kerbs_separators", "quartiers", "streetlife_parking", "streetlife_terraces", "volumes_batis"]
+WIKIDATA = ["box", "kinds", "details"]
+LICENCES = {"ign": "Licence Ouverte 2.0 (IGN)", "paris": "ODbL (Ville de Paris)", "osm": "ODbL (OpenStreetMap contributors)",
+            "wikidata": "CC0 (Wikidata)", "panoramax": "CC BY-SA 4.0 (Panoramax contributors)"}
+
+
+def _size(p) -> int:
+    return sum(f.stat().st_size for f in p.rglob("*") if f.is_file()) if p.exists() else 0
+
+
+def _extent():
+    """The ground the downloads have to cover: the build area where it is known, else the outline and 100 m
+    round it. None while only OpenStreetMap can say where the outline is."""
+    from . import area, grid, test_area
+    if test_area.OUT_FILE.exists() and area.ORIGIN.exists():
+        return grid.build_area()
+    o = test_area.outline_geometry()
+    if o is None and test_area.OUT_FILE.exists():
+        o = test_area.polygon()
+    return None if o is None else o.buffer(grid.BUILD_MARGIN)
+
+
+def _lidar_tiles(ext) -> list[dict]:
+    """The LiDAR tiles over the extent, with the size of each one not yet on disk."""
+    import shapely
+    from . import lidar
+    from .common import RAW, RAW_AREA, http_get
+    f = RAW_AREA / "lidar" / "plan_tiles.json"
+    if lidar.TILES.exists():
+        ts = [{"url": t["url_npl"]} for t in json.loads(lidar.TILES.read_text())]
+    elif f.exists():
+        ts = json.loads(f.read_text())
+    else:
+        x0, y0, x1, y1 = ext.bounds
+        r = http_get(lidar.WFS, tag="ign-lidar-index", params={
+            "SERVICE": "WFS", "VERSION": "2.0.0", "REQUEST": "GetFeature", "TYPENAMES": lidar.LAYER, "SRSNAME": "EPSG:2154",
+            "BBOX": f"{x0:.1f},{y0:.1f},{x1:.1f},{y1:.1f},EPSG:2154", "OUTPUTFORMAT": "application/json", "COUNT": 100})
+        r.raise_for_status()
+        ts = [{"url": ft["properties"]["url_npl"]} for ft in r.json()["features"]
+              if ft["properties"].get("url_npl") and shapely.geometry.shape(ft["geometry"]).buffer(-1).intersects(ext)]
+    for t in ts:
+        dest = RAW / "lidar" / t["url"].rsplit("/", 1)[1]
+        t["on_disk"] = dest.exists() and dest.stat().st_size > 0
+        if not t["on_disk"] and "bytes" not in t:
+            h = http_get(t["url"], method="HEAD", tag="ign-lidar-index")
+            t["bytes"] = int(h.headers.get("Content-Length") or 0) or int(LIDAR_TILE)
+    if not lidar.TILES.exists():
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps([{k: v for k, v in t.items() if k != "on_disk"} for t in ts], indent=1))
+    return ts
+
+
+def _hits(layer: str, ext) -> int:
+    """How many features IGN has of one kind over the extent: a count, not the features."""
+    import re
+    from .common import http_get
+    x0, y0, x1, y1 = ext.bounds
+    r = http_get("https://data.geopf.fr/wfs/ows", tag="ign-probe", params={
+        "SERVICE": "WFS", "VERSION": "2.0.0", "REQUEST": "GetFeature", "TYPENAMES": layer, "SRSNAME": "EPSG:2154",
+        "BBOX": f"{x0:.1f},{y0:.1f},{x1:.1f},{y1:.1f},EPSG:2154", "RESULTTYPE": "hits"})
+    m = re.search(r'numberMatched="(\d+)"', r.text)
+    return int(m.group(1)) if r.ok and m else 0
+
+
+def _town_halls(ext) -> list[str]:
+    """The town halls IGN names over the extent (their names only)."""
+    from .common import http_get
+    x0, y0, x1, y1 = ext.bounds
+    r = http_get("https://data.geopf.fr/wfs/ows", tag="ign-probe", params={
+        "SERVICE": "WFS", "VERSION": "2.0.0", "REQUEST": "GetFeature", "TYPENAMES": "BDTOPO_V3:zone_d_activite_ou_d_interet",
+        "SRSNAME": "EPSG:2154", "OUTPUTFORMAT": "application/json", "COUNT": 20, "PROPERTYNAME": "toponyme,nature",
+        "CQL_FILTER": f"nature='Mairie' AND BBOX(geometrie,{x0:.0f},{y0:.0f},{x1:.0f},{y1:.0f},'EPSG:2154')"})
+    return [f["properties"].get("toponyme") or "a town hall" for f in r.json().get("features", [])] if r.ok else []
+
+
+def _suggest(ext) -> list[str]:
+    """Bundles the area does not ask for and probably wants, from what IGN maps there."""
+    from . import area, osm
+    from .common import RAW_AREA
+    f = RAW_AREA / "plan_probe.json"
+    if not f.exists():
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps({"water": _hits("BDTOPO_V3:surface_hydrographique", ext), "rail": _hits("BDTOPO_V3:troncon_de_voie_ferree", ext)}))
+    seen, out = json.loads(f.read_text()), []
+    if "town_halls" not in seen:
+        seen["town_halls"] = _town_halls(ext)
+        f.write_text(json.dumps(seen))
+    hand = {str(yaml.safe_load(p.read_text()).get("match")) for p in (area.CONFIG / "landmarks").glob("*.yaml")}
+    for name in seen["town_halls"]:
+        if "auto" in area.LANDMARKS and name not in hand:
+            out.append(f"IGN names a town hall here ({name}). It will be built from a fit, and the town hall rule will then ask for "
+                       f"a hand model of it (config/landmarks/, docs/PIPELINE.md)")
+    if seen.get("water") and "water" not in osm.needed():
+        out.append(f"IGN maps {seen['water']} stretch(es) of water here: add `osm: {{bundles: [water]}}` to {area.FILE.name} "
+                   f"if the water is a canal or a basin (OpenStreetMap often maps those as relations, which the base bundle leaves out)")
+    if seen.get("rail"):
+        out.append(f"IGN maps {seen['rail']} stretch(es) of railway here; the base bundle already has OpenStreetMap's rails")
+    return out
+
+
+def build() -> dict:
+    """The plan for the active area: what is on disk, what is still to fetch."""
+    from . import area, consent, district, osm
+    from .common import LEDGER, RAW, RAW_AREA
+    before = LEDGER.stat().st_size if LEDGER.exists() else 0
+    district.load()                                   # the outline of the arrondissement(s): a probe
+    ext = _extent()
+    items: list[dict] = []
+
+    def item(tag, source, licence, what, requests, size, on_disk, exact=False):
+        items.append({"tag": tag, "source": source, "licence": LICENCES[licence], "what": what, "requests": int(requests),
+                      "bytes": int(size), "on_disk": int(on_disk), "exact": exact})
+
+    scope, poly = osm.reach()
+    for b in osm.needed():
+        f, _ = osm.where(b)
+        what = {"base": "streets, squares, green, barriers, stations", "shops": "shops, restaurants and their names",
+                "water": "canals and basins mapped as relations, locks", "extra": "extra tags: " + ", ".join(area.get("osm.extra") or [])}[b]
+        est = RATES[f"osm-{b}"] * poly.area / 1e6 * MB
+        item(osm._selectors(b)[2], f"OpenStreetMap, {b} bundle ({'the neighbourhood' if scope == 'area' else 'the whole arrondissement'})",
+             "osm", what, 0 if f.exists() else 1, 0 if f.exists() else est, f.stat().st_size if f.exists() else 0)
+    notes = []
+    if ext is None:
+        notes.append("This outline is given by station or street names, which OpenStreetMap has to place: the rest of the plan "
+                     "can only be drawn up once the extract above is in. Run the plan again then.")
+    else:
+        x0, y0, x1, y1 = ext.bounds
+        box_km2 = (x1 - x0) * (y1 - y0) / 1e6
+        ts = _lidar_tiles(ext)
+        new = [t for t in ts if not t["on_disk"]]
+        item("ign-lidar", f"IGN LiDAR HD: {len(ts)} tile(s) of 1 km, shared between areas", "ign",
+             "ground, building heights, roofs, trees, landmarks", len(new), sum(t["bytes"] for t in new),
+             sum((RAW / "lidar" / t["url"].rsplit("/", 1)[1]).stat().st_size for t in ts if t["on_disk"]), exact=True)
+        import shapely
+        from . import ortho
+        d = RAW_AREA / "ign" / "ortho"
+        need = [(k, tx, ty) for tx in range(int(x0 // ortho.TILE) * ortho.TILE, int(x1) + 1, ortho.TILE)
+                for ty in range(int(y0 // ortho.TILE) * ortho.TILE, int(y1) + 1, ortho.TILE)
+                if ext.intersects(shapely.box(tx, ty, tx + ortho.TILE, ty + ortho.TILE)) for k in ortho.LAYERS]
+        miss = [n for n in need if not (d / f"{n[0]}_{n[1]}_{n[2]}.tif").exists()]
+        item("ign-ortho", f"IGN aerial images (20 cm, colour and infrared): {len(need)} squares of 500 m", "ign",
+             "telling lawn from gravel from paving; never shipped", len(miss), len(miss) * ORTHO_TILE, _size(d))
+        # sources cut to the area's bounding box: what is left is the share of their files not yet on disk
+        named = "auto" in area.LANDMARKS
+        parts = [("ign-bdtopo", "bdtopo", "IGN BD TOPO: buildings, named places", "ign", "building footprints, which buildings are landmarks", 1.0,
+                  [("batiment_000000.geojson", 6, 0.85)] + ([("zone_d_activite_ou_d_interet.json", 1, 0.1), ("construction_ponctuelle.json", 1, 0.05)] if named else [])),
+                 ("paris-opendata", "paris", "City of Paris open data: eighteen registers cut to the area", "paris",
+                  "trees, street furniture, lamps, kerbs, terraces, parking, building volumes, quarters, fountains", 2.0,
+                  [(n + ".geojson", 1, 1 / len(PARIS)) for n in PARIS] + [("eclairage_meta.json", 1, 0.0)])]
+        if area.get("statues", True):
+            parts.append(("wikidata", "wikidata", "Wikidata: public sculptures with a position", "wikidata", "where statues and busts stand", 1.0,
+                          [(n + ".json", 2, 1 / len(WIKIDATA)) for n in WIKIDATA]))
+        for tag, sub, source, lic, what, fixed, files in parts:
+            est = (RATES[sub] * box_km2 + fixed) * MB
+            miss = [(n, r, share) for n, r, share in files if not (RAW_AREA / sub / n).exists()]
+            item(tag, source, lic, what, sum(r for _, r, _ in miss), est * sum(share for *_, share in miss) + (0.2 * MB if miss else 0), _size(RAW_AREA / sub))
+        if "panoramax" in area.AUDITS:
+            have = _size(RAW_AREA / "panoramax")
+            item("panoramax-geoparquet", "Panoramax: street-photo metadata (no photographs)", "panoramax", "the photo-coverage audit",
+                 0 if have else 25, 0 if have else 90 * MB, have)
+            item("panoramax-search", "Panoramax API", "panoramax", "the photo-coverage audit", 0 if have else 10, 0 if have else MB, 0)
+            item("panoramax-api", "Panoramax API", "panoramax", "the photo-coverage audit", 0 if have else 5, 0 if have else MB, 0)
+        notes += _suggest(ext)
+    for tag, url in consent.refused().items():       # anything the gate stopped that no line above covers
+        if not any(i["tag"] == tag and i["requests"] for i in items):
+            item(tag, f"a request the plan had not foreseen ({url.split('?')[0]})", "ign" if "geopf" in url else "paris" if "paris" in url else "osm",
+                 "stopped by the gate during a run", 3, 5 * MB, 0)
+    probes = []
+    if LEDGER.exists():
+        with LEDGER.open() as fh:
+            fh.seek(before)
+            probes = [json.loads(line) for line in fh if line.strip()]
+    todo = [i for i in items if i["requests"]]
+    agreed, spent = consent.agreed(), consent.spent()
+    for i in items:                                   # is what is left of each source inside what was agreed to?
+        a, s = agreed.get(i["tag"]), spent.get(i["tag"], {"requests": 0, "bytes": 0})
+        i["covered"] = not i["requests"] or (a is not None and s["bytes"] + i["bytes"] <= a["bytes"] * consent.OVER + consent.SLACK_BYTES
+                                             and s["requests"] + i["requests"] <= a["requests"] * consent.OVER + consent.SLACK_REQUESTS)
+    plan = {"area": area.NAME, "title": area.TITLE, "arrondissements": area.ARRONDISSEMENTS,
+            "extent_km2": None if ext is None else round(ext.area / 1e6, 3), "items": items, "notes": notes,
+            "requests": sum(i["requests"] for i in todo), "bytes": sum(i["bytes"] for i in todo),
+            "on_disk": sum(i["on_disk"] for i in items), "disk_free": shutil.disk_usage(RAW).free,
+            "probes": {"requests": len(probes), "bytes": sum(p.get("bytes", 0) for p in probes)},
+            "needs_consent": any(not i["covered"] for i in items)}
+    plan["fingerprint"] = hashlib.sha1(json.dumps([[i["tag"], i["source"], i["requests"], i["bytes"]] for i in todo]).encode()).hexdigest()[:10]
+    (area.INTERIM / "plan.json").write_text(json.dumps(plan, indent=1, ensure_ascii=False))
+    return plan
+
+
+def _mb(n: float) -> str:
+    return "-" if not n else f"{n / MB:,.0f} MB" if n >= 10 * MB else f"{n / MB:.1f} MB"
+
+
+def show(plan: dict) -> None:
+    print(f"\nDownload plan for {plan['title']} (area {plan['area']}, arrondissement(s) {plan['arrondissements']}"
+          + (f", {plan['extent_km2']} km2 with its 100 m margin)" if plan["extent_km2"] else ")"))
+    print(f"{'source':66s} {'requests':>8s} {'to fetch':>10s} {'on disk':>10s}  licence")
+    for i in plan["items"]:
+        size = _mb(i["bytes"]) if i["exact"] or not i["bytes"] else "~" + _mb(i["bytes"])
+        print(f"{i['source'][:66]:66s} {i['requests'] or '-':>8} {size:>10s} {_mb(i['on_disk']):>10s}  {i['licence']}"
+              + ("" if i["covered"] else "   <- not yet agreed to"))
+        print(f"    for: {i['what']}")
+    print(f"{'in all':66s} {plan['requests']:>8d} {'~' + _mb(plan['bytes']) if plan['bytes'] else '-':>10s} {_mb(plan['on_disk']):>10s}")
+    print(f"Free space on the disk: {plan['disk_free'] / 1024 ** 3:.0f} GB. Sizes marked ~ are estimates; a source that takes more "
+          f"than 1.5 times its estimate stops the run and asks again.")
+    if plan["probes"]["requests"]:
+        print(f"Drawing up this plan took {plan['probes']['requests']} small request(s), {plan['probes']['bytes'] / 1024:.0f} kB "
+              f"(the arrondissement's outline, the LiDAR index and tile sizes, IGN counts).")
+    for n in plan["notes"]:
+        print("Note: " + n)
+    if not plan["requests"]:
+        print("Nothing to fetch: everything this area needs is on disk.")
+    elif plan["needs_consent"]:
+        print(f"Plan {plan['fingerprint']} has not been agreed to. To agree:  uv run python -m pipeline.plan --area {plan['area']} --approve")
+    else:
+        print(f"Plan {plan['fingerprint']} is covered by what was agreed to earlier.")
+
+
+def ensure(yes: bool = False) -> None:
+    """Before a run: show the plan when something is not covered, and ask. `yes` agrees to it as it stands."""
+    from . import consent
+    plan = build()
+    if not plan["needs_consent"]:
+        return
+    show(plan)
+    if not yes:
+        if not sys.stdin.isatty():
+            raise SystemExit(3)
+        if input("Agree to these downloads? [y/N] ").strip().lower() not in ("y", "yes", "o", "oui"):
+            raise SystemExit("not agreed: nothing was fetched")
+    a = consent.approve(plan)
+    print(f"agreed: plan {a['plan']}, {a['requests']} requests, about {_mb(a['bytes'])}", flush=True)
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    if "--area" in args:
+        i = args.index("--area")
+        os.environ["AREA"] = args[i + 1]
+        del args[i:i + 2]
+    from . import area, consent
+    if "--approve" in args:
+        f = area.INTERIM / "plan.json"
+        if not f.exists():
+            raise SystemExit("no plan has been shown yet: run python -m pipeline.plan first")
+        shown, now = json.loads(f.read_text()), build()
+        if shown["fingerprint"] != now["fingerprint"]:
+            show(now)
+            raise SystemExit(f"the plan has changed since it was shown (was {shown['fingerprint']}): look at it again, then --approve")
+        if not now["needs_consent"]:
+            raise SystemExit("nothing to agree to: the plan is covered")
+        a = consent.approve(now)
+        print(f"agreed: plan {a['plan']}, {a['requests']} requests, about {_mb(a['bytes'])}")
+    else:
+        show(build())

@@ -1,0 +1,2 @@
+{"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {"name": "Canal Saint-Martin and the Mairie du 10e"},
+ "geometry": {"type": "Polygon", "coordinates": [[[2.3570, 48.8700], [2.3672, 48.8700], [2.3672, 48.8735], [2.3570, 48.8735], [2.3570, 48.8700]]]}}]}

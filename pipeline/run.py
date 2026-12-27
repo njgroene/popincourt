@@ -4,10 +4,17 @@
     python -m pipeline.run --area marais       for another area (config/areas/marais.yaml)
     python -m pipeline.run export minimap      only the named steps
     python -m pipeline.run --list              the steps
+    python -m pipeline.run --plan              what this area still has to download, and stop (see plan.py)
+    python -m pipeline.run --yes               agree to that plan as it stands, then run
+    python -m pipeline.report                  what each step made and what needs a look (printed after every run too)
+
+Nothing is downloaded that has not been agreed to: before the first step the run draws up the plan of
+what is missing, shows it when it is not covered by an earlier agreement, and asks (consent.py).
 """
 from __future__ import annotations
 
 import importlib
+import json
 import os
 import sys
 import time
@@ -15,7 +22,7 @@ import time
 # (module, function, what it does, audit it belongs to or None)
 STEPS = [
     ("district", "load", "arrondissement outline(s)", None),
-    ("osm", "raw", "OpenStreetMap extract of the district (cached per arrondissement)", None),
+    ("osm", "raw", "OpenStreetMap: the bundles the area asks for, for the neighbourhood or the arrondissement", None),
     ("test_area", "polygon", "outline of the walkable area and the local origin", None),
     ("panoramax", "items", "street-photo metadata", "panoramax"),
     ("coverage", "run", "photo-coverage audit", "panoramax"),
@@ -28,6 +35,7 @@ STEPS = [
     ("trees", "load", "trees (City register + LiDAR)", None),
     ("furniture", "load", "street furniture and lamps", None),
     ("groundcover", "load", "lawns, beds, sand, water", None),
+    ("bridges", "load", "bridges: a plain deck for each, and the rule that each gets a hand model", None),
     ("shops", "load", "shops and restaurants", None),
     ("streetlife", "load", "terraces and parking bays", None),
     ("statues", "load", "statues, busts and Wallace fountains (Wikidata, the City's fountain register)", None),
@@ -50,14 +58,43 @@ if __name__ == "__main__":
         for mod, fn, what, audit in STEPS:
             print(f"{mod:12s} {what}" + (f"  [only with audits: {audit}]" if audit else ""))
         sys.exit(0)
-    from . import area
+    yes, plan_only = "--yes" in args, "--plan" in args
+    args = [a for a in args if a not in ("--yes", "--plan")]
+    from . import area, consent, plan
     print(f"area {area.NAME} ({area.TITLE}); arrondissement(s) {area.ARRONDISSEMENTS}; output {area.OUT}", flush=True)
+    if plan_only:
+        plan.show(plan.build())
+        sys.exit(0)
+    plan.ensure(yes)
     only = set(args)
+    from .common import INTERIM
+    record_file = INTERIM / "run.json"                    # the last run of each step: read by report.py
+    record = json.loads(record_file.read_text()) if record_file.exists() else {}
+
+    def note(mod, t, status, error=""):
+        record[mod] = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "seconds": round(time.time() - t, 1), "status": status, **({"error": error} if error else {})}
+        record_file.parent.mkdir(parents=True, exist_ok=True)
+        record_file.write_text(json.dumps(record, indent=1, ensure_ascii=False))
+
     for mod, fn, what, audit in STEPS:
         if only and mod not in only:
             continue
         if audit and audit not in area.AUDITS and mod not in only:
             continue
         t = time.time()
-        getattr(importlib.import_module(f"pipeline.{mod}"), fn)()
+        try:
+            getattr(importlib.import_module(f"pipeline.{mod}"), fn)()
+        except consent.ConsentNeeded as e:
+            note(mod, t, "failed", f"stopped to ask: {e}")
+            print(f"\nstopped at step {mod}: {e}", flush=True)
+            sys.exit(3)
+        except BaseException as e:                        # keep what went wrong where the report finds it, then fail as before
+            note(mod, t, "failed", f"{type(e).__name__}: {str(e)[:400]}")
+            raise
+        note(mod, t, "ok")
         print(f"{mod:10s} {time.time() - t:7.1f} s", flush=True)
+        if mod == "test_area":
+            plan.ensure(yes)                          # the outline is known now: an area drawn from names can plan the rest
+    from . import report
+    print(flush=True)
+    report.show(report.steps())

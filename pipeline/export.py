@@ -28,7 +28,7 @@ import shapely.ops
 from shapely.geometry import LineString, Polygon
 from shapely.geometry.polygon import orient
 
-from . import area as area_cfg, church, furniture, kerbs, grid, landmarks, groundcover, heights, infill, lettering, lidar, metro, osm, roofs, shops, streetlife, test_area, trees
+from . import area as area_cfg, bridges, church, furniture, kerbs, grid, landmarks, groundcover, heights, infill, lettering, lidar, metro, osm, roofs, shops, streetlife, test_area, trees
 from .common import CELL, OUT, ROOT, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -1216,6 +1216,7 @@ def run(force: bool = False) -> dict:
     parks = shapely.union_all(list(gc[gc.cover == "park"].geometry.values)) if (gc.cover == "park").any() else Polygon()
     public = shapely.union_all([pavement, parks])
     covers, taken, pitches = {}, Polygon(), []
+    bridge_decks = bridges.decks()
     for name in groundcover.ORDER:
         sel = gc[gc.cover == name]
         if not len(sel):
@@ -1225,6 +1226,8 @@ def run(force: bool = False) -> dict:
             photo = shapely.union_all(list(sel[sel.source == "ortho"].geometry.values) or [Polygon()])
             geom = shapely.union_all(list(sel[sel.source != "ortho"].geometry.values) + [photo.intersection(public)])
         geom = geom.intersection(open_ground).difference(taken)
+        if name == "water":                               # a bridge's deck is ground, not water (bridges.py)
+            geom = geom.difference(bridge_decks)
         geom = shapely.union_all([p for p in _polys(geom.buffer(0)) if p.area > 1.0] or [Polygon()])
         taken = taken.union(geom)
         key = {"pitch": "gravel", "park": "gravel"}.get(name, name)
@@ -1234,6 +1237,15 @@ def run(force: bool = False) -> dict:
     pavement, ground = pavement.difference(taken), ground.difference(taken)
     # the street plan draws the railings of the same entrances; keep one set
     fu = fu[~fu.intersects(wells.buffer(0.6))] if not wells.is_empty else fu
+    # a bridge that is still a plain deck (bridges.py): the plan's railings there follow the stairs and the arch the
+    # deck does not have, and close the flat deck off; they go, and the water either side keeps the walker on it
+    if not bridge_decks.is_empty:
+        on_deck = fu.geometry.intersection(bridge_decks.buffer(0.6)).length >= 0.5 * fu.geometry.length.clip(lower=0.01)
+        # the barriers that close a swing bridge stand across the road a step before the deck
+        on_deck |= (fu.kind == "railing") & (fu.geometry.intersection(bridge_decks.buffer(3.0)).length >= 0.5 * fu.geometry.length.clip(lower=0.01))
+        on_deck |= (fu.geom_type == "Point") & fu.intersects(bridge_decks)
+        FURNITURE_ON_ROAD["taken_off_bridge_decks"] = int(on_deck.sum())
+        fu = fu[~on_deck]
     # furniture against the surveyed kerbs: what stands on the carriageway stands at its level. The plan's
     # low blocks out on the carriageway come in tight rows inside bicycle bays: they are its symbol for
     # cycle hoops, which the parking register already supplies, so they are not drawn twice.
@@ -1460,6 +1472,8 @@ def run(force: bool = False) -> dict:
            "posts": posts,
            "metro": [[round(e["top"][0] - ox, 2), round(e["top"][1] - oy, 2), e["name"]] for e in entrances],
            "solids": [rings(p)[0] for p in solids if not p.is_empty],
+           # open water: closed to the walker, who crosses by the bridges cut out of it
+           "water": [rings(p.simplify(0.2)) for p in _polys(covers.get("water", Polygon())) if p.area > 4.0],
            "buildings": [{"id": r.bid, "rings": rings(p.simplify(0.05))} for r in b.itertuples()
                          for p in (_polys(r.geometry.difference(cut)) if r.geometry.intersects(cut) else [r.geometry])]}
     (OUT / "collision.json").write_text(json.dumps(col, separators=(",", ":")))

@@ -345,13 +345,22 @@ puts in `web/node_modules`. The screenshot and smoke scripts also need a headles
 
 The first run downloads its data: about 0.7 GB and four minutes for Charonne, the smaller example
 (`--area charonne`), about 1.5 GB for both neighbourhoods, or about 3 GB and a quarter of an hour
-more for the whole 11th arrondissement (`--area paris11`).
+more for the whole 11th arrondissement (`--area paris11`). Canal Saint-Martin (`--area canal`, 0.7 GB)
+is the first area outside the 11th.
+
+Nothing is downloaded without your agreement. A run first shows its plan (each source, how many
+requests, how much, under which licence and what for) and asks; there is no size limit, and a source
+that takes more than 1.5 times what was agreed stops the run and asks again. When a run ends it prints
+a report: one line for each step, saying what it made and what needs a look.
 
 ```
 cd web && npm install && cd ..
 uv sync
-uv run python -m pipeline.run      # every step in order; each skips work whose output exists
+uv run python -m pipeline.run --plan   # what the run would download, and stop
+uv run python -m pipeline.run      # asks you to agree to the plan, then every step in order; each skips work whose output exists
 uv run python -m pipeline.run --area charonne   # the same for another area (config/areas/charonne.yaml)
+uv run python -m pipeline.plan --area charonne --approve   # agree to an area's plan where there is no terminal to ask at
+uv run python -m pipeline.report --area charonne   # what each step made and what needs a look (--md for a table)
 cd web
 npm run dev                        # serves every exported area; the active one opens first (AREA=<name> for another)
 npm run build                      # static bundle in web/dist (cell data copied to dist/data)
@@ -362,6 +371,10 @@ node scripts/preview.mjs           # the picture a shared link shows (web/dist/p
 ```
 
 Downloads stay cached under `data/raw` and are never fetched twice, so you can re-run a failed step.
+
+Two rules ask for work by hand, and the report names what they still want: an area's town hall gets a
+hand model, and so does every bridge. Until a bridge has one it is a plain walkable deck over the
+water, which the walker cannot otherwise cross ([docs/PIPELINE.md](docs/PIPELINE.md#bridges-the-rule-is-a-hand-model-for-each)).
 
 Click to look, walk with WASD, run with Shift, and press `H` for the readout, `L` to switch between
 the look pass and grey-box shading, or `M` for the full map. On touch, your left thumb walks (push to

@@ -1,4 +1,4 @@
-"""Data for the viewer's mini map: roadway polygons, named street centrelines and the métro stations,
+"""Data for the viewer's mini map: roadway polygons, open water, named street centrelines and the métro stations,
 in local coordinates (x east, y north, metres from the origin). Buildings come from collision.json."""
 from __future__ import annotations
 
@@ -33,7 +33,8 @@ def run() -> dict:
             if line.geom_type == "LineString" and line.length > 8:
                 streets.append({"name": name, "pts": loc(line.coords)})
     f = test_area.facts()
-    out = {"roadway": roadway, "streets": streets,
+    col = json.loads((OUT / "collision.json").read_text())
+    out = {"roadway": roadway, "streets": streets, "water": col.get("water", []),
            "stations": [{"name": st["name"], "x": round(st["x"] - ox, 1), "y": round(st["y"] - oy, 1)} for st in f["stations"]]}
     FILE.write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False))
     return out

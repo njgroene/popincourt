@@ -1,0 +1,12 @@
+# Canal Saint-Martin and the Mairie du 10e: the first area outside the 11th arrondissement, built to test
+# the pipeline on ground it was not written on. A stretch of canal with its locks and footbridges (water
+# is a known weak spot) and a town hall (the town hall rule should ask for a hand model).
+title: Canal Saint-Martin
+arrondissements: [10]
+outline:
+  kind: polygon                     # a rectangle from the town hall to the far quay: no OpenStreetMap name is
+  file: config/areas/canal.geojson  # needed to draw it, so the queries can be cut to the neighbourhood
+origin: {lon: 2.3617, lat: 48.87175}
+landmarks: auto
+osm:
+  bundles: [water]                  # the canal may be mapped as a relation, which the base bundle leaves out

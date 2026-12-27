@@ -5,10 +5,11 @@
 type Ring = [number, number][];
 export interface MapData {
   roadway: Ring[][];
+  water?: Ring[][];
   streets: { name: string; pts: Ring }[];
   stations: { name: string; x: number; y: number }[];
 }
-interface Shapes { bounds: Ring[][]; buildings: { rings: Ring[] }[]; trees?: [number, number, number, number][]; solids?: Ring[]; metro?: [number, number, string][] }
+interface Shapes { bounds: Ring[][]; buildings: { rings: Ring[] }[]; trees?: [number, number, number, number][]; solids?: Ring[]; water?: Ring[][]; metro?: [number, number, string][] }
 
 const RADIUS_M = 85;        // metres from the player to the rim of the disc, to begin with
 const RADIUS_MIN = 40, RADIUS_MAX = 700;
@@ -20,6 +21,7 @@ const LOUPE_M = 16;         // metres from its centre to its rim
 const SIZE = 132;           // CSS pixels across the disc
 const GRID = 100;           // metres: cell of the index that finds what is near a place
 const LEAF = 'rgba(132,168,112,0.55)';
+const WATER = '#a9c6d6';
 const PAPER = '#f4efe4', INK = '#3c455d', WASH = '#e6d9bd', ROAD = '#cfd4da', ACCENT = '#b5482f';
 
 export interface Quarter { name: string; x: number; y: number; yaw: number; ring: Ring }
@@ -218,6 +220,8 @@ export class MiniMap {
       c.beginPath();
       for (const r of rings) { r.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); }
     };
+    c.fillStyle = WATER;
+    for (const poly of this.map.water ?? []) { path(poly); c.fill('evenodd'); }
     c.fillStyle = ROAD;
     for (const poly of this.map.roadway) { path(poly); c.fill('evenodd'); }
     c.fillStyle = WASH; c.strokeStyle = INK; c.lineWidth = Math.min(0.6, (0.9 * u) / k); c.lineJoin = 'round';
@@ -265,6 +269,8 @@ export class MiniMap {
       c.beginPath();
       for (const r of rings) { r.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); }
     };
+    c.fillStyle = WATER;
+    for (const poly of this.map.water ?? []) { path(poly); c.fill('evenodd'); }
     c.fillStyle = ROAD;
     for (const poly of this.map.roadway) { path(poly); c.fill('evenodd'); }
     c.fillStyle = WASH; c.strokeStyle = INK; c.lineWidth = 0.22; c.lineJoin = 'round';
@@ -317,6 +323,7 @@ export class MiniMap {
     c.fillStyle = '#000'; c.strokeStyle = '#000'; c.lineWidth = 0.6; // the stroke stands in for the player's width
     for (const i of this.near(this.cellsB, x0, y - REACH_M, x + REACH_M, y1)) { path([this.shapes.buildings[i].rings[0]]); c.fill(); c.stroke(); }
     for (const q of this.shapes.solids ?? []) { path([q]); c.fill(); c.stroke(); } // railings can close a space off
+    for (const poly of this.shapes.water ?? []) { path(poly); c.fill('evenodd'); c.stroke(); } // no jumping onto open water
     const px = c.getImageData(0, 0, w, h).data, ok = new Uint8Array(w * h);
     const open = (i: number) => px[i * 4] > 200;
     const stack: number[] = [];

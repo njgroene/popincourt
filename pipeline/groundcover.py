@@ -62,6 +62,11 @@ def _osm() -> list[tuple]:
         p = Polygon(g.coords).buffer(0)
         if not p.is_empty:
             rows.append((cover(t), "osm", t.get("name", ""), p))
+    # water mapped as a relation: a canal or a basin with islands or locks (the `water` bundle, see osm.py)
+    rel = osm.relations(lambda t: cover(t) == "water")
+    for g, t in zip(rel.geometry, rel.tags):
+        if g.intersects(grid.build_area()):
+            rows += [("water", "osm", t.get("name", ""), p) for p in getattr(g, "geoms", [g]) if p.geom_type == "Polygon"]
     return rows
 
 

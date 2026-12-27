@@ -20,7 +20,8 @@ what is measured and what is drawn by rule, and what does not carry over.
 2. Build it and look at it:
 
    ```
-   uv run python -m pipeline.run --area <name>     # every step; each skips work already done
+   uv run python -m pipeline.run --area <name> --plan   # what it would download, and stop
+   uv run python -m pipeline.run --area <name>     # asks you to agree to that plan, then every step; each skips work already done
    cd web && AREA=<name> npm run build              # one build holds every exported area; <name> opens first
    AREA=<name> node scripts/smoke.mjs               # walking, collision, touch
    ```
@@ -45,31 +46,69 @@ what is measured and what is drawn by rule, and what does not carry over.
    The mini map zooms with a pinch or the wheel. A tap opens the overview, which zooms the same way
    and moves with a drag; holding a point aims, and letting go jumps there and closes the overview.
 
-3. Read `data/areas/<name>/out/pathcheck.json` and the stats files under
-   `data/areas/<name>/interim/*_stats.json` and `*_placed.json`. They say how much was placed, how
-   much was left out and why. Then look at the six review viewpoints (`npm run screenshots`).
+3. Read the report the run prints when it ends (`uv run python -m pipeline.report --area <name>`
+   prints it again, `--md` as a Markdown table): one line a step, with what the step made and whether
+   it is `ok`, wants a `look` (a failed check, a rule not yet met, a figure out of range), `failed` or
+   was `not run`, then the downloads against what was agreed. The figures behind it are in
+   `data/areas/<name>/out/pathcheck.json` and the stats files under
+   `data/areas/<name>/interim/*_stats.json` and `*_placed.json`: how much was placed, how much was
+   left out and why. Then look at the six review viewpoints (`npm run screenshots`).
+
+### Nothing is downloaded without your agreement
+
+There is no size limit on downloads. Instead the pipeline says what it is about to fetch and waits
+for a yes.
+
+- **The plan.** Before the first step, the run works out what the area still needs (`pipeline/plan.py`):
+  for each source the number of requests, the size, what is already on disk, the licence and what the
+  data is for; then the total and the free space on the disk. Sizes are exact where the server gives
+  them (LiDAR tiles) and estimates marked `~` elsewhere. To draw it up the plan makes a few small
+  requests of its own (the arrondissement outline, the LiDAR tile index, three counts from IGN: about
+  20 kB in all), and says so.
+- **The agreement.** At a terminal the run shows the plan and asks. Otherwise it stops (exit 3):
+  `python -m pipeline.plan --area <name>` shows the plan, `--approve` records your agreement to the plan
+  as shown, and `pipeline.run --yes` agrees to it as it stands. One agreement covers the whole plan of
+  one area. It is kept in `data/areas/<name>/interim/consent.json` with the time, the plan's fingerprint
+  and the agreed size per source; no name, no address.
+- **The gate.** Every request goes through `pipeline/common.py`, which asks `pipeline/consent.py`
+  first. A request to a source the plan does not cover is refused. A source that takes more than 1.5
+  times what was agreed for it (plus 5 MB and two requests of slack) stops the run, mid-download if
+  need be, and the next plan shows the difference. A gateway error (502, 503, 504) is tried again
+  after 20 s and after 60 s; Overpass is the exception and is never asked the same thing twice by
+  itself.
+- **What no agreement unlocks.** Requests go only to the five hosts of the open sources
+  (`data.geopf.fr`, `opendata.paris.fr`, `overpass-api.de`, `query.wikidata.org`,
+  `api.panoramax.xyz`). The rules at the end of this page stand whatever is agreed to.
+- **OpenStreetMap in bundles.** An area asks Overpass for what it needs, once: `base` (streets,
+  squares, green, barriers, stations, bridges) and `shops` always; `water` (canals and basins mapped as
+  relations, locks) when the area lists it under `osm.bundles`; and whatever selectors it lists under
+  `osm.extra`. A new area is asked for the neighbourhood and 200 m round it, not the whole
+  arrondissement (`osm.scope: arrondissement` asks for that instead, which pays when several areas
+  share one). The shape asked for is kept: an outline redrawn inside it reads the same answers. The
+  plan also suggests bundles: it counts water surfaces and railway in the area and names the town
+  hall, from IGN.
 
 ### What it costs
 
-Measured on the three areas built so far:
+Measured on the four areas built so far:
 
-| | Popincourt (0.60 km², built over many sessions) | Charonne (0.20 km², built in one run) | Paris 11e (3.67 km², the whole arrondissement) |
-|---|---|---|---|
-| Downloads | about 1.0 GB, of which LiDAR 0.57 GB | 0.44 GB: two new LiDAR tiles (0.28 GB), the rest cut to the area | about 1.5 GB: two new LiDAR tiles, orthophotos, the City's layers |
-| Overpass queries | 2, for the 11th | 0: the 11th was already cached | 0: the 11th was already cached |
-| Pipeline time | not measured as one run | about 3.5 minutes, of which ground cover 2.8 | about 15 minutes, most of it downloading; the export takes under 2 |
-| Shipped cells | 43 cells, 32 MB, 1.82 M triangles | 16 cells, 11 MB, 0.60 M triangles | 196 cells, 145 MB, 8.7 M triangles |
-| Checks | path check and smoke test pass | path check and smoke test pass | path check passes (all 22 métro stations reached on foot); smoke test passes |
+| | Popincourt (0.60 km², built over many sessions) | Charonne (0.20 km², built in one run) | Paris 11e (3.67 km², the whole arrondissement) | Canal Saint-Martin (0.29 km², in the 10th) |
+|---|---|---|---|---|
+| Downloads | about 1.0 GB, of which LiDAR 0.57 GB | 0.44 GB: two new LiDAR tiles (0.28 GB), the rest cut to the area | about 1.5 GB: two new LiDAR tiles, orthophotos, the City's layers | 0.70 GB against a plan of 0.71: three new LiDAR tiles (0.32 GB), aerial images (0.34 GB), everything else 36 MB |
+| Overpass queries | 2, for the 11th | 0: the 11th was already cached | 0: the 11th was already cached | 3, cut to the neighbourhood: 3.4 MB in all |
+| Pipeline time | not measured as one run | about 3.5 minutes, of which ground cover 2.8 | about 15 minutes, most of it downloading; the export takes under 2 | about 7 minutes with the downloads; 25 seconds again from disk |
+| Shipped cells | 43 cells, 32 MB, 1.82 M triangles | 16 cells, 11 MB, 0.60 M triangles | 196 cells, 145 MB, 8.7 M triangles | 24 cells, 16 MB, 0.91 M triangles |
+| Checks | path check and smoke test pass | path check and smoke test pass | path check passes (all 22 métro stations reached on foot); smoke test passes | path check passes (the station and both quays reached on foot); smoke test passes; every bridge in the outline crossed on foot and the water stops the walker from both quays |
 
 The viewer loads only the cells near the walker (about 20 at a time), so the size of an area does not
 weigh on a phone. Charonne (`config/areas/charonne.yaml`, six lines) is the proof that the pipeline runs on a
-neighbourhood it was not written for. It is in the same arrondissement as Popincourt, so **the
-pipeline has not yet been run in another arrondissement**: the first run there will make the two
-Overpass queries, which have only ever been made for the 11th.
+neighbourhood it was not written for. Canal Saint-Martin (`config/areas/canal.yaml`) is the first
+area outside the 11th, and the first with open water: what it showed is under
+[What does not carry over](#what-does-not-carry-over-and-what-to-check-in-a-new-area).
 
 LiDAR tiles are 1 km squares of 100 to 150 MB each and are shared between areas. Every request goes
-through `pipeline/common.py` and is logged in `data/raw/requests.jsonl`; the pipeline stops when
-`data/raw` reaches 30 GB.
+through `pipeline/common.py` and is logged in `data/raw/requests.jsonl`. There is no size limit: the
+plan says what a run will fetch and nothing is fetched without an agreement (above).
 
 ## The area config
 
@@ -78,22 +117,28 @@ through `pipeline/common.py` and is logged in `data/raw/requests.jsonl`; the pip
 | Key | Meaning | Default |
 |---|---|---|
 | `title` | Page title | the name |
-| `arrondissements` | List of arrondissement numbers the area lies in. Bounds the OpenStreetMap extract and clips the outline. | required |
+| `arrondissements` | List of arrondissement numbers the area lies in. Clips the outline, and bounds the OpenStreetMap extract when that is taken for the arrondissement. | required |
 | `district_km2` | Expected district area; the run stops if the download is more than 3 % off | no check |
 | `outline.kind` | `around` (disc: `centre`, `radius_m`), `hull` (convex hull of `stations` and `streets`, grown by `buffer_m`), `district` (the whole of the arrondissements listed), or `polygon` (`file`: GeoJSON in WGS84) | required |
 | `outline.limits_km2` | Smallest and largest area accepted | `[0.05, 1.5]` |
 | `origin` | `{station: ..}` or `{lon: .., lat: ..}`: the local origin (x = y = 0) | the outline's centre or first station |
 | `start` | `{street, cross, inset_m}`: start on a street, a few metres in from a corner. Or `{x, y, yaw}`. | on the nearest clear pavement of the named street nearest the origin |
-| `walk_to` | List of `{station: ..}` and `{street: ..}` the path check must reach from the origin | every métro station in the area |
+| `walk_to` | List of `{station: ..}` and `{street: ..}` the path check must reach from where the player starts | every métro station in the area and its three longest named streets |
+| `osm.bundles` | OpenStreetMap bundles to ask for besides `base` and `shops`. Only `water` so far: canals and basins mapped as relations, locks. | none |
+| `osm.extra` | A list of Overpass selectors of your own, such as `way[bridge]` or `relation[type=bridge]`; they make one more query | none |
+| `osm.scope` | `area`: ask Overpass for the neighbourhood and 200 m round it. `arrondissement`: for the arrondissements listed and 100 m round them, shared by every area in them. | `arrondissement` where that extract is already on disk or the outline names stations or streets, else `area` |
 | `landmarks` | `auto`: every landmark IGN names in the area gets a model fitted to LiDAR (`pipeline/landmarks.py`). `saint_ambroise`: the one model written by hand (`pipeline/church.py`). A list may hold both. | none |
 | `statues` | `false` leaves out the statues, busts and Wallace fountains of the registers (`pipeline/statues.py`). | `true` |
 | `audits` | Optional steps. Only `panoramax` (the photo-coverage audit of the first handoff). | none |
 | `flyover` | Keyframes `[seconds, x, y, z, look-at x, y, z]` for `?fly=1` | no flight |
 | `layout: legacy` | Popincourt only: its files stay where they were before areas existed | |
 
-Where files go: `data/raw` holds downloads shared by all areas (LiDAR tiles, one OpenStreetMap
-extract per arrondissement, the request ledger); `data/raw/areas/<name>` holds downloads cut to the
-area's bounding box; `data/areas/<name>/interim` and `.../out` hold the rest. The origin is written
+Where files go: `data/raw` holds downloads shared by all areas (LiDAR tiles, the OpenStreetMap
+extract of an arrondissement, the request ledger); `data/raw/areas/<name>` holds downloads cut to the
+area's bounding box, its own OpenStreetMap answers among them (`osm/<bundle>_<fingerprint>.json`, and
+`osm/reach.json`, the shape they were asked for); `data/areas/<name>/interim` and `.../out` hold the
+rest, with the plan, the agreement (`consent.json`), the runner's record of each step (`run.json`) and
+the report in `interim`. The origin is written
 to `config/areas/<name>.origin.json`. Nothing under `data/` is committed.
 
 ## The steps
@@ -104,7 +149,7 @@ viewer's frame is metres east and north of the origin.
 | Step | Source | What it gives | How |
 |---|---|---|---|
 | `district` | Paris open data, arrondissements | The district outline | downloaded |
-| `osm` | OpenStreetMap (Overpass), two queries per arrondissement | Streets, stations, parks, amenities; shops | downloaded once, cached for good |
+| `osm` | OpenStreetMap (Overpass): one query per bundle, for the neighbourhood or for the arrondissement | Streets, stations, parks, amenities, bridges; shops; water mapped as relations and locks where asked for | downloaded once, cached for good |
 | `test_area` | config + OSM | The walkable outline, the origin | by rule from the config |
 | `bdtopo` | IGN BD TOPO (WFS) | Building footprints | surveyed |
 | `lidar` | IGN LiDAR HD | Ground model on a 2 m grid; building points | measured; cells more than 0.5 m off the median of their 26 m surroundings are dropped as faults and filled from their neighbours |
@@ -114,17 +159,45 @@ viewer's frame is metres east and north of the origin.
 | `trees` | Paris tree register + LiDAR HD | Position and genus; height and crown | position surveyed, size measured |
 | `furniture` | Paris street plan, lighting register | Bollards, benches, bins, kiosks, shelters, lamps | position surveyed; **type guessed from the size of the plan symbol** |
 | `groundcover` | OSM, LiDAR HD, IGN orthophotos | Lawns, beds, sand, water, play surfaces | mapped where OSM has it, otherwise classified |
+| `bridges` | OSM (`man_made=bridge` outlines; roads and paths tagged `bridge` that no outline covers) + hand files in `config/landmarks/` | Each bridge of the area with its name, kind, length and width; which have a hand model and which want one | found by rule; **the rule is a hand model for every bridge**, see below |
 | `shops` | OSM | Each place with one of ten front types and a name | position and name mapped; front type by rule |
 | `streetlife` | Paris terrace permits, on-street parking register | Terraces, bicycle racks, parked cars | **position from the register, layout by rule, occupancy drawn by lot** |
 | `statues` | Wikidata (public sculptures with a position: three small SPARQL questions per area) + Paris drinking-fountain register (Wallace fountains) + optional corrections in `config/statues.yaml` | A stand-in for each statue, bust and Wallace fountain: a pedestal and a plain figure in one of a few poses | **position and what it is: from the registers; every size, most poses and the way it faces: by rule** |
 | `landmarks` | IGN BD TOPO (named places, bell towers) + LiDAR HD + optional hand files in `config/landmarks/` + the statues of the step before | A model for each church, town hall, museum, big venue and free-standing monument; the statues stood on the ground | which buildings: surveyed; walls and roof shape: measured; what is on the walls: by rule; a hand file overrides the fit |
 | `export` | all of the above, plus `kerbs` (Paris street plan: pavements, reservations, islands, separators, crossings, cycle tracks) and `metro` (OSM) | The cells (GLB, 150 m grid), collision, heightfield, start point | see below |
-| `pathcheck` | the shipped collision | Can the targets be walked to | checked |
-| `viewpoints`, `minimap` | OSM | Six review views; the map | by rule |
+| `pathcheck` | the shipped collision | Can the targets be walked to from where the player starts, without crossing a building or open water | checked |
+| `viewpoints`, `minimap` | OSM | Six review views; the map, with open water | by rule |
 | `quarters` | Paris open data (`quartier_paris`) | The quarters lying inside the area, each with an outline and a starting point | outline surveyed; start by rule (pavement nearest the métro station closest to the middle) |
 | `shade` | heights, infill, roofs, landmarks, trees, ground model | `shade.png`: the height of the ground and of every roof on a 2 m grid, seen from above; `shade.json`: its place and scale, and the trees. The viewer works out the sun's shadows from it | heights as in the model; a landmark as a stack of its outlines; nothing thinner than 2.6 m |
 
 Each step is shown with a picture of what it produces in the [README](../README.md#how-it-is-built).
+`python -m pipeline.report` says, a line a step, what each made for an area and what needs a look.
+
+### Bridges: the rule is a hand model for each
+
+A bridge cannot be read off the data the way a house can. LiDAR's ground stops at the abutments, the
+footprints have no arch, and every bridge is its own design: an iron footbridge with stairs, a swing
+bridge, a stone arch. So the pipeline does not generate one (`pipeline/bridges.py`). It finds the
+bridges of the area, gives each the least that keeps the walk whole, and names those that want a model
+made by hand, as it does for a town hall.
+
+- **Until it has a hand model a bridge is a plain deck**: the ground at the level of the banks,
+  walkable and bare. No arch, no stairs, no structure. The railings the City's street plan draws there
+  follow the stairs and the arch the deck does not have, and a swing bridge's barriers stand across its
+  road; the export takes them off (`taken_off_bridge_decks` in `streetlife_placed.json`), or the deck
+  could not be crossed.
+- **The rule holds for a bridge with an outline of its own, or over open water or open railway.** A
+  stretch of street that OpenStreetMap only tags `bridge` (over a covered canal, over the métro) is
+  listed and left as the street it looks like: the 11th has six, and none is a bridge to the eye.
+- **Open water is closed to the walker** (`water` in `collision.json`), and the decks are cut out of
+  it, so a bridge is the only way across. The mini map draws the water and offers no jump onto it.
+- **A bridge has its hand model** when a file in `config/landmarks/` names it with `bridge: <name>`
+  (or the OpenStreetMap way's number). The others are listed under `hand_model_wanted` in
+  `bridges_stats.json` and in the report; the run says so and does not stop.
+
+A hand model of a bridge is drawn like any other hand landmark. It is not yet walked on: the walker
+still crosses on the flat deck under it, so an arched footbridge needs the viewer to learn to climb
+one before its model is worth making.
 
 ### What the export draws, and from what
 
@@ -282,8 +355,22 @@ The look (ink and watercolour) is entirely in `web/src/look.ts` and does not dep
 - **LiDAR date.** Heights are as flown (2023 in the 11th). Check `lidar/tiles.json` for the date.
 - **OpenStreetMap completeness.** Shops, passages through buildings and métro stairs are only as
   good as the mapping. A missing `building_passage` tag is a wall across a real passage.
-- **An area across two arrondissements** needs both listed, which makes a new OpenStreetMap extract
-  (two more Overpass queries) rather than reusing the single-arrondissement ones.
+- **Water.** Open water is painted on the ground model at the level of the banks, which LiDAR's
+  ground class bridges across. In the Canal Saint-Martin's basins the real surface is 0.4 to 0.6 m
+  lower, and in a lock chamber up to 4 m lower: there are no quay walls, no lock gates, and the water
+  climbs with the quays past a lock. LiDAR does give the level of each basin (its water class), so
+  this can be measured rather than guessed when it is built.
+- **Bridges** are plain decks until each has its hand model (above). In the canal area all seven are.
+- **A redrawn outline.** Downloads cut to an area (`data/raw/areas/<name>`) are cut to the outline it
+  had when they were fetched. Drawing the outline smaller reads the same files. Drawing it larger does
+  not fetch the difference, except for OpenStreetMap, which notices: build a larger outline under a
+  new area name.
+- **An outline that runs along a street.** The canal area's first outline cut boulevard de Strasbourg
+  lengthwise: a strip of it with a métro station lay inside the area and could not be reached from the
+  rest. The path check failed on that station, as it should; the outline was moved. Draw an edge
+  through blocks, not along a street.
+- **An area across two arrondissements** needs both listed. Cut to the neighbourhood, its
+  OpenStreetMap queries are its own either way.
 - **Cells are per area.** Two neighbouring areas are two separate viewers; nothing joins them.
 - **Not automated:** the flyover keyframes, and the judgement of whether the result looks right.
 
@@ -291,5 +378,6 @@ The look (ink and watercolour) is entirely in `web/src/look.ts` and does not dep
 
 Open-licence sources only (list and attributions: `config/sources.yaml`, `ATTRIBUTION.md`); nothing
 from Google; no photograph and no LiDAR point is shipped; no generative image model; no paid service
-or API key; nothing under `data/` is committed; Overpass is queried once per arrondissement and
-never again while the cache file exists.
+or API key; nothing under `data/` is committed; nothing is downloaded that the user has not agreed
+to, and requests go only to the hosts of the open sources; an Overpass question is asked once and never
+again while its answer is on disk.

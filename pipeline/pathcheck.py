@@ -1,4 +1,4 @@
-"""Path check: from the origin, every target of the area (`walk_to` in its config, else its métro stations and its three
+"""Path check: from where the player starts (the export's start point; the origin when there is none), every target of the area (`walk_to` in its config, else its métro stations and its three
 longest named streets)
 can be walked to without passing through a building, and more than half the walkable ground is reachable.
 
@@ -54,6 +54,12 @@ def run() -> dict:
         g = Polygon(ring).buffer(RADIUS, join_style="mitre")
         if g.geom_type == "Polygon" and not g.is_empty:
             d.polygon(px(g.exterior.coords), fill=0, outline=0)
+    for poly in col.get("water", []):                     # open water is not walked on; the bridges are cut out of it
+        g = Polygon(poly[0], poly[1:]).buffer(RADIUS, join_style="mitre")
+        for q in getattr(g, "geoms", [g]):
+            d.polygon(px(q.exterior.coords), fill=0, outline=0)
+            for h in q.interiors:
+                d.polygon(px(h.coords), fill=1)
     walk = np.array(img, dtype=bool)  # [row=y, col=x]
 
     idx = -np.ones(walk.shape, np.int64)
@@ -89,7 +95,11 @@ def run() -> dict:
         return idx[max(0, r - 60) + ys[k], max(0, c - 60) + xs[k]], float(dd[k] * RES)
 
     f = test_area.facts()
-    start, snap = nearest_walkable(0.0, 0.0)
+    # from where the player first stands: the origin itself can be in a courtyard that leads nowhere
+    index = OUT / "cells" / "index.json"
+    st = json.loads(index.read_text()).get("start") if index.exists() else None
+    sx, sy = (st["x"], st["y"]) if st else (0.0, 0.0)
+    start, snap = nearest_walkable(sx, sy)
     dist = dijkstra(g, directed=False, indices=start)
 
     def street_cells(name):
@@ -103,7 +113,7 @@ def run() -> dict:
                     out.append(idx[r, c])
         return np.array(out)
 
-    # what must be reachable from the origin: `walk_to` in the area config, else every métro station of the area
+    # what must be reachable from the start: `walk_to` in the area config, else every métro station of the area
     targets = area.get("walk_to")
     if not targets:   # every métro station of the area and its three longest named streets
         named = osm.ways(lambda t: "name" in t and t.get("highway") in ("primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "pedestrian"))
@@ -111,7 +121,7 @@ def run() -> dict:
         length = named.geometry.intersection(test_area.polygon()).length.groupby([t["name"] for t in named.tags]).sum()
         targets = [{"station": s["name"]} for s in f["stations"]] + [{"street": n} for n in length.sort_values(ascending=False).index[:3]]
     by_name = {s["name"]: s for s in f["stations"]}
-    res = {"resolution_m": RES, "player_radius_m": RADIUS, "walkable_cells": n, "origin_snap_m": snap,
+    res = {"resolution_m": RES, "player_radius_m": RADIUS, "walkable_cells": n, "from": [sx, sy], "origin_snap_m": snap,
            "reachable_fraction_of_walkable": float(np.isfinite(dist).mean()), "walk_m": {}}
     for t in targets:
         if "station" in t:
