@@ -48,7 +48,11 @@ def _size(p) -> int:
 def _extent():
     """The ground the downloads have to cover: the build area where it is known, else the outline and 100 m
     round it. None while only OpenStreetMap can say where the outline is."""
-    from . import area, grid, test_area
+    from . import area, grid, rebuild, test_area
+    if rebuild.stale():                               # the files on disk are for another outline: plan for the one in the config
+        o = test_area.outline_geometry()
+        if o is not None:
+            return o.buffer(grid.BUILD_MARGIN)
     if test_area.OUT_FILE.exists() and area.ORIGIN.exists():
         return grid.build_area()
     o = test_area.outline_geometry()
@@ -142,6 +146,8 @@ def build() -> dict:
     before = LEDGER.stat().st_size if LEDGER.exists() else 0
     district.load()                                   # the outline of the arrondissement(s): a probe
     ext = _extent()
+    from . import rebuild
+    rebuild.extent(ext)                               # downloads cut to a smaller outline are set aside and planned again
     items: list[dict] = []
 
     def item(tag, source, licence, what, requests, size, on_disk, exact=False):

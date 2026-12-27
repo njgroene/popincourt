@@ -48,8 +48,12 @@ what is measured and what is drawn by rule, and what does not carry over.
 
 3. Read the report the run prints when it ends (`uv run python -m pipeline.report --area <name>`
    prints it again, `--md` as a Markdown table): one line a step, with what the step made and whether
-   it is `ok`, wants a `look` (a failed check, a rule not yet met, a figure out of range), `failed` or
-   was `not run`, then the downloads against what was agreed. The figures behind it are in
+   it is `ok`, wants a `look` (a failed check, a rule not yet met, a fault left open), `failed` or
+   was `not run`; under each step the faults it found and what was done about each; then the downloads
+   against what was agreed. Every build also writes the report as a page,
+   `data/areas/<name>/report.html` (`--html` writes it again): the same table, what needs a person at
+   the top, and a map of the ground the path check reached on foot. It is one file with its picture
+   inside, so it can be opened from disk or sent on. The figures behind it are in
    `data/areas/<name>/out/pathcheck.json` and the stats files under
    `data/areas/<name>/interim/*_stats.json` and `*_placed.json`: how much was placed, how much was
    left out and why. Then look at the six review viewpoints (`npm run screenshots`).
@@ -159,19 +163,44 @@ viewer's frame is metres east and north of the origin.
 | `trees` | Paris tree register + LiDAR HD | Position and genus; height and crown | position surveyed, size measured |
 | `furniture` | Paris street plan, lighting register | Bollards, benches, bins, kiosks, shelters, lamps | position surveyed; **type guessed from the size of the plan symbol** |
 | `groundcover` | OSM, LiDAR HD, IGN orthophotos | Lawns, beds, sand, water, play surfaces | mapped where OSM has it, otherwise classified |
+| `water` | groundcover + LiDAR HD | The level of each stretch of open water (a basin, a lock chamber) | measured on the water where the survey has returns off it, else on a dry floor (a drained lock, an empty basin), else set between the stretches beside it, else 0.15 m under its bank (a pond, a water mirror) |
 | `bridges` | OSM (`man_made=bridge` outlines; roads and paths tagged `bridge` that no outline covers) + hand files in `config/landmarks/` | Each bridge of the area with its name, kind, length and width; which have a hand model and which want one | found by rule; **the rule is a hand model for every bridge**, see below |
 | `shops` | OSM | Each place with one of ten front types and a name | position and name mapped; front type by rule |
 | `streetlife` | Paris terrace permits, on-street parking register | Terraces, bicycle racks, parked cars | **position from the register, layout by rule, occupancy drawn by lot** |
 | `statues` | Wikidata (public sculptures with a position: three small SPARQL questions per area) + Paris drinking-fountain register (Wallace fountains) + optional corrections in `config/statues.yaml` | A stand-in for each statue, bust and Wallace fountain: a pedestal and a plain figure in one of a few poses | **position and what it is: from the registers; every size, most poses and the way it faces: by rule** |
 | `landmarks` | IGN BD TOPO (named places, bell towers) + LiDAR HD + optional hand files in `config/landmarks/` + the statues of the step before | A model for each church, town hall, museum, big venue and free-standing monument; the statues stood on the ground | which buildings: surveyed; walls and roof shape: measured; what is on the walls: by rule; a hand file overrides the fit |
 | `export` | all of the above, plus `kerbs` (Paris street plan: pavements, reservations, islands, separators, crossings, cycle tracks) and `metro` (OSM) | The cells (GLB, 150 m grid), collision, heightfield, start point | see below |
-| `pathcheck` | the shipped collision | Can the targets be walked to from where the player starts, without crossing a building or open water | checked |
+| `pathcheck` | the shipped collision | Can the targets be walked to from where the player starts, without crossing a building or open water; is every bridge crossed; is any street cut off or closed off; `walk.png`, the map of it | checked, and repaired where it can be (below) |
 | `viewpoints`, `minimap` | OSM | Six review views; the map, with open water | by rule |
 | `quarters` | Paris open data (`quartier_paris`) | The quarters lying inside the area, each with an outline and a starting point | outline surveyed; start by rule (pavement nearest the métro station closest to the middle) |
 | `shade` | heights, infill, roofs, landmarks, trees, ground model | `shade.png`: the height of the ground and of every roof on a 2 m grid, seen from above; `shade.json`: its place and scale, and the trees. The viewer works out the sun's shadows from it | heights as in the model; a landmark as a stack of its outlines; nothing thinner than 2.6 m |
 
 Each step is shown with a picture of what it produces in the [README](../README.md#how-it-is-built).
 `python -m pipeline.report` says, a line a step, what each made for an area and what needs a look.
+
+### Faults: found, repaired, or handed to you
+
+Steps check their own work and say what they find in one list (`pipeline/issues.py`,
+`data/areas/<name>/interim/issues.json`). The report prints each fault under the step that found it.
+A fault is **repaired** (the pipeline put it right, and the entry says how), **open** (it needs a
+person, and the entry says what to do) or **noted** (a limit of the data). A step with an open fault
+is `look`. Places are given in the viewer's metres, and the page gives the address to open there.
+
+| Found by | Fault | What the pipeline does |
+|---|---|---|
+| the runner | the outline in the config is not the one the area was built for | clears the area's derived files and builds again (`--rebuild` forces it); downloads are never touched |
+| the plan | the outline has grown past the ground the area's downloads were cut to (`extent.json`) | sets the files cut to the old extent aside in `superseded_<date>/` and lists them as to fetch: the run asks before fetching |
+| the runner | a step's output is older than what it is made from (a hand file edited, landmarks newer than the cells, cells newer than the path check) | removes that output and runs the step again |
+| every download | a gateway error (502, 503, 504) | asks again after 20 s, then 60 s (never OpenStreetMap, whose queries are sent once) |
+| `water` | a stretch of water with no return off its surface | sets it between the stretches beside it, or under its bank |
+| `bridges` | a bridge without a hand model | open: names the file to write |
+| `landmarks` | a town hall on its fitted model; a named place with nothing to fit | open: names the file to write; noted |
+| `export` | railings and barriers of the street plan across a bridge; objects standing in open water; pavement posts just off the kerb | takes them off; leaves them out; stands them back on the pavement |
+| `pathcheck` | the start stands on ground that leads nowhere | moves it to the nearest pavement of the main walkable ground |
+| `pathcheck` | a strip of street inside the outline that no street inside it leads to (the outline runs along a street) | leaves it out of the walk, with any station on it: no target, no map marker, no viewpoint there. Moving the outline's edge is still cleaner |
+| `pathcheck` | a street inside the area that cannot be reached; a bridge that cannot be crossed; open water that can be walked on; a target not reached | open: says where to look |
+
+What is not checked is listed further down, under what does not carry over.
 
 ### Bridges: the rule is a hand model for each
 
@@ -195,9 +224,24 @@ made by hand, as it does for a town hall.
   (or the OpenStreetMap way's number). The others are listed under `hand_model_wanted` in
   `bridges_stats.json` and in the report; the run says so and does not stop.
 
-A hand model of a bridge is drawn like any other hand landmark. It is not yet walked on: the walker
-still crosses on the flat deck under it, so an arched footbridge needs the viewer to learn to climb
-one before its model is worth making.
+A bridge's hand file is written in the bridge's own frame: `a` runs along it from its western end
+(`from: east` turns it round), `c` across it to the left, heights above `ground` (the bank's altitude).
+Three solids are made for bridges and run along that frame or, with `across: true`, across it:
+`ribbon` (a strip on a line of heights: a deck, an arch rib), `stairs` (treads between two heights;
+`down_to` makes the flight a solid block of stone) and `railing` (rails, posts and crossed bars).
+
+The file also says what is walked on, under `walk`: a list of rectangles, each with a line of heights
+along the bridge (`along: [[a, z], ...]`, `c: [c0, c1]` wide) or across it (`across: [[c, z], ...]`,
+`a: [a0, a1]` wide). A deck, the steps up an arch, a landing, the steps down its side. The viewer
+stands the walker on them (`decks` in `cells/index.json`), and the export closes their edge with a
+wall line wherever it stands more than 0.45 m off the ground beside it, so the way on is where the
+steps meet the quay and nowhere else. A modelled bridge has water under it; a plain deck is ground.
+
+The canal's seven are the examples: four arched iron footbridges with steps on their own line, one
+whose landings are reached by steps along the quay (`passerelle_emmanuelle_riva.yaml`), and two road
+bridges level with the quays. Their heights were read off the LiDAR returns along each bridge's axis.
+To check one on foot: `cd web && npm run build && node scripts/walk.mjs <area> x:y x:y ...` walks a
+route in the built viewer and prints the height the walker stood at on each leg.
 
 ### What the export draws, and from what
 
@@ -341,8 +385,9 @@ The look (ink and watercolour) is entirely in `web/src/look.ts` and does not dep
 - **Landmarks.** The fitted models give a landmark its true bulk, towers and roof, not its
   architecture: no portico, no columns, no sculpture, and a monument is a tapering block. A landmark
   IGN does not list as a named place with a real outline (many theatres are a point) stays an
-  ordinary building. Eleven have a hand model: ten files in `config/landmarks/` (one of them only
-  adds a door) and Saint-Ambroise (older, written as code in `pipeline/church.py`). A church's
+  ordinary building. Nineteen have a hand model: eighteen files in `config/landmarks/` (seven of
+  them bridges, one that only adds a door) and Saint-Ambroise (older, written as code in
+  `pipeline/church.py`). A church's
   windows in a hand model are still the viewer's rule, spaced to the wall, not counted. A town hall's doors and windows are one pattern
   sized to the wall, not a survey of that town hall.
 - **Statues.** A statue is where Wikidata puts it, which can be a few metres off, and looks like
@@ -355,20 +400,23 @@ The look (ink and watercolour) is entirely in `web/src/look.ts` and does not dep
 - **LiDAR date.** Heights are as flown (2023 in the 11th). Check `lidar/tiles.json` for the date.
 - **OpenStreetMap completeness.** Shops, passages through buildings and métro stairs are only as
   good as the mapping. A missing `building_passage` tag is a wall across a real passage.
-- **Water.** Open water is painted on the ground model at the level of the banks, which LiDAR's
-  ground class bridges across. In the Canal Saint-Martin's basins the real surface is 0.4 to 0.6 m
-  lower, and in a lock chamber up to 4 m lower: there are no quay walls, no lock gates, and the water
-  climbs with the quays past a lock. LiDAR does give the level of each basin (its water class), so
-  this can be measured rather than guessed when it is built.
-- **Bridges** are plain decks until each has its hand model (above). In the canal area all seven are.
-- **A redrawn outline.** Downloads cut to an area (`data/raw/areas/<name>`) are cut to the outline it
-  had when they were fetched. Drawing the outline smaller reads the same files. Drawing it larger does
-  not fetch the difference, except for OpenStreetMap, which notices: build a larger outline under a
-  new area name.
+- **Water.** Each stretch of open water lies flat at a level measured from LiDAR (the `water` step),
+  with a plain wall down from the bank and a timber slab where two stretches at different levels
+  meet. That is all a lock is here: no gate leaves, no sluices, no ladders, and a chamber stands at
+  the level the survey happened to find it, full or drained. The quay wall is the outline of the
+  water in OpenStreetMap, not a surveyed wall.
+- **Bridges** are plain decks until each has its hand model (above). In the canal area all seven
+  have one; their ironwork is by rule, not surveyed.
+- **A redrawn outline** is noticed and the area rebuilt. One drawn larger than the ground its
+  downloads cover needs those downloads again: the plan lists them and the run asks first. The old
+  files are set aside, not deleted.
 - **An outline that runs along a street.** The canal area's first outline cut boulevard de Strasbourg
   lengthwise: a strip of it with a métro station lay inside the area and could not be reached from the
-  rest. The path check failed on that station, as it should; the outline was moved. Draw an edge
-  through blocks, not along a street.
+  rest. The path check now leaves such a strip out of the walk and says so; the result is an area
+  with a dead strip at its edge. Draw an edge through blocks, not along a street.
+- **A fault nothing checks for** is still yours to see: a facade that looks wrong, a roof read badly,
+  a landmark fitted to the wrong bulk. The faults list covers what can be walked and what the rules
+  ask for, not how the result looks.
 - **An area across two arrondissements** needs both listed. Cut to the neighbourhood, its
   OpenStreetMap queries are its own either way.
 - **Cells are per area.** Two neighbouring areas are two separate viewers; nothing joins them.

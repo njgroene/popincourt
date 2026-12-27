@@ -139,6 +139,7 @@ async function main() {
   const controls = new Controls(canvas);
   controls.yaw = (num('yaw', world.index.start.yaw ?? 20) * Math.PI) / 180;     // degrees, 0 = north, positive = towards west
   controls.pitch = (num('pitch', 0) * Math.PI) / 180;
+  let standZ: number | null = null;
   const eye = num('eye', EYE);                           // eye height; raise it (?eye=60) to inspect roofs
   const asked = quarters.find((q) => slug(q.name) === params.get('quarter'));   // ?quarter=saint-ambroise starts there
   if (asked && !params.has('x')) { px = asked.x; py = asked.y; if (!params.has('yaw')) controls.yaw = (asked.yaw * Math.PI) / 180; }
@@ -191,6 +192,7 @@ async function main() {
 
   let streamTimer = 0, frameMs = 16.7, frames = 0, settledFrames = 0;
   const stats = { draws: 0, tris: 0 };
+  (window as never as Record<string, unknown>).__turn = (deg: number) => { controls.yaw = (deg * Math.PI) / 180; };   // for the walking test
   app.on('update', (dt: number) => {
     dt = Math.min(dt, 0.1);
     look.resize();
@@ -214,7 +216,11 @@ async function main() {
       [px, py] = [p.ax, p.ay];
       veil!.style.opacity = String(Math.max(0, 1 - t / 1.6, (t - (FLY_DURATION - 1.6)) / 1.6));
     } else {
-      camera.setPosition(px, world.groundAt(px, py) + eye, -py);
+      // the height the walker stands at follows the ground and the steps of a bridge without jolts; a jump further than a
+      // flight of steps is a teleport and is taken at once
+      const under = world.groundAt(px, py);
+      standZ = standZ === null || Math.abs(under - standZ) > 2.5 ? under : standZ + (under - standZ) * Math.min(1, dt * 10);
+      camera.setPosition(px, standZ + eye, -py);
       camera.setEulerAngles((controls.pitch * 180) / Math.PI, (controls.yaw * 180) / Math.PI, 0);
     }
 
@@ -228,7 +234,7 @@ async function main() {
     frameMs += (dt * 1000 - frameMs) * 0.05;
     settledFrames = world.settled(px, py) ? settledFrames + 1 : 0;
     (window as never as Record<string, unknown>).__state = {
-      ready: settledFrames > 20, settled: settledFrames, frames, frameMs, x: px, y: py, draws: stats.draws, tris: stats.tris,
+      ready: settledFrames > 20, settled: settledFrames, frames, frameMs, x: px, y: py, z: standZ, draws: stats.draws, tris: stats.tris,
       cells: world.counts, passes: look.fullScreenPasses, look: look.enabled, device: device.deviceType, sun: sky.sunState,
     };
     if (showHud && frames % 10 === 0) {

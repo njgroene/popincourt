@@ -1,0 +1,35 @@
+# Passerelle Arletty, canal Saint-Martin: an iron footbridge on an arch, reached by steps on the bridge's own line.
+# The walkway 3.2 m wide, 4.85 m above the quay where the steps reach it, 5.1 m at the crown.
+#
+# Measured from the LiDAR returns along the bridge: the height of the steps, the two half-landings, the walkway
+# and its crown; the width of the walkway. By rule, not measured: the railings, the ribs under the walkway, the
+# colour of the ironwork, and which steps are stone (those the survey classes as ground) and which iron.
+#
+# Frame: a = along the bridge from its western end, c = to the left of someone crossing eastwards;
+# heights above `ground`, the west quay.
+bridge: Passerelle Arletty
+ground: 36.9
+walk:
+  - {along: [[0.3, 0.0], [3.6, 1.75], [4.4, 1.85], [11.5, 4.85]], c: [-1.45, 1.75]}        # steps and half-landing, west
+  - {along: [[11.5, 4.85], [15.5, 5.1], [19.8, 4.9]], c: [-1.45, 1.75], curve: true}        # the walkway
+  - {along: [[19.8, 4.9], [26.3, 2.0], [27.3, 1.9], [30.7, -0.05]], c: [-1.45, 1.75]}        # half-landing and steps, east
+parts:
+  # stone: the steps from each quay and the half-landings
+  - stairs: {from: [0.3, 0.0], to: [3.6, 1.75], c: [-1.55, 1.85], down_to: -0.4}
+  - box: {rect: [3.6, -1.55, 4.4, 1.85], z: [-0.4, 1.85]}
+  - stairs: {from: [30.7, -0.05], to: [27.3, 1.9], c: [-1.55, 1.85], down_to: -0.5}
+  - box: {rect: [26.3, -1.55, 27.3, 1.85], z: [-0.5, 2.0]}
+  # iron: the steps up the arch and the walkway
+  - stairs: {from: [4.4, 1.85], to: [11.5, 4.85], c: [-1.55, 1.85], thick: 0.3, material: metal}
+  - ribbon: {along: [[11.5, 4.85], [15.5, 5.1], [19.8, 4.9]], curve: true, c: [-1.55, 1.85], dz: [-0.16, 0.0], material: metal}
+  - stairs: {from: [26.3, 2.0], to: [19.8, 4.9], c: [-1.55, 1.85], thick: 0.3, material: metal}
+  # the arch: a rib each side
+  - ribbon: {along: [[4.4, 0.9], [8.0, 3.2], [11.5, 4.5], [15.5, 4.86], [19.8, 4.55], [23.0, 3.2], [26.3, 1.0]], curve: true, c: [1.82, 1.98], dz: [-0.32, 0.0], material: green}
+  - ribbon: {along: [[4.4, 0.9], [8.0, 3.2], [11.5, 4.5], [15.5, 4.86], [19.8, 4.55], [23.0, 3.2], [26.3, 1.0]], curve: true, c: [-1.68, -1.52], dz: [-0.32, 0.0], material: green}
+  # railings, both sides
+  - railing: {along: [[0.3, 0.0], [3.6, 1.75], [4.4, 1.85], [11.5, 4.85]], c: 1.82, every: 1.2, material: green}
+  - railing: {along: [[11.5, 4.85], [15.5, 5.1], [19.8, 4.9]], curve: true, c: 1.82, every: 1.2, material: green}
+  - railing: {along: [[19.8, 4.9], [26.3, 2.0], [27.3, 1.9], [30.7, -0.05]], c: 1.82, every: 1.2, material: green}
+  - railing: {along: [[0.3, 0.0], [3.6, 1.75], [4.4, 1.85], [11.5, 4.85]], c: -1.52, every: 1.2, material: green}
+  - railing: {along: [[11.5, 4.85], [15.5, 5.1], [19.8, 4.9]], curve: true, c: -1.52, every: 1.2, material: green}
+  - railing: {along: [[19.8, 4.9], [26.3, 2.0], [27.3, 1.9], [30.7, -0.05]], c: -1.52, every: 1.2, material: green}

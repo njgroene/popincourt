@@ -1,7 +1,11 @@
-"""What each step of the pipeline made for an area, and what needs a look: one line a step.
+"""What each step of the pipeline made for an area, what it found wrong, and what it did about it.
 
-    python -m pipeline.report [--area NAME]        the table
+    python -m pipeline.report [--area NAME]        the table, and the faults under the step that found each
     python -m pipeline.report --md                 the same as a Markdown table
+    python -m pipeline.report --html               the same as a page: <area's data folder>/report.html
+
+The runner prints the table and writes the page at the end of every build. The page stands alone (its one
+picture, the map of where one can walk, is inside it), so it can be opened from disk or sent to someone.
 
 It reads what the steps left behind (their outputs and stats files), the record the runner keeps of each
 step (run.json: time taken, whether it failed and how) and the consent file (what was downloaded against
@@ -12,12 +16,18 @@ what was agreed). It computes nothing and downloads nothing. A step is
     failed    its last run stopped with an error (the note has it)
     not run   it has left no output (an audit step that is not switched on says so)
 
+A fault (issues.py) is `repaired` (the pipeline put it right, and says how), `open` (it needs a person, and
+says what to do) or `noted` (a limit of the data, nothing to do here). A step with an open fault is `look`.
+
 The table is also written to <interim>/report.json.
 """
 from __future__ import annotations
 
+import base64
+import html as html_
 import json
 import sys
+import time
 
 OK, LOOK, FAILED, NOT_RUN = "ok", "look", "failed", "not run"
 
@@ -38,8 +48,8 @@ def _mb(n) -> str:
 
 def steps() -> list[dict]:
     import numpy as np
-    from . import area, consent, osm
-    from .common import INTERIM, OUT, RAW_AREA
+    from . import area, consent, issues, osm
+    from .common import INTERIM, OUT, RAW_AREA, load_origin
     from .run import STEPS
     ran = _json(INTERIM / "run.json") or {}
     rows = []
@@ -118,10 +128,24 @@ def steps() -> list[dict]:
             by[k.split(" ")[0]] = by.get(k.split(" ")[0], 0) + v
         return "in the outline: " + ", ".join(f"{k} {v:.0f} m2" for k, v in sorted(by.items(), key=lambda kv: -kv[1])), OK, ""
 
+    def water():
+        w = _json(INTERIM / "water_stats.json")["stretches"]
+        if not w:
+            return "no open water in the area", OK, ""
+        how = {"water": "measured on the water", "chamber": "measured on a dry floor (a drained lock, an empty basin)", "neighbours": "set between the stretches beside it", "bank": "set under its bank"}
+        by = {}
+        for x in w:
+            by[x["source"]] = by.get(x["source"], 0) + 1
+        made = f"{len(w)} stretch(es) of water, {min(x['under_bank_m'] for x in w):.1f} to {max(x['under_bank_m'] for x in w):.1f} m under their banks: " + ", ".join(f"{n} {how.get(k, k)}" for k, n in by.items())
+        return made, OK, ""
+
     def bridges():
+        from . import bridges as bridges_
+        bridges_.load()                                   # which bridges have a hand file is looked up afresh
         s = _json(INTERIM / "bridges_stats.json")
         b, w = s["bridges"], s["hand_model_wanted"]
-        made = f"{len(b)} bridge(s), {sum(x['over_water'] for x in b)} over open water" + (": " + ", ".join(x["name"] for x in b[:8]) if b else "")
+        ruled = [x for x in b if x.get("outline") or x.get("over")]
+        made = f"{len(b)} bridge(s), {sum(x['over_water'] for x in b)} over open water, {sum(bool(x.get('hand_file')) for x in ruled)} of {len(ruled)} with a hand model" + (": " + ", ".join(x["name"] for x in b[:8]) if b else "")
         return made, (LOOK if w else OK), (f"the bridge rule: {len(w)} stand as a plain deck and want a hand model" if w else "")
 
     def shops():
@@ -164,6 +188,8 @@ def steps() -> list[dict]:
         p = _json(OUT / "pathcheck.json")
         inf = [k for k, v in p["walk_m"].items() if v is None or v == float("inf")]
         made = f"{p['reachable_fraction_of_walkable']:.0%} of the open ground reached on foot from the start; {len(p['walk_m']) - len(inf)} of {len(p['walk_m'])} targets reached"
+        if p.get("bridges"):
+            made += f"; {sum(p['bridges'].values())} of {len(p['bridges'])} bridges crossed"
         return made, (OK if p["ok"] else LOOK), ("the check FAILED" + (f": not reached: {', '.join(inf)}" if inf else ": less than half the ground is reachable") if not p["ok"] else "")
 
     def viewpoints():
@@ -186,6 +212,7 @@ def steps() -> list[dict]:
                "volumes": (volumes, INTERIM / "volumes_alignment.json"), "heights": (heights, INTERIM / "heights_stats.json"),
                "infill": (infill, INTERIM / "infill.gpkg"), "roofs": (roofs, INTERIM / "roofs.json"), "trees": (trees, INTERIM / "trees.gpkg"),
                "furniture": (furniture, INTERIM / "furniture_stats.json"), "groundcover": (groundcover, INTERIM / "groundcover_stats.json"),
+               "water": (water, INTERIM / "water_stats.json"),
                "bridges": (bridges, INTERIM / "bridges_stats.json"), "shops": (shops, INTERIM / "shops_stats.json"),
                "streetlife": (streetlife, INTERIM / "streetlife.gpkg"), "statues": (statues, INTERIM / "statues_stats.json"),
                "landmarks": (landmarks, INTERIM / "landmarks_stats.json"), "export": (export, OUT / "cells" / "index.json"),
@@ -203,31 +230,77 @@ def steps() -> list[dict]:
             except Exception as e:                       # an output this report cannot read is itself worth a look
                 row(mod, what, LOOK, f"its output could not be read: {type(e).__name__}: {e}")
         rows[-1]["seconds"] = last.get("seconds")
+        rows[-1]["what"] = what
+    # the faults each step found (issues.py), with the place in the viewer's metres
+    ox, oy = load_origin() if (INTERIM / "issues.json").exists() and (area.ROOT / "config").exists() and _origin_known() else (0.0, 0.0)
+    found = [{**r, **({"at_m": [round(r["where"][0] - ox), round(r["where"][1] - oy)]} if r.get("where") else {})} for r in issues.load()]
+    known = {r["step"] for r in rows}
+    for r in rows:
+        r["issues"] = [f for f in found if f["step"] == r["step"]]
+        if r["status"] == OK and any(f["state"] == "open" for f in r["issues"]):
+            r["status"] = LOOK
     agreed = consent.agreed()
     spent = consent.spent()
     downloads = [{"source": tag, "agreed_requests": agreed.get(tag, {}).get("requests", 0), "agreed_bytes": agreed.get(tag, {}).get("bytes", 0),
                   "requests": spent.get(tag, {}).get("requests", 0), "bytes": spent.get(tag, {}).get("bytes", 0)}
                  for tag in sorted(set(agreed) | set(spent))]
-    out = {"area": area.NAME, "title": area.TITLE, "steps": rows, "downloads": downloads, "refused": consent.refused()}
+    walked = _json(OUT / "pathcheck.json") or {}
+    out = {"area": area.NAME, "title": area.TITLE, "at": time.strftime("%Y-%m-%d %H:%M"), "steps": rows, "downloads": downloads, "refused": consent.refused(),
+           "run": [f for f in found if f["step"] not in known], "bridges_crossed": walked.get("bridges", {}),
+           "walk_picture": str(INTERIM / "walk.png") if (INTERIM / "walk.png").exists() else None, "page": str(INTERIM.parent / "report.html")}
     (INTERIM / "report.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
     return out
 
 
+def _origin_known() -> bool:
+    try:
+        from .common import load_origin
+        load_origin()
+        return True
+    except Exception:
+        return False
+
+
+def _all(rep: dict) -> list[dict]:
+    return [f for r in rep["steps"] for f in r.get("issues", [])] + rep.get("run", [])
+
+
+def _fault(f: dict) -> str:
+    """One fault as a line: what, what was done or is to do, where."""
+    then = f.get("fixed") or f.get("todo") or ""
+    at = f" [at {f['at_m'][0]} m east, {f['at_m'][1]} m north]" if f.get("at_m") else ""
+    return f"{f['what']}{' -> ' + then if then else ''}{at}"
+
+
+def _head(rep: dict) -> tuple[str, str]:
+    rows, faults = rep["steps"], _all(rep)
+    count = {s: sum(r["status"] == s for r in rows) for s in (OK, LOOK, FAILED, NOT_RUN)}
+    n = {s: sum(f["state"] == s for f in faults) for s in ("repaired", "open", "noted")}
+    return (f"{rep['title']} (area {rep['area']}): {count[OK]} steps ok, {count[LOOK]} to look at, {count[FAILED]} failed, {count[NOT_RUN]} not run",
+            f"{len(faults)} fault(s) found: {n['repaired']} repaired by the pipeline, {n['open']} open, {n['noted']} noted")
+
+
 def show(rep: dict, md: bool = False) -> None:
     rows = rep["steps"]
-    count = {s: sum(r["status"] == s for r in rows) for s in (OK, LOOK, FAILED, NOT_RUN)}
-    head = f"{rep['title']} (area {rep['area']}): {count[OK]} steps ok, {count[LOOK]} to look at, {count[FAILED]} failed, {count[NOT_RUN]} not run"
+    head, faults = _head(rep)
     if md:
-        print(f"**{head}**\n\n| Step | Status | What it made | To look at |\n|---|---|---|---|")
+        print(f"**{head}**  \n{faults}\n\n| Step | Status | What it made | To look at |\n|---|---|---|---|")
         for r in rows:
-            print(f"| {r['step']} | {r['status']} | {r['made']} | {r['note']} |")
+            notes = [r["note"]] if r["note"] else []
+            notes += [f"{f['state']}: {_fault(f)}" for f in r.get("issues", [])]
+            print(f"| {r['step']} | {r['status']} | {r['made']} | {'<br>'.join(notes)} |")
     else:
         print(head)
+        print(faults)
         for r in rows:
             t = f"{r['seconds']:6.1f} s" if (r.get("seconds") or 0) >= 0.1 else "        "   # a step that found its output on disk took no time
             print(f"  {r['step']:12s} {r['status']:8s} {t}  {r['made']}")
             if r["note"]:
                 print(f"  {'':12s} {'':8s} {'':8s}  -> {r['note']}")
+            for f in r.get("issues", []):
+                print(f"  {'':12s} {'':8s} {'':8s}  {f['state']:8s} {_fault(f)}")
+    for f in rep.get("run", []):
+        print(("\n" if f is rep["run"][0] else "") + f"  the run: {f['state']:8s} {_fault(f)}")
     d = rep["downloads"]
     if d:
         print("\nDownloads, against what was agreed to:" if not md else "\n| Source | Agreed | Downloaded |\n|---|---|---|")
@@ -241,6 +314,114 @@ def show(rep: dict, md: bool = False) -> None:
         print("\nRefused (asked for without an agreement that covers it):", ", ".join(rep["refused"]))
 
 
+CSS = """
+:root { --bg:#fbfaf7; --ink:#23262b; --soft:#666b73; --line:#dedad2; --card:#fff; --ok:#2e7d4f; --look:#a8690a; --failed:#b3372b; --off:#8a8f98;
+        --okbg:#e3f2e8; --lookbg:#fbefd6; --failedbg:#f9dfdb; --offbg:#eceae5; }
+@media (prefers-color-scheme: dark) { :root { --bg:#17191c; --ink:#e6e3dc; --soft:#a3a7ae; --line:#33373d; --card:#1f2226; --ok:#7ccf9a; --look:#e7b45c; --failed:#f08c80; --off:#9aa0a8;
+        --okbg:#1f3528; --lookbg:#3b2f17; --failedbg:#40211d; --offbg:#2a2d31; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif; }
+main { max-width:1080px; margin:0 auto; padding:28px 20px 60px; }
+h1 { font-size:26px; margin:0 0 2px; } h2 { font-size:18px; margin:34px 0 10px; }
+.sub { color:var(--soft); margin:0 0 18px; }
+.tiles { display:flex; flex-wrap:wrap; gap:10px; margin:14px 0 6px; }
+.tile { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 16px; min-width:128px; }
+.tile b { display:block; font-size:24px; line-height:1.2; } .tile span { color:var(--soft); font-size:13px; }
+table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+th, td { text-align:left; vertical-align:top; padding:8px 12px; border-top:1px solid var(--line); }
+thead th { border-top:0; font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--soft); }
+td.step { font-weight:600; white-space:nowrap; } td.t { color:var(--soft); white-space:nowrap; text-align:right; font-variant-numeric:tabular-nums; }
+.what { color:var(--soft); font-size:13px; }
+.chip { display:inline-block; padding:1px 9px; border-radius:99px; font-size:12px; font-weight:600; white-space:nowrap; }
+.ok { color:var(--ok); background:var(--okbg); } .look, .open { color:var(--look); background:var(--lookbg); } .failed { color:var(--failed); background:var(--failedbg); }
+.notrun, .noted { color:var(--off); background:var(--offbg); } .repaired { color:var(--ok); background:var(--okbg); }
+ul.faults { list-style:none; margin:6px 0 0; padding:0; } ul.faults li { margin:5px 0; padding-left:2px; }
+.then { color:var(--soft); } .at { color:var(--soft); font-size:13px; white-space:nowrap; }
+.note { color:var(--look); margin-top:4px; }
+figure { margin:0; } figure img { max-width:100%; border:1px solid var(--line); border-radius:10px; display:block; image-rendering:auto; }
+.legend { display:flex; flex-wrap:wrap; gap:6px 16px; margin:10px 0 0; color:var(--soft); font-size:13px; }
+.legend i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px; border:1px solid rgba(0,0,0,.15); }
+code { font:13px ui-monospace, Menlo, monospace; background:var(--offbg); padding:1px 5px; border-radius:4px; }
+.wrap { overflow-x:auto; }
+"""
+
+
+def html(rep: dict) -> str:
+    """The report as one page that stands alone."""
+    e = html_.escape
+    rows, faults = rep["steps"], _all(rep)
+    count = {s: sum(r["status"] == s for r in rows) for s in (OK, LOOK, FAILED, NOT_RUN)}
+    n = {s: sum(f["state"] == s for f in faults) for s in ("repaired", "open", "noted")}
+    chip = lambda s: f'<span class="chip {s.replace(" ", "")}">{e(s)}</span>'
+
+    def fault(f, step=False):
+        then = f.get("fixed") or f.get("todo") or ""
+        at = f' <span class="at">at {f["at_m"][0]} m east, {f["at_m"][1]} m north (<code>?area={e(rep["area"])}&amp;x={f["at_m"][0]}&amp;y={f["at_m"][1]}</code>)</span>' if f.get("at_m") else ""
+        lead = {"repaired": "Repaired: ", "open": "To do: ", "noted": ""}[f["state"]]
+        return (f'<li>{chip(f["state"])} {("<b>" + e(f["step"]) + "</b>: ") if step else ""}{e(f["what"])}.'
+                + (f' <span class="then">{lead}{e(then)}.</span>' if then else "") + at + "</li>")
+
+    out = [f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+           f'<title>Build report: {e(rep["title"])}</title><style>{CSS}</style></head><body><main>',
+           f'<h1>{e(rep["title"])}</h1><p class="sub">Build report for area <code>{e(rep["area"])}</code>, written {e(rep.get("at", ""))}. '
+           f'Every step of the pipeline, what it made, what it found wrong and what was done about it.</p>',
+           '<div class="tiles">'
+           + "".join(f'<div class="tile"><b>{v}</b><span>{e(k)}</span></div>' for k, v in (
+               ("steps ok", count[OK]), ("steps to look at", count[LOOK]), ("steps failed", count[FAILED]), ("steps not run", count[NOT_RUN]),
+               ("faults repaired", n["repaired"]), ("faults open", n["open"]), ("faults noted", n["noted"]))) + "</div>"]
+
+    todo = [f for f in faults if f["state"] == "open"] + [{"step": r["step"], "state": "open", "what": "its last run stopped with an error: " + r["note"]} for r in rows if r["status"] == FAILED]
+    out.append("<h2>What needs a person</h2>")
+    out.append('<ul class="faults">' + "".join(fault(f, step=True) for f in todo) + "</ul>" if todo else '<p class="sub">Nothing. No step failed and no fault is open.</p>')
+
+    out.append('<h2>Step by step</h2><div class="wrap"><table><thead><tr><th>Step</th><th>Status</th><th>What it made, and what it found</th><th>Time</th></tr></thead><tbody>')
+    for r in rows:
+        t = f'{r["seconds"]:.1f} s' if (r.get("seconds") or 0) >= 0.1 else ""
+        body = f'<div class="what">{e(r.get("what", ""))}</div>' + (e(r["made"]) if r["made"] != r.get("what") else "")
+        if r["note"]:
+            body += f'<div class="note">{e(r["note"])}</div>'
+        if r.get("issues"):
+            body += '<ul class="faults">' + "".join(fault(f) for f in r["issues"]) + "</ul>"
+        out.append(f'<tr><td class="step">{e(r["step"])}</td><td>{chip(r["status"])}</td><td>{body}</td><td class="t">{t}</td></tr>')
+    out.append("</tbody></table></div>")
+    if rep.get("run"):
+        out.append('<h2>The run itself</h2><ul class="faults">' + "".join(fault(f) for f in rep["run"]) + "</ul>")
+
+    pic = rep.get("walk_picture")
+    if pic:
+        from .pathcheck import COLOURS
+        from pathlib import Path
+        data = base64.b64encode(Path(pic).read_bytes()).decode()
+        names = (("reached", "reached on foot from the start"), ("apart", "open ground apart from it (courtyards, gardens)"), ("cut_off", "a strip the outline cuts off"),
+                 ("closed_off", "a street closed off"), ("water", "water"), ("stands", "buildings and what stands in the way"), ("start", "the start"))
+        out.append('<h2>Where one can walk</h2><figure><img alt="Map of the ground the path check reached on foot" src="data:image/png;base64,' + data + '">'
+                   '<figcaption class="legend">' + "".join(f'<span><i style="background:rgb{COLOURS[k]}"></i>{e(v)}</span>' for k, v in names) + "</figcaption></figure>")
+    if rep.get("bridges_crossed"):
+        out.append('<h2>Bridges</h2><div class="wrap"><table><thead><tr><th>Bridge</th><th>Crossed on foot in the path check</th></tr></thead><tbody>'
+                   + "".join(f'<tr><td>{e(k)}</td><td>{chip("ok") if v else chip("failed")}</td></tr>' for k, v in rep["bridges_crossed"].items()) + "</tbody></table></div>")
+
+    d = rep["downloads"]
+    if d:
+        out.append('<h2>Downloads, against what was agreed to</h2><div class="wrap"><table><thead><tr><th>Source</th><th>Agreed</th><th>Downloaded</th></tr></thead><tbody>')
+        for x in d:
+            over = x["bytes"] > 1.5 * max(x["agreed_bytes"], 1)
+            out.append(f'<tr><td>{e(x["source"])}</td><td>{x["agreed_requests"]} requests, {_mb(x["agreed_bytes"])}</td>'
+                       f'<td>{x["requests"]} requests, {_mb(x["bytes"])}{" " + chip("look") if over else ""}</td></tr>')
+        out.append(f'<tr><td><b>in all</b></td><td><b>{_mb(sum(x["agreed_bytes"] for x in d))}</b></td><td><b>{_mb(sum(x["bytes"] for x in d))}</b></td></tr></tbody></table></div>')
+    if rep["refused"]:
+        out.append("<p>Refused (asked for without an agreement that covers it): " + e(", ".join(rep["refused"])) + "</p>")
+    out.append(f'<p class="sub" style="margin-top:34px">Made by <code>python -m pipeline.report --area {e(rep["area"])} --html</code>; the runner writes it at the end of every build. '
+               'It reads what the steps left on disk and downloads nothing.</p></main></body></html>')
+    return "\n".join(out)
+
+
+def write_html(rep: dict) -> str:
+    from pathlib import Path
+    f = Path(rep["page"])
+    f.write_text(html(rep))
+    return str(f)
+
+
 if __name__ == "__main__":
     import os
     args = sys.argv[1:]
@@ -248,4 +429,8 @@ if __name__ == "__main__":
         i = args.index("--area")
         os.environ["AREA"] = args[i + 1]
         del args[i:i + 2]
-    show(steps(), md="--md" in args)
+    rep = steps()
+    if "--html" in args:
+        print(write_html(rep))
+    else:
+        show(rep, md="--md" in args)

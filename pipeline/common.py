@@ -95,6 +95,9 @@ def http_get(url: str, *, params=None, tag: str = "", timeout: float = 120, stre
             _log({"url": r.url[:600], "status": r.status_code, "bytes": 0, "tag": tag, "retry": hiccups + 1})
             consent.after(tag, 0)
             r.close()
+            from . import issues
+            issues.found("gateway_error", f"{url.split('/')[2]} answered {r.status_code} to a request for {tag or 'data'}",
+                         fixed=f"asked again after {(20, 60)[hiccups]} s", event=True)
             time.sleep((20, 60)[hiccups])
             hiccups += 1
             continue

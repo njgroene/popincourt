@@ -28,7 +28,7 @@ import shapely.ops
 from shapely.geometry import LineString, Polygon
 from shapely.geometry.polygon import orient
 
-from . import area as area_cfg, bridges, church, furniture, kerbs, grid, landmarks, groundcover, heights, infill, lettering, lidar, metro, osm, roofs, shops, streetlife, test_area, trees
+from . import area as area_cfg, bridges, church, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, infill, lettering, lidar, metro, osm, roofs, shops, streetlife, test_area, trees
 from .common import CELL, OUT, ROOT, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -1080,6 +1080,38 @@ def add_surface(m: Mesh, geom, box, cls, dz, zfun, alpha=255):
                 m.add(pos, (0, 0, 1), (cls, 0, 0, alpha), verts, (0, 0), tri)
 
 
+GATE_OVER = 0.9       # a lock gate stands this far above the upper water
+QUAY_STEP = 2.0       # the top of a quay wall follows the ground every so many metres
+
+
+def add_quay(m: Mesh, geom, box, level, zfun, water_all):
+    """The wall from a stretch of water up to the ground round it, facing the water. No wall where the
+    stretch meets more water (a gate stands there) or where the ground is not above it."""
+    col = (CLASS_GROUND, 0, 0, 255)
+    for p in _polys(geom):
+        p = orient(p, 1.0)                                # water on the left of every ring
+        for ring in [p.exterior, *p.interiors]:
+            line = ring.intersection(box)
+            ln = _lines(line)
+            for part in getattr(ln, "geoms", [ln]):
+                if part.is_empty or part.length < 0.05:
+                    continue
+                n = max(1, int(np.ceil(part.length / QUAY_STEP)))
+                c = np.array([part.interpolate(t, normalized=True).coords[0] for t in np.linspace(0, 1, n + 1)])
+                top = zfun(c[:, 0], c[:, 1]) + KERB
+                for i in range(n):
+                    a, b = c[i], c[i + 1]
+                    L = float(np.hypot(*(b - a)))
+                    if L < 1e-3 or max(top[i], top[i + 1]) <= level + 0.03:
+                        continue
+                    mid = shapely.Point((a + b) / 2)
+                    out = np.array([(b[1] - a[1]) / L, -(b[0] - a[0]) / L])         # away from the water
+                    if water_all.contains(shapely.Point(mid.x + out[0] * 0.6, mid.y + out[1] * 0.6)):
+                        continue
+                    m.add([(b[0], b[1], level), (a[0], a[1], level), (a[0], a[1], max(top[i], level)), (b[0], b[1], max(top[i + 1], level))],
+                          (-out[0], -out[1], 0), col, np.zeros((4, 2)), (0, 0), [0, 1, 2, 0, 2, 3])
+
+
 def add_kerbs(m: Mesh, roadway, box, zfun):
     """Vertical kerb faces along the roadway outline, facing the roadway."""
     part = roadway.intersection(box)
@@ -1168,7 +1200,10 @@ def run(force: bool = False) -> dict:
     # every other landmark: the building parts it is made of give way to its footprint, and its model is
     # meshed in their place (a free-standing monument has no parts to replace and only adds its footprint)
     marks = {}
+    spans = [lm for lm in landmarks.load() if lm["kind"] == "bridge"]   # a bridge's model stands over the water, not on a footprint
     for lm in landmarks.load():
+        if lm["kind"] == "bridge":
+            continue
         fp = landmarks.footprint(lm)
         pieces = sorted(_polys(fp), key=lambda g: -g.area)
         if not pieces:
@@ -1216,7 +1251,11 @@ def run(force: bool = False) -> dict:
     parks = shapely.union_all(list(gc[gc.cover == "park"].geometry.values)) if (gc.cover == "park").any() else Polygon()
     public = shapely.union_all([pavement, parks])
     covers, taken, pitches = {}, Polygon(), []
-    bridge_decks = bridges.decks()
+    bridge_decks = bridges.decks()                    # every bridge's deck: nothing of the street plan stands on it, and it is crossed
+    modelled = shapely.union_all([Polygon(pc["ring"]).buffer(0.3) for lm in spans if lm.get("walk") for pc in lm["walk"]["pieces"]] or [Polygon()])
+    plain_decks = shapely.union_all([Polygon(x["ring"]) for x in bridges.load()
+                                     if (x["outline"] or x["over"]) and not any(lm["id"] == f"bridge:{x['id']}" for lm in spans)] or [Polygon()])
+    bridge_decks = shapely.union_all([bridge_decks, modelled])
     for name in groundcover.ORDER:
         sel = gc[gc.cover == name]
         if not len(sel):
@@ -1226,8 +1265,8 @@ def run(force: bool = False) -> dict:
             photo = shapely.union_all(list(sel[sel.source == "ortho"].geometry.values) or [Polygon()])
             geom = shapely.union_all(list(sel[sel.source != "ortho"].geometry.values) + [photo.intersection(public)])
         geom = geom.intersection(open_ground).difference(taken)
-        if name == "water":                               # a bridge's deck is ground, not water (bridges.py)
-            geom = geom.difference(bridge_decks)
+        if name == "water":                               # a plain deck is ground, not water; a modelled bridge has water under it (bridges.py)
+            geom = geom.difference(plain_decks)
         geom = shapely.union_all([p for p in _polys(geom.buffer(0)) if p.area > 1.0] or [Polygon()])
         taken = taken.union(geom)
         key = {"pitch": "gravel", "park": "gravel"}.get(name, name)
@@ -1246,6 +1285,25 @@ def run(force: bool = False) -> dict:
         on_deck |= (fu.geom_type == "Point") & fu.intersects(bridge_decks)
         FURNITURE_ON_ROAD["taken_off_bridge_decks"] = int(on_deck.sum())
         fu = fu[~on_deck]
+    # nothing of the street plan stands in open water (a post the two surveys put a step past the quay's edge)
+    wet = covers.get("water", Polygon())
+    if not wet.is_empty:
+        in_water = fu.geometry.representative_point().within(wet.buffer(-0.3))
+        FURNITURE_ON_ROAD["taken_out_of_water"] = int(in_water.sum())
+        fu = fu[~in_water]
+    # the water at its own level (water.py): each stretch flat, a quay wall up to the ground round it, a gate between two levels
+    stretches = []
+    for o in water.load() if not wet.is_empty else []:
+        g = Polygon(o["ring"]).buffer(0).intersection(wet)
+        if not g.is_empty:
+            stretches.append((g, float(o["level"]) - z0, o))
+    levelled = shapely.union_all([g for g, _, _ in stretches] or [Polygon()])
+    gates = []
+    for i, (ga, la, _) in enumerate(stretches):
+        for gb, lb, _ in stretches[i + 1:]:
+            if abs(la - lb) > 0.3 and ga.distance(gb) < 1.0:
+                leaf = ga.buffer(0.45).intersection(gb.buffer(0.45))
+                gates += [(q, min(la, lb), max(la, lb) + GATE_OVER) for q in _polys(leaf) if q.area > 0.5]
     # furniture against the surveyed kerbs: what stands on the carriageway stands at its level. The plan's
     # low blocks out on the carriageway come in tight rows inside bicycle bays: they are its symbol for
     # cycle hoops, which the parking register already supplies, so they are not drawn twice.
@@ -1295,6 +1353,19 @@ def run(force: bool = False) -> dict:
         o["z"] = float(zfun(o["c"][0], o["c"][1])) + (0.0 if o["road"] else KERB)
         solids += streetlife.solids(o)
     life_stats["furniture"] = FURNITURE_ON_ROAD
+    issues.clear("export")
+    f_ = FURNITURE_ON_ROAD
+    if f_.get("taken_off_bridge_decks"):
+        issues.found("railings_across_decks", f"{f_['taken_off_bridge_decks']} railings and posts of the street plan stood on or across bridge decks", n=f_["taken_off_bridge_decks"],
+                     fixed="taken off: they follow stairs and arches the plan knows and would close the deck", step="export")
+    if f_.get("taken_out_of_water"):
+        issues.found("furniture_in_water", f"{f_['taken_out_of_water']} objects of the street plan stood in open water", n=f_["taken_out_of_water"], fixed="left out", step="export")
+    if f_.get("posts_stood_back_on_pavement"):
+        issues.found("posts_off_the_kerb", f"{f_['posts_stood_back_on_pavement']} pavement posts stood just off the kerb, on the carriageway", n=f_["posts_stood_back_on_pavement"],
+                     fixed="stood back on the pavement", step="export")
+    left_ = sum(v for k, v in f_.get("left_on_carriageway", {}).items() if k in ("bollard", "post", "lamp", "bin"))
+    if left_:
+        issues.found("posts_on_carriageway", f"{left_} posts, lamps and bins stand on the carriageway: the two street surveys disagree there by more than a step", n=left_, step="export")
     streetlife.PLACED.write_text(json.dumps(life_stats, indent=1))
     (streetlife.PLACED.parent / "streetlife_objects.json").write_text(json.dumps(
         [[o["kind"], round(o["c"][0] - ox, 1), round(o["c"][1] - oy, 1), round(float(o["u"][0]), 3), round(float(o["u"][1]), 3),
@@ -1390,7 +1461,20 @@ def run(force: bool = False) -> dict:
         add_surface(m, pavement, box, CLASS_PAVEMENT, KERB, zfun)
         add_surface(m, ground, box, CLASS_GROUND, KERB, zfun)
         for name, geom in covers.items():
+            if name == "water":
+                geom = geom.difference(levelled)          # what has no measured level stays painted on the ground
             add_surface(m, geom, box, CLASS_GROUND, KERB - (0.1 if name == "water" else 0.0), zfun, COVER[name])
+        for geom, lvl, _ in stretches:
+            add_surface(m, geom, box, CLASS_GROUND, 0.0, lambda x, y, lvl=lvl: np.full(np.shape(x), lvl), COVER["water"])
+            add_quay(m, geom, box, lvl, zfun, levelled)
+        for k, (leaf, lo, hi) in enumerate(gates):
+            if box.contains(leaf.representative_point()):
+                add_slab(m, leaf, lo - 0.3, hi, (CLASS_TREE, k, 77, WOOD))
+        for lm in spans:                                  # a bridge's hand model, on the bank's level
+            if box.contains(shapely.Point(lm["at"])):
+                hsh = zlib.crc32(lm["id"].encode())
+                gz = lm["ground"] - z0 + KERB
+                landmarks.add(m, lm, gz, gz, CLASS_WALL, CLASS_ROOF, _triangulate, _runs, (hsh & 255, (hsh >> 8) & 255))
         for k, p in enumerate(pitches):  # a boules pitch has a low timber edge
             if box.contains(p.representative_point()):
                 c = np.asarray(p.exterior.simplify(0.2).coords)
@@ -1448,6 +1532,11 @@ def run(force: bool = False) -> dict:
             + [g.buffer(0.5) for g in tr.geometry[tr.distance(here) < 200]])),
         "ground": {"file": "ground.bin", "format": "int16 little-endian, centimetres, row-major from south-west",
                    "x0": round(bx0 - ox, 3), "y0": round(by0 - oy, 3), "res": GROUND_RES, "nx": nx, "ny": ny},
+        # walked surfaces that are not the ground: inside `ring` the walker stands at the height `profile` gives
+        # for the distance along `u` from `o` (metres above the origin's ground, like the heightfield)
+        "decks": [{"name": lm["name"], "ring": [[round(x - ox, 2), round(y - oy, 2)] for x, y in pc["ring"]],
+                   "o": [round(pc["o"][0] - ox, 2), round(pc["o"][1] - oy, 2)], "u": [round(v, 5) for v in pc["u"]],
+                   "profile": [[a, round(zz + lm["ground"] - z0 + KERB, 3)] for a, zz in pc["profile"]]} for lm in spans if lm.get("walk") for pc in lm["walk"]["pieces"]],
         "cells": entries,
     }
     (shops.STATS.parent / "shops_placed.json").write_text(json.dumps({**SHOP_PLACED, "signs": SIGNS, "fronts_on_local_ground": {**{k: int(v) for k, v in FOOT.items()},
@@ -1471,9 +1560,11 @@ def run(force: bool = False) -> dict:
                      for r in tr.itertuples()],
            "posts": posts,
            "metro": [[round(e["top"][0] - ox, 2), round(e["top"][1] - oy, 2), e["name"]] for e in entrances],
-           "solids": [rings(p)[0] for p in solids if not p.is_empty],
+           "solids": [rings(p)[0] for p in solids if not p.is_empty]
+                     # the two sides of each bridge that is walked on, as walls: it is entered at its ends
+                     + [[[round(x - ox, 2), round(y - oy, 2)] for x, y in side] for lm in spans if lm.get("walk") for side in lm["walk"]["walls"]],
            # open water: closed to the walker, who crosses by the bridges cut out of it
-           "water": [rings(p.simplify(0.2)) for p in _polys(covers.get("water", Polygon())) if p.area > 4.0],
+           "water": [rings(p.simplify(0.2)) for p in _polys(covers.get("water", Polygon()).difference(modelled)) if p.area > 4.0],
            "buildings": [{"id": r.bid, "rings": rings(p.simplify(0.05))} for r in b.itertuples()
                          for p in (_polys(r.geometry.difference(cut)) if r.geometry.intersects(cut) else [r.geometry])]}
     (OUT / "collision.json").write_text(json.dumps(col, separators=(",", ":")))

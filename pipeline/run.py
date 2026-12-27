@@ -6,7 +6,12 @@
     python -m pipeline.run --list              the steps
     python -m pipeline.run --plan              what this area still has to download, and stop (see plan.py)
     python -m pipeline.run --yes               agree to that plan as it stands, then run
+    python -m pipeline.run --rebuild           clear the area's derived files first (downloads stay) and build again
     python -m pipeline.report                  what each step made and what needs a look (printed after every run too)
+
+A run looks after itself where it can. It notices an outline that changed since the area was built and builds
+again (rebuild.py); each step records the faults it finds and what it did about them (issues.py); and when
+it ends it prints the report and writes it as a page to open (report.py).
 
 Nothing is downloaded that has not been agreed to: before the first step the run draws up the plan of
 what is missing, shows it when it is not covered by an earlier agreement, and asks (consent.py).
@@ -35,6 +40,7 @@ STEPS = [
     ("trees", "load", "trees (City register + LiDAR)", None),
     ("furniture", "load", "street furniture and lamps", None),
     ("groundcover", "load", "lawns, beds, sand, water", None),
+    ("water", "load", "water: the level of each stretch, from LiDAR", None),
     ("bridges", "load", "bridges: a plain deck for each, and the rule that each gets a hand model", None),
     ("shops", "load", "shops and restaurants", None),
     ("streetlife", "load", "terraces and parking bays", None),
@@ -58,13 +64,15 @@ if __name__ == "__main__":
         for mod, fn, what, audit in STEPS:
             print(f"{mod:12s} {what}" + (f"  [only with audits: {audit}]" if audit else ""))
         sys.exit(0)
-    yes, plan_only = "--yes" in args, "--plan" in args
-    args = [a for a in args if a not in ("--yes", "--plan")]
-    from . import area, consent, plan
+    yes, plan_only, again = "--yes" in args, "--plan" in args, "--rebuild" in args
+    args = [a for a in args if a not in ("--yes", "--plan", "--rebuild")]
+    from . import area, consent, issues, plan, rebuild
     print(f"area {area.NAME} ({area.TITLE}); arrondissement(s) {area.ARRONDISSEMENTS}; output {area.OUT}", flush=True)
     if plan_only:
         plan.show(plan.build())
         sys.exit(0)
+    issues.new_run()
+    rebuild.check(force=again)                        # an outline that changed since the area was built: its derived files go
     plan.ensure(yes)
     only = set(args)
     from .common import INTERIM
@@ -82,6 +90,8 @@ if __name__ == "__main__":
         if audit and audit not in area.AUDITS and mod not in only:
             continue
         t = time.time()
+        issues.CURRENT = mod
+        rebuild.refresh(mod)                              # made from files that changed since: made again
         try:
             getattr(importlib.import_module(f"pipeline.{mod}"), fn)()
         except consent.ConsentNeeded as e:
@@ -97,4 +107,6 @@ if __name__ == "__main__":
             plan.ensure(yes)                          # the outline is known now: an area drawn from names can plan the rest
     from . import report
     print(flush=True)
-    report.show(report.steps())
+    rep = report.steps()
+    report.show(rep)
+    print(f"\nthe report as a page: {report.write_html(rep)}", flush=True)

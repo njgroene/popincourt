@@ -351,7 +351,9 @@ is the first area outside the 11th.
 Nothing is downloaded without your agreement. A run first shows its plan (each source, how many
 requests, how much, under which licence and what for) and asks; there is no size limit, and a source
 that takes more than 1.5 times what was agreed stops the run and asks again. When a run ends it prints
-a report: one line for each step, saying what it made and what needs a look.
+a report and writes it as a page (`data/areas/<name>/report.html`): one line for each step, saying
+what it made, the faults it found, which of them it repaired by itself and which need you, with a map
+of the ground that can be reached on foot.
 
 ```
 cd web && npm install && cd ..
@@ -360,7 +362,7 @@ uv run python -m pipeline.run --plan   # what the run would download, and stop
 uv run python -m pipeline.run      # asks you to agree to the plan, then every step in order; each skips work whose output exists
 uv run python -m pipeline.run --area charonne   # the same for another area (config/areas/charonne.yaml)
 uv run python -m pipeline.plan --area charonne --approve   # agree to an area's plan where there is no terminal to ask at
-uv run python -m pipeline.report --area charonne   # what each step made and what needs a look (--md for a table)
+uv run python -m pipeline.report --area charonne   # what each step made, the faults it found, what needs a look (--md for a table, --html for the page)
 cd web
 npm run dev                        # serves every exported area; the active one opens first (AREA=<name> for another)
 npm run build                      # static bundle in web/dist (cell data copied to dist/data)
@@ -374,7 +376,10 @@ Downloads stay cached under `data/raw` and are never fetched twice, so you can r
 
 Two rules ask for work by hand, and the report names what they still want: an area's town hall gets a
 hand model, and so does every bridge. Until a bridge has one it is a plain walkable deck over the
-water, which the walker cannot otherwise cross ([docs/PIPELINE.md](docs/PIPELINE.md#bridges-the-rule-is-a-hand-model-for-each)).
+water, which the walker cannot otherwise cross. With one, the walker climbs its steps and crosses on
+its deck: the seven bridges of the Canal Saint-Martin area are the examples
+([docs/PIPELINE.md](docs/PIPELINE.md#bridges-the-rule-is-a-hand-model-for-each)). What the pipeline
+checks and repairs by itself is listed [there too](docs/PIPELINE.md#faults-found-repaired-or-handed-to-you).
 
 Click to look, walk with WASD, run with Shift, and press `H` for the readout, `L` to switch between
 the look pass and grey-box shading, or `M` for the full map. On touch, your left thumb walks (push to

@@ -10,7 +10,11 @@ interface Index {
   cells: CellEntry[];
   start: { x: number; y: number; yaw?: number };
   ground: { file: string; x0: number; y0: number; res: number; nx: number; ny: number };
+  /** Walked surfaces that are not the ground (a bridge): inside `ring` the height is `profile` read at the
+   *  distance along `u` from `o`. Heights like the ground's, metres above the origin's ground. */
+  decks?: Deck[];
 }
+interface Deck { ring: [number, number][]; o: [number, number]; u: [number, number]; profile: [number, number][]; box?: [number, number, number, number] }
 
 export const LOAD_RADIUS = 300;
 export const UNLOAD_RADIUS = 450;
@@ -31,11 +35,39 @@ export class World {
     this.index = await (await fetch(`${this.base}cells/index.json${this.ver}`)).json();
     const g = await (await fetch(`${this.base}cells/${this.index.ground.file}${this.ver}`)).arrayBuffer();
     this.ground = new Int16Array(g);
+    for (const d of this.index.decks ?? []) {
+      const xs = d.ring.map((p) => p[0]), ys = d.ring.map((p) => p[1]);
+      d.box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    }
     this.cells = this.index.cells.map((entry) => ({ entry, status: 'idle' as const }));
   }
 
-  /** Ground height (metres above the origin's ground) at local x, y; bilinear. */
+  /** Height of a bridge's deck under (x, y), or null when no deck is there. */
+  private deckAt(x: number, y: number): number | null {
+    for (const d of this.index.decks ?? []) {
+      const b = d.box!;
+      if (x < b[0] || x > b[2] || y < b[1] || y > b[3]) continue;
+      let inside = false;
+      for (let i = 0, j = d.ring.length - 1; i < d.ring.length; j = i++) {
+        const [xi, yi] = d.ring[i], [xj, yj] = d.ring[j];
+        if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+      }
+      if (!inside) continue;
+      const s = (x - d.o[0]) * d.u[0] + (y - d.o[1]) * d.u[1], p = d.profile;
+      if (s <= p[0][0]) return p[0][1];
+      for (let k = 1; k < p.length; k++) {
+        if (s <= p[k][0]) return p[k - 1][1] + ((p[k][1] - p[k - 1][1]) * (s - p[k - 1][0])) / Math.max(p[k][0] - p[k - 1][0], 1e-6);
+      }
+      return p[p.length - 1][1];
+    }
+    return null;
+  }
+
+  /** Height of what the walker stands on (metres above the origin's ground) at local x, y: a bridge's deck
+   *  where there is one, else the ground, bilinear. */
   groundAt(x: number, y: number): number {
+    const deck = this.deckAt(x, y);
+    if (deck !== null) return deck;
     const { x0, y0, res, nx, ny } = this.index.ground;
     const fx = Math.min(Math.max((x - x0) / res, 0), nx - 1.001), fy = Math.min(Math.max((y - y0) / res, 0), ny - 1.001);
     const ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy, g = this.ground;

@@ -33,7 +33,7 @@ import numpy as np
 import shapely
 from shapely.geometry import Polygon
 
-from . import grid, groundcover, osm
+from . import grid, groundcover, issues, osm
 from .common import INTERIM, ROOT, load_origin
 
 OUT = INTERIM / "bridges.json"
@@ -63,8 +63,19 @@ def water():
 
 
 def load() -> list[dict]:
-    if OUT.exists():
-        return json.loads(OUT.read_text())
+    """The area's bridges. Where they are is found once; which of them have a hand file is looked up every time,
+    so that a file written since counts at once."""
+    fresh = not OUT.exists()
+    out = _find() if fresh else json.loads(OUT.read_text())
+    hand, was = _hand(), [b.get("hand_file") for b in out]
+    for b in out:
+        b["hand_file"] = hand.get(b["name"]) or hand.get(str(b["id"]))
+    if fresh or not STATS.exists() or was != [b["hand_file"] for b in out]:
+        _write(out)
+    return out
+
+
+def _find() -> list[dict]:
     area = grid.build_area()
     yes = lambda v: v not in (None, "no")
     outlines = osm.ways(lambda t: t.get("man_made") == "bridge")
@@ -83,7 +94,7 @@ def load() -> list[dict]:
     rails = osm.ways(lambda t: t.get("railway") in ("rail", "light_rail", "tram") and not yes(t.get("tunnel")) and not yes(t.get("bridge"))
                      and not str(t.get("layer", "0")).startswith("-"))
     rails = shapely.union_all(list(rails[rails.intersects(area)].geometry.values)) if len(rails) else Polygon()
-    wet, hand, out = water(), _hand(), []
+    wet, out = water(), []
     for b in sorted(found, key=lambda b: b["id"]):
         g = b["geometry"]
         if g.is_empty or g.geom_type != "Polygon":
@@ -98,8 +109,11 @@ def load() -> list[dict]:
                     "over": "water" if not wet.is_empty and g.intersects(wet) else "railway" if not rails.is_empty and g.intersects(rails) else "",
                     "over_water": bool(not wet.is_empty and g.intersects(wet)),
                     "length_m": round(sides[1], 1), "width_m": round(sides[0], 1),
-                    "hand_file": hand.get(name) or hand.get(str(b["id"])),
                     "ring": [[round(x, 2), round(y, 2)] for x, y in g.exterior.coords[:-1]]})
+    return out
+
+
+def _write(out: list[dict]) -> None:
     OUT.write_text(json.dumps(out, ensure_ascii=False))
     ox, oy = load_origin()
     want = wanted(out)
@@ -107,10 +121,28 @@ def load() -> list[dict]:
         "bridges": [{**{k: v for k, v in b.items() if k != "ring"},
                      "x": round(Polygon(b["ring"]).centroid.x - ox, 1), "y": round(Polygon(b["ring"]).centroid.y - oy, 1)} for b in out],
         "hand_model_wanted": want}, indent=1, ensure_ascii=False))
+    issues.clear("bridges")
+    for b in out:
+        if b["name"] in want:
+            c = Polygon(b["ring"]).centroid
+            issues.found("bridge_wants_model", f"{b['name']} ({b['structure'] or 'bridge'}, {b['length_m']:.0f} m) stands as a plain deck", where=(c.x, c.y),
+                         todo=f"the bridge rule: a hand file in config/landmarks/ with `bridge: {b['name']}` (docs/PIPELINE.md, bridges)", step="bridges")
     if want:
         print(f"bridges: {len(want)} of {len(out)} want a hand model and stand as a plain deck: {', '.join(want)}. The rule is a hand file for each in "
               f"config/landmarks/ with `bridge: <name>` (docs/PIPELINE.md, bridges).", flush=True)
-    return out
+
+
+def frame(b: dict, start: str = "west"):
+    """(origin, unit vector along, length) of a bridge's own frame: from the middle of its western end
+    (`start: east` for the other) along its long axis. A hand file measures from here (landmarks.py)."""
+    c = np.asarray(Polygon(b["ring"]).minimum_rotated_rectangle.exterior.coords)
+    ends = [(c[0] + c[1]) / 2, (c[2] + c[3]) / 2] if np.hypot(*(c[1] - c[0])) < np.hypot(*(c[2] - c[1])) else [(c[1] + c[2]) / 2, (c[3] + c[0]) / 2]
+    ends.sort(key=lambda p: (p[0], p[1]))
+    if start == "east":
+        ends.reverse()
+    d = ends[1] - ends[0]
+    L = float(np.hypot(*d))
+    return ends[0], d / L, L
 
 
 def wanted(out: list[dict] | None = None) -> list[str]:

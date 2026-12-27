@@ -1,10 +1,23 @@
-"""Path check: from where the player starts (the export's start point; the origin when there is none), every target of the area (`walk_to` in its config, else its métro stations and its three
-longest named streets)
-can be walked to without passing through a building, and more than half the walkable ground is reachable.
+"""Path check: can the area be walked? From where the player starts, every target of the area (`walk_to` in
+its config, else its métro stations and its three longest named streets) must be reached without passing
+through a building, a railing or open water, and more than half the open ground must be reachable.
 
-Path search over the shipped collision polygons (data/out/collision.json): the walkable set is the
-test-area boundary minus every building footprint grown by the player radius, rasterised at 0.5 m and
-searched with Dijkstra on the 8-connected grid.
+It is also where the pipeline looks for the faults that only show on the finished ground, and puts right
+those it can (each goes to issues.json and into the report):
+
+- **The start is shut in** (a courtyard, a strip between railings): the start moves to the nearest
+  pavement of the largest piece of walkable ground, and the cells' index is rewritten with it.
+- **A stretch of street the outline cuts off.** An edge drawn along a boulevard leaves a strip of it
+  inside the area that no street inside the area leads to. The strip is found as open ground with
+  carriageway on it, out of reach, touching the edge. It stays in the picture and is left out of the
+  walk: a station on it is not a target, the map does not name it and no review viewpoint stands there.
+- **A street that is closed off away from the edge** (gated, railed across) is reported, not repaired.
+- **A bridge that cannot be crossed**: both ends of each deck must be joined along the deck.
+- **Open water that can be walked on** would be a fault of the export; it is counted.
+
+Path search over the shipped collision polygons (out/collision.json): the walkable set is the outline
+minus every building footprint grown by the player radius, minus trees, posts, railings and open water,
+rasterised at 0.5 m and searched with Dijkstra on the 8-connected grid.
 """
 from __future__ import annotations
 
@@ -12,95 +25,207 @@ import json
 
 import numpy as np
 from PIL import Image, ImageDraw
+from scipy import ndimage
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
-from shapely.geometry import Polygon
+from shapely.geometry import Point, Polygon
 
-from . import area, osm, test_area
-from .common import OUT, load_origin
+from . import area, issues, osm, test_area
+from .common import INTERIM, OUT, load_origin
 
 RES = 0.5
 RADIUS = 0.30  # player collision radius used by the viewer
 RESULT = OUT / "pathcheck.json"
+POCKET_MIN = 150.0     # m2: smallest piece of unreachable open ground worth a word
+POCKET_ROAD = 30.0     # m2 of carriageway on it that makes it a street and not a courtyard
+EDGE_NEAR = 2.5        # m from the outline's edge that counts as touching it
+
+
+class Raster:
+    """The walkable ground of the shipped collision, as cells of RES."""
+
+    def __init__(self, col: dict):
+        bounds = [Polygon(r[0], r[1:]) for r in col["bounds"]]
+        self.x0 = min(p.bounds[0] for p in bounds) - 2
+        self.y0 = min(p.bounds[1] for p in bounds) - 2
+        x1 = max(p.bounds[2] for p in bounds) + 2
+        y1 = max(p.bounds[3] for p in bounds) + 2
+        self.W, self.H = int((x1 - self.x0) / RES) + 1, int((y1 - self.y0) / RES) + 1
+        img = Image.new("1", (self.W, self.H), 0)
+        d = ImageDraw.Draw(img)
+        for p in bounds:
+            q = p.buffer(-RADIUS)
+            for g in getattr(q, "geoms", [q]):
+                d.polygon(self.px(g.exterior.coords), fill=1)
+        self.inside = np.array(img, dtype=bool)                 # the outline, before anything stands in it
+        for b in col["buildings"]:
+            self._block(d, Polygon(b["rings"][0], b["rings"][1:]).buffer(RADIUS, join_style="mitre"))
+        # trees and street furniture, grown by the player's radius like the buildings
+        for x, y, r, *_ in col.get("trees", []) + col.get("posts", []):
+            d.polygon(self.px(Point(x, y).buffer(max(r, 0.15) + RADIUS, quad_segs=3).exterior.coords), fill=0, outline=0)
+        for ring in col.get("solids", []):
+            if len(ring) < 3:                                   # a wall given as a line: the sides of a bridge
+                from shapely.geometry import LineString
+                self._block(d, LineString(ring).buffer(RADIUS, cap_style="flat"))
+                continue
+            g = Polygon(ring).buffer(RADIUS, join_style="mitre")
+            if g.geom_type == "Polygon" and not g.is_empty:
+                d.polygon(self.px(g.exterior.coords), fill=0, outline=0)
+        for poly in col.get("water", []):                       # open water is not walked on; the bridges are cut out of it
+            self._block(d, Polygon(poly[0], poly[1:]).buffer(RADIUS, join_style="mitre"))
+        self.walk = np.array(img, dtype=bool)                   # [row = y, col = x]
+        self.label, self.n = ndimage.label(self.walk, structure=np.ones((3, 3)))
+        self.size = ndimage.sum(self.walk, self.label, range(1, self.n + 1)) if self.n else np.zeros(0)
+
+    def px(self, ring):
+        return [((x - self.x0) / RES, (y - self.y0) / RES) for x, y in ring]
+
+    def _block(self, d, g):
+        for q in getattr(g, "geoms", [g]):
+            if q.is_empty or q.geom_type != "Polygon":
+                continue
+            d.polygon(self.px(q.exterior.coords), fill=0, outline=0)
+            for h in q.interiors:
+                d.polygon(self.px(h.coords), fill=1)
+
+    def mask(self, geom) -> np.ndarray:
+        """The cells a shape (local metres) covers."""
+        img = Image.new("1", (self.W, self.H), 0)
+        d = ImageDraw.Draw(img)
+        for q in getattr(geom, "geoms", [geom]):
+            if q.is_empty or q.geom_type != "Polygon":
+                continue
+            d.polygon(self.px(q.exterior.coords), fill=1)
+            for h in q.interiors:
+                d.polygon(self.px(h.coords), fill=0)
+        return np.array(img, dtype=bool)
+
+    def cell(self, x, y):
+        r, c = int(round((y - self.y0) / RES)), int(round((x - self.x0) / RES))
+        return min(max(r, 0), self.H - 1), min(max(c, 0), self.W - 1)
+
+    def xy(self, r, c):
+        return self.x0 + c * RES, self.y0 + r * RES
+
+    def nearest(self, x, y, among=None):
+        """((row, col), metres) of the walkable cell nearest (x, y); `among` limits it to some cells."""
+        ok = self.walk if among is None else among
+        r, c = self.cell(x, y)
+        if ok[r, c]:
+            return (r, c), 0.0
+        r0, c0 = max(0, r - 60), max(0, c - 60)
+        ys, xs = np.nonzero(ok[r0:r + 60, c0:c + 60])
+        if not len(ys):   # deep inside a large building or a park: the nearest walkable cell anywhere
+            ys, xs = np.nonzero(ok)
+            r0 = c0 = 0
+            if not len(ys):
+                return None, float("inf")
+        dd = np.hypot(ys + r0 - r, xs + c0 - c)
+        k = dd.argmin()
+        return (int(ys[k] + r0), int(xs[k] + c0)), float(dd[k] * RES)
+
+    def distances(self, start):
+        """Walking distance in metres from a cell to every walkable cell (inf where there is no way)."""
+        walk, H, W = self.walk, self.H, self.W
+        idx = -np.ones(walk.shape, np.int64)
+        idx[walk] = np.arange(walk.sum())
+        rows, cols, w = [], [], []
+        for dy, dx, cost in ((0, 1, 1.0), (1, 0, 1.0), (1, 1, 2 ** .5), (1, -1, 2 ** .5)):
+            a = idx[max(0, -dy):H - max(0, dy), max(0, -dx):W - max(0, dx)]
+            b = idx[max(0, dy):H + min(0, dy) or H, max(0, dx):W + min(0, dx) or W]
+            m = (a >= 0) & (b >= 0)
+            if dx and dy:  # no corner cutting
+                c1 = idx[max(0, -dy):H - max(0, dy), max(0, dx):W + min(0, dx) or W]
+                c2 = idx[max(0, dy):H + min(0, dy) or H, max(0, -dx):W - max(0, dx)]
+                m &= (c1 >= 0) & (c2 >= 0)
+            rows.append(a[m]); cols.append(b[m]); w.append(np.full(m.sum(), cost * RES))
+        n = int(walk.sum())
+        g = coo_matrix((np.concatenate(w), (np.concatenate(rows), np.concatenate(cols))), shape=(n, n)).tocsr()
+        d = dijkstra(g, directed=False, indices=idx[start])
+        out = np.full(walk.shape, np.inf)
+        out[walk] = d
+        return out
+
+
+def _move_start(ra: Raster, index: dict, index_file) -> tuple[float, float, dict | None]:
+    """Where the player starts; moved onto the largest piece of walkable ground if it is shut in."""
+    st = index.get("start") if index else None
+    sx, sy = (st["x"], st["y"]) if st else (0.0, 0.0)
+    (r, c), _ = ra.nearest(sx, sy)
+    main = int(ra.size.argmax()) + 1
+    if ra.label[r, c] == main:
+        return sx, sy, None
+    here = float(ra.size[ra.label[r, c] - 1]) * RES * RES
+    among = ra.label == main
+    gc = OUT / "ground_classes.gpkg"
+    if gc.exists():                                             # a pavement of it, not the middle of a carriageway
+        import geopandas as gpd
+        ox, oy = load_origin()
+        g = gpd.read_file(gc)
+        pav = g[g.cls == "pavement"].geometry.union_all()
+        from shapely.affinity import translate
+        on_pav = among & ra.mask(translate(pav, -ox, -oy).buffer(-1.0))
+        among = on_pav if on_pav.any() else among
+    (r2, c2), moved = ra.nearest(sx, sy, among)
+    nx, ny = ra.xy(r2, c2)
+    fix = {"from": [round(sx, 2), round(sy, 2)], "to": [round(nx, 2), round(ny, 2)], "moved_m": round(moved, 1), "shut_in_m2": round(here, 0)}
+    if st and index_file is not None:
+        index["start"] = {**st, "x": round(nx, 2), "y": round(ny, 2),
+                          "note": f"{st.get('note', '')}; moved {moved:.0f} m by the path check, off ground that led nowhere".strip("; ")}
+        index_file.write_text(json.dumps(index, indent=1, ensure_ascii=False) if "\n" in index_file.read_text()[:200] else json.dumps(index, ensure_ascii=False))
+    return nx, ny, fix
 
 
 def run() -> dict:
     if RESULT.exists():
         return json.loads(RESULT.read_text())
+    issues.clear("pathcheck")
     col = json.loads((OUT / "collision.json").read_text())
     ox, oy = load_origin()
-    bounds = [Polygon(r[0], r[1:]) for r in col["bounds"]]
-    x0 = min(p.bounds[0] for p in bounds) - 2; y0 = min(p.bounds[1] for p in bounds) - 2
-    x1 = max(p.bounds[2] for p in bounds) + 2; y1 = max(p.bounds[3] for p in bounds) + 2
-    W, H = int((x1 - x0) / RES) + 1, int((y1 - y0) / RES) + 1
-    px = lambda ring: [((x - x0) / RES, (y - y0) / RES) for x, y in ring]
-    img = Image.new("1", (W, H), 0)
-    d = ImageDraw.Draw(img)
-    for p in bounds:
-        q = p.buffer(-RADIUS)
-        for g in getattr(q, "geoms", [q]):
-            d.polygon(px(g.exterior.coords), fill=1)
-    for b in col["buildings"]:
-        p = Polygon(b["rings"][0], b["rings"][1:]).buffer(RADIUS, join_style="mitre")
-        for g in getattr(p, "geoms", [p]):
-            d.polygon(px(g.exterior.coords), fill=0, outline=0)
-            for h in g.interiors:
-                d.polygon(px(h.coords), fill=1)
-    # trees and street furniture, grown by the player's radius like the buildings
-    from shapely.geometry import Point
-    for x, y, r, *_ in col.get("trees", []) + col.get("posts", []):
-        d.polygon(px(Point(x, y).buffer(max(r, 0.15) + RADIUS, quad_segs=3).exterior.coords), fill=0, outline=0)
-    for ring in col.get("solids", []):
-        g = Polygon(ring).buffer(RADIUS, join_style="mitre")
-        if g.geom_type == "Polygon" and not g.is_empty:
-            d.polygon(px(g.exterior.coords), fill=0, outline=0)
-    for poly in col.get("water", []):                     # open water is not walked on; the bridges are cut out of it
-        g = Polygon(poly[0], poly[1:]).buffer(RADIUS, join_style="mitre")
-        for q in getattr(g, "geoms", [g]):
-            d.polygon(px(q.exterior.coords), fill=0, outline=0)
-            for h in q.interiors:
-                d.polygon(px(h.coords), fill=1)
-    walk = np.array(img, dtype=bool)  # [row=y, col=x]
-
-    idx = -np.ones(walk.shape, np.int64)
-    idx[walk] = np.arange(walk.sum())
-    rows, cols, w = [], [], []
-    for dy, dx, cost in ((0, 1, 1.0), (1, 0, 1.0), (1, 1, 2 ** .5), (1, -1, 2 ** .5)):
-        a = idx[max(0, -dy):H - max(0, dy), max(0, -dx):W - max(0, dx)]
-        b = idx[max(0, dy):H + min(0, dy) or H, max(0, dx):W + min(0, dx) or W]
-        m = (a >= 0) & (b >= 0)
-        if dx and dy:  # no corner cutting
-            c1 = idx[max(0, -dy):H - max(0, dy), max(0, dx):W + min(0, dx) or W]
-            c2 = idx[max(0, dy):H + min(0, dy) or H, max(0, -dx):W - max(0, dx)]
-            m &= (c1 >= 0) & (c2 >= 0)
-        rows.append(a[m]); cols.append(b[m]); w.append(np.full(m.sum(), cost * RES))
-    n = int(walk.sum())
-    g = coo_matrix((np.concatenate(w), (np.concatenate(rows), np.concatenate(cols))), shape=(n, n)).tocsr()
-
-    def cell(x, y):
-        return int(round((y - y0) / RES)), int(round((x - x0) / RES))
-
-    def nearest_walkable(x, y):
-        r, c = cell(x, y)
-        r, c = min(max(r, 0), H - 1), min(max(c, 0), W - 1)
-        if walk[r, c]:
-            return idx[r, c], 0.0
-        ys, xs = np.nonzero(walk[max(0, r - 60):r + 60, max(0, c - 60):c + 60])
-        if not len(ys):   # deep inside a large building or a park: the nearest walkable cell anywhere
-            ys, xs = np.nonzero(walk)
-            k = np.hypot(ys - r, xs - c).argmin()
-            return idx[ys[k], xs[k]], float(np.hypot(ys[k] - r, xs[k] - c) * RES)
-        dd = np.hypot(ys - min(r, 60), xs - min(c, 60))
-        k = dd.argmin()
-        return idx[max(0, r - 60) + ys[k], max(0, c - 60) + xs[k]], float(dd[k] * RES)
-
+    ra = Raster(col)
     f = test_area.facts()
-    # from where the player first stands: the origin itself can be in a courtyard that leads nowhere
-    index = OUT / "cells" / "index.json"
-    st = json.loads(index.read_text()).get("start") if index.exists() else None
-    sx, sy = (st["x"], st["y"]) if st else (0.0, 0.0)
-    start, snap = nearest_walkable(sx, sy)
-    dist = dijkstra(g, directed=False, indices=start)
+    index_file = OUT / "cells" / "index.json"
+    index = json.loads(index_file.read_text()) if index_file.exists() else {}
+
+    # ---- the start: on ground that leads somewhere
+    sx, sy, moved = _move_start(ra, index, index_file if index else None)
+    if moved:
+        issues.found("start_shut_in", f"the start stood on {moved['shut_in_m2']:.0f} m2 of ground that led nowhere",
+                     fixed=f"moved {moved['moved_m']:.0f} m to the nearest pavement of the main walkable ground", where=(sx + ox, sy + oy), step="pathcheck")
+    start, snap = ra.nearest(sx, sy)
+    dist = ra.distances(start)
+    reach = np.isfinite(dist)
+
+    # ---- open ground out of reach: a street the outline cuts off, or a street closed off
+    road = None
+    gc = OUT / "ground_classes.gpkg"
+    if gc.exists():
+        import geopandas as gpd
+        from shapely.affinity import translate
+        g = gpd.read_file(gc)
+        road = ra.mask(translate(g[g.cls == "roadway"].geometry.union_all(), -ox, -oy))
+    edge = ndimage.binary_dilation(~ra.inside, iterations=int(EDGE_NEAR / RES) + 1)
+    cut_off, closed = [], []
+    lost, shut = np.zeros(ra.walk.shape, bool), np.zeros(ra.walk.shape, bool)
+    for k in np.nonzero(ra.size * RES * RES >= POCKET_MIN)[0] + 1 if road is not None else []:
+        m = ra.label == k
+        if reach[m].any() or (m & road).sum() * RES * RES < POCKET_ROAD:
+            continue
+        ys, xs = np.nonzero(m)
+        j = np.hypot(ys - ys.mean(), xs - xs.mean()).argmin()
+        x, y = ra.xy(ys[j], xs[j])
+        names = osm.ways(lambda t: "name" in t and "highway" in t)
+        near = names[names.distance(Point(x + ox, y + oy)) < 25] if len(names) else names
+        pocket = {"x": round(x, 1), "y": round(y, 1), "area_m2": round(float(m.sum()) * RES * RES, 0),
+                  "streets": sorted({t["name"] for t in near.tags})[:3]}
+        if (m & edge).any():
+            cut_off.append(pocket)
+            lost |= m
+        else:
+            closed.append(pocket)
+            shut |= m
+    cut = lost.copy()
+    lost = ndimage.binary_dilation(lost, iterations=int(6 / RES))   # a station's node sits on the building line of its strip
 
     def street_cells(name):
         ways = osm.ways(lambda t: t.get("name") == name and "highway" in t)
@@ -108,21 +233,23 @@ def run() -> dict:
         for line in ways.geometry:
             for s in np.arange(0, line.length, RES):
                 p = line.interpolate(s)
-                r, c = cell(p.x - ox, p.y - oy)
-                if 0 <= r < H and 0 <= c < W and walk[r, c]:
-                    out.append(idx[r, c])
-        return np.array(out)
+                r, c = ra.cell(p.x - ox, p.y - oy)
+                if ra.walk[r, c]:
+                    out.append((r, c))
+        return out
 
-    # what must be reachable from the start: `walk_to` in the area config, else every métro station of the area
+    # ---- what must be reachable from the start: `walk_to` in the area config, else every métro station of the area
     targets = area.get("walk_to")
+    given = bool(targets)
     if not targets:   # every métro station of the area and its three longest named streets
         named = osm.ways(lambda t: "name" in t and t.get("highway") in ("primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "pedestrian"))
         named = named[named.intersects(test_area.polygon())]
         length = named.geometry.intersection(test_area.polygon()).length.groupby([t["name"] for t in named.tags]).sum()
         targets = [{"station": s["name"]} for s in f["stations"]] + [{"street": n} for n in length.sort_values(ascending=False).index[:3]]
     by_name = {s["name"]: s for s in f["stations"]}
-    res = {"resolution_m": RES, "player_radius_m": RADIUS, "walkable_cells": n, "from": [sx, sy], "origin_snap_m": snap,
-           "reachable_fraction_of_walkable": float(np.isfinite(dist).mean()), "walk_m": {}}
+    res = {"resolution_m": RES, "player_radius_m": RADIUS, "walkable_cells": int(ra.walk.sum()), "from": [round(sx, 2), round(sy, 2)],
+           "origin_snap_m": snap, "reachable_fraction_of_walkable": float(reach[ra.walk].mean()), "walk_m": {}}
+    left_out = []
     for t in targets:
         if "station" in t:
             s = by_name.get(t["station"])
@@ -131,15 +258,103 @@ def run() -> dict:
                 from . import district
                 _, p = _station(t["station"], district.polygon())
                 s = {"x": p.x, "y": p.y}
-            k, _ = nearest_walkable(s["x"] - ox, s["y"] - oy)
-            res["walk_m"]["station " + t["station"]] = float(dist[k])
+            (r, c), _ = ra.nearest(s["x"] - ox, s["y"] - oy)
+            if not given and lost[r, c] and not np.isfinite(dist[r, c]):   # on a strip the outline cuts off: not part of the walk
+                left_out.append(t["station"])
+                continue
+            res["walk_m"]["station " + t["station"]] = float(dist[r, c])
         else:
-            c = street_cells(t["street"])
-            res["walk_m"]["street " + t["street"]] = float(dist[c].min()) if len(c) else float("inf")
-    res["ok"] = all(np.isfinite(v) for v in res["walk_m"].values()) and res["reachable_fraction_of_walkable"] > 0.5
-    RESULT.write_text(json.dumps(res, indent=2))
+            cells = street_cells(t["street"])
+            res["walk_m"]["street " + t["street"]] = float(min(dist[r, c] for r, c in cells)) if cells else float("inf")
+    for p in cut_off:
+        here = [n for n in left_out if Point(by_name[n]["x"] - ox, by_name[n]["y"] - oy).distance(Point(p["x"], p["y"])) < 150]
+        p["stations"] = here
+        issues.found("cut_off_street", f"{p['area_m2']:.0f} m2 of street ({', '.join(p['streets']) or 'unnamed'}) lies inside the outline and no street inside it leads there: the outline cuts it off",
+                     fixed="left out of the walk" + (f"; the station {', '.join(here)} with it" if here else "") + ". Moving the outline's edge off that street would be cleaner",
+                     where=(p["x"] + ox, p["y"] + oy), step="pathcheck")
+    for p in closed:
+        issues.found("closed_street", f"{p['area_m2']:.0f} m2 of street ({', '.join(p['streets']) or 'unnamed'}) cannot be reached: something closes it off",
+                     todo="look at it in the viewer: a gate or railing drawn across it, or a passage through a building that OpenStreetMap does not tag `tunnel=building_passage`",
+                     where=(p["x"] + ox, p["y"] + oy), step="pathcheck")
+
+    # ---- bridges: each deck is crossed from end to end
+    bridges_file = INTERIM / "bridges.json"
+    res["bridges"] = {}
+    for b in json.loads(bridges_file.read_text()) if bridges_file.exists() else []:
+        if not (b.get("outline") or b.get("over")):
+            continue
+        deck = Polygon([(x - ox, y - oy) for x, y in b["ring"]])
+        if not deck.intersects(Polygon(col["bounds"][0][0], col["bounds"][0][1:])):
+            continue
+        c = np.asarray(deck.minimum_rotated_rectangle.exterior.coords)
+        e = [(c[0] + c[1]) / 2, (c[2] + c[3]) / 2] if np.hypot(*(c[1] - c[0])) < np.hypot(*(c[2] - c[1])) else [(c[1] + c[2]) / 2, (c[3] + c[0]) / 2]
+        on = ra.walk & ra.mask(deck.buffer(2.5))
+        lab, _ = ndimage.label(on, structure=np.ones((3, 3)))
+        ends = [ra.nearest(p[0], p[1], on) for p in e]
+        ok = all(q[0] is not None and q[1] < 6 for q in ends) and lab[ends[0][0]] == lab[ends[1][0]]
+        ok = bool(ok and np.isfinite(dist[ends[0][0]]))
+        res["bridges"][b["name"]] = ok
+        if not ok:
+            issues.found("bridge_not_crossed", f"{b['name']} cannot be walked across", where=(deck.centroid.x + ox, deck.centroid.y + oy),
+                         todo="something stands across its deck or closes its ends: look at the railings round it (collision.json: solids, posts)", step="pathcheck")
+
+    # ---- open water is never walked on
+    wet = 0
+    for poly in col.get("water", []):
+        wet += int((ra.walk & ra.mask(Polygon(poly[0], poly[1:]).buffer(-1.0))).sum())
+    if wet:
+        issues.found("water_walked", f"{wet * RES * RES:.0f} m2 of open water can be walked on", todo="a fault of the export: collision.json `water`", step="pathcheck")
+
+    res["cut_off"] = cut_off
+    res["closed_off"] = closed
+    res["stations_left_out"] = left_out
+    res["start_moved"] = moved
+    unreached = [k for k, v in res["walk_m"].items() if not np.isfinite(v)]
+    res["ok"] = not unreached and res["reachable_fraction_of_walkable"] > 0.5
+    for k in unreached:
+        issues.found("target_not_reached", f"{k} cannot be walked to from the start",
+                     todo="see the closed-off streets above; or name what must be reached under `walk_to` in the area config", step="pathcheck")
+    if res["reachable_fraction_of_walkable"] <= 0.5:
+        issues.found("mostly_unreachable", f"only {res['reachable_fraction_of_walkable']:.0%} of the open ground can be reached from the start",
+                     todo="look at the start point and at what closes the streets off", step="pathcheck")
+    RESULT.write_text(json.dumps(res, indent=2, ensure_ascii=False))
+    _picture(ra, col, reach, cut, shut, start)
     return res
 
 
+PICTURE = INTERIM / "walk.png"      # for the report: where one can walk, and where not
+COLOURS = {"outside": (250, 248, 243), "stands": (214, 208, 198), "water": (169, 198, 214), "reached": (176, 214, 168),
+           "apart": (240, 220, 160), "cut_off": (176, 170, 208), "closed_off": (222, 110, 92), "start": (40, 40, 40)}
+
+
+def _picture(ra: Raster, col: dict, reach, cut, shut, start, most: int = 1500) -> None:
+    """The path check as a picture, north up: ground reached on foot from the start, open ground apart from it
+    (courtyards, gardens), strips the outline cuts off, streets closed off, water, and what stands in the way."""
+    img = np.empty((ra.H, ra.W, 3), np.uint8)
+    img[:] = COLOURS["outside"]
+    img[ra.inside] = COLOURS["stands"]
+    wet = np.zeros(ra.walk.shape, bool)
+    for poly in col.get("water", []):
+        wet |= ra.mask(Polygon(poly[0], poly[1:]))
+    img[wet & ~ra.walk] = COLOURS["water"]
+    img[ra.walk] = COLOURS["apart"]
+    img[ra.walk & reach] = COLOURS["reached"]
+    img[cut] = COLOURS["cut_off"]
+    img[shut] = COLOURS["closed_off"]
+    r, c = start
+    yy, xx = np.ogrid[:ra.H, :ra.W]
+    img[(yy - r) ** 2 + (xx - c) ** 2 <= max(4, ra.W // 220) ** 2] = COLOURS["start"]
+    pic = Image.fromarray(img[::-1])
+    if max(pic.size) > most:
+        k = most / max(pic.size)
+        pic = pic.resize((int(pic.width * k), int(pic.height * k)), Image.BOX)
+    pic.save(PICTURE, optimize=True)
+
+
+def left_out() -> set[str]:
+    """Stations on a strip the outline cuts off: not part of the walk (the map and the viewpoints leave them out)."""
+    return set(json.loads(RESULT.read_text()).get("stations_left_out", [])) if RESULT.exists() else set()
+
+
 if __name__ == "__main__":
-    print(json.dumps(run(), indent=1))
+    print(json.dumps(run(), indent=1, ensure_ascii=False))

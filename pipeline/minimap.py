@@ -9,7 +9,7 @@ import numpy as np
 from shapely.geometry import MultiLineString
 from shapely.ops import linemerge
 
-from . import grid, osm, test_area
+from . import grid, osm, pathcheck, test_area
 from .common import OUT, load_origin
 
 FILE = OUT / "minimap.json"
@@ -35,7 +35,8 @@ def run() -> dict:
     f = test_area.facts()
     col = json.loads((OUT / "collision.json").read_text())
     out = {"roadway": roadway, "streets": streets, "water": col.get("water", []),
-           "stations": [{"name": st["name"], "x": round(st["x"] - ox, 1), "y": round(st["y"] - oy, 1)} for st in f["stations"]]}
+           "stations": [{"name": st["name"], "x": round(st["x"] - ox, 1), "y": round(st["y"] - oy, 1)} for st in f["stations"]
+                        if st["name"] not in pathcheck.left_out()]}
     FILE.write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False))
     return out
 

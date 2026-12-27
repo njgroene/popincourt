@@ -31,7 +31,10 @@ landmark whose IGN name it gives under `match`; or, for one IGN does not list, i
 reach there). It is a short list of solids in the landmark's own frame, in metres: `spindle` (a round or
 many-sided solid given as radius against height), `box` (a rectangle or outline between two heights,
 with a flat, pyramid or gable top, or a roof that climbs to a smaller outline: `taper`, `hip`), `limb` (a tapering round bar between two points: an arm, a pole, the
-body of an animal), `figure` (a plain stand-in for a person, a rider or a lion: a pose, a height, where it
+body of an animal), `ribbon` (a strip that follows a line of heights `along: [[a, z], ...]`, straight or as a `curve`, `c: [c0, c1]` wide and
+`dz: [below, above]` thick: a deck, an arch, a handrail), `stairs` (treads `from: [a, z]` `to: [a, z]`, `c` wide; `down_to` makes the flight a solid
+block) and `railing` (a top rail, a foot rail, posts and crossed bars on a line of heights, at `c`); these three run across the frame with `across: true`
+(heights against c, `a` for the width). Then `figure` (a plain stand-in for a person, a rider or a lion: a pose, a height, where it
 stands and which way it faces; statues.py draws it) and `group` (some of these, repeated turned about the
 axis by each angle of `about_deg`). `places: [[x, y], ...]` stands the same model at several points (a pair
 of columns), and `name` beside `match` names a monument IGN leaves unnamed. Sizes and positions are meant
@@ -70,7 +73,7 @@ import shapely
 from shapely.geometry import Point, Polygon
 from shapely.geometry.polygon import orient
 
-from . import area, church, grid, heights, infill, lidar, statues
+from . import area, church, grid, heights, infill, issues, lidar, statues
 from .common import CONFIG, INTERIM, RAW, RAW_AREA, http_get
 
 OUT = INTERIM / "landmarks.json"
@@ -568,6 +571,14 @@ def load() -> list[dict]:
         "skipped": skipped, "hand_files_used": used, "hand_model_wanted": wanted(out), "statues": stat,
         "roof_gardens": [v["name"] for v in out if any(p.get("cover") == "planted" for p in v["parts"])],
         "hand_model": ["Église Saint-Ambroise"] if _hand_church() else []}, indent=1, ensure_ascii=False))
+    issues.clear("landmarks")
+    for v in out:
+        if v["name"] in wanted(out):
+            c = shapely.union_all([Polygon(p["ring"]) for p in v["parts"] if len(p.get("ring", [])) >= 3] or [Polygon()]).centroid
+            issues.found("town_hall_wants_model", f"{v['name']} stands on its fitted model", where=None if c.is_empty else (c.x, c.y),
+                         todo=f"the town hall rule: a hand file in config/landmarks/ with `match: {v['name']}` (python -m pipeline.landmarks plan \"{v['name']}\" draws what to measure)", step="landmarks")
+    for s in skipped:
+        issues.found("landmark_skipped", f"{s['name']} ({s['nature']}) got no model: {s['why']}", step="landmarks")
     for name in wanted(out):
         print(f"landmarks: {name} is a town hall with only a fitted model. The rule is a hand file for it in config/landmarks/ "
               f"(python -m pipeline.landmarks plan \"{name}\" draws what to measure; docs/PIPELINE.md, hand models).", flush=True)
@@ -587,7 +598,7 @@ def _hand_files() -> list[dict]:
         if d.get("places"):                               # the same model in several places: a pair of columns
             for k, xy in enumerate(d["places"]):
                 out.append({**d, "place": xy, "name": (d.get("names") or [d.get("name", f.stem)] * (k + 1))[k], "file": f.name, "stem": f"{f.stem}_{k + 1}"})
-        elif d.get("match") or d.get("place"):
+        elif d.get("match") or d.get("place") or d.get("bridge") is not None:
             out.append({**d, "file": f.name})
     return out
 
@@ -660,11 +671,148 @@ def _resolve(hand: dict, lm: dict) -> list[dict]:
                 r0, r1 = (r if isinstance(r, list) else [r, r])
                 out.append({"type": "limb", "p0": [*R(a0, c0), float(z0)], "p1": [*R(a1, c1), float(z1)], "r": [float(r0), float(r1)], "sides": int(q.get("sides", 6)),
                             "material": mat, "top": float(max(z0 + r0, z1 + r1))})
+            elif kind in ("ribbon", "stairs", "railing"):
+                # these three run along the frame's a axis, or across it (`across: true`: heights against c, `a` gives the width)
+                P = (lambda s_, t_: R(t_, s_)) if q.get("across") else R
+                wide = q.get("a" if q.get("across") else "c")
+                if kind == "ribbon":                      # a strip that follows a line of heights: a deck, an arch, a handrail
+                    a, z = _along(q["along"], q.get("curve", False), float(q.get("every", 0.8)))
+                    c0, c1 = wide
+                    d0, d1 = q.get("dz", [-0.2, 0.0])
+                    out.append({"type": "ribbon", "left": [[*P(ai, c1), float(zi)] for ai, zi in zip(a, z)], "right": [[*P(ai, c0), float(zi)] for ai, zi in zip(a, z)],
+                                "dz": [float(d0), float(d1)], "material": mat, "top": float(max(z) + d1)})
+                elif kind == "stairs":                    # a flight of treads between two heights; `down_to` makes it a solid block
+                    (a0, z0), (a1, z1) = q["from"], q["to"]
+                    c0, c1 = wide
+                    n = max(1, int(round(abs(z1 - z0) / float(q.get("rise", 0.17)))))
+                    da, dz = (a1 - a0) / n, (z1 - z0) / n
+                    for i in range(n):
+                        top_ = z0 + dz * (i + 1) if dz > 0 else z0 + dz * i
+                        ring = [(a0 + da * i, c0), (a0 + da * (i + 1), c0), (a0 + da * (i + 1), c1), (a0 + da * i, c1)]
+                        foot = float(q["down_to"]) if q.get("down_to") is not None else float(top_ - max(abs(dz), float(q.get("thick", 0.0))))
+                        out.append({"type": "box", "ring": [P(a_, c_) for a_, c_ in ring], "z": [foot, float(top_)], "roof": "flat", "top": float(top_),
+                                    "material": mat, "walls": "blind"})
+                else:                                     # a railing on a line of heights: a top rail, a foot rail, posts, and crossed bars between them
+                    h_, every = float(q.get("height", 1.0)), float(q.get("every", 1.5))
+                    a, z = _along(q["along"], q.get("curve", False), every, always=True)
+                    c_ = float(wide if not isinstance(wide, list) else wide[0])
+                    for d0, d1 in ((h_ - 0.07, h_), (0.08, 0.13)):
+                        out.append({"type": "ribbon", "left": [[*P(ai, c_ + 0.035), float(zi)] for ai, zi in zip(a, z)], "right": [[*P(ai, c_ - 0.035), float(zi)] for ai, zi in zip(a, z)],
+                                    "dz": [d0, d1], "material": mat, "top": float(max(z) + h_)})
+                    for i, (ai, zi) in enumerate(zip(a, z)):
+                        out.append({"type": "limb", "p0": [*P(ai, c_), float(zi)], "p1": [*P(ai, c_), float(zi + h_)], "r": [0.035, 0.035], "sides": 4, "material": mat, "top": float(zi + h_)})
+                        if i and q.get("fill", "cross") == "cross":
+                            for za, zb in ((0.13, h_ - 0.07), (h_ - 0.07, 0.13)):
+                                out.append({"type": "limb", "p0": [*P(a[i - 1], c_), float(z[i - 1] + za)], "p1": [*P(ai, c_), float(zi + zb)], "r": [0.016, 0.016], "sides": 3,
+                                            "material": mat, "top": float(max(z[i - 1], zi) + h_)})
             else:
-                raise ValueError(f"{hand['file']}: unknown solid {kind!r}; spindle, box, limb, figure or group")
+                raise ValueError(f"{hand['file']}: unknown solid {kind!r}; spindle, box, limb, ribbon, stairs, railing, figure or group")
 
     solids(hand.get("parts", []), 0.0)
     return out
+
+
+def _along(knots, curve: bool, every: float, always: bool = False):
+    """A line of heights [[a, z], ...] as samples: the knots themselves, or a smooth curve through them. `always`
+    samples a straight line too, evenly between its knots (a railing's posts)."""
+    k = np.asarray(knots, float)
+    if k[0, 0] > k[-1, 0]:
+        k = k[::-1]
+    smooth = curve and len(k) >= 3
+    if not smooth and not always:
+        return k[:, 0], k[:, 1]
+    if smooth:
+        a = np.unique(np.concatenate([k[:, 0], np.arange(k[0, 0], k[-1, 0], every)]))
+        from scipy.interpolate import PchipInterpolator
+        return a, PchipInterpolator(k[:, 0], k[:, 1])(a)
+    a = np.unique(np.concatenate([np.linspace(k[i, 0], k[i + 1, 0], max(2, int(np.ceil((k[i + 1, 0] - k[i, 0]) / every)) + 1)) for i in range(len(k) - 1)]))
+    return a, np.interp(a, k[:, 0], k[:, 1])
+
+
+WALK_OPEN = 0.45      # a walked surface's edge is open where it comes this close to the height of the ground beside it
+
+
+def _walk(hand: dict, o: np.ndarray, e: np.ndarray, ground: float) -> dict | None:
+    """The surfaces a bridge is walked on, from the `walk` of its hand file: a list of rectangles in the bridge's
+    frame, each with a line of heights along the bridge (`along: [[a, z], ...]`, `c: [c0, c1]` wide) or across it
+    (`across: [[c, z], ...]`, `a: [a0, a1]` wide): a deck, a flight of steps, a landing, steps down its side.
+    Where the edge of them all stands off the ground there is a wall line (the railing); where it meets the ground
+    it is open, and that is how the walker gets on."""
+    w = hand.get("walk")
+    if not w:
+        return None
+    n_ = np.array([-e[1], e[0]])
+    pieces = []
+    for q in w if isinstance(w, list) else [w]:
+        across = "across" in q
+        s_, z = _along(q["across"] if across else q["along"], q.get("curve", False), 0.5)
+        t0, t1 = q["a"] if across else q["c"]
+        u, v = (n_, e) if across else (e, n_)
+        P = lambda a_, b_: [float(x) for x in o + u * a_ + v * b_]
+        pieces.append({"ring": [P(s_[0], t0), P(s_[-1], t0), P(s_[-1], t1), P(s_[0], t1)], "o": [float(o[0]), float(o[1])], "u": [float(u[0]), float(u[1])],
+                       "profile": [[round(float(a_), 2), round(float(z_), 3)] for a_, z_ in zip(s_, z)]})
+    shapes = [Polygon(p["ring"]) for p in pieces]
+    whole = shapely.union_all([g.buffer(0.02, join_style="mitre") for g in shapes]).buffer(-0.02, join_style="mitre").simplify(0.01)
+
+    def height(x, y):
+        for p, g in zip(pieces, shapes):
+            if g.buffer(0.15).contains(Point(x, y)):
+                pr = np.array(p["profile"])
+                return float(np.interp((x - p["o"][0]) * p["u"][0] + (y - p["o"][1]) * p["u"][1], pr[:, 0], pr[:, 1]))
+        return None
+
+    dtm, walls = lidar.dtm(), []
+    for poly in getattr(whole, "geoms", [whole]):
+        for ring in [poly.exterior, *poly.interiors]:
+            c = np.asarray(ring.coords)
+            for p0, p1 in zip(c[:-1], c[1:]):
+                d = p1 - p0
+                ln = float(np.hypot(*d))
+                if ln < 1e-6:
+                    continue
+                nrm = np.array([d[1], -d[0]]) / ln
+                if whole.contains(Point(*(p0 + d / 2 + nrm * 0.1))):
+                    nrm = -nrm
+                k = max(1, int(np.ceil(ln / 0.5)))
+                shut = []
+                for i in range(k):
+                    m = p0 + d * (i + 0.5) / k
+                    zs = height(*(m - nrm * 0.05))
+                    zg = float(lidar.sample_dtm(dtm, [m[0] + nrm[0] * 0.6], [m[1] + nrm[1] * 0.6])[0]) - ground
+                    shut.append(zs is None or not abs(zs - zg) < WALK_OPEN)
+                i = 0
+                while i < k:                               # runs of shut bits, each one wall line
+                    if not shut[i]:
+                        i += 1
+                        continue
+                    j = i
+                    while j < k and shut[j]:
+                        j += 1
+                    walls.append([[float(v) for v in p0 + d * i / k], [float(v) for v in p0 + d * j / k]])
+                    i = j
+    return {"pieces": pieces, "walls": walls, "ring": [[float(x), float(y)] for x, y in max(getattr(whole, "geoms", [whole]), key=lambda g: g.area).exterior.coords[:-1]]}
+
+
+def _place_bridge(hand: dict, out: list[dict]) -> bool:
+    """Stand a bridge's hand model on its bridge (bridges.py). The file's frame: `a` runs along the bridge from
+    its western end (`from: east` turns it round), `c` across it to the left, heights above the bank at a = 0
+    (or above `ground`, an altitude). `walk` in the file is what the walker crosses on (_walk)."""
+    from . import bridges
+    b = next((x for x in bridges.load() if str(hand["bridge"]) in (x["name"], str(x["id"]))), None)
+    if b is None:
+        return False
+    o, e, length = bridges.frame(b, hand.get("from", "west"))
+    g = float(hand["ground"]) if hand.get("ground") is not None else float(lidar.sample_dtm(lidar.dtm(), [o[0] - e[0]], [o[1] - e[1]])[0])
+    deg = float(np.degrees(np.arctan2(e[1], e[0])))
+    lm = {"id": f"bridge:{b['id']}", "name": b["name"], "nature": "Pont", "detail": b.get("structure", ""), "kind": "bridge", "ground": g, "parts": [], "bids": [],
+          "at": [float(o[0] + e[0] * length / 2), float(o[1] + e[1] * length / 2)], "length": float(length)}
+    lm["hand"] = _resolve({**hand, "origin": [float(o[0]), float(o[1])], "axis_deg": deg}, lm)
+    lm["hand_file"] = hand["file"]
+    w = _walk(hand, o, e, g)
+    if w:
+        lm["walk"] = w
+    out.append(lm)
+    return True
 
 
 def _place(hand: dict, out: list[dict], id_: str, nature: str = "Monument") -> bool:
@@ -690,6 +838,10 @@ def _place(hand: dict, out: list[dict], id_: str, nature: str = "Monument") -> b
 def _apply_hand(out: list[dict]) -> tuple[list[str], dict]:
     used = []
     for hand in _hand_files():
+        if hand.get("bridge") is not None:                # a bridge's model stands on its bridge, where the area has it
+            if _place_bridge(hand, out):
+                used.append(hand["file"])
+            continue
         if hand.get("place"):
             # a landmark IGN does not list: it stands where the file says
             if _place(hand, out, "hand:" + hand.get("stem", hand["file"].rsplit(".", 1)[0])) and hand["file"] not in used:
@@ -1038,8 +1190,24 @@ def add(m, lm: dict, ground: float, base: float, cls_wall: int, cls_roof: int, t
             if r1 > 1e-4:
                 out([p1, b[i], b[j]], mid)
 
+    def ribbon(h):
+        L, Rr, (d0, d1), col = np.array(h["left"], float), np.array(h["right"], float), h["dz"], paint(h.get("material", "stone"))
+        up = np.array([0.0, 0.0, 1.0])
+        for i in range(len(L) - 1):
+            c = [L[i] + up * (ground + d0), Rr[i] + up * (ground + d0), Rr[i + 1] + up * (ground + d0), L[i + 1] + up * (ground + d0),
+                 L[i] + up * (ground + d1), Rr[i] + up * (ground + d1), Rr[i + 1] + up * (ground + d1), L[i + 1] + up * (ground + d1)]
+            mid = np.mean(c, axis=0)
+            faces = [(4, 5, 6, 7), (0, 1, 2, 3), (0, 3, 7, 4), (1, 2, 6, 5)] + ([(0, 1, 5, 4)] if i == 0 else []) + ([(3, 2, 6, 7)] if i == len(L) - 2 else [])
+            for f in faces:
+                for t in ((f[0], f[1], f[2]), (f[0], f[2], f[3])):
+                    q = np.array([c[t[0]], c[t[1]], c[t[2]]])
+                    nrm = np.cross(q[1] - q[0], q[2] - q[0])
+                    if np.linalg.norm(nrm) < 1e-9:
+                        continue
+                    tri3(q if nrm @ (q.mean(axis=0) - mid) > 0 else q[::-1], col)
+
     for h in lm.get("hand", []):
-        {"spindle": spindle, "box": box, "limb": limb}[h["type"]](h)
+        {"spindle": spindle, "box": box, "limb": limb, "ribbon": ribbon}[h["type"]](h)
 
     for part in lm["parts"]:
         if part["model"]["type"] == "spindle":

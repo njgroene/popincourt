@@ -14,7 +14,7 @@ import re
 from shapely.geometry import MultiLineString, Point
 from shapely.ops import linemerge
 
-from . import osm, test_area
+from . import osm, pathcheck, test_area
 from .common import OUT, load_origin
 
 FILE = OUT / "viewpoints.json"
@@ -49,7 +49,7 @@ def run() -> list[dict]:
                       "yaw": _yaw((p.x, p.y), (q.x, q.y)), "pitch": 4})
 
     used = set()
-    for st in test_area.facts()["stations"][:2]:
+    for st in [s for s in test_area.facts()["stations"] if s["name"] not in pathcheck.left_out()][:2]:
         p = Point(st["x"], st["y"])
         if not streets:
             break

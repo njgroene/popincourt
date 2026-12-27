@@ -1,0 +1,19 @@
+# Pont Bernadette Lafont, canal Saint-Martin: a road bridge level with the quays. 
+#
+# Measured from the LiDAR returns: the deck's level against the quay. Its outline is OpenStreetMap's. By rule,
+# not measured: a pavement each side, the railings, the girder under each edge, the colour of the ironwork.
+#
+# Frame: a = along the bridge from its western end, c = to the left of someone crossing eastwards;
+# heights above `ground`, the west quay.
+bridge: Pont Bernadette Lafont
+ground: 35.86
+walk:
+  - {along: [[-0.6, 0.2], [18.9, 0.2]], c: [-3.5999999999999996, 3.5999999999999996]}
+parts:
+  - ribbon: {along: [[-0.6, 0.2], [18.9, 0.2]], c: [-3.8, 3.8], dz: [-0.5, -0.02], material: metal}
+  - ribbon: {along: [[-0.6, 0.2], [18.9, 0.2]], c: [2.4, 3.8], dz: [-0.02, 0.12]}          # pavements
+  - ribbon: {along: [[-0.6, 0.2], [18.9, 0.2]], c: [-3.8, -2.4], dz: [-0.02, 0.12]}
+  - ribbon: {along: [[0.0, 0.2], [18.3, 0.2]], c: [3.8, 3.98], dz: [-0.75, 0.12], material: green}   # the girders
+  - ribbon: {along: [[0.0, 0.2], [18.3, 0.2]], c: [-3.98, -3.8], dz: [-0.75, 0.12], material: green}
+  - railing: {along: [[0.0, 0.32], [18.3, 0.32]], c: 3.74, every: 1.5, height: 1.05, material: green}
+  - railing: {along: [[0.0, 0.32], [18.3, 0.32]], c: -3.74, every: 1.5, height: 1.05, material: green}
