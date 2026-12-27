@@ -179,8 +179,9 @@ Each step is shown with a picture of what it produces in the [README](../README.
   the real plain entrances vary more than this.
 - **Lettering.** An alphabet drawn for the project; no font file.
 - **Night.** Lamp positions and mast heights are from the lighting register (`lamps.json`, written by
-  `export`); how far each one lights, and which windows are lit, is by rule. Rain, snow and the state
-  of the trees are choices in the viewer, not data.
+  `export`); how far each one lights, and which windows and shop signs are lit, is by rule. The stars
+  are scattered by a hash, not a star chart; the moon's phase is computed from the date, its place in
+  the sky is fixed. Rain, snow and the state of the trees are choices in the viewer, not data.
 
 The look (ink and watercolour) is entirely in `web/src/look.ts` and does not depend on the area.
 

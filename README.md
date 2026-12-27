@@ -166,9 +166,12 @@ draws). An address can ask for one too: `?sky=night-rain` or `?sky=dusk-snow-bar
 
 At night the wash turns deep blue and the light comes from where it really stands: every street lamp
 in the city's lighting register throws a warm pool on the ground and walls around it, and one light
-hangs over each métro entrance. Which windows are lit is drawn by lot.
+hangs over each métro entrance. Shop signs stay lit, and so do the métro signs and the red lamps of
+the Art Nouveau entrances. Which windows are lit is drawn by lot. On a clear night there are stars
+and a moon, fixed in the sky as you turn; under "Paris now" the moon shows today's phase (its place
+in the sky is not computed).
 
-![Night: lamp light on the pavement, lit windows](docs/sky/night.png)
+![Night: lamp light on the pavement, lit windows, a lit métro entrance, stars and a crescent moon](docs/sky/night.png)
 
 ![Dusk](docs/sky/dusk.png)
 

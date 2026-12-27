@@ -511,12 +511,18 @@ void main(void) {
             lamp *= wall ? exp(-max(vUv0.y, 0.0) / 5.0) : cls < 1.5 ? 0.0 : crown ? 0.6 : 1.0;
             lamp = clamp(lamp * uGlow * (1.0 + 0.25 * pud), 0.0, 1.0);
         }
+        vec3 day = col;
         col *= mix(uAmbient, vec3(1.0, 0.87, 0.64), lamp);
         col = mix(col, vec3(1.0, 0.92, 0.72), 0.30 * pud * lamp);       // a puddle under a lamp shines
         if (uGlow > 0.0) {
             // a lit window, a shopfront left on, the glass of a street lamp
             if (wall && opening > 0.5 && opening < 1.5 && wseed < (lean >= 0.0 ? 0.55 : 0.30)) col = mix(col, vec3(1.0, 0.86, 0.56) * (0.86 + 0.28 * blotch), uGlow);
             if (prop && vColor.a > 0.5 && vColor.a < 0.55) col = mix(col, vec3(1.0, 0.97, 0.82), uGlow);
+            // signs keep their daytime colour: a shop's name and, where the shop is lit, its fascia; the enamel
+            // sign of a métro entrance; the red lamps of an Art Nouveau one
+            if (letter || (prop && vColor.a > 0.79 && vColor.a < 0.81)) col = mix(col, day, uGlow);
+            if (prop && vColor.a > 0.67 && vColor.a < 0.71) col = mix(col, vec3(1.0, 0.62, 0.42), uGlow);
+            if (wall && band.r > 0.0 && opening < 0.5 && wseed < 0.55) col = mix(col, day, 0.8 * uGlow);
         }
     }
 
@@ -546,7 +552,9 @@ uniform float uLine;      // ink line half-width in pixels
 uniform float uFadeEnd;
 uniform vec3 uSkyLow;     // the sky's wash near the horizon and overhead: white (bare paper) on a clear day
 uniform vec3 uSkyHigh;
-uniform vec4 uFx;         // x rain, y falling snow, w seconds
+uniform vec4 uFx;         // x rain, y falling snow, z stars and moon, w seconds
+uniform mat3 uCamRot;     // the camera's axes in the world, to tell which part of the sky a pixel shows
+uniform vec4 uMoon;       // where the moon stands (a direction), and its phase: 0 new, 0.5 full
 varying vec2 vUv;
 
 const vec3 PAPER = vec3(${PAPER.join(', ')});
@@ -623,6 +631,37 @@ void main(void) {
 
     // ---- wash
     vec3 sky = mix(uSkyLow, uSkyHigh, smoothstep(0.30, 0.95, vUv.y)) * (0.97 + 0.06 * field.b);
+    if (uFx.z > 0.0 && c.a < 0.002) {
+        // the night sky is fixed to the world: turn, and the stars and the moon stay where they are
+        vec3 dir = normalize(uCamRot * vec3((vUv * 2.0 - 1.0) * uProj, -1.0));
+        float el = asin(clamp(dir.y, -1.0, 1.0));
+        if (el > 0.03) {
+            // stars: the sky in rows of equal height, each cut into squarish cells, a star in one out of four
+            float rows = 44.0, row = floor(el / 1.5708 * rows);
+            float n = max(4.0, floor(4.0 * rows * cos((row + 0.5) / rows * 1.5708)));
+            vec2 sq = vec2(atan(dir.x, dir.z) / 6.2832 * n, el / 1.5708 * rows);
+            vec2 cell = vec2(floor(sq.x), row);
+            vec2 hs = fract(sin(vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)))) * 43758.5453);
+            float away = length(fract(sq) - 0.5 - (hs - 0.5) * 0.6) * 1.5708 / rows;       // radians from the star
+            float size = max(2.0 * uProj.y / uScreen.y, 0.0016) * (0.9 + 1.4 * hs.y);       // a pixel or two, more on a dense screen
+            float star = step(0.74, hs.x) * (1.0 - smoothstep(size * 0.6, size * 1.4, away));
+            star *= (0.45 + 0.55 * hs.y) * (0.72 + 0.28 * sin(uFx.w * (1.0 + 3.0 * hs.y) + hs.x * 40.0));   // some faint, all with a slow twinkle
+            sky = mix(sky, vec3(1.0), 0.85 * uFx.z * star * smoothstep(0.03, 0.25, el));
+        }
+        // the moon: bare paper where it is lit, a breath lighter than the sky where it is not, a pale ring of wash round it
+        vec3 md = normalize(uMoon.xyz);
+        float R = 0.036, ang = acos(clamp(dot(dir, md), -1.0, 1.0));
+        if (ang < R * 7.0) {
+            vec3 right = normalize(cross(md, vec3(0.0, 1.0, 0.0)));                          // to the right as one looks at it
+            vec2 mq = vec2(dot(dir, right), dot(dir, cross(right, md))) / R;
+            float disc = 1.0 - smoothstep(0.93, 1.03, length(mq));
+            float k = cos(6.2832 * uMoon.w), edge = k * sqrt(max(1.0 - mq.y * mq.y, 0.0));
+            float lit = uMoon.w < 0.5 ? smoothstep(edge - 0.07, edge + 0.07, mq.x) : 1.0 - smoothstep(-edge - 0.07, -edge + 0.07, mq.x);
+            float full = 0.5 - 0.5 * k;                                                      // how much of it is lit
+            sky = mix(sky, vec3(1.0), uFx.z * 0.20 * full * exp(-ang / R * 0.55));
+            sky = mix(sky, vec3(1.0, 0.99, 0.94), uFx.z * disc * (0.10 + 0.86 * lit));
+        }
+    }
     vec3 wash = c.a < 0.002 ? sky : c.rgb;
     if (c.a > 0.002) {
         // screen-space ambient term: recesses and corners take the cool shadow wash

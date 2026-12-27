@@ -157,7 +157,7 @@ async function main() {
     : 'Click to look · WASD to walk · Shift to run · H: readout · L: look pass / grey-box · M: map · wheel on the map to zoom, drag to move it, hold to aim and release to jump there';
   const credit = document.getElementById('credit')!;   // the data's attribution stays on screen
   const sources = credit.textContent ?? '';
-  const sky = new Sky(device, `${base}lamps.json${ver}`, params.get('sky'), !params.has('shot') && !params.has('fly'));
+  const sky = new Sky(device, camera, `${base}lamps.json${ver}`, params.get('sky'), !params.has('shot') && !params.has('fly'));
   sky.onCredit = (t) => { credit.textContent = sources + t; };
   if (params.has('shot')) hint.style.display = credit.style.display = 'none';
   setTimeout(() => (hint.style.opacity = '0'), 9000);

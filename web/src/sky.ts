@@ -15,14 +15,23 @@ const KEY = 'popincourt-sky';
 // Paris, to two decimals: the same for every visitor and every area
 const FORECAST = 'https://api.open-meteo.com/v1/forecast?latitude=48.86&longitude=2.35&current=weather_code,temperature_2m,snow_depth&daily=sunrise,sunset&timezone=Europe%2FParis&forecast_days=1';
 const LIGHT_RES = 2;   // metres per pixel of the lamp-light map
+// The moon stands in the south-south-west, a third of the way up (X east, Y up, Z south). Its place is not
+// worked out from the date; its phase is, for "Paris now". A chosen night has a young crescent.
+const MOON = [-0.36, 0.56, 0.75], CRESCENT = 0.13;
 
-// ambient r g b, low sky r g b, high sky r g b, glow, (unused): at day, dusk and night
+/** The moon's phase now: 0 new, 0.25 first quarter, 0.5 full. From the new moon of 6 January 2000. */
+function moonPhase(): number {
+  const days = (Date.now() - Date.UTC(2000, 0, 6, 18, 14)) / 86400000;
+  return ((days % 29.530588853) + 29.530588853) % 29.530588853 / 29.530588853;
+}
+
+// ambient r g b, low sky r g b, high sky r g b, glow, stars and moon: at day, dusk and night
 const KEYS = [
   [1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 0.0, 0.0],
   [0.84, 0.72, 0.74, 1.00, 0.80, 0.60, 0.66, 0.66, 0.86, 0.7, 0.0],
   [0.36, 0.42, 0.62, 0.33, 0.38, 0.58, 0.17, 0.21, 0.40, 1.0, 1.0],
 ];
-// the numbers the shaders take: 0-2 ambient, 3-5 low sky, 6-8 high sky, 9 glow, 10 unused,
+// the numbers the shaders take: 0-2 ambient, 3-5 low sky, 6-8 high sky, 9 glow, 10 stars and moon,
 // 11 autumn, 12 bare, 13 snow lying, 14 wet, 15 rain falling, 16 snow falling
 const N = 17;
 
@@ -81,6 +90,7 @@ export class Sky {
   private now: Float32Array = numbers(0, 'clear', 0, 'green', false);
   private goal: Float32Array = this.now.slice();
   private time = 0;
+  private rot = new Float32Array(9);
   private lights: Promise<void> | null = null;
   private box: HTMLElement | null = null;
   private scope: pc.GraphicsDevice['scope'];
@@ -88,7 +98,7 @@ export class Sky {
   onCredit: (text: string) => void = () => {};
 
   /** `lampsUrl`: where the lights are listed, each [x, y, height] in decimetres. `ask`: ?sky=night-rain-autumn or ?sky=now */
-  constructor(private device: pc.GraphicsDevice, private lampsUrl: string, ask: string | null, ui: boolean) {
+  constructor(private device: pc.GraphicsDevice, private camera: pc.Entity, private lampsUrl: string, ask: string | null, ui: boolean) {
     this.scope = device.scope;
     const dark = new pc.Texture(device, { name: 'no-lights', width: 1, height: 1, format: pc.PIXELFORMAT_R8, mipmaps: false, levels: [new Uint8Array(1)] });
     this.scope.resolve('uLights').setValue(dark);
@@ -172,7 +182,11 @@ export class Sky {
     s.resolve('uSkyRef').setValue([0, 1, 2].map((j) => Math.min(1, (n[3 + j] + n[6 + j]) / 2 / Math.max(0.05, n[j]))));
     s.resolve('uGlow').setValue(n[9] < 0.003 ? 0 : n[9]);
     s.resolve('uSeason').setValue([n[11], g[12], n[13], n[14]]);   // twigs are cut out, not faded: they switch at once
-    s.resolve('uFx').setValue([n[15], n[16], n[10], this.time]);
+    s.resolve('uFx').setValue([n[15], n[16], n[10] < 0.003 ? 0 : n[10], this.time]);
+    const w = this.camera.getWorldTransform().data;
+    this.rot.set([w[0], w[1], w[2], w[4], w[5], w[6], w[8], w[9], w[10]]);
+    s.resolve('uCamRot').setValue(this.rot);
+    s.resolve('uMoon').setValue([...MOON, this.choice.live ? moonPhase() : CRESCENT]);
   }
 
   // ---- the menu: a button under the quarter menu, and a sheet with "Paris now" and three rows of choices

@@ -734,6 +734,7 @@ def add_tree(m: Mesh, x, y, ground, height, crown_r, crown_base, trunk_r, hsh):
 
 METAL, WOOD, PALE, RED, YELLOW = 40, 80, 120, 160, 200  # COLOR_0 alpha of street furniture: its material
 LAMP = 132    # the glass of a street lamp: drawn as PALE by day, lit at night
+RED_LAMP, SIGN = 176, 204   # a red lamp and an enamel sign that are lit at night: RED and YELLOW by day
 LIGHTS = []   # [x, y, height] of every light, for the viewer's night (lamps.json)
 # COLOR_0 alpha of CLASS_GROUND: what the ground is covered with (255 = plain courtyard ground)
 COVER = {"grass": 40, "bed": 80, "gravel": 120, "water": 160, "play": 200}
@@ -939,7 +940,7 @@ def _plain_surround(m: Mesh, e, z, col):
     disc = shapely.geometry.Point(0, 3.5).buffer(0.46, 10)
     letter = Polygon([(-.24, -.2), (-.24, .2), (-.12, .2), (0, 0), (.12, .2), (.24, .2), (.24, -.2), (.14, -.2), (.14, .04), (0, -.16), (-.14, .04), (-.14, -.2)])
     add_plate(m, disc.buffer(0.06).difference(disc), p, v, z, 0.07, col(METAL))
-    add_plate(m, disc, p, v, z, 0.05, col(YELLOW))
+    add_plate(m, disc, p, v, z, 0.05, col(SIGN))
     add_plate(m, shapely.affinity.translate(letter, 0, 3.5), p, v, z, 0.08, col(DARK))
 
 
@@ -993,9 +994,9 @@ def add_metro(m: Mesh, e, z, hsh):
     sign = _bud(0, 2.95, h - 0.42, 0.26, 20)
     parts.append(sign.buffer(0.07).difference(sign.buffer(-0.01)))
     add_plate(m, shapely.union_all(parts), T, v, zb - 0.14, 0.07, col(METAL))
-    add_plate(m, sign, T, v, zb - 0.14, 0.05, col(YELLOW))
+    add_plate(m, sign, T, v, zb - 0.14, 0.05, col(SIGN))
     for g in lamps:
-        add_plate(m, g, T, v, zb - 0.14, 0.16, col(RED))
+        add_plate(m, g, T, v, zb - 0.14, 0.16, col(RED_LAMP))
 
 
 def furniture_solids(kind, geom, radius, to_road):
@@ -1414,7 +1415,7 @@ def run(force: bool = False) -> dict:
         "class_0": "walls; COLOR_0.a 255 = street or courtyard front (the shader draws windows on it), 100 = party wall",
         "class_2": "carriageway; COLOR_0.a 255 plain, 120 cycle track, 200 white paint (crossing bands)",
         "class_4": "ground, cover told by COLOR_0.a: 255 plain, 40 grass, 80 planting, 120 gravel or sand, 160 water, 200 play surface",
-        "class_6": "trees and street furniture, told apart by COLOR_0.a: 0 trunk, 255 foliage, 28 dark rubber, 40 metal, 80 wood, 120 pale, 132 lamp glass (pale by day, lit at night), 160 red glass, 186 car paint (picked by COLOR_0.g), 200 yellow enamel, 212 and 222 lettering",
+        "class_6": "trees and street furniture, told apart by COLOR_0.a: 0 trunk, 255 foliage, 28 dark rubber, 40 metal, 80 wood, 120 pale, 132 lamp glass (pale by day, lit at night), 160 red glass, 176 red lamp (lit at night), 186 car paint (picked by COLOR_0.g), 200 yellow enamel, 204 enamel sign (lit at night), 212 and 222 lettering",
         "class_encoding": "COLOR_0.r * 255 / 40",
         "start": start_point(ox, oy),
         "ground": {"file": "ground.bin", "format": "int16 little-endian, centimetres, row-major from south-west",
