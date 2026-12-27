@@ -1,5 +1,5 @@
-// Viewer pictures for docs/PIPELINE.md: the exported cells seen from above and from the street, without
-// and with the look pass. Usage: npm run build && node scripts/stages.mjs   (the maps: python -m pipeline.figures)
+// Viewer pictures for the README: the exported cells seen from above and from the street, without
+// and with the look pass, the landmarks and bridges, and the build report's page. Usage: npm run build && node scripts/stages.mjs   (the maps: python -m pipeline.figures)
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -33,17 +33,36 @@ const VIEWS = [
   { file: '33_roof_garden_before.png', frozen: true, area: 'paris11', x: 891, y: -213, yaw: 22, pitch: 8, look: 1, sky: 'day' },            // the Bon Pasteur as first fitted: kept as it was, not redrawn
   { file: '34_roof_garden_after.png', area: 'paris11', x: 891, y: -213, yaw: 22, pitch: 8, look: 1, sky: 'day' },                           // the same wall with the two rules and its door
   { file: '29_landmark_roof_garden.png', area: 'paris11', x: 900, y: -235, yaw: 22, pitch: -25, eye: 22, look: 1, sky: 'day' },         // the Bon Pasteur: a roof garden found by the fit
+  // Canal Saint-Martin: water at its level, the bridges by hand, the town hall of the 10th
+  { file: '35_water_lock.png', area: 'canal', x: 159, y: 162, yaw: 27, pitch: -16, eye: 9, look: 1, sky: 'day' },               // the Récollets locks: two chambers, each at its own level
+  { file: '44_canal_above.png', area: 'canal', x: 195, y: 105, yaw: 24, pitch: -32, eye: 28, look: 1, sky: 'day' },             // a basin, a swing bridge, a footbridge, the locks beyond
+  { file: '36_bridge_footbridge.png', area: 'canal', x: 284, y: -134, yaw: -18, pitch: 3, look: 1, sky: 'day' },               // Passerelle Maria Schneider
+  { file: '37_bridge_steps.png', area: 'canal', x: 214.6, y: 2.4, yaw: -124, pitch: 4, look: 1, sky: 'day' },                  // Passerelle Emmanuelle Riva: the landing and its steps along the quay
+  { file: '38_bridge_deck.png', area: 'canal', x: 240, y: 1, yaw: 25, pitch: -8, look: 1, sky: 'day' },                        // on the Riva footbridge, looking up the canal
+  { file: '39_bridge_swing.png', area: 'canal', x: 152, y: 131, yaw: -48, pitch: 2, look: 1, sky: 'day' },                     // Pont Hélène Duc, level with the quays
+  { file: '40_town_hall_10e.png', area: 'canal', x: -380, y: 60, yaw: -110, pitch: -18, eye: 40, look: 1, sky: 'day' },        // Mairie du 10e, by hand
+  { file: '41_town_hall_10e_front.png', area: 'canal', x: -324.6, y: 27.6, yaw: -110, pitch: 17, eye: 7, fov: 95, look: 1, sky: 'day' },   // its front on the rue du Faubourg-Saint-Martin
 ];
+const REPORT = [{ file: '42_report.png', area: 'canal' }, { file: '43_report_walk.png', area: 'canal', part: 'figure' }];
 const server = await preview({ root, preview: { port: 4181, strictPort: true }, logLevel: 'error' });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 try {
   const context = await browser.newContext({ viewport: { width: 1100, height: 700 }, deviceScaleFactor: 1 });
-  for (const { file, frozen, ...v } of VIEWS.filter((q) => (process.env.ONLY ? q.file.startsWith(process.env.ONLY) : !q.frozen))) {
+  for (const { file, frozen, ...v } of VIEWS.filter((q) => (process.env.ONLY ? process.env.ONLY.split(',').some((p) => q.file.startsWith(p)) : !q.frozen))) {
     const page = await context.newPage();
     await page.goto(`http://localhost:4181/?${new URLSearchParams({ area: 'popincourt', ...v, shot: 1 })}`);
     await page.waitForFunction(() => window.__state?.ready === true, null, { timeout: 120000 });
     await page.waitForTimeout(4000);
     await page.screenshot({ path: resolve(out, file) });
+    console.log(file);
+    await page.close();
+  }
+  // the report page the pipeline writes after a build (data/areas/<area>/report.html): its head, and its map of the walk
+  for (const { file, area, part } of REPORT.filter((q) => !process.env.ONLY || process.env.ONLY.split(',').some((p) => q.file.startsWith(p)))) {
+    const page = await context.newPage();
+    await page.goto('file://' + resolve(root, `../data/areas/${area}/report.html`));
+    if (part) await page.locator(part).screenshot({ path: resolve(out, file) });
+    else await page.screenshot({ path: resolve(out, file) });
     console.log(file);
     await page.close();
   }

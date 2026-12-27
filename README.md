@@ -38,8 +38,8 @@ branch holds the built demo, cells included, as a single commit replaced on each
 
 ## How it is built
 
-Thirteen pipeline stages build any area, then the viewer adds its look. Popincourt is shown below as an
-example (full details in [docs/PIPELINE.md](docs/PIPELINE.md)). Maps are drawn from interim files by
+Fifteen pipeline stages build any area, then the viewer adds its look. Popincourt is shown below as an
+example, and the Canal Saint-Martin where a stage needs water (full details in [docs/PIPELINE.md](docs/PIPELINE.md)). Maps are drawn from interim files by
 `uv run python -m pipeline.figures`; all but the outline, the ground and the cell map frame the same
 280 x 210 m patch around the origin (here, boulevard Richard-Lenoir runs up the middle). The pictures
 from the landmarks on come from the viewer (`cd web && node scripts/stages.mjs`).
@@ -99,18 +99,34 @@ colour and never shipped.
 
 ![Lawns, beds, sand and play surfaces](docs/stages/09_groundcover.png)
 
-**10. `shops`.** Each shop, restaurant, café and bar in OpenStreetMap is sorted into ten front types;
+**10. `water`.** LiDAR's ground stops at the bank, so the ground model runs flat across a canal at the
+height of its quays. The same survey measures the water: each stretch (a basin, a lock chamber) gets
+the level of the returns off its surface, or off its floor where a chamber stood drained. The export
+lays the water flat at that level, with a wall down from the bank and a timber gate where two levels
+meet. On the Canal Saint-Martin that is 0.4 m under the quay in a basin and 4 m in a chamber. Open
+water is closed to the walker: a bridge is the only way across.
+
+![Two lock chambers, each at its measured level: the Récollets locks](docs/stages/35_water_lock.png)
+
+**11. `bridges`.** A bridge cannot be read off the data the way a house can: the ground stops at the
+abutments, the footprints have no arch, and every bridge is its own design. So this step only finds
+them (OpenStreetMap) and gives each a plain walkable deck, and a rule asks for the rest: every bridge
+gets a model made by hand ([below](#bridges-by-hand)). The Canal Saint-Martin area has seven.
+
+![A basin, a swing bridge and a footbridge, the locks beyond](docs/stages/44_canal_above.png)
+
+**12. `shops`.** Each shop, restaurant, café and bar in OpenStreetMap is sorted into ten front types;
 the export finds its nearest street front and gives it bays, paint and its name in lettering.
 
 ![Shops by front type](docs/stages/10_shops.png)
 
-**11. `streetlife`.** Parking bays, bicycle parking and terrace permits come from the City's
+**13. `streetlife`.** Parking bays, bicycle parking and terrace permits come from the City's
 registers. Positions are surveyed; how many bays hold a car is drawn by lot, with cars laid out by
 rule along the kerb.
 
 ![Parked cars, bicycle parking and terraces](docs/stages/11_streetlife.png)
 
-**12. `landmarks`.** IGN names the churches, the town hall, the big venues and the monuments. Each
+**14. `landmarks`.** IGN names the churches, the town hall, the big venues and the monuments. Each
 gets a model fitted to the LiDAR returns over it, so its bulk, towers and roof are measured; what is
 on its walls is still drawn by rule. Here, the Cirque d'Hiver comes out as a drum under a low cone.
 
@@ -121,7 +137,8 @@ on its walls is still drawn by rule. Here, the Cirque d'Hiver comes out as a dru
 Where the fit falls short you can model a landmark by hand. This step is optional: a file in
 `config/landmarks/` names the landmark and lists a few solids in metres (round "spindles" given as
 radius against height, boxes with a flat, pyramid, gable or mansard top, tapering "limbs" between two
-points, and plain "figures"), each in a material such as stone, bronze, gilt, glass, tile or a paint colour. Two commands help you write one:
+points, plain "figures", and for bridges strips, stairs and railings), each in a material such as
+stone, bronze, gilt, glass, tile or a paint colour. Two commands help you write one:
 
 ```
 uv run python -m pipeline.landmarks profile "Colonne de Juillet"   # its measured radius at each height
@@ -185,6 +202,18 @@ photographs looked at as reference; nothing of a photograph is in the model.
 
 ![A town hall built by hand: the Mairie du 11e](docs/stages/25_landmark_town_hall.png)
 
+The rule did its work in the next area. The Canal Saint-Martin build reported the town hall of the
+10th as wanting a model, and it got one ([mairie_du_10e.yaml](config/landmarks/mairie_du_10e.yaml)):
+a block between four streets that is not square, a pavilion at each corner, steep slate roofs with
+stone dormers, and the eight-sided belfry to 52.6 m. Of the highest LiDAR returns over the building,
+95 in 100 lie within half a metre of the model when 0.3 m of sideways play is allowed, 80 in 100
+straight down (the roofs are 74 degrees steep, so a hand's width sideways is metres of height). Four photographs gave what the survey cannot: five
+arched doors, five tall windows between columns, the clock, that the belfry is lead and not stone.
+
+![The town hall of the 10th from above](docs/stages/40_town_hall_10e.png)
+
+![Its front on the rue du Faubourg-Saint-Martin](docs/stages/41_town_hall_10e_front.png)
+
 Three more buildings of the 11th are done the same way, each from its LiDAR plan and two or three
 reference photographs. Saint-Joseph des Nations had a fit with the right bulk and nothing of its
 front: the file gives it the tower with its two ledges, the eight-sided spire to 50 m between four
@@ -217,6 +246,37 @@ photograph in it; the photographs gave the counts and which colour goes where.
 
 ![The Bataclan from above: the front building and the hall behind it](docs/stages/32_landmark_theatre_above.png)
 
+#### Bridges, by hand
+
+The second rule: **every bridge gets a hand model**, and until it has one it is a plain deck. A
+bridge's file is written in the bridge's own frame, along it and across it, and uses three more
+solids: a `ribbon` (a strip that follows a line of heights: a deck, an arch rib), `stairs` and a
+`railing`. The heights come from the LiDAR returns along the bridge's axis: where the steps start,
+the half-landings, where the walkway begins, its crown.
+[passerelle_maria_schneider.yaml](config/landmarks/passerelle_maria_schneider.yaml) is an iron
+footbridge of the canal done that way, 4.5 m above the quay at its crown.
+
+![A footbridge built by hand: Passerelle Maria Schneider](docs/stages/36_bridge_footbridge.png)
+
+A bridge's file also says what is walked on (`walk`): the deck, each flight of steps, each landing,
+as rectangles with a line of heights. The viewer stands the walker on them, and the export closes
+their edges with a wall wherever they stand clear of the ground, so the only way on is where the
+steps meet the quay. Passerelle Emmanuelle Riva shows why that is a list and not one line: its stone
+landings are reached by steps that run along the quay, northwards on one bank and southwards on the
+other ([passerelle_emmanuelle_riva.yaml](config/landmarks/passerelle_emmanuelle_riva.yaml)).
+
+![A landing and its steps along the quay: Passerelle Emmanuelle Riva](docs/stages/37_bridge_steps.png)
+
+![On the walkway, 4.6 m above the quay, looking up the canal](docs/stages/38_bridge_deck.png)
+
+The canal's two road bridges are level with the quays and need little: a deck, a pavement each side,
+a girder and a railing ([pont_helene_duc.yaml](config/landmarks/pont_helene_duc.yaml), a swing bridge
+drawn shut). What is by rule on all seven: the railings' bars, the ribs, the colour of the ironwork.
+`node scripts/walk.mjs <area> x:y x:y ...` (in `web/`) walks a route in the built viewer and prints
+the height the walker stood at, which is how each crossing was checked.
+
+![A road bridge level with the quays, a footbridge beside it: Pont Hélène Duc](docs/stages/39_bridge_swing.png)
+
 Not every odd fit wants a hand model. The Église du Bon Pasteur came out 5.5 m high with a slate roof
 and a rose window too big for its wall. The height was right: it is a 1972 church sunk into the
 grounds of a housing estate, and its roof is a garden. Two rules in the fit now cover such a church
@@ -248,7 +308,7 @@ not figures are left out, each with its reason in `statues_stats.json`.
 
 ![A seated statue and a Wallace fountain, esplanade Roger-Linet](docs/stages/21_statue_fountain.png)
 
-**13. `export`: the cells.** Everything above is cut on the 150 m grid into one meshopt-compressed
+**15. `export`: the cells.** Everything above is cut on the 150 m grid into one meshopt-compressed
 GLB file per cell (triangles and shipped size shown), alongside collision outlines and a height field.
 
 ![Cells with triangle counts and sizes](docs/stages/12_cells.png)
@@ -258,7 +318,7 @@ nothing else.
 
 ![The exported geometry from above, unshaded](docs/stages/13_cells_above.png)
 
-**14. The look (viewer, not pipeline).** The same cells through [web/src/look.ts](web/src/look.ts):
+**16. The look (viewer, not pipeline).** The same cells through [web/src/look.ts](web/src/look.ts):
 ink outlines, washes by class, and every window, door and shopfront drawn in the shader.
 
 ![The same view with the ink-and-watercolour look](docs/stages/14_look_above.png)
@@ -373,6 +433,27 @@ node scripts/preview.mjs           # the picture a shared link shows (web/dist/p
 ```
 
 Downloads stay cached under `data/raw` and are never fetched twice, so you can re-run a failed step.
+
+### The report, and what a build repairs by itself
+
+Each step checks its own work and says what it found. A fault is *repaired* (the pipeline put it right,
+and says how), *open* (it needs you, and says what to do) or *noted* (a limit of the data). Some of
+what a build now puts right without asking: an outline redrawn since the area was built (it builds
+again), an output older than what it is made from (made again), a start point shut in a courtyard
+(moved to the nearest pavement), a strip of street the outline cuts off from the rest (left out of the
+walk), the street plan's railings standing across a bridge (taken off). What it hands to you: a bridge
+or a town hall without its hand model, a street something closes off, a bridge that cannot be crossed.
+The full list is in [docs/PIPELINE.md](docs/PIPELINE.md#faults-found-repaired-or-handed-to-you).
+
+Every build ends by writing the report as one page, `data/areas/<name>/report.html`: what needs a
+person first, then every step with what it made and the faults it found.
+
+![The report page of the Canal Saint-Martin build](docs/stages/42_report.png)
+
+The page carries a map of the path check: the ground reached on foot from the start, open ground apart
+from it (courtyards, gardens), water, and any strip cut off or closed off.
+
+![The map of where one can walk, from the same page](docs/stages/43_report_walk.png)
 
 Two rules ask for work by hand, and the report names what they still want: an area's town hall gets a
 hand model, and so does every bridge. Until a bridge has one it is a plain walkable deck over the
