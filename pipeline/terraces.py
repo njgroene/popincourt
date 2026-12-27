@@ -1,4 +1,5 @@
-"""Café furniture. Local x follows the row, y points into the pavement.
+"""Café furniture. Local x follows the row, y points into the pavement. Chairs stand side by side with their
+backs to the wall and face the street, as on a Paris pavement (the owner's correction, December 2026).
 The City gives an address and dimensions. Everything below is conjectural.
 """
 import numpy as np
@@ -105,12 +106,17 @@ def draw(m, o, z, timed):
             c = c - .12*o["n"]
         high = style == "high"
         h, t = (.73, 1.04) if high else (.45, .74)
-        post(0, 0, .18, -.03, .045, frame, 5, .65)
-        post(0, 0, .043, .04, t-.04, frame, 4)
+        # On a Paris pavement the chairs stand side by side with their backs to the wall and look out at the
+        # street, the small table between and just in front of them. Only the inner tables of a terrace spread
+        # on a square keep chairs facing each other.
+        outward = not (plan == "square" and o["depths"][i] > 0)
+        ty = .1 if outward else 0
+        post(0, ty, .18, -.03, .045, frame, 5, .65)
+        post(0, ty, .043, .04, t-.04, frame, 4)
         if style in ("folding", "banquette", "garden"):
-            box(0, 0, .56, .57, t-.05, t, top)
+            box(0, ty, .5 if outward else .56, .5 if outward else .57, t-.05, t, top)
         else:
-            post(0, 0, .31, t-.05, t, top, 8)
+            post(0, ty, .27 if outward else .31, t-.05, t, top, 8)
         for sign in (-1, 1):
             # Trade one end chair for a chalkboard or a planted tub. Both fit
             # inside the same timed footprint, even on a narrow pavement.
@@ -128,46 +134,49 @@ def draw(m, o, z, timed):
                             box(-.59, side*.163, .25-.04*j, .01, .8-j*.1, .822-j*.1, 120)
                     box(-.59, 0, .44, .29, .98, 1.02, 80)
                 continue
-            x = sign*.57
+            # the chair in its own frame: P the middle of the seat, F the way the sitter faces, S to their side
+            P, F = (c + sign*.5*u - .12*v, v) if outward else (c + sign*.57*u, -sign*u)
+            S = np.array([-F[1], F[0]])
+            cbox = lambda f, s_, lf, ls, lo, hi, mat: add_slab(m, _rect(P, F, S, lf, ls, (f, s_)), z + lo, z + hi, col(mat), bottom=lo > .1)
+            cpost = lambda f, s_, radius, lo, hi, mat: add_prism(m, *(P + f*F + s_*S), radius, z + lo, z + hi, 3, col(mat), taper=1)
             bench = style == "banquette"
-            width = .64 if bench else .41
-            box(x, 0, .4, width, h-.06, h, seat)
+            width = (.6 if outward else .64) if bench else .41
+            cbox(0, 0, .4, width, h-.06, h, seat)
             if bench:
-                box(x, 0, .33, .57, 0, h-.06, frame)
+                cbox(0, 0, .33, width-.07, 0, h-.06, frame)
             else:
-                for dx in (-.16, .16):
-                    for y in (-.16, .16):
-                        post(x+dx, y, .024, -.03, h-.05, frame)
+                for df in (-.16, .16):
+                    for ds in (-.16, .16):
+                        cpost(df, ds, .024, -.03, h-.05, frame)
             if high:
-                box(x, 0, .36, .34, .25, .28, frame)
+                cbox(0, 0, .36, .34, .25, .28, frame)
                 continue
-            back = sign*.76
             if style in ("cane", "brasserie"):
-                _plate(m, c, v, [(-.205, h), (.205, h), (.205, .79), (.14, .89),
-                                  (0, .92), (-.14, .89), (-.205, .79)], -back-.02, -back+.02, z, col(seat))
-                box(back, 0, .05, .405, .73, .78, frame)
+                _plate(m, P - .19*F, S, [(-.205, h), (.205, h), (.205, .79), (.14, .89),
+                                         (0, .92), (-.14, .89), (-.205, .79)], -.02, .02, z, col(seat))
+                cbox(-.19, 0, .05, .405, .73, .78, frame)
                 if style == "cane":
-                    box(back, 0, .05, .395, .63, .66, 120)
+                    cbox(-.19, 0, .05, .395, .63, .66, 120)
             elif style in ("folding", "garden", "sling"):
-                for y in (-.18, .18):
-                    post(back, y, .024, h-.03, .88, frame)
+                for ds in (-.18, .18):
+                    cpost(-.19, ds, .024, h-.03, .88, frame)
                 count = {"folding": 2, "garden": 3, "sling": 1}[style]
                 for j in range(count):
-                    box(back, 0, .04, .4, .58+j*.3/count, .55+(j+1)*.3/count, seat)
+                    cbox(-.19, 0, .04, .4, .58+j*.3/count, .55+(j+1)*.3/count, seat)
             else:
-                box(back, 0, .065, width, h, .94 if bench else .79, seat)
+                cbox(-.19, 0, .065, width, h, .94 if bench else .79, seat)
                 if not bench:
-                    for y in (-.19, .19):
-                        box(sign*.6, y, .34, .04, .62, .66, frame)
+                    for ds in (-.19, .19):
+                        cbox(-.03, ds, .34, .04, .62, .66, frame)
         if i in o["shade"]:
-            post(0, 0, .033, t, 2.58, frame, 4)
-            post(0, 0, 1.21, 2.15, 2.55, cloth, 8, .045)
+            post(0, ty, .033, t, 2.58, frame, 4)
+            post(0, ty, 1.21, 2.15, 2.55, cloth, 8, .045)
             # A closed underside and a contrasting binding, visible from the street.
-            add_slab(m, Point(c).buffer(1.21, quad_segs=2), z+2.06, z+2.15,
+            add_slab(m, Point(c + ty*v).buffer(1.21, quad_segs=2), z+2.06, z+2.15,
                      col(120 if a % 2 else cloth), bottom=True)
         elif (a + i) % 3 == 0:
-            post(0, 0, .065, t, t+.14, 72, 5, 1.2)
-            post(0, 0, .105, t+.14, t+.28, 255, 5, .5)
+            post(0, ty, .065, t, t+.14, 72, 5, 1.2)
+            post(0, ty, .105, t+.14, t+.28, 255, 5, .5)
         if (plan in ("grove", "kerb") and not o["depths"][i]) or (plan == "passage" and o["depths"][i]):
             edge = .33 if plan == "passage" else -.33
             box(0, edge, 1.68, .055, .08, .69, cloth)

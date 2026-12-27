@@ -172,7 +172,11 @@ try {
     check(`line ${far.ref} stays clear of the taller strip`, free(own, tall), own.map(([x, y]) => `${Math.round(x)},${Math.round(y)}`).join(' ') + ` clear of ${tall.map(Math.round).join(',')}`);
     await shot('8_other_area');
     await press(`#metro .stop:text-is("${far.st.name}")`);
-    await page.waitForURL((u) => u.searchParams.get('area') === far.other && u.searchParams.get('station') === slug(far.st.name), { timeout: 15000 });
+    // areas of a build may overlap, and the viewer offers a station in the area that has most of the métro: the
+    // page may open in another area than the first one found here, and the station is looked up where it opened
+    await page.waitForURL((u) => u.searchParams.get('area') !== area && u.searchParams.get('station') === slug(far.st.name), { timeout: 15000, waitUntil: 'commit' });
+    far.other = new URL(page.url()).searchParams.get('area');
+    far.st = JSON.parse(readFileSync(resolve(root, 'dist/data', far.other, 'metro.json'), 'utf8')).stations.find((x) => slug(x.name) === slug(far.st.name)) ?? far.st;
     await page.waitForFunction(() => window.__state?.ready === true, null, { timeout: 90000 });
     s = await state();
     check(`line ${far.ref} from ${far.start.name} to ${far.st.name}, in the area ${far.other}`, near(s, far.st), where(s, far.st));
