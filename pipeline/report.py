@@ -170,6 +170,16 @@ def steps() -> list[dict]:
                 + ", ".join(f"{n} of period {p}" for p in sorted({q['period'] for q in s['spots']}) for n in [sum(q['period'] == p for q in s['spots'])]))
         return made, OK, (f"{len(s['skipped'])} skipped" if s["skipped"] else "")
 
+    def review():
+        from . import review as rv
+        st, now = _json(rv.STATE), rv.stamp()
+        if st.get("of") != now:
+            return f"a sheet of {st['views']} pairs, made before the rules or the cells last changed", LOOK, "run the step again: python -m pipeline.review"
+        d = {p: rv._state(p, now) for p in st["periods"]}
+        made = f"{st['views']} pairs of photograph and viewer for {len(d)} period(s): " + ", ".join(
+            f"period {p} {v['verdict'] if v else 'waits for a decision'}" for p, v in d.items()) + f"; the sheet: {rv.SHEET}"
+        return made, (OK if all(v and v["verdict"] == "accepted" for v in d.values()) else LOOK), ""
+
     def hours():
         s, o = _json(INTERIM / "hours_stats.json"), (_json(OUT / "hours.json") if (OUT / "hours.json").exists() else None)
         made = (f"{s['places']} places: {s['with_hours']} with their own hours, {s['assumed']} take those of another of their kind"
@@ -260,7 +270,8 @@ def steps() -> list[dict]:
                "landmarks": (landmarks, INTERIM / "landmarks_stats.json"), "export": (export, OUT / "cells" / "index.json"),
                "pathcheck": (pathcheck, OUT / "pathcheck.json"), "viewpoints": (viewpoints, OUT / "viewpoints.json"),
                "minimap": (minimap, OUT / "minimap.json"), "transit": (transit, OUT / "metro.json"),
-               "markets": (markets, OUT / "markets.json"), "quarters": (quarters, OUT / "quarters.json"), "shade": (shade, OUT / "shade.json")}
+               "markets": (markets, OUT / "markets.json"), "quarters": (quarters, OUT / "quarters.json"), "shade": (shade, OUT / "shade.json"),
+               "review": (review, area.RAW_AREA / "reference" / "review" / "sheet.json")}
     for mod, _, what, audit in STEPS:
         last = ran.get(mod, {})
         if last.get("status") == "failed":

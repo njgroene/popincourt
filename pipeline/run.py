@@ -57,6 +57,7 @@ STEPS = [
     ("markets", "run", "open-air markets: the days and hours of each, and its stalls", None),
     ("quarters", "run", "the City's quarters and a place to start in each", None),
     ("shade", "run", "roof heights and trees from above, for the sun's shadows", None),
+    ("review", "run", "the fronts as drawn beside the reference photographs, and a decision on each period", "reference"),
 ]
 
 if __name__ == "__main__":

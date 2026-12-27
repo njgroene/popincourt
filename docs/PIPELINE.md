@@ -215,6 +215,7 @@ viewer's frame is metres east and north of the origin.
 | `markets` | Paris open data (`marches-decouverts`), the shipped collision and ground classes, the ground model | `markets.json`: each market's pitch, its hours for each day of the week, what it sells, and the outlines its stalls close to the walker; `markets/<id>.glb`: its stalls, kept out of the cells because they come and go | pitch, days, hours and length of stall front surveyed; the stalls laid out by rule (rows facing across an aisle, fitted between the trees and furniture, no more front than the register gives) |
 | `quarters` | Paris open data (`quartier_paris`) | The quarters lying inside the area, each with an outline and a starting point | outline surveyed; start by rule (pavement nearest the métro station closest to the middle) |
 | `shade` | heights, infill, roofs, landmarks, trees, ground model | `shade.png`: the height of the ground and of every roof on a 2 m grid, seen from above; `shade.json`: its place and scale, and the trees. The viewer works out the sun's shadows from it | heights as in the model; a landmark as a stack of its outlines; nothing thinner than 2.6 m |
+| `review` (last; with `audits: [reference]`) | the reference photographs, the viewer (`web/scripts/review.mjs`, which serves the source and the cells as they are on disk) | A page setting each photograph beside the viewer's picture from the same place and heading, period by period (`data/raw/.../reference/review/index.html`, never shipped); `config/areas/<name>.review.json`, the decisions | **decides nothing itself: each period waits for a person's `accepted` or `refine` with a note (`AREA=<name> python -m pipeline.review --accept 2`, `--refine 2 "..."`; asked at a terminal). The step is "to look at" until every period is accepted, and a decision lapses when the rules (`look.ts`) or the cells change** |
 
 Each step is shown with a picture of what it produces in the [README](../README.md#how-it-is-built).
 `python -m pipeline.report` says, a line a step, what each made for an area and what needs a look.
@@ -244,6 +245,9 @@ is `look`. Places are given in the viewer's metres, and the page gives the addre
 | `transit` | a station with no ground near it that can be walked away from | open: says which |
 | `eras` | no building of the area carries a year | noted: every front is drawn by the one old rule |
 | `reference` | a photograph kept on a host that is not one of the photograph hosts (`consent.PHOTO_HOSTS`) | skips it and names the host in the index: nothing is fetched from there |
+| `review` | a period on the review sheet with no decision, or one that lapsed because the rules or the cells changed | open: names the sheet and the command to decide |
+| `review` | a period decided `refine` | open, with the note, until the rule is changed and the period accepted |
+| `review` | the viewer's tools are not installed, or it could not take its pictures | open: says what is missing |
 | `hours` | an `opening_hours` value that cannot be read (words, holidays only, a rule by the sun) | the place takes the hours of another place of its kind; the report says how many |
 | `hours` | more places than a front can be numbered with (16,383) | noted: the places beyond keep no hours and are drawn open |
 | `export` | the hours on disk are of another list of places than the shops step gives | noted: every place is drawn open until the hours step has run again |

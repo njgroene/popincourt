@@ -592,6 +592,14 @@ were too yellow); a balcony stands on brackets and throws a shadow on the wall u
 floors have a moulding over each window; many fronts keep white folding shutters; and about 1900
 the boulevards were still built in stone, brick being the exception.
 
+**Decided by a person.** Where the photographs are switched on, the pipeline's last step, `review`
+([pipeline/review.py](pipeline/review.py)), puts the viewer where each camera stood and sets its
+picture beside the photograph, period by period, in one page under `data/`. It decides nothing:
+each period waits for someone to say `accepted`, or `refine` with a note on what is wrong, and the
+build report shows the step as "to look at" until they have. The decisions are kept in
+`config/areas/<name>.review.json`, and they lapse when the rules or the cells change, so nobody's
+approval outlives what they looked at.
+
 How far to trust it:
 
 - **The year is IGN's, and coarse.** Six dates in ten are a round decade (1880 and 1900 alone are a
