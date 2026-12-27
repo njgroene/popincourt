@@ -91,11 +91,15 @@ def passages():
     return shapely.union_all(out) if out else Polygon()
 
 
-def start_point(ox, oy) -> dict:
+START_REACH, START_INSET, START_CLEAR = 40.0, 2.0, 2.5   # how far the start may step aside to a pavement, how far in from its edge, how far from anything standing on it
+
+
+def start_point(ox, oy, pavement=None, avoid=None) -> dict:
     """Where the player first stands. With `start: {street, cross, inset_m}` in the area config: on
     `street`, `inset_m` in from where its OSM centre line meets `cross` (so on the pavement, not in the
     carriageway), looking along it. With `start: {x, y, yaw}`: there, in local metres. Otherwise, or if
-    the corner is not found: on the named street nearest the origin, at its nearest point, looking along it."""
+    the corner is not found: beside the named street nearest the origin, on the nearest pavement clear of
+    `avoid` (trees, posts, stairs, anything else that stands there), looking along the street."""
     st = area_cfg.get("start") or {}
     if "x" in st:
         return {"x": float(st["x"]), "y": float(st["y"]), "yaw": float(st.get("yaw", 0.0)), "note": "set in the area config"}
@@ -126,6 +130,14 @@ def start_point(ox, oy) -> dict:
         s = min(max(s, 0.0), max(r.geometry.length - 5.0, 0.0))
         p, q = r.geometry.interpolate(s), r.geometry.interpolate(s + 5)
         note = f"on {r.tags['name']}, the named street nearest the origin"
+        if pavement is not None:   # a street's centre line is in the carriageway: step aside onto the pavement
+            near = pavement.intersection(p.buffer(START_REACH)).buffer(-START_INSET)
+            if avoid is not None:
+                near = near.difference(avoid.intersection(p.buffer(START_REACH + 5)).buffer(START_CLEAR))
+            if not near.is_empty:
+                on = shapely.ops.nearest_points(near, p)[0]
+                p, q = on, shapely.Point(q.x + on.x - p.x, q.y + on.y - p.y)
+                note = f"on the pavement of {r.tags['name']}, the named street nearest the origin"
     yaw = float(np.degrees(np.arctan2(-(q.x - p.x), q.y - p.y)))  # 0 = north, positive = towards west
     return {"x": round(p.x - ox, 2), "y": round(p.y - oy, 2), "yaw": round(yaw, 1), "note": note}
 
@@ -1407,6 +1419,8 @@ def run(force: bool = False) -> dict:
     hf = np.clip(np.rint((zfun(gx.ravel(), gy.ravel()) + KERB) * 100), -32768, 32767).astype("<i2")
     (CELLS_DIR / "ground.bin").write_bytes(hf.tobytes())
 
+    here = shapely.Point(ox, oy)
+    near_posts = [t for t in posts if np.hypot(t[0], t[1]) < 200]
     index = {
         "version": 1, "area": area_cfg.NAME, "title": area_cfg.TITLE, "crs": "EPSG:2154", "origin": {"x": ox, "y": oy, "ground_altitude_ign69": round(z0, 3)},
         "frame": "local x=east, y=north, z=up (metres); glTF X=east, Y=up, Z=south",
@@ -1417,7 +1431,9 @@ def run(force: bool = False) -> dict:
         "class_4": "ground, cover told by COLOR_0.a: 255 plain, 40 grass, 80 planting, 120 gravel or sand, 160 water, 200 play surface",
         "class_6": "trees and street furniture, told apart by COLOR_0.a: 0 trunk, 255 foliage, 28 dark rubber, 40 metal, 80 wood, 120 pale, 132 lamp glass (pale by day, lit at night), 160 red glass, 176 red lamp (lit at night), 186 car paint (picked by COLOR_0.g), 200 yellow enamel, 204 enamel sign (lit at night), 212 and 222 lettering",
         "class_encoding": "COLOR_0.r * 255 / 40",
-        "start": start_point(ox, oy),
+        "start": start_point(ox, oy, pavement, shapely.union_all(
+            [p for p in solids if not p.is_empty and p.distance(here) < 200] + [shapely.Point(x + ox, y + oy).buffer(r) for x, y, r in near_posts]
+            + [g.buffer(0.5) for g in tr.geometry[tr.distance(here) < 200]])),
         "ground": {"file": "ground.bin", "format": "int16 little-endian, centimetres, row-major from south-west",
                    "x0": round(bx0 - ox, 3), "y0": round(by0 - oy, 3), "res": GROUND_RES, "nx": nx, "ny": ny},
         "cells": entries,

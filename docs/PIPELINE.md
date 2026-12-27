@@ -83,7 +83,7 @@ through `pipeline/common.py` and is logged in `data/raw/requests.jsonl`; the pip
 | `outline.kind` | `around` (disc: `centre`, `radius_m`), `hull` (convex hull of `stations` and `streets`, grown by `buffer_m`), `district` (the whole of the arrondissements listed), or `polygon` (`file`: GeoJSON in WGS84) | required |
 | `outline.limits_km2` | Smallest and largest area accepted | `[0.05, 1.5]` |
 | `origin` | `{station: ..}` or `{lon: .., lat: ..}`: the local origin (x = y = 0) | the outline's centre or first station |
-| `start` | `{street, cross, inset_m}`: start on a street, a few metres in from a corner. Or `{x, y, yaw}`. | on the named street nearest the origin |
+| `start` | `{street, cross, inset_m}`: start on a street, a few metres in from a corner. Or `{x, y, yaw}`. | on the nearest clear pavement of the named street nearest the origin |
 | `walk_to` | List of `{station: ..}` and `{street: ..}` the path check must reach from the origin | every métro station in the area |
 | `landmarks` | `auto`: every landmark IGN names in the area gets a model fitted to LiDAR (`pipeline/landmarks.py`). `saint_ambroise`: the one model written by hand (`pipeline/church.py`). A list may hold both. | none |
 | `audits` | Optional steps. Only `panoramax` (the photo-coverage audit of the first handoff). | none |
