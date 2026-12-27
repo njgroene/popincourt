@@ -1,8 +1,9 @@
 // The hour, the weather and the season. "Paris now", the default, takes the hour from the clock and the
 // weather from Open-Meteo; or a choice of three times of day, three kinds of weather and three states of
-// the trees. Everything is a handful of numbers handed to the two shaders in look.ts; a clear summer day
-// leaves the drawing exactly as it is without this file.
+// the trees. Everything is a handful of numbers handed to the two shaders in look.ts. By day it also keeps
+// the sun (sun.ts): where it stands, and the shadows drawn for that position.
 import * as pc from 'playcanvas';
+import { Shade, sunAt, sunDir } from './sun';
 
 export type Hour = 'day' | 'dusk' | 'night';
 export type Weather = 'clear' | 'rain' | 'snow';
@@ -13,7 +14,7 @@ const HOURS: Hour[] = ['day', 'dusk', 'night'], WEATHERS: Weather[] = ['clear', 
 const WORDS: Record<string, string> = { day: 'Day', dusk: 'Dusk', night: 'Night', clear: 'Clear', rain: 'Rain', snow: 'Snow', green: 'Green', autumn: 'Autumn', bare: 'Bare' };
 const KEY = 'popincourt-sky';
 // Paris, to two decimals: the same for every visitor and every area
-const FORECAST = 'https://api.open-meteo.com/v1/forecast?latitude=48.86&longitude=2.35&current=weather_code,temperature_2m,snow_depth&daily=sunrise,sunset&timezone=Europe%2FParis&forecast_days=1';
+const FORECAST = 'https://api.open-meteo.com/v1/forecast?latitude=48.86&longitude=2.35&current=weather_code,temperature_2m,snow_depth,cloud_cover&daily=sunrise,sunset&timezone=Europe%2FParis&forecast_days=1';
 const LIGHT_RES = 2;   // metres per pixel of the lamp-light map
 // The moon stands in the south-south-west, a third of the way up (X east, Y up, Z south). Its place is not
 // worked out from the date; its phase is, for "Paris now". A chosen night has a young crescent.
@@ -25,24 +26,39 @@ function moonPhase(): number {
   return ((days % 29.530588853) + 29.530588853) % 29.530588853 / 29.530588853;
 }
 
-// ambient r g b, low sky r g b, high sky r g b, glow, stars and moon: at day, dusk and night
+// Where the sun stands for a chosen day and a chosen dusk (azimuth from north through east, elevation):
+// a mid-afternoon in the south-west, and a low sun in the west-north-west. "Paris now" works it out.
+const RAD = Math.PI / 180;
+const SUNS = { day: { az: 222 * RAD, el: 40 * RAD }, dusk: { az: 292 * RAD, el: 7 * RAD } };
+const FAIR = 0.3;          // the clouds of a chosen clear sky
+const BLUE = [0.74, 0.86, 0.98];   // the wash of a fair day's sky overhead; under a lid of cloud, rain or snow it stays paper
+const TURN = 3 * RAD;      // a sun that jumps further than this fades its shadows out and in again
+const FOLLOW = 0.8 * RAD;  // and one that creeps has them redrawn each time it has moved this far
+
+// ambient r g b, low sky r g b, high sky r g b, glow, stars and moon, sun, the wash of sunlight r g b:
+// at day, dusk and night
 const KEYS = [
-  [1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 0.0, 0.0],
-  [0.84, 0.72, 0.74, 1.00, 0.80, 0.60, 0.66, 0.66, 0.86, 0.7, 0.0],
-  [0.36, 0.42, 0.62, 0.33, 0.38, 0.58, 0.17, 0.21, 0.40, 1.0, 1.0],
+  [1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 0.0, 0.0, 1.00, 1.00, 0.985, 0.945],
+  [0.84, 0.72, 0.74, 1.00, 0.80, 0.60, 0.66, 0.66, 0.86, 0.7, 0.0, 0.85, 1.00, 0.870, 0.680],
+  [0.36, 0.42, 0.62, 0.33, 0.38, 0.58, 0.17, 0.21, 0.40, 1.0, 1.0, 0.00, 1.00, 1.000, 1.000],
 ];
 // the numbers the shaders take: 0-2 ambient, 3-5 low sky, 6-8 high sky, 9 glow, 10 stars and moon,
-// 11 autumn, 12 bare, 13 snow lying, 14 wet, 15 rain falling, 16 snow falling
-const N = 17;
+// 11 autumn, 12 bare, 13 snow lying, 14 wet, 15 rain falling, 16 snow falling, 17 sun (how strong its
+// shadows are), 18-20 the wash of sunlight, 21 drifting clouds
+const N = 22;
 
-/** `night` runs 0 (day) through 0.5 (dusk) to 1; `cloud` is 0 clear, 1 overcast. */
+/** `night` runs 0 (day) through 0.5 (dusk) to 1; `cloud` is how much of the sky is covered: single clouds up to
+ *  about half, an even grey lid from there to 1. */
 function numbers(night: number, weather: Weather, cloud: number, trees: Trees, lying: boolean): Float32Array {
   const out = new Float32Array(N), k = Math.min(1.999, Math.max(0, night) * 2), i = Math.floor(k), t = k - i;
-  for (let j = 0; j < 11; j++) out[j] = KEYS[i][j] + (KEYS[i + 1][j] - KEYS[i][j]) * t;
+  for (let j = 0; j < 15; j++) out[j < 11 ? j : j + 6] = KEYS[i][j] + (KEYS[i + 1][j] - KEYS[i][j]) * t;
   const dim = (a: number, b: number, tint: number[]) => { for (let j = 0; j < 3; j++) { out[j] *= tint[j] * a; out[3 + j] *= tint[j] * b; out[6 + j] *= tint[j] * b * 0.94; } };
-  if (weather === 'rain') { dim(0.90, 0.86, [0.95, 0.97, 1.0]); out[14] = out[15] = 1; out[10] = 0; }
-  else if (weather === 'snow') { dim(0.97, 0.90, [0.97, 0.98, 1.0]); out[16] = 1; out[10] = 0; }
-  else if (cloud > 0) { dim(1 - 0.06 * cloud, 1 - 0.12 * cloud, [0.97, 0.98, 1.0]); out[10] *= 1 - cloud; }
+  const lid = Math.min(1, Math.max(0, (cloud - 0.55) / 0.4));
+  const fair = weather === 'clear' && i === 0 ? (1 - lid) * (1 - t) : 0;
+  for (let j = 0; j < 3; j++) out[6 + j] *= 1 - (1 - BLUE[j]) * fair;
+  if (weather === 'rain') { dim(0.90, 0.86, [0.95, 0.97, 1.0]); out[14] = out[15] = 1; out[10] = out[17] = 0; }
+  else if (weather === 'snow') { dim(0.97, 0.90, [0.97, 0.98, 1.0]); out[16] = 1; out[10] = out[17] = 0; }
+  else { dim(1 - 0.06 * lid, 1 - 0.12 * lid, [1 - 0.03 * lid, 1 - 0.02 * lid, 1.0]); out[10] *= 1 - cloud; out[17] *= 1 - lid; out[21] = cloud * (1 - lid); }
   if (weather === 'snow' || lying) out[13] = 1;
   out[11] = trees === 'autumn' ? 1 : 0;
   out[12] = trees === 'bare' ? 1 : 0;
@@ -75,7 +91,7 @@ async function paris(): Promise<Live> {
     const word = code === 0 ? 'clear' : code <= 2 ? 'some cloud' : code === 3 ? 'overcast' : code <= 48 ? 'fog' : snow ? 'snow' : code >= 95 ? 'thunderstorm' : code <= 57 ? 'drizzle' : 'rain';
     return {
       night: nightAt(c.minutes, hm(r.daily.sunrise[0]), hm(r.daily.sunset[0])), weather: snow ? 'snow' : rain ? 'rain' : 'clear',
-      cloud: code === 2 ? 0.5 : code === 3 || code === 45 || code === 48 ? 1 : 0, trees, lying: (r.current.snow_depth ?? 0) > 0.01,
+      cloud: code === 45 || code === 48 ? 1 : typeof r.current.cloud_cover === 'number' ? r.current.cloud_cover / 100 : code === 2 ? 0.5 : code === 3 ? 1 : 0, trees, lying: (r.current.snow_depth ?? 0) > 0.01,
       text: `${c.text} in Paris · ${word} · ${temp}°`,
     };
   } catch {
@@ -87,10 +103,17 @@ async function paris(): Promise<Live> {
 export class Sky {
   private choice: Choice = { live: false, hour: 'day', weather: 'clear', trees: 'green' };
   private live: Live | null = null;
-  private now: Float32Array = numbers(0, 'clear', 0, 'green', false);
+  private now: Float32Array = numbers(0, 'clear', FAIR, 'green', false);
+  private drift = Math.random();
   private goal: Float32Array = this.now.slice();
   private time = 0;
   private rot = new Float32Array(9);
+  private shade: Shade;
+  private sun = { ...SUNS.day };   // where the shadows now drawn have the sun
+  private sunShown = 0;            // how strong they are on screen
+  private sunClock = 0;
+  private liveSun = { ...SUNS.day };
+  private leaves = 1;
   private lights: Promise<void> | null = null;
   private box: HTMLElement | null = null;
   private scope: pc.GraphicsDevice['scope'];
@@ -98,8 +121,9 @@ export class Sky {
   onCredit: (text: string) => void = () => {};
 
   /** `lampsUrl`: where the lights are listed, each [x, y, height] in decimetres. `ask`: ?sky=night-rain-autumn or ?sky=now */
-  constructor(private device: pc.GraphicsDevice, private camera: pc.Entity, private lampsUrl: string, ask: string | null, ui: boolean) {
+  constructor(private device: pc.GraphicsDevice, private camera: pc.Entity, private lampsUrl: string, shadeUrl: string, ask: string | null, ui: boolean) {
     this.scope = device.scope;
+    this.shade = new Shade(device, shadeUrl.replace('*', 'json'), shadeUrl.replace('*', 'png'));
     const dark = new pc.Texture(device, { name: 'no-lights', width: 1, height: 1, format: pc.PIXELFORMAT_R8, mipmaps: false, levels: [new Uint8Array(1)] });
     this.scope.resolve('uLights').setValue(dark);
     this.scope.resolve('uLightBox').setValue([0, 0, 0, 0]);
@@ -132,8 +156,9 @@ export class Sky {
     if (c.live && !this.live) { this.refresh(); }
     const l = c.live ? this.live : null;
     this.goal = l ? numbers(l.night, l.weather, l.cloud, l.trees, l.lying)
-      : numbers(c.live ? 0 : HOURS.indexOf(c.hour) / 2, c.live ? 'clear' : c.weather, 0, c.live ? 'green' : c.trees, false);
+      : numbers(c.live ? 0 : HOURS.indexOf(c.hour) / 2, c.live ? 'clear' : c.weather, FAIR, c.live ? 'green' : c.trees, false);
     if (this.goal[9] > 0 && !this.lights) this.lights = this.lightMap().catch(() => {});
+    if (this.goal[17] > 0) this.shade.load().catch(() => {});
     this.onCredit(c.live ? ' · Weather: Open-Meteo' : '');
     this.paint();
   }
@@ -170,6 +195,11 @@ export class Sky {
     this.scope.resolve('uLightBox').setValue([x0, z0, 1 / (w * LIGHT_RES), 1 / (h * LIGHT_RES)]);
   }
 
+  /** For the readout and the tests: where the shadows have the sun (degrees), how strong they are, how long they took to draw. */
+  get sunState() {
+    return { az: Math.round(this.sun.az / RAD * 10) / 10, el: Math.round(this.sun.el / RAD * 10) / 10, shown: Math.round(this.sunShown * 100) / 100, ms: Math.round(this.shade.ms) };
+  }
+
   /** Once a frame: ease towards the chosen sky and hand the numbers to the shaders. */
   update(dt: number) {
     this.time = (this.time + dt) % 600;
@@ -187,6 +217,31 @@ export class Sky {
     this.rot.set([w[0], w[1], w[2], w[4], w[5], w[6], w[8], w[9], w[10]]);
     s.resolve('uCamRot').setValue(this.rot);
     s.resolve('uMoon').setValue([...MOON, this.choice.live ? moonPhase() : CRESCENT]);
+    this.drift = (this.drift + dt * 0.0035) % 1;
+    s.resolve('uCloud').setValue([n[21] < 0.003 ? 0 : n[21], 2 * this.drift, this.drift]);
+    this.daylight(dt, k);
+  }
+
+  /** The sun and its shadows. They are drawn for one position of the sun; when it has moved, they are drawn again. */
+  private daylight(dt: number, k: number) {
+    const c = this.choice, n = this.now, g = this.goal;
+    let want = c.live ? this.sun : SUNS[c.hour === 'dusk' ? 'dusk' : 'day'], up = 1;
+    if (c.live) {
+      this.sunClock -= dt;
+      if (this.sunClock <= 0) { this.sunClock = 20; this.liveSun = sunAt(new Date()); }
+      want = this.liveSun;
+      up = Math.min(1, Math.max(0, (want.el / RAD - 0.5) / 6));   // a sun on the horizon throws no shadow worth drawing
+    }
+    let goal = this.shade.ready ? g[17] * up : 0;
+    if (goal > 0) {
+      const off = this.shade.off(want.az, want.el), leaves = g[12] > 0.5 ? 0.3 : 1;
+      if (off > TURN && this.sunShown > 0.02) goal = 0;                    // first let the old shadows go
+      else if (off > FOLLOW || leaves !== this.leaves) { this.shade.cast(want.az, want.el, this.leaves = leaves); this.sun = { ...want }; }
+    }
+    this.sunShown += (goal - this.sunShown) * k;
+    const dir = sunDir(this.sun.az, Math.max(this.sun.el, 2 * RAD));
+    this.scope.resolve('uSun').setValue([...dir, this.sunShown < 0.003 ? 0 : this.sunShown]);
+    this.scope.resolve('uSunTint').setValue([n[18], n[19], n[20]]);
   }
 
   // ---- the menu: a button under the quarter menu, and a sheet with "Paris now" and three rows of choices

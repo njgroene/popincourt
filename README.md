@@ -8,7 +8,7 @@ shaders draw it in ink and watercolour on paper.
 
 **[Walk around the example in your browser →](https://njgroene.github.io/popincourt/)**
 
-[![A street in Popincourt as the viewer draws it](docs/screenshot.png)](https://njgroene.github.io/popincourt/)
+[![Boulevard Voltaire in the 11th arrondissement, as the viewer draws it on a sunny afternoon](docs/screenshot.png)](https://njgroene.github.io/popincourt/)
 
 - **One config per neighbourhood.** Each area takes one file; see [docs/PIPELINE.md](docs/PIPELINE.md)
   to build another. It relies on City of Paris datasets (Paris only) and I have only run it in the
@@ -26,7 +26,8 @@ shaders draw it in ink and watercolour on paper.
   mini map you can zoom, open and jump around with, and a menu of the district's quarters to start
   from.
 - **Any hour, any weather.** Day, dusk or night, clear, rain or snow, green, autumn or bare trees, or,
-  by default, the hour and weather as they are in Paris right now. See [below](#hour-weather-and-season).
+  by default, the hour and weather as they are in Paris right now, with the sun where it really stands
+  and the shadows it throws. See [below](#hour-weather-and-season).
 
 Only the code lives on `main`; the pipeline downloads the data and never commits it. The `gh-pages`
 branch holds the built demo, cells included, as a single commit replaced on each update.
@@ -164,6 +165,21 @@ the model: the same cells are washed
 differently by the shaders ([web/src/sky.ts](web/src/sky.ts) chooses, [web/src/look.ts](web/src/look.ts)
 draws). An address can ask for one too: `?sky=night-rain` or `?sky=dusk-snow-bare`.
 
+By day the sun is out. Buildings, landmarks and trees throw their shadows across the street and up the
+fronts opposite; the sunny side of a street takes a warm wash and the shady side a cool one. Under
+"Paris now" the sun stands where it does over Paris at that minute, worked out from the date and the
+hour, so a winter noon has long shadows and a June evening lights the fronts that face west. A chosen
+day has a mid-afternoon sun in the south-west. The sky overhead is a pale blue wash and the clouds are
+the paper left bare; they drift, and under "Paris now" there are as many as the weather service
+reports. Under a full lid of cloud, in rain and in snow, there is no sun and there are no shadows.
+
+![Day: the Monument à la République and its shadow, a blue sky with clouds](docs/sky/day.png)
+
+The shadows cost two texture reads per pixel. The pipeline ships one small picture of the area from
+above, the height of every roof on a 2 m grid ([pipeline/shade.py](pipeline/shade.py)); for a given
+sun the viewer sweeps it once ([web/src/sun.ts](web/src/sun.ts)) and gets, for every 2 m, the height
+below which one stands in shadow. No shadow map is rendered.
+
 At night the wash turns deep blue and the light comes from where it really stands: every street lamp
 in the city's lighting register throws a warm pool on the ground and walls around it, and one light
 hangs over each métro entrance. Shop signs stay lit, and so do the métro signs and the red lamps of
@@ -173,7 +189,10 @@ in the sky is not computed).
 
 ![Night: lamp light on the pavement, lit windows, a lit métro entrance, stars and a crescent moon](docs/sky/night.png)
 
-![Dusk](docs/sky/dusk.png)
+At dusk the sun is low in the west: long shadows, orange light on what still catches it, and the first
+lamps and windows.
+
+![Dusk: a low sun at the end of a street](docs/sky/dusk.png)
 
 Rain darkens and cools the paving, leaves puddles that show the sky, and runs down the sheet as short
 strokes lifted out of the wash.

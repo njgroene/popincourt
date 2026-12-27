@@ -120,6 +120,7 @@ viewer's frame is metres east and north of the origin.
 | `pathcheck` | the shipped collision | Can the targets be walked to | checked |
 | `viewpoints`, `minimap` | OSM | Six review views; the map | by rule |
 | `quarters` | Paris open data (`quartier_paris`) | The quarters lying inside the area, each with an outline and a starting point | outline surveyed; start by rule (pavement nearest the métro station closest to the middle) |
+| `shade` | heights, infill, roofs, landmarks, trees, ground model | `shade.png`: the height of the ground and of every roof on a 2 m grid, seen from above; `shade.json`: its place and scale, and the trees. The viewer works out the sun's shadows from it | heights as in the model; a landmark as a stack of its outlines; nothing thinner than 2.6 m |
 
 Each step is shown with a picture of what it produces in the [README](../README.md#how-it-is-built).
 
@@ -178,6 +179,12 @@ Each step is shown with a picture of what it produces in the [README](../README.
   the others get a plain railing and a mast with a yellow M. Both are drawn as types, not surveyed:
   the real plain entrances vary more than this.
 - **Lettering.** An alphabet drawn for the project; no font file.
+- **Day.** Under "Paris now" the sun's place is computed from the date and the hour (good to a fraction
+  of a degree); a chosen day or dusk has a fixed sun. A building's shadow is as long as its drawn roof
+  makes it, on a 2 m grid, so its edge is soft and a narrow passage is all shadow or none. A tree's
+  shadow is one soft blot on the ground, placed by the height of its crown; it does not fall on roofs
+  or on other trees. Lamp posts, cars and other street furniture throw none. How many clouds there are
+  follows the weather service under "Paris now"; where they are is a pattern, not a forecast.
 - **Night.** Lamp positions and mast heights are from the lighting register (`lamps.json`, written by
   `export`); how far each one lights, and which windows and shop signs are lit, is by rule. The stars
   are scattered by a hash, not a star chart; the moon's phase is computed from the date, its place in

@@ -186,7 +186,7 @@ sources:
 
   - id: open-meteo
     title: Open-Meteo weather forecast API
-    used_for: the viewer's "Paris now" sky (current weather code, temperature, snow depth, sunrise and sunset in Paris)
+    used_for: the viewer's "Paris now" sky (current weather code, temperature, snow depth, cloud cover, sunrise and sunset in Paris)
     address: https://api.open-meteo.com/v1/forecast
     notes: "Asked for by the visitor's browser at run time, at most every ten minutes, while 'Paris now' is chosen. Not downloaded by the pipeline, not stored, not shipped. No key; the free service is for non-commercial use (terms read 2026-12-27; the licence page itself could not be read)."
     licence: CC BY 4.0

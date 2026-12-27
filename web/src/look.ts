@@ -54,6 +54,13 @@ uniform float uGlow;        // how far lamps and windows are lit
 uniform vec3 uSkyRef;       // what a puddle shows of the sky, before the hour's wash
 uniform sampler2D uLights;  // lamp light over the area, seen from above
 uniform vec4 uLightBox;     // its corner (x, z) and 1 / its size
+// the sun (sun.ts): without it, an even light from one fixed side
+uniform vec4 uSun;          // the direction to the sun, and how strong its shadows are
+uniform vec3 uSunTint;      // the wash sunlit surfaces take: barely warm by day, orange at dusk
+uniform sampler2D uShade;   // the height below which a point is in a building's shadow, seen from above
+uniform sampler2D uTreeShade;   // the trees' shadows on the ground
+uniform vec4 uShadeBox;     // their corner (x, z) and 1 / their size
+uniform vec4 uShear;        // how the first is laid out: each column (or row) shifted along the sun's rays
 varying vec3 vWorld;
 varying vec3 vNormalW;
 varying vec3 vNormalV;
@@ -63,7 +70,8 @@ varying vec2 vUv0;
 varying vec2 vUv1;
 
 const vec3 SHADOW = vec3(0.80, 0.82, 0.94);          // cool blue-violet wash, never grey
-const vec3 LIGHT_DIR = vec3(0.42, 0.80, 0.43);       // one fixed soft daylight
+const vec3 LIGHT_DIR = vec3(0.42, 0.80, 0.43);       // one fixed soft daylight, when the sun is not out
+const vec3 CAST = vec3(0.66, 0.71, 0.90);            // the wash of a shadow the sun throws: deeper, still blue-violet
 
 vec2 octEncode(vec3 n) {
     n /= (abs(n.x) + abs(n.y) + abs(n.z));
@@ -91,7 +99,7 @@ void main(void) {
     float h1 = floor(vColor.g * 255.0 + 0.5);
     float h2 = floor(vColor.b * 255.0 + 0.5);
     vec3 n = normalize(vNormalW);
-    float ndl = dot(n, normalize(LIGHT_DIR));
+    float ndl = dot(n, normalize(mix(normalize(LIGHT_DIR), uSun.xyz, uSun.w)));
     bool wall = cls < 0.5;
     bool building = cls < 1.5;
     bool tree = cls > 5.5;
@@ -493,23 +501,37 @@ void main(void) {
         col = mix(vec3(1.0), base, density);
         if (uDebug > 0.5) col = vec3(fract(vUv0.x / 5.0), fract(vUv0.y / 3.0), wall ? vUv1.y / 30.0 : 0.0);
 
-        // fixed soft daylight: faces turned away take the cool shadow wash
-        float lit = building || tree ? smoothstep(-0.25, 0.55, ndl) : 1.0;
+        // daylight: faces turned away take the cool shadow wash
+        // (the ground is evenly lit, except that a low sun only grazes it)
+        float lit = building || tree ? smoothstep(-0.25, 0.55, ndl) : mix(1.0, 0.45 + 0.55 * smoothstep(0.0, 0.35, ndl), uSun.w);
+        // the sun's shadows: a building's reaches up to a height read from above, a step out from the wall;
+        // a tree's lies on the ground and climbs the foot of a wall
+        float thrown = 0.0;
+        if (uSun.w > 0.0) {
+            vec2 suv = (vWorld.xz + n.xz * 1.6 - uShadeBox.xy) * uShadeBox.zw;
+            thrown = smoothstep(-0.3, 0.9, texture2D(uShade, suv - suv.yx * uShear.xy + uShear.zw).r - vWorld.y - (wall ? 0.0 : building ? 1.5 : 0.0));
+            float leaf = texture2D(uTreeShade, suv).r * (wall ? exp(-max(vUv0.y, 0.0) / 2.5) : building || tree ? 0.0 : 1.0);
+            thrown = max(thrown, 0.8 * leaf) * uSun.w;
+        }
+        vec3 shadeCol = mix(SHADOW, CAST, uSun.w);
+        float light = lit * (1.0 - thrown);
         if (crown) {
             // a crown is a loose wash: a little denser and cooler underneath, thinning to paper where the light falls
-            float shade = 0.5 * lit + 0.5 * smoothstep(-0.9, 0.3, n.y);
-            col = mix(col, vec3(1.0), 0.28 * smoothstep(0.2, 0.9, ndl));
-            col *= mix(SHADOW, vec3(1.0), 0.45 + 0.55 * shade);
+            float shade = (0.5 * lit + 0.5 * smoothstep(-0.9, 0.3, n.y)) * (1.0 - 0.7 * thrown);
+            col = mix(col, vec3(1.0), 0.28 * smoothstep(0.2, 0.9, ndl) * (1.0 - thrown));
+            col *= mix(shadeCol, vec3(1.0), 0.45 + 0.55 * shade);
         } else {
-            col *= mix(SHADOW, vec3(1.0), 0.20 + 0.80 * lit);
+            col *= mix(shadeCol, vec3(1.0), 0.20 + 0.80 * light);
         }
+        // sunlight is a little warm; on the ground a low sun leaves less of it
+        col *= mix(vec3(1.0), uSunTint, uSun.w * (building || tree ? light : smoothstep(0.0, 0.35, ndl) * (1.0 - thrown)));
 
         // the hour: unlit surfaces take its wash; under a lamp the colour comes back, warm
         float lamp = 0.0;
         if (uGlow > 0.0) {
             lamp = texture2D(uLights, (vWorld.xz - uLightBox.xy) * uLightBox.zw).r;
             lamp *= wall ? exp(-max(vUv0.y, 0.0) / 5.0) : cls < 1.5 ? 0.0 : crown ? 0.6 : 1.0;
-            lamp = clamp(lamp * uGlow * (1.0 + 0.25 * pud), 0.0, 1.0);
+            lamp = clamp(lamp * uGlow * (1.0 + 0.25 * pud) * (1.0 - 0.5 * uSun.w), 0.0, 1.0);   // lamps count for less while the sun is still up
         }
         vec3 day = col;
         col *= mix(uAmbient, vec3(1.0, 0.87, 0.64), lamp);
@@ -555,6 +577,10 @@ uniform vec3 uSkyHigh;
 uniform vec4 uFx;         // x rain, y falling snow, z stars and moon, w seconds
 uniform mat3 uCamRot;     // the camera's axes in the world, to tell which part of the sky a pixel shows
 uniform vec4 uMoon;       // where the moon stands (a direction), and its phase: 0 new, 0.5 full
+uniform vec4 uSun;        // the direction to the sun, and how far it is out
+uniform vec3 uSunTint;
+uniform vec3 uAmbient;
+uniform vec3 uCloud;      // how much of the sky the clouds take, and how far they have drifted
 varying vec2 vUv;
 
 const vec3 PAPER = vec3(${PAPER.join(', ')});
@@ -631,9 +657,10 @@ void main(void) {
 
     // ---- wash
     vec3 sky = mix(uSkyLow, uSkyHigh, smoothstep(0.30, 0.95, vUv.y)) * (0.97 + 0.06 * field.b);
-    if (uFx.z > 0.0 && c.a < 0.002) {
-        // the night sky is fixed to the world: turn, and the stars and the moon stay where they are
-        vec3 dir = normalize(uCamRot * vec3((vUv * 2.0 - 1.0) * uProj, -1.0));
+    if (c.a < 0.002 && (uFx.z > 0.0 || uSun.w > 0.0 || uCloud.x > 0.0)) {
+      // the sky is fixed to the world: turn, and the stars, the moon, the sun and the clouds stay where they are
+      vec3 dir = normalize(uCamRot * vec3((vUv * 2.0 - 1.0) * uProj, -1.0));
+      if (uFx.z > 0.0) {
         float el = asin(clamp(dir.y, -1.0, 1.0));
         if (el > 0.03) {
             // stars: the sky in rows of equal height, each cut into squarish cells, a star in one out of four
@@ -661,6 +688,23 @@ void main(void) {
             sky = mix(sky, vec3(1.0), uFx.z * 0.20 * full * exp(-ang / R * 0.55));
             sky = mix(sky, vec3(1.0, 0.99, 0.94), uFx.z * disc * (0.10 + 0.86 * lit));
         }
+      }
+      if (uCloud.x > 0.0 && dir.y > 0.02) {
+        // clouds: the sky's wash left out, in soft shapes that drift; a flat layer overhead, crowding towards the horizon
+        vec2 p = dir.xz / (dir.y + 0.12);
+        float puff = 0.62 * texture2D(uPaper, p * 0.26 + uCloud.yz).g + 0.38 * texture2D(uPaper, p * 0.78 + 3.0 * uCloud.yz).b;
+        float edge = mix(0.74, 0.30, uCloud.x);
+        float cover = smoothstep(edge, edge + 0.13, puff) * smoothstep(0.02, 0.16, dir.y);
+        vec3 cloud = mix(sky, vec3(1.0), 0.80) * mix(vec3(1.0), uAmbient, 0.55);
+        cloud *= mix(vec3(1.0), vec3(0.90, 0.91, 0.96), smoothstep(edge + 0.16, edge + 0.42, puff));   // a little grey where it is thick
+        sky = mix(sky, cloud, cover);
+      }
+      if (uSun.w > 0.0) {
+        // the sun: a pale yellow wash by day, orange when it is low
+        float R = 0.045, ang = acos(clamp(dot(dir, uSun.xyz), -1.0, 1.0));
+        vec3 gold = uSunTint * uSunTint * vec3(1.0, 0.97, 0.80);
+        sky = mix(sky, gold, uSun.w * (0.9 * (1.0 - smoothstep(R * 0.9, R * 1.06, ang)) + 0.30 * exp(-ang / R * 0.6)));
+      }
     }
     vec3 wash = c.a < 0.002 ? sky : c.rgb;
     if (c.a > 0.002) {

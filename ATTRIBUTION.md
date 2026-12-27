@@ -21,6 +21,6 @@ line for that reason; keep it if you host a build.
 - **Panoramax**: photo metadata (positions, dates, cameras) for the coverage audit. City photos are by
   Immergis pour la Ville de Paris under Licence Ouverte 2.0 (etalab-2.0); volunteer photos are by Panoramax
   contributors under CC-BY-SA 4.0 or Licence Ouverte 2.0.
-- **Open-Meteo** (open-meteo.com): the current weather and the day's sunrise and sunset in Paris, asked for by the
+- **Open-Meteo** (open-meteo.com): the current weather and cloud cover and the day's sunrise and sunset in Paris, asked for by the
   viewer only when "Paris now" is chosen. Nothing of it is stored or shipped. CC BY 4.0; free for
   non-commercial use.

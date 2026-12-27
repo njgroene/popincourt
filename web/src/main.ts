@@ -157,7 +157,7 @@ async function main() {
     : 'Click to look · WASD to walk · Shift to run · H: readout · L: look pass / grey-box · M: map · wheel on the map to zoom, drag to move it, hold to aim and release to jump there';
   const credit = document.getElementById('credit')!;   // the data's attribution stays on screen
   const sources = credit.textContent ?? '';
-  const sky = new Sky(device, camera, `${base}lamps.json${ver}`, params.get('sky'), !params.has('shot') && !params.has('fly'));
+  const sky = new Sky(device, camera, `${base}lamps.json${ver}`, `${base}shade.*${ver}`, params.get('sky'), !params.has('shot') && !params.has('fly'));
   sky.onCredit = (t) => { credit.textContent = sources + t; };
   if (params.has('shot')) hint.style.display = credit.style.display = 'none';
   setTimeout(() => (hint.style.opacity = '0'), 9000);
@@ -229,7 +229,7 @@ async function main() {
     settledFrames = world.settled(px, py) ? settledFrames + 1 : 0;
     (window as never as Record<string, unknown>).__state = {
       ready: settledFrames > 20, settled: settledFrames, frames, frameMs, x: px, y: py, draws: stats.draws, tris: stats.tris,
-      cells: world.counts, passes: look.fullScreenPasses, look: look.enabled, device: device.deviceType,
+      cells: world.counts, passes: look.fullScreenPasses, look: look.enabled, device: device.deviceType, sun: sky.sunState,
     };
     if (showHud && frames % 10 === 0) {
       const n = world.counts;
