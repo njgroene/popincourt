@@ -192,7 +192,7 @@ try {
   await open({ ...at, shot: '1' });
   s = await state();
   check('a picture taken by a script has no markets unless it asks', s.m.mode === 'never' && s.m.ready.length === 0, JSON.stringify(s.m));
-  await open({ ...at });
+  await open({ ...at, sky: 'now' });
   s = await state();
   const real = all.filter((m) => { const h = m.hours[SHORT.indexOf(s.m.day)]; return h && s.m.minutes >= h[0] && s.m.minutes < h[1]; }).map((m) => m.id);
   check(`by the real clock (${s.m.day} ${pad(s.m.minutes)} in Paris) the markets held now stand`, s.m.mode === 'hours' && s.m.standing.join() === real.join(), `${s.m.standing.join() || 'none'}`);

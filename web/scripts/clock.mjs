@@ -1,0 +1,103 @@
+// The map's one clock in the built viewer, in a headless browser: it shows the real time in Paris; the light,
+// the sun and the markets go by it; Day, Dusk and Night set it and "Paris now" lets it run again; ?when= stops
+// it from the address; and a script's picture keeps its fixed light. Pictures go to <outdir>.
+// Usage: npm run build && node scripts/clock.mjs <outdir> [area]        PHONE=1 | small: a phone-sized touch screen
+import { mkdirSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import { preview } from 'vite';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const out = resolve(process.argv[2] ?? 'clock-shots'), area = process.argv[3] ?? 'paris11';
+mkdirSync(out, { recursive: true });
+const markets = JSON.parse(readFileSync(resolve(root, 'dist/data', area, 'markets.json'), 'utf8')).markets;
+const kind = process.env.PHONE ?? '', phone = kind !== '';
+const screen = { 1: [390, 844], small: [320, 568] }[kind] ?? [1280, 720];
+const SHORT = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+const paris = () => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+  return { day: SHORT.indexOf(p.weekday.toLowerCase()), minutes: (Number(p.hour) % 24) * 60 + Number(p.minute) };
+};
+const minutesOf = (text) => { const [h, m] = text.split(' ')[1].split(':').map(Number); return h * 60 + m; };
+const heldAt = (day, minutes) => markets.filter((m) => m.hours[day] && minutes >= m.hours[day][0] && minutes < m.hours[day][1]).map((m) => m.id).join();
+const server = await preview({ root, preview: { port: 4187, strictPort: true }, logLevel: 'error' });
+const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
+const checks = [];
+const check = (what, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${detail ? `: ${detail}` : ''}`); };
+try {
+  const context = await browser.newContext(phone
+    ? { viewport: { width: screen[0], height: screen[1] }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }
+    : { viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  const press = (sel) => (phone ? page.tap(sel) : page.click(sel));
+  const shot = (name) => page.screenshot({ path: resolve(out, `${phone ? `phone${kind === '1' ? '' : kind}_` : ''}${name}.png`) });
+  const open = async (q) => {
+    await page.goto(`http://localhost:4187/?${new URLSearchParams({ area, ...q })}`);
+    await page.waitForFunction(() => window.__state?.ready === true, null, { timeout: 90000 });
+    await page.waitForTimeout(2500);
+  };
+  const state = () => page.evaluate(() => ({ clock: window.__state.clock, live: window.__state.live, sky: window.__state.sky, sun: window.__state.sun, m: window.__state.markets }));
+  const fits = () => page.evaluate(() => {
+    const a = document.querySelector('#sky > button').getBoundingClientRect(), b = document.querySelector('#minimap').getBoundingClientRect();
+    return !(a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) && a.right <= innerWidth;
+  });
+  const pick = async (sel) => { if (!(await page.evaluate(() => document.querySelector('#sky').classList.contains('open')))) await press('#sky > button'); await press(sel); await page.waitForTimeout(1800); };
+
+  // ---- a first visit: the real time in Paris, on the button, and everything by it
+  await open({});
+  let s = await state(), real = paris();
+  check('a first visit runs with the real time in Paris', s.live && s.sky.live && Math.abs(minutesOf(s.clock) - real.minutes) <= 1 && s.clock.toLowerCase().startsWith(SHORT[real.day]), `${s.clock} (Paris: ${SHORT[real.day]} ${real.minutes})`);
+  const shown = s.sky.button.match(/(\d+):(\d\d)/);      // painted every half minute: it may be a minute behind
+  check('the button shows the clock', !!shown && Math.abs(Number(shown[1]) * 60 + Number(shown[2]) - minutesOf(s.clock)) <= 1 && s.sky.button.includes(s.clock.split(' ')[0]), s.sky.button);
+  check('the markets go by it', s.m.day === SHORT[real.day] && Math.abs(s.m.minutes - real.minutes) <= 1 && s.m.standing.join() === heldAt(real.day, s.m.minutes), `standing ${s.m.standing.join() || 'none'}`);
+  check('the clock on the button stands clear of the mini map', await fits());
+  await shot('1_now');
+
+  // ---- Night, Day and Dusk set the clock; light and markets follow; "Paris now" lets it run again
+  await pick('#sky .row[data-name="hour"] a[data-key="night"]');
+  s = await state();
+  check('Night: the clock stands at 23:00, it is night, no market', !s.live && s.clock.endsWith('23:00') && s.sky.night === 1 && s.m.minutes === 23 * 60 && s.m.standing.length === 0, `${s.clock}, night ${s.sky.night}, ${s.sky.button}`);
+  check('the set hour on the button stands clear of the mini map', await fits(), s.sky.button);
+  await shot('2_night');
+  await pick('#sky .row[data-name="weather"] a[data-key="clear"]');   // whatever the weather is in Paris today: shadows need a clear sky
+  await pick('#sky .row[data-name="hour"] a[data-key="day"]');
+  await page.waitForFunction(() => window.__state.sun.shown > 0.5, null, { timeout: 20000 }).catch(() => {});
+  s = await state();
+  check('Day: 11:00 today, daylight, and the markets held at eleven today', s.clock.endsWith('11:00') && s.sky.night === 0 && !s.sky.fixed && s.m.standing.join() === heldAt(real.day, 660), `${s.clock}, night ${s.sky.night}, standing ${s.m.standing.join() || 'none'}`);
+  check('the sun stands where it does at eleven: in the south-east', s.sun.az > 95 && s.sun.az < 180 && s.sun.el > 0, `az ${s.sun.az}, el ${s.sun.el}, shown ${s.sun.shown}`);
+  await shot('3_day');
+  await pick('#sky .row[data-name="hour"] a[data-key="dusk"]');
+  s = await state();
+  check('Dusk: a quarter of an hour before sunset', s.sky.night > 0.15 && s.sky.night < 0.5 && minutesOf(s.clock) > 15 * 60 && minutesOf(s.clock) < 22 * 60, `${s.clock}, night ${s.sky.night}`);
+  await pick('#sky .now');
+  s = await state(); real = paris();
+  check('"Paris now": the real time again', s.live && s.sky.live && Math.abs(minutesOf(s.clock) - real.minutes) <= 1, s.clock);
+  // the weather chosen, the clock left alone
+  await pick('#sky .row[data-name="weather"] a[data-key="rain"]');
+  s = await state();
+  check('choosing rain leaves the clock running', s.live && !s.sky.live && s.sky.hour === 'now' && /Rain/.test(s.sky.button), s.sky.button);
+  check('the button still stands clear of the mini map', await fits());
+  await pick('#sky .now');
+
+  // ---- from the address
+  const bastille = markets.find((m) => m.hours[3] && m.hours[6]) ?? markets[0], d = bastille.hours.findIndex((h) => h), h0 = bastille.hours[d][0] + 240;   // late morning: day at any time of year
+  const stamp = `${SHORT[d]}-${String(Math.floor(h0 / 60)).padStart(2, '0')}${String(h0 % 60).padStart(2, '0')}`;
+  await open({ when: stamp });
+  s = await state();
+  check(`?when=${stamp}: the whole map at that hour`, !s.live && s.clock.toLowerCase().startsWith(SHORT[d]) && minutesOf(s.clock) === h0 && s.sky.night === 0 && s.m.standing.includes(bastille.id), `${s.clock}, night ${s.sky.night}, standing ${s.m.standing.join()}`);
+  await open({ when: `${SHORT[d]}-2330` });
+  s = await state();
+  check('the same day at 23:30: night, and no market', s.sky.night === 1 && s.m.standing.length === 0, `${s.clock}, night ${s.sky.night}`);
+  await open({ shot: '1', sky: 'day' });
+  s = await state();
+  check('a script\'s picture keeps its fixed light, whatever the date', s.sky.fixed && s.sky.night === 0 && Math.abs(s.sun.az - 222) < 0.5 && Math.abs(s.sun.el - 40) < 0.5, `az ${s.sun.az}, el ${s.sun.el}`);
+  check('no page errors', errors.length === 0, errors.join(' | '));
+} finally {
+  await browser.close();
+  await server.httpServer.close();
+}
+console.log(checks.every(Boolean) ? 'all checks passed' : `${checks.filter((c) => !c).length} check(s) FAILED`);
+process.exit(checks.every(Boolean) ? 0 : 1);

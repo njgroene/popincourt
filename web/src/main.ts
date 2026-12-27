@@ -1,5 +1,6 @@
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
+import { clock } from './clock';
 import { Collision } from './collision';
 import type { Quarter } from './minimap';
 import { Sky } from './sky';
@@ -179,11 +180,12 @@ async function main() {
     : 'Click to look · WASD to walk · Shift to run · H: readout · L: look pass / grey-box · M: map · K: markets outside their hours · E at a métro entrance: ride · wheel on the map to zoom, drag to move it, hold to aim and release to jump there';
   const credit = document.getElementById('credit')!;   // the data's attribution stays on screen
   const sources = credit.textContent ?? '';
+  clock.parse(params.get('when'));   // ?when=thu-0930: the one clock, stopped at a day and an hour
   const sky = new Sky(device, camera, `${base}lamps.json${ver}`, `${base}shade.*${ver}`, params.get('sky'), !params.has('shot') && !params.has('fly'));
   sky.onCredit = (t) => { credit.textContent = sources + t; };
   // the open-air markets: their stalls come and go with the hour in Paris, or stand always when the menu says so
   const pitches: Market[] = await fetch(`${base}markets.json${ver}`).then((r) => (r.ok ? r.json() : null)).then((j) => j?.markets ?? []).catch(() => []);
-  const markets = new Markets(app, base, ver, look.meshMaterial, collision, pitches, params.get('markets'), params.get('when'), !params.has('shot') && !params.has('fly'));
+  const markets = new Markets(app, base, ver, look.meshMaterial, collision, pitches, params.get('markets'), !params.has('shot') && !params.has('fly'));
   const onMap = pitches.map((m) => ({ name: m.name, rings: m.rings, at: m.at, when: when(m, true), market: m }));
   minimap.setMarkets(onMap, (p) => markets.stands((p as typeof onMap[number]).market));
   markets.onChange = () => minimap.redraw();
@@ -265,7 +267,7 @@ async function main() {
     settledFrames = world.settled(px, py) && markets.settled ? settledFrames + 1 : 0;
     (window as never as Record<string, unknown>).__state = {
       ready: settledFrames > 20, settled: settledFrames, frames, frameMs, x: px, y: py, z: standZ, draws: stats.draws, tris: stats.tris,
-      map: minimap.open, markets: markets.state, cells: world.counts, passes: look.fullScreenPasses, look: look.enabled, device: device.deviceType, sun: sky.sunState,
+      map: minimap.open, markets: markets.state, cells: world.counts, passes: look.fullScreenPasses, look: look.enabled, device: device.deviceType, sun: sky.sunState, clock: clock.now().text, live: clock.now().live, sky: sky.state,
     };
     if (showHud && frames % 10 === 0) {
       const n = world.counts;

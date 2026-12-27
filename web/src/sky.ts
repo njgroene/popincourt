@@ -1,33 +1,39 @@
-// The hour, the weather and the season. "Paris now", the default, takes the hour from the clock and the
-// weather from Open-Meteo; or a choice of three times of day, three kinds of weather and three states of
-// the trees. Everything is a handful of numbers handed to the two shaders in look.ts. By day it also keeps
-// the sun (sun.ts): where it stands, and the shadows drawn for that position.
+// The hour, the weather and the season. The hour is the map's one clock (clock.ts): the time in Paris, with
+// the sun, the moon and the season that go with it. "Paris now", the default, lets that clock run with the
+// real time and takes the weather from Open-Meteo; Day, Dusk and Night set the clock to an hour of today, and
+// the weather and the trees can be chosen. Everything is a handful of numbers handed to the two shaders in
+// look.ts. By day it also keeps the sun (sun.ts): where it stands, and the shadows drawn for that position.
+// A picture taken by a script (?sky=day in the address, or no menu) gets a fixed light that does not depend
+// on the date it is taken.
 import * as pc from 'playcanvas';
+import { clock } from './clock';
 import { Shade, sunAt, sunDir } from './sun';
 
-export type Hour = 'day' | 'dusk' | 'night';
+export type Hour = 'now' | 'day' | 'dusk' | 'night';
 export type Weather = 'clear' | 'rain' | 'snow';
 export type Trees = 'green' | 'autumn' | 'bare';
 interface Choice { live: boolean; hour: Hour; weather: Weather; trees: Trees }
 
-const HOURS: Hour[] = ['day', 'dusk', 'night'], WEATHERS: Weather[] = ['clear', 'rain', 'snow'], TREES: Trees[] = ['green', 'autumn', 'bare'];
-const WORDS: Record<string, string> = { day: 'Day', dusk: 'Dusk', night: 'Night', clear: 'Clear', rain: 'Rain', snow: 'Snow', green: 'Green', autumn: 'Autumn', bare: 'Bare' };
+const HOURS: Hour[] = ['now', 'day', 'dusk', 'night'], WEATHERS: Weather[] = ['clear', 'rain', 'snow'], TREES: Trees[] = ['green', 'autumn', 'bare'];
+const FIXED: Record<string, number> = { day: 0, dusk: 0.5, night: 1 };   // the light of a picture taken by a script
+const WORDS: Record<string, string> = { now: 'Now', day: 'Day', dusk: 'Dusk', night: 'Night', clear: 'Clear', rain: 'Rain', snow: 'Snow', green: 'Green', autumn: 'Autumn', bare: 'Bare' };
 const KEY = 'popincourt-sky';
 // Paris, to two decimals: the same for every visitor and every area
-const FORECAST = 'https://api.open-meteo.com/v1/forecast?latitude=48.86&longitude=2.35&current=weather_code,temperature_2m,snow_depth,cloud_cover&daily=sunrise,sunset&timezone=Europe%2FParis&forecast_days=1';
+const FORECAST = 'https://api.open-meteo.com/v1/forecast?latitude=48.86&longitude=2.35&current=weather_code,temperature_2m,snow_depth,cloud_cover&timezone=Europe%2FParis';
 const LIGHT_RES = 2;   // metres per pixel of the lamp-light map
 // The moon stands in the south-south-west, a third of the way up (X east, Y up, Z south). Its place is not
 // worked out from the date; its phase is, for "Paris now". A chosen night has a young crescent.
 const MOON = [-0.36, 0.56, 0.75], CRESCENT = 0.13;
 
-/** The moon's phase now: 0 new, 0.25 first quarter, 0.5 full. From the new moon of 6 January 2000. */
-function moonPhase(): number {
-  const days = (Date.now() - Date.UTC(2000, 0, 6, 18, 14)) / 86400000;
+/** The moon's phase at a moment: 0 new, 0.25 first quarter, 0.5 full. From the new moon of 6 January 2000. */
+function moonPhase(at: Date): number {
+  const days = (at.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 86400000;
   return ((days % 29.530588853) + 29.530588853) % 29.530588853 / 29.530588853;
 }
 
 // Where the sun stands for a chosen day and a chosen dusk (azimuth from north through east, elevation):
-// a mid-afternoon in the south-west, and a low sun in the west-north-west. "Paris now" works it out.
+// a mid-afternoon in the south-west, and a low sun in the west-north-west. These are for pictures taken by a
+// script; otherwise the sun stands where the clock puts it.
 const RAD = Math.PI / 180;
 const SUNS = { day: { az: 222 * RAD, el: 40 * RAD }, dusk: { az: 292 * RAD, el: 7 * RAD } };
 const FAIR = 0.3;          // the clouds of a chosen clear sky
@@ -65,13 +71,8 @@ function numbers(night: number, weather: Weather, cloud: number, trees: Trees, l
   return out;
 }
 
-interface Live { night: number; weather: Weather; cloud: number; trees: Trees; lying: boolean; text: string }
-
-function parisClock(): { minutes: number; month: number; text: string } {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', month: 'numeric', hour12: false })
-    .formatToParts(new Date()).map((x) => [x.type, x.value]));
-  return { minutes: (Number(p.hour) % 24) * 60 + Number(p.minute), month: Number(p.month), text: `${p.hour}:${p.minute}` };
-}
+/** The weather as it is in Paris: asked of Open-Meteo, and only shown while the clock runs with the real time. */
+interface Live { weather: Weather; cloud: number; lying: boolean; text: string }
 
 /** 0 by day, 0.5 as the sun crosses the horizon, 1 from fifty minutes after sunset to fifty before sunrise. */
 function nightAt(m: number, rise: number, set: number): number {
@@ -79,10 +80,9 @@ function nightAt(m: number, rise: number, set: number): number {
   return m < (rise + set) / 2 ? ramp(rise - m) : ramp(m - set);
 }
 
+const seasonOf = (month: number): Trees => (month >= 4 && month <= 9 ? 'green' : month >= 10 && month <= 11 ? 'autumn' : 'bare');
+
 async function paris(): Promise<Live> {
-  const c = parisClock();
-  const trees: Trees = c.month >= 4 && c.month <= 9 ? 'green' : c.month >= 10 && c.month <= 11 ? 'autumn' : 'bare';
-  const hm = (s: string) => Number(s.slice(11, 13)) * 60 + Number(s.slice(14, 16));
   try {
     const r = await fetch(FORECAST).then((x) => (x.ok ? x.json() : Promise.reject(new Error(String(x.status)))));
     const code: number = r.current.weather_code, temp = Math.round(r.current.temperature_2m);
@@ -90,18 +90,18 @@ async function paris(): Promise<Live> {
     const rain = (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
     const word = code === 0 ? 'clear' : code <= 2 ? 'some cloud' : code === 3 ? 'overcast' : code <= 48 ? 'fog' : snow ? 'snow' : code >= 95 ? 'thunderstorm' : code <= 57 ? 'drizzle' : 'rain';
     return {
-      night: nightAt(c.minutes, hm(r.daily.sunrise[0]), hm(r.daily.sunset[0])), weather: snow ? 'snow' : rain ? 'rain' : 'clear',
-      cloud: code === 45 || code === 48 ? 1 : typeof r.current.cloud_cover === 'number' ? r.current.cloud_cover / 100 : code === 2 ? 0.5 : code === 3 ? 1 : 0, trees, lying: (r.current.snow_depth ?? 0) > 0.01,
-      text: `${c.text} in Paris · ${word} · ${temp}°`,
+      weather: snow ? 'snow' : rain ? 'rain' : 'clear',
+      cloud: code === 45 || code === 48 ? 1 : typeof r.current.cloud_cover === 'number' ? r.current.cloud_cover / 100 : code === 2 ? 0.5 : code === 3 ? 1 : 0, lying: (r.current.snow_depth ?? 0) > 0.01,
+      text: `${word} · ${temp}°`,
     };
   } catch {
-    // no answer: the hour still follows the clock, with the sun up from eight to six
-    return { night: nightAt(c.minutes, 8 * 60, 18 * 60), weather: 'clear', cloud: 0, trees, lying: false, text: `${c.text} in Paris · weather not available` };
+    return { weather: 'clear', cloud: 0, lying: false, text: 'weather not available' };   // no answer: the hour still follows the clock
   }
 }
 
 export class Sky {
   private choice: Choice = { live: false, hour: 'day', weather: 'clear', trees: 'green' };
+  private fixed = false;           // a script's picture: the light of ?sky=day, dusk or night, whatever the date
   private live: Live | null = null;
   private now: Float32Array = numbers(0, 'clear', FAIR, 'green', false);
   private drift = Math.random();
@@ -141,30 +141,55 @@ export class Sky {
       if (saved.weather === 'snow' && !saved.trees) saved.trees = 'bare';
     }
     this.choice = {
-      live: saved.live === true, hour: HOURS.includes(saved.hour as Hour) ? saved.hour as Hour : 'day',
+      live: saved.live === true, hour: HOURS.includes(saved.hour as Hour) ? saved.hour as Hour : ui && ask === null ? 'now' : 'day',
       weather: WEATHERS.includes(saved.weather as Weather) ? saved.weather as Weather : 'clear', trees: TREES.includes(saved.trees as Trees) ? saved.trees as Trees : 'green',
     };
+    this.fixed = !clock.pinned && !this.choice.live && this.choice.hour !== 'now' && (ask !== null || !ui);
     if (ui) this.menu();
     this.apply(false);
     this.now.set(this.goal);   // the first frame is already the chosen sky
-    setInterval(() => { if (this.choice.live) this.refresh(); }, 10 * 60 * 1000);
+    clock.onChange(() => { this.sunClock = 0; this.relight(); });
+    setInterval(() => this.relight(), 30 * 1000);                    // the clock moves on
+    setInterval(() => { if (this.choice.live && clock.live) this.refresh(); }, 10 * 60 * 1000);
   }
 
+  /** The hour of today the menu's Day, Dusk and Night stand for, in minutes: late morning, a quarter of an hour before sunset, late evening. */
+  private minutesFor(hour: Hour): number {
+    return hour === 'day' ? 11 * 60 : hour === 'night' ? 23 * 60 : clock.sunTimes().set - 15;
+  }
+
+  /** The choice changed: keep it, set the clock by it, and light the scene. */
   private apply(save = true) {
     const c = this.choice;
     if (save) { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch { /* storage is closed */ } }
-    if (c.live && !this.live) { this.refresh(); }
-    const l = c.live ? this.live : null;
-    this.goal = l ? numbers(l.night, l.weather, l.cloud, l.trees, l.lying)
-      : numbers(c.live ? 0 : HOURS.indexOf(c.hour) / 2, c.live ? 'clear' : c.weather, FAIR, c.live ? 'green' : c.trees, false);
+    if (!clock.pinned) {
+      if (c.live || c.hour === 'now') clock.release();
+      else clock.set(this.minutesFor(c.hour));
+    }
+    this.relight();
+  }
+
+  /** The numbers for the clock's moment and the chosen weather. */
+  private relight() {
+    const c = this.choice, t = clock.now();
+    const actual = c.live && t.live;                                // the real weather belongs to the real time
+    if (actual && !this.live) this.refresh();
+    const l = actual ? this.live : null, { rise, set } = clock.sunTimes();
+    const night = this.fixed ? FIXED[c.hour] ?? 0 : nightAt(t.minutes, rise, set);
+    this.night = night;
+    const trees = c.live ? seasonOf(t.month) : c.trees;
+    this.goal = l ? numbers(night, l.weather, l.cloud, trees, l.lying) : numbers(night, c.live ? 'clear' : c.weather, FAIR, trees, false);
     if (this.goal[9] > 0 && !this.lights) this.lights = this.lightMap().catch(() => {});
     if (this.goal[17] > 0) this.shade.load().catch(() => {});
-    this.onCredit(c.live ? ' · Weather: Open-Meteo' : '');
+    this.onCredit(actual ? ' · Weather: Open-Meteo' : '');
     this.paint();
   }
 
+  private asked = false;
   private refresh() {
-    paris().then((l) => { this.live = l; if (this.choice.live) this.apply(false); });
+    if (this.asked) return;
+    this.asked = true;
+    paris().then((l) => { this.live = l; this.asked = false; this.relight(); });
   }
 
   /** Lamp light seen from above: a soft disc under every light, wider under a taller mast. */
@@ -195,6 +220,10 @@ export class Sky {
     this.scope.resolve('uLightBox').setValue([x0, z0, 1 / (w * LIGHT_RES), 1 / (h * LIGHT_RES)]);
   }
 
+  /** For the tests: how far into the night the light is (0 day, 0.5 the sun on the horizon, 1 night), and whether it is a script's fixed light. */
+  get state() { return { night: Math.round(this.night * 100) / 100, fixed: this.fixed, hour: this.choice.hour, live: this.choice.live, button: this.box?.querySelector('button')?.textContent ?? '' }; }
+  private night = 0;
+
   /** For the readout and the tests: where the shadows have the sun (degrees), how strong they are, how long they took to draw. */
   get sunState() {
     return { az: Math.round(this.sun.az / RAD * 10) / 10, el: Math.round(this.sun.el / RAD * 10) / 10, shown: Math.round(this.sunShown * 100) / 100, ms: Math.round(this.shade.ms) };
@@ -216,7 +245,7 @@ export class Sky {
     const w = this.camera.getWorldTransform().data;
     this.rot.set([w[0], w[1], w[2], w[4], w[5], w[6], w[8], w[9], w[10]]);
     s.resolve('uCamRot').setValue(this.rot);
-    s.resolve('uMoon').setValue([...MOON, this.choice.live ? moonPhase() : CRESCENT]);
+    s.resolve('uMoon').setValue([...MOON, this.fixed ? CRESCENT : moonPhase(clock.now().date)]);
     this.drift = (this.drift + dt * 0.0035) % 1;
     s.resolve('uCloud').setValue([n[21] < 0.003 ? 0 : n[21], 2 * this.drift, this.drift]);
     this.daylight(dt, k);
@@ -225,10 +254,10 @@ export class Sky {
   /** The sun and its shadows. They are drawn for one position of the sun; when it has moved, they are drawn again. */
   private daylight(dt: number, k: number) {
     const c = this.choice, n = this.now, g = this.goal;
-    let want = c.live ? this.sun : SUNS[c.hour === 'dusk' ? 'dusk' : 'day'], up = 1;
-    if (c.live) {
+    let want = this.fixed ? SUNS[c.hour === 'dusk' ? 'dusk' : 'day'] : this.sun, up = 1;
+    if (!this.fixed) {                                              // the sun stands where the clock puts it
       this.sunClock -= dt;
-      if (this.sunClock <= 0) { this.sunClock = 20; this.liveSun = sunAt(new Date()); }
+      if (this.sunClock <= 0) { this.sunClock = 20; this.liveSun = sunAt(clock.now().date); }
       want = this.liveSun;
       up = Math.min(1, Math.max(0, (want.el / RAD - 0.5) / 6));   // a sun on the horizon throws no shadow worth drawing
     }
@@ -254,7 +283,13 @@ export class Sky {
       const r = document.createElement('div'); r.className = 'row'; r.dataset.name = name;
       for (const k of keys) {
         const a = document.createElement('a'); a.href = '#'; a.dataset.key = k; a.textContent = WORDS[k];
-        a.addEventListener('click', (e) => { e.preventDefault(); if (this.choice.live) this.leaveLive(); pick(k); this.choice.live = false; this.apply(); });
+        a.addEventListener('click', (e) => {
+          e.preventDefault();
+          if (this.choice.live) this.leaveLive();
+          pick(k); this.choice.live = false; this.fixed = false;
+          if (name === 'hour') clock.pinned = false;                // the menu takes the clock back from the address
+          this.apply();
+        });
         r.appendChild(a);
       }
       sheet.appendChild(r);
@@ -262,28 +297,36 @@ export class Sky {
     row('hour', HOURS, (k) => { this.choice.hour = k as Hour; });
     row('weather', WEATHERS, (k) => { this.choice.weather = k as Weather; if (k === 'snow' && this.choice.trees === 'green') this.choice.trees = 'bare'; });
     row('trees', TREES, (k) => { this.choice.trees = k as Trees; });
-    box.querySelector('.now')!.addEventListener('click', (e) => { e.preventDefault(); this.choice.live = !this.choice.live; if (!this.choice.live) this.leaveLive(); this.apply(); });
+    box.querySelector('.now')!.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (this.choice.live) this.leaveLive(); else { this.choice.live = true; clock.pinned = false; }
+      this.fixed = false;
+      this.apply();
+    });
     box.querySelector('button')!.addEventListener('click', () => box.classList.toggle('open'));
     window.addEventListener('pointerdown', (e) => { if (!box.contains(e.target as Node)) box.classList.remove('open'); });
     document.body.appendChild(box);
   }
 
-  /** Leaving "Paris now" keeps what it was showing, as the nearest of the fixed choices. */
+  /** Leaving "Paris now" keeps what it was showing: the clock still runs with the real time, and the weather
+   *  and the trees stay as they were, now as choices. */
   private leaveLive() {
     const l = this.live;
-    if (l) this.choice = { live: false, hour: l.night < 0.25 ? 'day' : l.night < 0.75 ? 'dusk' : 'night', weather: l.weather, trees: l.trees };
+    this.choice = { live: false, hour: 'now', weather: l?.weather ?? 'clear', trees: seasonOf(clock.now().month) };
   }
 
   private paint() {
     if (!this.box) return;
-    const c = this.choice;
-    this.box.querySelector('button')!.textContent = `${c.live ? 'Paris now' : c.hour === 'day' && c.weather === 'clear' ? 'Clear day'
-      : c.weather === 'clear' ? WORDS[c.hour] : c.hour === 'day' ? WORDS[c.weather] : `${WORDS[c.hour]} · ${WORDS[c.weather]}`} ▾`;
+    const c = this.choice, t = clock.now(), time = t.text.split(' ')[1];
+    // the button is the clock: the day and the time in Paris, or the hour it has been set to
+    const weather = c.live || c.weather === 'clear' ? '' : ` · ${WORDS[c.weather]}`;
+    const hour = t.live ? (weather ? t.text : `Paris · ${t.text}`) : clock.pinned ? t.text : `${WORDS[c.hour]} ${time}`;
+    this.box.querySelector('button')!.textContent = `${hour}${weather} ▾`;
     this.box.querySelector('.now')!.classList.toggle('on', c.live);
-    this.box.querySelector('small')!.textContent = c.live ? (this.live?.text ?? 'asking…') : 'the hour and the weather as they are';
+    this.box.querySelector('small')!.textContent = c.live && t.live ? `${t.text} · ${this.live?.text ?? 'asking…'}` : 'the hour and the weather as they are';
     for (const a of Array.from(this.box.querySelectorAll('.row[data-name] a')) as HTMLElement[]) {
       const name = a.parentElement!.dataset.name as 'hour' | 'weather' | 'trees';
-      a.classList.toggle('on', !c.live && c[name] === a.dataset.key);
+      a.classList.toggle('on', !c.live && !(name === 'hour' && clock.pinned) && c[name] === a.dataset.key);
     }
   }
 }

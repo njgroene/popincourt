@@ -33,9 +33,9 @@ shaders draw it in ink and watercolour on paper.
   train pulls out and you come up at that station. See [below](#the-metro).
 - **Markets on their days.** The open-air markets stand on their pitches on the days and at the
   hours the City gives, by the clock in Paris, or always if you ask. See [below](#the-markets).
-- **Any hour, any weather.** Day, dusk or night, clear, rain or snow, green, autumn or bare trees, or,
-  by default, the hour and weather as they are in Paris right now, with the sun where it really stands
-  and the shadows it throws. See [below](#hour-weather-and-season).
+- **One clock: the time in Paris.** By default the map shows the hour and the weather as they are in
+  Paris right now, with the sun where it really stands, the shadows it throws and the markets of the
+  day. The clock can be set to another hour, and rain, snow, autumn or bare trees chosen. See [below](#hour-weather-and-season).
 
 Only the code lives on `main`; the pipeline downloads the data and never commits it. The `gh-pages`
 branch holds the built demo, cells included, as a single commit replaced on each update.
@@ -335,17 +335,25 @@ Here, on foot at the origin, without and with the look:
 
 ## Hour, weather and season
 
-A second menu, under the quarters, starts on **Paris now** and can instead set the hour (day, dusk,
-night), the weather (clear, rain, snow) and the trees (green, autumn, bare). It changes nothing in
-the model: the same cells are washed
-differently by the shaders ([web/src/sky.ts](web/src/sky.ts) chooses, [web/src/look.ts](web/src/look.ts)
-draws). An address can ask for one too: `?sky=night-rain` or `?sky=dusk-snow-bare`.
+The map has one clock: the day and the time in Paris ([web/src/clock.ts](web/src/clock.ts)). The
+button under the quarters shows it, and the light, the sun and its shadows, the moon, the season of
+the trees and the [markets](#the-markets) all go by it. It starts on **Paris now**, running with
+the real time wherever you are. The menu can set it to an hour of today instead (Day is eleven in
+the morning, Dusk a quarter of an hour before sunset, Night eleven at night), and can choose the
+weather (clear, rain, snow) and the trees (green, autumn, bare) without touching the clock.
+`?when=thu-0930` in the address stops the clock at a day of this week and an hour. None of it
+changes the model: the same cells are washed differently by the shaders
+([web/src/sky.ts](web/src/sky.ts) chooses, [web/src/look.ts](web/src/look.ts) draws).
+
+An address can also ask for a look, `?sky=night-rain` or `?sky=dusk-snow-bare`. That is a fixed
+light, meant for pictures: it is the same whatever the date it is taken on.
 
 By day the sun is out. Buildings, landmarks and trees throw their shadows across the street and up the
-fronts opposite; the sunny side of a street takes a warm wash and the shady side a cool one. Under
-"Paris now" the sun stands where it does over Paris at that minute, worked out from the date and the
-hour, so a winter noon has long shadows and a June evening lights the fronts that face west. A chosen
-day has a mid-afternoon sun in the south-west. The sky overhead is a pale blue wash and the clouds are
+fronts opposite; the sunny side of a street takes a warm wash and the shady side a cool one. The sun
+stands where it does over Paris at the clock's minute, worked out from the date and the hour, so a
+winter noon has long shadows and a June evening lights the fronts that face west; it rises and sets
+when it does that day. Only a picture asked for with `?sky=day` has a sun of its own, a mid-afternoon
+one in the south-west. The sky overhead is a pale blue wash and the clouds are
 the paper left bare; they drift, and under "Paris now" there are as many as the weather service
 reports. Under a full lid of cloud, in rain and in snow, there is no sun and there are no shadows.
 
@@ -360,7 +368,7 @@ At night the wash turns deep blue and the light comes from where it really stand
 in the city's lighting register throws a warm pool on the ground and walls around it, and one light
 hangs over each métro entrance. Shop signs stay lit, and so do the métro signs and the red lamps of
 the Art Nouveau entrances. Which windows are lit is drawn by lot. On a clear night there are stars
-and a moon, fixed in the sky as you turn; under "Paris now" the moon shows today's phase (its place
+and a moon, fixed in the sky as you turn; the moon shows the phase of the clock's day (its place
 in the sky is not computed).
 
 ![Night: lamp light on the pavement, lit windows, a lit métro entrance, stars and a crescent moon](docs/sky/night.png)
@@ -382,11 +390,13 @@ are drawn as their twigs only.
 
 ![Autumn](docs/sky/autumn.png)
 
-**Paris now** follows the clock and the sky over Paris: the hour from sunrise and sunset, rain, snow
-or cloud from the current weather, and the trees from the month. It is what a visitor
-sees first. The weather is asked of [Open-Meteo](https://open-meteo.com/) from the visitor's browser,
-at most every ten minutes and only while this choice is on; pick anything else and the page asks for
-nothing. Open-Meteo's free service is for non-commercial use, so a commercial build should drop this
+**Paris now** lets the clock run and adds the sky over Paris: rain, snow or cloud from the current
+weather, and the trees from the month. It is what a visitor sees first. The weather is asked of
+[Open-Meteo](https://open-meteo.com/) from the visitor's browser, at most every ten minutes and only
+while this choice is on; pick anything else and the page asks for nothing. The hour itself needs no
+one: sunrise and sunset are worked out in the page. `node scripts/clock.mjs <outdir> [area]` (in
+`web/`) checks the clock in a headless browser: the real time on a first visit, light and markets
+following a set hour, and the fixed light of a script's picture. Open-Meteo's free service is for non-commercial use, so a commercial build should drop this
 choice or use a key.
 
 ## The métro

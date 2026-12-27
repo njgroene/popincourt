@@ -26,6 +26,7 @@ what is measured and what is drawn by rule, and what does not carry over.
    AREA=<name> node scripts/smoke.mjs               # walking, collision, touch
    node scripts/metro.mjs <outdir> <name>           # a ride on the métro, from the button to the other station
    node scripts/markets.mjs <outdir> <name>         # the open-air markets: by the hour, always, a stall in the way, the map
+   node scripts/clock.mjs <outdir> <name>           # the one clock: the real time in Paris, a set hour, light and markets following
    ```
 
    `echo <name> > config/active_area` makes it the default for both the pipeline and the viewer.
@@ -57,7 +58,8 @@ what is measured and what is drawn by rule, and what does not carry over.
    names it, its days and hours and whether it is open, with an eye that makes the same choice and
    unmakes it (the key K does too; the eye answers a tap even while a thumb rests on the screen). Both
    maps show the pitches, fuller while the stalls stand. `?markets=always` (or `hours`, or `never`)
-   sets the choice from the address, and `?when=thu-0930` stops the markets' clock at a day and hour.
+   sets the choice from the address. The markets go by the map's one clock, the time in Paris, like
+   the light and the sun: `?when=thu-0930` stops that clock at a day and hour for everything at once.
    A stall stops the walker like any other furniture, for as long as it stands.
 
    The mini map zooms with a pinch or the wheel. A tap opens the overview, which zooms the same way

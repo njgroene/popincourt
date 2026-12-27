@@ -1,7 +1,9 @@
 // Open-air markets. Each stands on its pitch on some days of the week, for some hours; its stalls are a
 // model of their own (markets/<id>.glb), added to the street while the market is held and taken away after.
-// "Held" follows the clock in Paris. The menu has the other choice: the markets always there.
+// "Held" follows the map's one clock (clock.ts): the day and the time in Paris. The menu has the other choice:
+// the markets always there.
 import * as pc from 'playcanvas';
+import { clock, DAYS, SHORT } from './clock';
 import type { Collision } from './collision';
 
 type Ring = [number, number][];
@@ -16,8 +18,6 @@ export type Mode = 'hours' | 'always' | 'never';
 const KEY = 'popincourt-markets';
 const LOAD = 340, UNLOAD = 480;                   // metres from the walker to a market's pitch
 const NEAR = 14;                                  // the note comes up this close to the pitch
-const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const SHORT = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
 const hm = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 const list = (words: string[]) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`);
@@ -45,40 +45,31 @@ export class Markets {
   /** Called when a market came or went, or the choice changed: the map draws them differently. */
   onChange: () => void = () => {};
   private states: State[];
-  private fixed: { day: number; minutes: number } | null = null;   // ?when=thu-0930: a clock that stands still, for a picture or a test
-  private clock = { day: 0, minutes: 0, read: 0 };
+  private stood = '';
   private note: HTMLElement | null = null;
   private noted = '';
   private row: HTMLElement | null = null;
 
-  /** `ask`: ?markets=always | hours | never. `at`: ?when=thu-0930. `ui`: whether the page has its menus. */
+  /** `ask`: ?markets=always | hours | never. `ui`: whether the page has its menus. */
   constructor(private app: pc.AppBase, private base: string, private ver: string, private material: pc.Material,
-    private collision: Collision, list: Market[], ask: string | null, at: string | null, ui: boolean) {
+    private collision: Collision, list: Market[], ask: string | null, ui: boolean) {
     this.states = list.map((market) => ({ market, status: 'idle' as const }));
     // a picture taken by a script shows the street without its markets unless it asks for them
     let mode: Mode = ui ? 'hours' : 'never';
     try { if (ui && localStorage.getItem(KEY) === 'always') mode = 'always'; } catch { /* storage is closed */ }
     if (ask === 'always' || ask === 'hours' || ask === 'never') mode = ask;
-    const t = at?.toLowerCase().match(/^(mon|tue|wed|thu|fri|sat|sun)\D?(\d{1,2})\D?(\d{2})$/);
-    if (t) { this.fixed = { day: SHORT.indexOf(t[1]), minutes: Number(t[2]) * 60 + Number(t[3]) }; if (!ask && mode === 'never') mode = 'hours'; }   // a picture that names an hour wants the markets of that hour
+    if (clock.pinned && !ask && mode === 'never') mode = 'hours';   // a picture that names an hour wants the markets of that hour
     this.mode = mode;
     if (ui && list.length) { this.menu(); this.dock(); }
+    clock.onChange(() => { this.noted = '?'; this.onChange(); });   // another hour: other markets, and the maps drawn again
   }
 
   get list(): Market[] { return this.states.map((s) => s.market); }
 
-  /** The day (Monday = 0) and the minute in Paris. */
-  now(): { day: number; minutes: number } {
-    if (this.fixed) return this.fixed;
-    if (Date.now() - this.clock.read > 20000) {
-      const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
-        .formatToParts(new Date()).map((x) => [x.type, x.value]));
-      this.clock = { day: Math.max(0, SHORT.indexOf(String(p.weekday).toLowerCase().slice(0, 3))), minutes: (Number(p.hour) % 24) * 60 + Number(p.minute), read: Date.now() };
-    }
-    return this.clock;
-  }
+  /** The day (Monday = 0) and the minute on the map's clock. */
+  now(): { day: number; minutes: number } { return clock.now(); }
 
-  /** Whether the market is being held at this hour in Paris. */
+  /** Whether the market is being held at the clock's hour. */
   held(m: Market): boolean {
     const { day, minutes } = this.now(), h = m.hours[day];
     return !!h && minutes >= h[0] && minutes < h[1];
@@ -142,6 +133,9 @@ export class Markets {
       if (s.status === 'ready' && d < 1) out = this.clear(s.market, x, y) ?? out;
       if (d < nearD) { const e = this.toPitch(s.market, x, y); if (e < nearD) { near = s.market; nearD = e; } }
     }
+    // a market that opened or closed with the passing hour, however far off: the maps show it
+    const standing = this.states.filter((s) => this.stands(s.market)).map((s) => s.market.id).join();
+    if (standing !== this.stood) { this.stood = standing; this.onChange(); }
     this.say(near);
     return out;
   }
