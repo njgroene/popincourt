@@ -203,12 +203,23 @@ def build() -> dict:
             item(markets.TAG, "City of Paris open data: open-air markets (Marchés découverts), those of the area", "paris",
                  "where street markets stand, on which days and at what hours", 0 if mf.exists() else 1, 0 if mf.exists() else 0.3 * MB,
                  mf.stat().st_size if mf.exists() else 0)
+        from . import fronts
+        if "panoramax" in area.AUDITS or fronts.wanted():
+            have = _size(RAW_AREA / "panoramax")
+            item("panoramax-geoparquet", "Panoramax: street-photo metadata (no photographs)", "panoramax",
+                 "choosing the photographs each front is read from" if fronts.wanted() else "the photo-coverage audit",
+                 0 if have else 25, 0 if have else 90 * MB, have)
         if "panoramax" in area.AUDITS:
             have = _size(RAW_AREA / "panoramax")
-            item("panoramax-geoparquet", "Panoramax: street-photo metadata (no photographs)", "panoramax", "the photo-coverage audit",
-                 0 if have else 25, 0 if have else 90 * MB, have)
             item("panoramax-search", "Panoramax API", "panoramax", "the photo-coverage audit", 0 if have else 10, 0 if have else MB, 0)
             item("panoramax-api", "Panoramax API", "panoramax", "the photo-coverage audit", 0 if have else 5, 0 if have else MB, 0)
+        if fronts.wanted():                            # read by the fronts step, never shipped: exact once the photographs are chosen
+            left = fronts.pending()
+            n = fronts.allowance() if left is None else left
+            item(fronts.TAG, "Panoramax photographs taken all round, at 2048 px, from the IGN and OpenStreetMap France instances: "
+                 + (f"up to {n}" if left is None else f"{n} chosen and not yet on disk"), "panoramax",
+                 "reading each front: brick or stone, the wall's tone, bays, floors; never shipped", n, n * fronts.PHOTO_MB * MB,
+                 _size(fronts.PHOTOS), exact=False)
         if "reference" in area.AUDITS:                 # photographs to look at when the rules are drawn: read by no step, never shipped
             from . import reference
             done = reference.INDEX.exists()

@@ -10,6 +10,8 @@ shaders draw it in ink and watercolour on paper.
 
 [![Boulevard Voltaire in the 11th arrondissement, as the viewer draws it on a sunny afternoon](docs/screenshot.png)](https://njgroene.github.io/popincourt/)
 
+- **Run by an agent.** Nobody is expected to run the pipeline by hand: [AGENTS.md](AGENTS.md) is the
+  brief a coding agent follows to add a neighbourhood, with what it may decide and what it must ask.
 - **One config per neighbourhood.** Each area takes one file; see [docs/PIPELINE.md](docs/PIPELINE.md)
   to build another. It relies on City of Paris datasets (Paris only) and I have only run it in the
   11th arrondissement so far: two neighbourhoods as examples (Popincourt, round the Richard-Lenoir
@@ -38,7 +40,8 @@ shaders draw it in ink and watercolour on paper.
   while the café is open. See [below](#opening-hours).
 - **Fronts by their period.** IGN dates most buildings, so a house of 1840, a cut-stone block of
   1865, a brick one of 1905 and a slab of 1970 are each drawn as fronts of their time are, side by
-  side as they stand in the street. See [below](#fronts-by-their-period).
+  side as they stand in the street, and street photographs say which of them really is brick, how
+  warm its wall is and how wide its bays. See [below](#fronts-by-their-period).
 - **One clock: the time in Paris.** By default the map shows the hour and the weather as they are in
   Paris right now, with the sun where it really stands, the shadows it throws and the markets of the
   day. The clock can be set to another hour, and rain, snow, autumn or bare trees chosen. See [below](#hour-weather-and-season).
@@ -546,8 +549,8 @@ building into one of eight periods, cut where Paris fronts change, with no new d
 | faubourg | to 1850 | whitewashed plaster, narrow bays, tall windows with a guard bar, shutters on one front in two, a slim cornice; one roof in three tiled |
 | Haussmann | 1851 to 1870 | pale cut stone with a channelled ground floor, French windows in outlined stone surrounds, a shelf on two small brackets over those of the main floors, a balcony on brackets along the second floor and one on a cornice of small blocks along the top floor, each with its shadow on the wall, folding shutters on one front in four |
 | fin de siècle | 1871 to 1894 | the same order in plainer stone or plaster, an iron guard at every window, folding shutters on one front in two |
-| 1900 | 1895 to 1914 | stone still, or brick with stone bands on one front in three; arched window heads, a balconet here and there |
-| interwar | 1915 to 1939 | brick or render, wide three-light windows, flat bands, balconies with solid fronts |
+| 1900 | 1895 to 1914 | stone still, or brick with stone bands where the building is seen to be brick (one front in three by lot where no photograph was read at all); arched window heads, a balconet here and there |
+| interwar | 1915 to 1939 | render, or brick where it is seen to be, wide three-light windows, flat bands, balconies with solid fronts |
 | modern | 1940 to 1974 | a concrete grid: glazing from post to post over coloured spandrels, or a balcony along each floor; a flat roof |
 | late | 1975 to 1999 | pale cladding with its joints, square windows, loggias |
 | contemporary | since 2000 | tall glazing unevenly spaced behind glass guards, coloured panels, battens |
@@ -558,13 +561,13 @@ The period also sets the width of a bay (1.9 m for a faubourg house, over 3 m fo
 height of a floor, the colour of the wall, and what the ground floor does: a carriage door on the
 wider bays up to 1914, a glazed hall door since.
 
-![Brick of about 1900, a faubourg house with its shutters, cut stone](docs/stages/61_eras_street.png)
+![Three periods side by side: a front of about 1900, a faubourg house with its shutters, cut stone](docs/stages/61_eras_street.png)
 
 ![Before 1850: whitewashed plaster, narrow bays](docs/stages/62_era_faubourg.png)
 
 ![A front dated 1869: balconies along the second floor and the top one](docs/stages/63_era_haussmann.png)
 
-![Brick with stone bands, dated 1913](docs/stages/65_era_1900.png)
+![Dated 1913: stone, as nearly every front of those years in the 11th turns out to be](docs/stages/65_era_1900.png)
 
 ![A slab dated 1969](docs/stages/67_era_modern.png)
 
@@ -581,13 +584,46 @@ for, that is the number of floors on the wall, and the export keeps it where it 
 have as many rows of windows as the building has floors; the others are divided by the usual floor
 height of their period. Where the count fits, a floor is about 3.0 m high in every period before 1940.
 
+**Read from photographs.** Each period's rule has a few variants: brick or stone, four washes of
+wall, four widths of bay. A building used to draw its variant by lot. The `fronts` step
+([pipeline/fronts.py](pipeline/fronts.py)) now looks at the building itself. From
+[Panoramax](https://panoramax.fr)'s catalogue it chooses, without downloading anything, the
+photographs taken all round that stand 4 to 30 m in front of a street front, nearly square to it,
+with nothing built in the way and as few tree crowns as possible, and no more of them than the
+area's allowance (900 per km²). It fetches those at 2048 pixels, sets each front square (the
+footprint says where the wall stands, the roof profile how high), and reads it with plain image
+arithmetic: the wall's colour is the commonest tone between the windows, leaves and sky left out;
+the bays are the beat of dark and light along the wall. Red brick is told by its colour; the wash
+is the one that stands among the period's washes where this wall stands among the period's read
+walls (warmer, greyer, paler), so no camera's cast matters; the bay width is the one that gives
+the front the number of bays counted. The export then makes the building's lot fall on that variant.
+
+![A front read as brick from its photographs, between fronts read as stone](docs/stages/71_front_read.png)
+
+In the 11th: 1,759 photographs (0.53 GB, of 9,883 taken all round in the catalogue), 1,014
+buildings read. Of the 228 read fronts of 1895 to 1939 only 6 are red brick, so the fronts of
+those periods that were not read are now brick as rarely as that, not one in three. Checked by eye
+on eleven buildings: four of five brick readings were right (the fifth, a dark soffit, is now
+ruled out) and three of five bay counts, after which a beat far from the period's own bays is no
+longer believed (135 fronts keep a bay reading).
+
+What it does not do. It reads 1,014 of the 2,313 buildings that stand before a camera: 589 are
+hidden from every camera and 710 showed too little wall (leaves in summer, when most of the
+photographs were taken; sky or a street where the footprint misplaces the wall; night). The 4,131
+buildings on no photographed street, courtyards mostly, are never read. Yellow brick has the
+colour of stone in sun and reads as stone. Floors are not counted on photographs: tried against
+IGN's register, the count was right half the time. A front that is not read keeps its variant by
+lot, so the worst a wrong reading can do is pick another skin of the same period. No photograph,
+no crop and no colour taken from one is shipped: the colours stay the drawn washes.
+`fronts: false` in an area's config leaves the step out.
+
 **Looked at, not copied.** The rules were first written from memory of what such fronts look like.
 An optional step, `reference` ([pipeline/reference.py](pipeline/reference.py), `audits: [reference]`),
 now fetches a few open-licence street photographs from [Panoramax](https://panoramax.fr), taken
 where the dated buildings on both sides of a street are of one period: in the 11th 21 photographs at
-18 spots, most of them the City's own survey, 50 MB. They are looked at and nothing more: no step
-reads them, nothing in them is traced, sampled or measured, and they stay under `data/`, never
-shipped. What they changed: boulevard stone is a pale cream and faubourg plaster nearly white (both
+18 spots, most of them the City's own survey, 50 MB. These are looked at and nothing more: no step
+reads them (the `fronts` step fetches its own), nothing in them is traced or sampled, and they stay
+under `data/`, never shipped. What they changed: boulevard stone is a pale cream and faubourg plaster nearly white (both
 were too yellow); a balcony stands on brackets and throws a shadow on the wall under it; the main
 floors have a moulding over each window; many fronts keep white folding shutters; and about 1900
 the boulevards were still built in stone, brick being the exception.
@@ -612,8 +648,9 @@ How far to trust it:
 - **The floor count is IGN's too**, and where it does not fit the measured height (one building in
   five that has a count) it is not used.
 - **The period is real; the front is its type.** A building of 1865 gets the Haussmann rule, not
-  its own front: the number of bays, where the balconies run, brick or stone are all drawn by lot
-  within the period. Most houses built under Haussmann in a faubourg street were plainer than the
+  its own front. Where a photograph could be read, brick or stone, the wash and the width of the
+  bays are the building's own; where the balconies run, the shutters and everything else are still
+  drawn by lot within the period. Most houses built under Haussmann in a faubourg street were plainer than the
   boulevard type drawn here.
 - **Landmarks keep their own models**, and shopfronts are drawn as before.
 
@@ -629,11 +666,17 @@ config/     areas/<name>.yaml (one per neighbourhood), landmarks/*.yaml (hand mo
 pipeline/   Python package, one module per step
 web/        Vite + TypeScript + PlayCanvas viewer
 data/       downloads, intermediate files and viewer data, per area (gitignored, never committed)
+AGENTS.md   the brief for a coding agent: how to add a neighbourhood, what to ask the person first
 docs/       PIPELINE.md: the steps, the area config, how to build another neighbourhood; stages/: the pictures above
 reports/    markdown reports and small figures
 ```
 
 ## Running
+
+The pipeline is meant to be run by a coding agent: open the repository in one and ask it to add a
+neighbourhood following [AGENTS.md](AGENTS.md). It will ask you for the outline, show you the
+download plan before fetching anything, and bring you the report and the decisions that are yours.
+The commands below are what it runs.
 
 You will need Python 3.11+ (via `uv`) and, for GLB export, the `gltfpack` binary that `npm install`
 puts in `web/node_modules`. The screenshot and smoke scripts also need a headless browser: run
@@ -641,7 +684,8 @@ puts in `web/node_modules`. The screenshot and smoke scripts also need a headles
 
 The first run downloads its data: about 0.7 GB and four minutes for Charonne, the smaller example
 (`--area charonne`), about 1.5 GB for both neighbourhoods, or about 3 GB and a quarter of an hour
-more for the whole 11th arrondissement (`--area paris11`). Canal Saint-Martin (`--area canal`, 0.7 GB)
+more for the whole 11th arrondissement (`--area paris11`), with another 0.65 GB there for the
+street photographs the fronts are read from. Canal Saint-Martin (`--area canal`, 0.7 GB)
 is the first area outside the 11th.
 
 Nothing is downloaded without your agreement. A run first shows its plan (each source, how many

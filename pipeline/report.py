@@ -170,6 +170,15 @@ def steps() -> list[dict]:
                 + ", ".join(f"{n} of period {p}" for p in sorted({q['period'] for q in s['spots']}) for n in [sum(q['period'] == p for q in s['spots'])]))
         return made, OK, (f"{len(s['skipped'])} skipped" if s["skipped"] else "")
 
+    def fronts():
+        s = _json(INTERIM / "fronts_stats.json")
+        r, n = s["read"], s["buildings_read"]
+        made = (f"{s['photographs']} photographs taken all round ({s['megabytes']} MB, of {s['round_photographs_in_the_catalogue']} in the catalogue; "
+                f"allowance {s['allowance']}); of {s['buildings_before_a_camera']} buildings standing before a camera {s['buildings_with_a_view']} have a clear view and {n} were read: brick or not {r['brick']} "
+                f"(brick {s['brick']['yes']}), wash {r['k']}, bays {r['bay']}; the others keep their period's variant by lot")
+        lost = sum(s["views_unread"].values())
+        return made, OK, (f"{lost} of {s['views']} views showed too little wall (leaves, sky, night)" if lost else "")
+
     def review():
         from . import review as rv
         st, now = _json(rv.STATE), rv.stamp()
@@ -265,7 +274,7 @@ def steps() -> list[dict]:
                "infill": (infill, INTERIM / "infill.gpkg"), "roofs": (roofs, INTERIM / "roofs.json"), "trees": (trees, INTERIM / "trees.gpkg"),
                "furniture": (furniture, INTERIM / "furniture_stats.json"), "groundcover": (groundcover, INTERIM / "groundcover_stats.json"),
                "water": (water, INTERIM / "water_stats.json"),
-               "bridges": (bridges, INTERIM / "bridges_stats.json"), "shops": (shops, INTERIM / "shops_stats.json"), "hours": (hours, INTERIM / "hours_stats.json"), "eras": (eras, INTERIM / "eras_stats.json"), "reference": (reference, area.RAW_AREA / "reference" / "index.json"),
+               "bridges": (bridges, INTERIM / "bridges_stats.json"), "shops": (shops, INTERIM / "shops_stats.json"), "hours": (hours, INTERIM / "hours_stats.json"), "eras": (eras, INTERIM / "eras_stats.json"), "fronts": (fronts, INTERIM / "fronts_stats.json"), "reference": (reference, area.RAW_AREA / "reference" / "index.json"),
                "streetlife": (streetlife, INTERIM / "streetlife.gpkg"), "statues": (statues, INTERIM / "statues_stats.json"),
                "landmarks": (landmarks, INTERIM / "landmarks_stats.json"), "export": (export, OUT / "cells" / "index.json"),
                "pathcheck": (pathcheck, OUT / "pathcheck.json"), "viewpoints": (viewpoints, OUT / "viewpoints.json"),

@@ -133,13 +133,13 @@ def _choose(spot: dict, found: list[dict]) -> list[dict]:
     return out
 
 
-def _fetch(url: str, dest) -> str | None:
+def _fetch(url: str, dest, tag: str = PHOTO_TAG) -> str | None:
     """The file, from a photograph host only. Returns why not, or None. A forward to another host is not followed."""
     for _ in range(3):
         host = urlparse(url).hostname or ""
         if not consent.photo_host(host):
             return f"kept on {host}, which is not one of the photograph hosts"
-        r = http_get(url, tag=PHOTO_TAG, stream_to=dest, redirects=False)
+        r = http_get(url, tag=tag, stream_to=dest, redirects=False)
         if r.status_code in (301, 302, 303, 307, 308) and r.headers.get("location"):
             url = r.headers["location"]
             continue

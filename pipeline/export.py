@@ -28,7 +28,7 @@ import shapely.ops
 from shapely.geometry import LineString, Polygon
 from shapely.geometry.polygon import orient
 
-from . import area as area_cfg, bridges, church, eras, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, infill, lettering, lidar, metro, osm, roofs, shops, streetlife, test_area, trees
+from . import area as area_cfg, bridges, church, eras, fronts, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, infill, lettering, lidar, metro, osm, roofs, shops, streetlife, test_area, trees
 from .common import CELL, OUT, ROOT, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -473,6 +473,7 @@ _era = lambda hsh: hsh[2] if len(hsh) > 2 else 0
 # by the rule of the period), and only for a building that has a period, so older cells read as before.
 GROUND_FLOOR, CORNICE, STOREY = 3.7, 0.25, (2.45, 3.75)
 STOREYS = {"from_the_register": 0, "by_rule": 0}
+READ_FRONTS = {"read": 0, "brick_by_share": 0}     # buildings whose variant the fronts step chose from photographs
 
 
 def _storeys(levels, wall, rise) -> int:
@@ -1490,6 +1491,9 @@ def run(force: bool = False) -> dict:
         b.at[i, "ix"], b.at[i, "iy"] = int(k[0]), int(k[1])
 
     era_of = eras.load()
+    read_fronts = fronts.load()
+    brick_share = fronts.brick_shares()
+    READ_FRONTS.update(read=0, brick_by_share=0)
     levels = dict(zip(*(lambda t: (t.bid, pd.to_numeric(t.nombre_d_etages, errors="coerce")))(heights.load())))
     STOREYS.update(from_the_register=0, by_rule=0)
     entries, tmp = [], CELLS_DIR / "_raw.glb"
@@ -1507,7 +1511,15 @@ def run(force: bool = False) -> dict:
                 st = _storeys(levels.get(r.bid), pr[0] if pr else r.height, pr[2] - pr[0] if pr else 0.0)
                 second = (second & 15) | (st << 4)
                 STOREYS["from_the_register" if st else "by_rule"] += 1
-            hs, low = (hsh & 255, second, era), float(min(zs.min(), g)) - 0.5
+            first = hsh & 255
+            if era and r.bid in read_fronts:          # what the fronts step read from photographs picks the period's variant
+                seen = read_fronts[r.bid]
+                first = fronts.first_byte(first, era, seen)
+                READ_FRONTS["read"] += 1
+            elif era in brick_share and not r.bid.startswith("landmark:"):   # not read: brick as often as the read fronts of its period
+                first = fronts.first_byte(first, era, fronts.by_share(first, second, brick_share[era]))
+                READ_FRONTS["brick_by_share"] += 1
+            hs, low = (first, second, era), float(min(zs.min(), g)) - 0.5
             if CHURCH and r.bid == church.BID:
                 church.add(m, g, low, CLASS_WALL, CLASS_ROOF, _triangulate, _runs)
                 # its east end lies beyond the last cell: a plain apron of paving goes with the church itself
@@ -1631,6 +1643,9 @@ def run(force: bool = False) -> dict:
         "class_encoding": "round(COLOR_0.r * 255 / 40); on walls and roofs what is left over is the building's period, 1 to 8 (eras.py), 0 = none",
         "storeys_encoding": "where a wall has a period: floor(COLOR_0.b * 255 / 16) is its number of upper floors from IGN's count of levels, 0 = not known",
         "storeys": dict(STOREYS),
+        "fronts_encoding": "where the fronts step read a building from photographs, COLOR_0.g is made so that the viewer's own rules "
+                           "(bay width from g % 4, wash from floor(g / 4) % 4, brick from g % 3) draw what was read; no colour comes from a photograph",
+        "fronts": dict(READ_FRONTS),
         "start": start_point(ox, oy, pavement, shapely.union_all(
             [p for p in solids if not p.is_empty and p.distance(here) < 200] + [shapely.Point(x + ox, y + oy).buffer(r) for x, y, r in near_posts]
             + [g.buffer(0.5) for g in tr.geometry[tr.distance(here) < 200]])),

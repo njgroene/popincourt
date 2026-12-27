@@ -49,6 +49,7 @@ STEPS = [
     ("streetlife", "load", "terraces and parking bays", None),
     ("statues", "load", "statues, busts and Wallace fountains (Wikidata, the City's fountain register)", None),
     ("landmarks", "load", "landmark models fitted to LiDAR (churches, town hall, venues, monuments)", None),
+    ("fronts", "run", "each front read from street photographs: brick or stone, the wall's tone, bays, floors", None),
     ("export", "run", "cells, collision, start point", None),
     ("pathcheck", "run", "walkability check", None),
     ("viewpoints", "run", "review viewpoints", None),

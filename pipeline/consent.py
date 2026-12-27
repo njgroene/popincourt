@@ -33,10 +33,12 @@ PROBES = {"paris-outline": 2 * 1024**2, "ign-lidar-index": 2 * 1024**2, "ign-pro
 # the open-licence sources the pipeline may talk to at all; consent cannot add to this list
 ALLOWED = ("data.geopf.fr", "opendata.paris.fr", "overpass-api.de", "query.wikidata.org", "api.panoramax.xyz")
 # Panoramax's catalogue holds no photographs: each stays on the instance it was given to. Those hosts may be
-# asked for photograph files only (reference.py), never for anything else.
+# asked for photograph files only (reference.py, fronts.py), never for anything else.
 # The third is the storage the IGN instance keeps its files on: the address the catalogue gives for them.
 PHOTO_HOSTS = ("panoramax.ign.fr", "panoramax.openstreetmap.fr", "panoramax-storage-public-fast.s3.gra.perf.cloud.ovh.net")
 PHOTO_TAG = "panoramax-reference-photos"
+FRONTS_TAG = "panoramax-front-photos"          # the photographs each front is read from (fronts.py)
+PHOTO_TAGS = (PHOTO_TAG, FRONTS_TAG)
 
 
 def photo_host(host: str) -> bool:
@@ -92,7 +94,7 @@ def room(tag: str) -> float:
 def before(tag: str, url: str) -> None:
     """Called before every request. Raises ConsentNeeded unless the request is covered."""
     host = urlparse(url).hostname or ""
-    if not any(host == h or host.endswith("." + h) for h in ALLOWED) and not (tag == PHOTO_TAG and photo_host(host)):
+    if not any(host == h or host.endswith("." + h) for h in ALLOWED) and not (tag in PHOTO_TAGS and photo_host(host)):
         raise ConsentNeeded(f"{host} is not one of the open-licence sources the pipeline may use ({', '.join(ALLOWED)}); "
                             f"that list is in pipeline/consent.py and a plan cannot add to it")
     if tag in PROBES:
