@@ -143,6 +143,298 @@ vec3 carPaint(float h) {
          : vec3(0.520, 0.600, 0.640);
 }
 
+// ---- Bakeries. Matching entries across the three tables describe one shop (sheet.ts).
+// A: surface (see facing), body and trim paints, fascia (plain, rule, steps, light box).
+// B: head (plain, fan, radius, grid, wheat, diamonds, steps), base (panel, rib, check,
+// brass, low, waves), door (units left/right/centre, tens glass/panel/pair/oculus),
+// awning (none, festoon, stripes, words, bonnets, plain).
+// C: stock (sticks, boules, tarts, mixed, cake case), closure (boards, linen, grille,
+// roller), lamps (none, globe, cone, cluster), cloth paint. Picks and letters in export.py.
+uniform vec2 uFront;        // for pictures: x a design to draw every bakery with (-1 = by the rule), y 1 = every food shop is a bakery
+const vec3 PAINT[28] = vec3[28](
+    vec3(0.240, 0.400, 0.320), vec3(0.520, 0.210, 0.240), vec3(0.210, 0.290, 0.480), vec3(0.940, 0.900, 0.790),   // 0 carriage green, bordeaux, navy, cream
+    vec3(0.170, 0.170, 0.220), vec3(0.880, 0.710, 0.370), vec3(0.740, 0.290, 0.230), vec3(0.920, 0.740, 0.720),   // 4 black, ochre, oxblood, powder pink
+    vec3(0.500, 0.630, 0.510), vec3(0.640, 0.780, 0.880), vec3(0.955, 0.955, 0.940), vec3(0.870, 0.870, 0.860),   // 8 sage, sky faience, white, grey marble
+    vec3(0.890, 0.830, 0.710), vec3(0.520, 0.370, 0.290), vec3(0.870, 0.750, 0.570), vec3(0.280, 0.300, 0.340),   // 12 travertine, brown stoneware, pale oak, anthracite
+    vec3(0.870, 0.710, 0.360), vec3(0.930, 0.560, 0.250), vec3(0.250, 0.420, 0.700), vec3(0.640, 0.410, 0.350),   // 16 gilt, orange, royal blue, red granito
+    vec3(0.890, 0.760, 0.450), vec3(0.240, 0.480, 0.500),                                                        // 20 gold mosaic, teal
+    vec3(0.64,0.82,0.76), vec3(0.82,0.85,0.61), vec3(0.32,0.18,0.29), // celadon, pistachio, plum
+    vec3(0.99,0.86,0.54), vec3(0.64,0.27,0.18), vec3(0.34,0.39,0.19)); // butter, clay, olive
+const vec4 BK_A[20] = vec4[20](
+    vec4(0.0, 1.0, 16.0, 1.0), vec4(7.0, 13.0, 3.0, 0.0), vec4(3.0, 22.0, 0.0, 1.0), vec4(0.0, 2.0, 3.0, 1.0),
+    vec4(2.0, 20.0, 4.0, 2.0), vec4(0.0, 10.0, 6.0, 1.0), vec4(1.0, 4.0, 16.0, 1.0), vec4(0.0, 0.0, 3.0, 0.0),
+    vec4(4.0, 23.0, 24.0, 2.0), vec4(3.0, 18.0, 10.0, 1.0), vec4(5.0, 19.0, 3.0, 3.0), vec4(6.0, 25.0, 13.0, 0.0),
+    vec4(5.0, 1.0, 11.0, 0.0), vec4(4.0, 24.0, 7.0, 0.0), vec4(7.0, 26.0, 17.0, 2.0), vec4(8.0, 15.0, 14.0, 0.0),
+    vec4(7.0, 14.0, 4.0, 0.0), vec4(3.0, 7.0, 24.0, 0.0), vec4(0.0, 27.0, 20.0, 1.0), vec4(2.0, 10.0, 18.0, 2.0));
+const vec4 BK_B[20] = vec4[20](
+    vec4(1.0, 0.0, 2.0, 0.0), vec4(0.0, 1.0, 1.0, 3.0), vec4(2.0, 2.0, 0.0, 0.0), vec4(3.0, 0.0, 11.0, 1.0),
+    vec4(4.0, 3.0, 2.0, 0.0), vec4(0.0, 0.0, 0.0, 4.0), vec4(1.0, 3.0, 22.0, 0.0), vec4(5.0, 2.0, 10.0, 0.0),
+    vec4(6.0, 4.0, 31.0, 0.0), vec4(2.0, 5.0, 30.0, 0.0), vec4(0.0, 1.0, 1.0, 0.0), vec4(0.0, 4.0, 2.0, 2.0),
+    vec4(0.0, 1.0, 0.0, 3.0), vec4(2.0, 4.0, 22.0, 0.0), vec4(0.0, 1.0, 1.0, 5.0), vec4(3.0, 4.0, 0.0, 0.0),
+    vec4(2.0, 1.0, 2.0, 0.0), vec4(0.0, 2.0, 1.0, 4.0), vec4(4.0, 0.0, 12.0, 0.0), vec4(0.0, 5.0, 0.0, 5.0));
+const vec4 BK_C[20] = vec4[20](
+    vec4(0.0, 0.0, 1.0, 0.0), vec4(1.0, 1.0, 2.0, 3.0), vec4(2.0, 2.0, 3.0, 0.0), vec4(3.0, 0.0, 2.0, 2.0),
+    vec4(0.0, 3.0, 0.0, 0.0), vec4(2.0, 1.0, 1.0, 6.0), vec4(3.0, 2.0, 3.0, 0.0), vec4(1.0, 0.0, 2.0, 0.0),
+    vec4(4.0, 2.0, 1.0, 0.0), vec4(0.0, 3.0, 3.0, 0.0), vec4(4.0, 3.0, 2.0, 0.0), vec4(3.0, 2.0, 0.0, 5.0),
+    vec4(1.0, 3.0, 2.0, 3.0), vec4(2.0, 1.0, 3.0, 0.0), vec4(0.0, 2.0, 1.0, 17.0), vec4(1.0, 2.0, 2.0, 0.0),
+    vec4(3.0, 1.0, 2.0, 0.0), vec4(4.0, 1.0, 1.0, 24.0), vec4(1.0, 0.0, 1.0, 0.0), vec4(0.0, 3.0, 3.0, 18.0));
+const float BK_PICK[108] = float[108](
+    0.0, 1.0, 3.0, 5.0, 7.0, 9.0, 10.0, 12.0, 14.0, 15.0, 16.0, 19.0,
+    0.0, 0.0, 1.0, 1.0, 3.0, 3.0, 7.0, 7.0, 12.0, 16.0, 18.0, 18.0,
+    0.0, 0.0, 1.0, 3.0, 3.0, 5.0, 6.0, 7.0, 7.0, 12.0, 16.0, 18.0,
+    0.0, 2.0, 3.0, 4.0, 4.0, 5.0, 6.0, 6.0, 7.0, 15.0, 18.0, 18.0,
+    2.0, 2.0, 4.0, 4.0, 5.0, 6.0, 6.0, 7.0, 8.0, 9.0, 17.0, 18.0,
+    2.0, 4.0, 6.0, 8.0, 8.0, 8.0, 9.0, 9.0, 10.0, 13.0, 15.0, 19.0,
+    9.0, 10.0, 10.0, 11.0, 11.0, 12.0, 12.0, 13.0, 14.0, 15.0, 16.0, 19.0,
+    10.0, 11.0, 12.0, 13.0, 13.0, 14.0, 14.0, 15.0, 16.0, 17.0, 19.0, 19.0,
+    1.0, 5.0, 13.0, 14.0, 15.0, 15.0, 16.0, 16.0, 17.0, 17.0, 19.0, 19.0);
+// BOULANGERIE, then PATISSERIE, in the sign alphabet (pipeline/lettering.py): the letter, where it starts, its width
+const vec3 WORDS[21] = vec3[21](
+    vec3(1.0, 0.00, 0.60), vec3(14.0, 0.77, 0.78), vec3(20.0, 1.72, 0.66), vec3(11.0, 2.55, 0.50), vec3(0.0, 3.22, 0.70), vec3(13.0, 4.09, 0.68),
+    vec3(6.0, 4.94, 0.78), vec3(4.0, 5.89, 0.54), vec3(17.0, 6.60, 0.60), vec3(8.0, 7.37, 0.08), vec3(4.0, 7.62, 0.54),
+    vec3(15.0, 0.00, 0.58), vec3(0.0, 0.75, 0.70), vec3(19.0, 1.62, 0.62), vec3(8.0, 2.41, 0.08), vec3(18.0, 2.66, 0.58), vec3(18.0, 3.41, 0.58),
+    vec3(4.0, 4.16, 0.54), vec3(17.0, 4.87, 0.60), vec3(8.0, 5.64, 0.08), vec3(4.0, 5.89, 0.54));
+const float WORD_W0 = 8.16, WORD_W1 = 6.43;
+
+float hash1(float a, float b) { return fract(sin(a * 12.9898 + b * 78.233) * 43758.5453); }
+
+// A trade's word painted on cloth or glass: how much of a stroke lies at p, which is in capital heights from
+// the foot of the first letter. Strokes are drawn fatter than on a fascia, the letters being small.
+float word(float which, vec2 p, float px) {
+    if (p.y < -0.12 || p.y > 1.12 || p.x < -0.1) return 0.0;
+    float g = -1.0, x0 = 0.0;
+    for (int i = 0; i < 11; i++) {
+        vec3 l = WORDS[which < 0.5 ? i : 11 + (i > 9 ? 9 : i)];
+        if (p.x > l.y - 0.085 && p.x <= l.y + l.z + 0.085) { g = l.x; x0 = l.y; }
+    }
+    if (g < 0.0) return 0.0;
+    float d = texture2D(uGlyphs, (vec2(mod(g, 8.0), floor(g / 8.0)) + (vec2(p.x - x0, p.y) + 0.2) / 1.4) / 8.0).r;
+    return smoothstep(0.56, 0.68, d) * (1.0 - smoothstep(0.25, 0.6, px));
+}
+
+// What a frame is faced with, over its paint: 2 mosaic, 3 faience, 4 stone slabs, 5 small tiles, 7 slats
+vec3 facing(float frame, vec3 c, vec2 p, float px) {
+    float fine = 1.0 - smoothstep(0.015, 0.05, px);
+    if (frame < 1.5 || frame > 7.5 || (frame > 5.5 && frame < 6.5)) return c;
+    if (frame < 2.5) {
+        vec2 q = floor(p / 0.05);
+        return c * (1.0 + (0.34 * hash1(q.x, q.y) - 0.17) * fine);                                   // tesserae, no two alike
+    }
+    if (frame < 3.5) {
+        vec2 q = floor(p / 0.15), f = fract(p / 0.15);
+        float joint = max(step(f.x, 0.09), step(f.y, 0.09)) * fine;
+        return mix(c * (0.96 + 0.08 * hash1(q.x, q.y)), vec3(0.960, 0.955, 0.930), joint);          // glazed tiles, pale joints
+    }
+    if (frame < 4.5) {
+        vec2 f = fract(vec2(p.x / 0.90, (p.y - 0.25) / 0.66));
+        float joint = max(step(f.x, 0.022), step(f.y, 0.03)) * fine;
+        float vein = 1.0 - smoothstep(0.0, 0.05, abs(texture2D(uPaper, p * 0.047 + 0.3).g - 0.5));
+        return c * (1.0 - 0.16 * vein) * (1.0 - 0.30 * joint);                                       // slabs: a joint, a few veins
+    }
+    if (frame < 5.5) {
+        vec2 q = floor(p / vec2(0.065, 0.22)), f = fract(p / vec2(0.065, 0.22));
+        float joint = max(step(f.x, 0.16), step(f.y, 0.06)) * fine;
+        return c * (0.90 + 0.20 * hash1(q.x, q.y) * fine) * (1.0 - 0.25 * joint);                   // upright stoneware tiles
+    }
+    float q = floor(p.x / 0.095), f = fract(p.x / 0.095);
+    return c * (0.94 + 0.12 * hash1(q, 3.0) * fine) * (1.0 - 0.32 * step(f, 0.13) * fine);          // slats and the gaps between
+}
+
+// Display relative to counter height. Keep the whole display in the paint layer:
+// the ink pass outlines its silhouette against the light, not each score in a loaf.
+vec4 baked(float stock, float x, float y, float seed, vec3 wood, float fine) {
+    vec3 crust = vec3(0.90,0.54,0.20), flour = vec3(1.0,0.87,0.57), dark = vec3(0.31,0.20,0.18);
+    if (y < 0.0) return vec4(y > -0.055 ? dark : y > -0.10 ? flour : wood * 0.82, 0.88);
+    float bin = floor(x / 0.74), u = mod(x,0.74) - 0.37;
+    if (stock == 2.0 && mod(bin,3.0) == 1.0) {
+        // A cake on a raised salver, with a second tier and a crown of berries.
+        float a = abs(u);
+        if (y<0.24 && a<0.035+max(0.0,0.15-y*1.6)) return vec4(flour,0.94);
+        if (abs(y-0.24)<0.028 && a<0.34) return vec4(dark,0.96);
+        if (y>0.26 && y<0.64 && a<(y<0.46 ? 0.28 : 0.17))
+            return vec4(mod(y-0.26,0.19)<0.048 ? crust : vec3(1.0,0.91,0.79),0.94);
+        if (length(vec2(a-0.074,y-0.65))<0.065) return vec4(vec3(0.77,0.12,0.18),0.96);
+    } else if (stock == 0.0 || (stock == 3.0 && mod(bin,3.0) == 1.0)) {
+        // Five scored sticks fan out from a woven hamper.
+        float pitch = 0.089 + 0.043*y, k = clamp(floor(u/pitch+0.5),-2.0,2.0);
+        float r = hash1(bin+seed,k), dx = u-k*pitch, h = 0.81 + 0.27*r - 0.06*abs(k);
+        if (y < 0.32 && abs(u) < 0.22+0.21*y) {
+            float weave = step(0.5,fract(u*9.0+floor(y*18.0)*0.5));
+            return vec4(y > 0.27 ? dark : mix(crust,dark,0.32+0.23*fine*weave),0.91);
+        }
+        float d = length(vec2(dx, max(0.0,y-h)*0.55));
+        if (d < 0.065) {
+            float cut = step(0.68,fract(y*5.6-dx*4.5+r))*step(abs(dx),0.041);
+            return vec4(d > 0.049 ? dark : mix(crust,flour,0.18*r+0.76*cut),0.96);
+        }
+    } else {
+        bool cake = stock == 2.0 || stock == 4.0;
+        float spacing = cake ? 0.39 : 0.47, row = floor(y/spacing), t = mod(y,spacing);
+        float a = x/(cake ? 0.40 : 0.55)+row*0.5, b = abs(fract(a)-0.5);
+        float r = hash1(floor(a)+seed,row);
+        if (row < (stock == 2.0 ? 1.0 : 2.0)) {
+            if (t < 0.047) return vec4(dark,0.95);
+            if (cake) {
+                float h = 0.16 + 0.10*r;
+                vec3 berry = vec3(0.72,0.12,0.19);
+                if (b < 0.39 && t < h) return vec4(t < h-0.045 ? mix(flour,dark,0.7*step(0.5,r)) : vec3(1.0,0.93,0.84),0.94);
+                if (length(vec2(b*0.40,t-h)) < 0.057) return vec4(berry,0.96);
+            } else {
+                float d = length(vec2(b*2.15,(t-0.11)/(0.17+0.08*r)));
+                if (d < 1.0) return vec4(d > 0.85 ? dark : mix(crust,flour,0.2*r+0.69*step(0.68,fract(a*4.0+t*2.3))),0.94);
+            }
+        }
+    }
+    return vec4(0.0);
+}
+
+// A door takes a fixed width. Divide each remaining run into equal lights,
+// independently of the windows upstairs. part: paint, lit glass, closure, lamp.
+vec4 front(vec4 A, vec4 B, vec4 C, float sh, float x, float SW, float v, float px,
+           bool shut, float corner, out float part, out float tr) {
+    part = 0.0; tr = 0.0;
+    if (v>3.56) return vec4(0.0);
+    vec3 body = PAINT[int(A.y)], trimC = PAINT[int(A.z)], cream = PAINT[3], ink = PAINT[4];
+    float fine = 1.0-smoothstep(0.016,0.065,px), edge = min(x,SW-x);
+    vec3 surface = facing(A.x,body,vec2(x,v),px);
+    if (v > 2.89) {
+        float e = min(edge,0.33-abs(v-3.23));
+        if (A.w == 3.0 && e > 0.05) { part = 3.0; return vec4(cream,0.92); }
+        if (A.w == 1.0 && abs(e-0.081)<0.019) return vec4(trimC,0.86);
+        if (A.w == 2.0 && e < 0.05+0.055*floor(max(0.0,0.57-edge)/0.19)) return vec4(trimC,0.86);
+        return vec4(mix(body,surface,0.22)*(e<0.042 ? 0.74 : 1.0),0.88);
+    }
+    float place = corner > 0.5 ? corner-1.0 : mod(B.z,10.0);
+    if (place == 2.0 && SW < 3.6) place = 0.0;
+    float style = floor(B.z/10.0), dw = min(SW*0.55,style == 2.0 ? 1.76 : 1.29);
+    float left = place == 2.0 ? (SW-dw)*0.5 : place*(SW-dw);
+    bool door = x >= left && x <= left+dw;
+    float span = door ? dw : x < left ? left : SW-left-dw;
+    float count = door ? 1.0 : max(1.0,floor(span/(B.x == 1.0 || B.w == 4.0 ? 2.0 : 3.0)+0.5));
+    float w = max(0.01,span/count), u = mod(x-(door ? left : x<left ? 0.0 : left+dw),w)-0.5*w;
+    float side = w*0.5-abs(u), aw = shut ? 0.0 : B.w;
+    if (aw > 0.0 && (aw != 4.0 || !door)) {
+        float fold = aw == 1.0 ? 2.73 : aw == 4.0 ? 2.29 : 2.44;
+        float hem = fold-0.25-(aw == 1.0 || aw == 4.0 ? 0.092*abs(sin(x*8.6)) : 0.0);
+        float roof = aw == 4.0 ? 2.37+0.49*sqrt(max(0.0,1.0-4.0*u*u/(w*w))) : 2.89;
+        if (v>hem && v<roof) {
+            vec3 cloth = PAINT[int(C.w)];
+            if (aw <= 2.0 && fract(x/(aw == 1.0 ? 0.32 : 0.62))<0.5) cloth = cream;
+            if (aw == 3.0) {
+                float cap = min(0.17,(SW-0.22)/WORD_W0);
+                bool pair = SW>4.5;
+                float second = pair && x>SW*0.5 ? 1.0 : 0.0;
+                float cx = SW*(pair ? 0.26+second*0.48 : 0.5);
+                vec2 pos = vec2(x-cx,v-fold+0.125)/cap+vec2(mix(WORD_W0,WORD_W1,second),1.0)*0.5;
+                cloth = mix(cloth,ink,word(second,pos,px/cap));
+            }
+            if (aw == 5.0 && v<hem+0.044) cloth = cream;
+            return vec4(cloth*(v>fold ? 1.04 : 0.81),0.90);
+        }
+        if (v<hem && v>hem-0.17) tr = 0.35;
+    }
+    float sill = B.y == 4.0 ? 0.19 : B.y == 0.0 ? 0.74 : 0.54;
+    float inset = A.x == 8.0 ? 0.047 : A.x == 0.0 ? 0.135 : 0.097;
+    float s = side-inset, top = 2.78-v;
+    if (B.x == 2.0) {
+        float radius = min(w*0.34,0.58);
+        top = radius-length(max(vec2(0.0),vec2(radius-s,radius-top)));
+    }
+    if (B.x == 6.0) top -= 0.13*floor(max(0.0,0.56-s)/0.18);
+    if (s<0.0 || top<0.0 || v<0.095) {
+        if (A.x == 0.0 && (abs(s+0.067)<0.014 || v<0.22 || v>2.82)) surface *= 0.68;
+        if (A.x == 1.0 && abs(s+0.05)<0.017) surface = trimC;
+        return vec4(surface,0.86);
+    }
+    if (!door && v<sill) {
+        float e = min(s,min(sill-v,v-0.095));
+        if (B.y == 0.0) {
+            float q = fract((u/w+0.5)*max(1.0,floor(w/0.85)));
+            e = min(e,min(q,1.0-q)*0.84);
+            surface *= e<0.066 ? 1.0 : e<0.095 ? 0.56 : 0.88;
+        } else if (B.y == 1.0) surface = facing(7.0,body,vec2(x,v),px);
+        else if (B.y == 2.0 && mod(floor(x*7.0)+floor(v*7.0),2.0)<1.0) surface = trimC;
+        else if (B.y == 3.0 && abs(e-0.063)<0.022) surface = trimC;
+        else if (B.y == 5.0 && abs(v-0.31-0.088*sin(x*10.0))<0.053) surface = trimC;
+        return vec4(v>sill-0.055 ? body*0.55 : surface,0.89);
+    }
+    vec3 glass = mix(vec3(0.32,0.36,0.44),vec3(0.67,0.75,0.80),smoothstep(0.8,2.8,v));
+    if (v>2.245 && (door || B.x == 1.0 || B.x == 4.0 || B.x == 5.0)) {
+        float y = v-2.29;
+        if (y<0.0) return vec4(body,0.94);
+        if (B.x == 1.0) {
+            vec2 q = vec2(u/(w*0.5-inset),y/0.49);
+            float r = length(q);
+            if (r>1.0) return vec4(body,0.91);
+            if (r<0.28 || r>0.92 || abs(sin(atan(max(q.y,0.0001),q.x)*9.0))*r<0.11) return vec4(trimC,0.95);
+            glass = mix(glass,PAINT[5],0.48);
+        } else if (B.x == 4.0) {
+            float a = abs(mod(x,0.40)-0.20);
+            bool wheat = a<0.013 || (a<0.11 && y>0.075 && y<0.37+a && fract((y-a*0.76)*10.0)<0.59);
+            return vec4(wheat ? PAINT[16] : ink,0.92);
+        } else if (B.x == 5.0) {
+            float d = abs(fract(u*2.25)-0.5)+abs(y-0.245)*2.0;
+            if (abs(d-0.5)<0.064) return vec4(body,0.95);
+            if (d<0.5) glass = PAINT[5];
+        }
+        part = shut ? 2.0 : 1.0;
+        return vec4(glass,0.84);
+    }
+    if (shut) {
+        part = 2.0;
+        if (C.y == 0.0) {
+            float f = fract(u/0.24);
+            return vec4(body*(abs(v-1.93)<0.06 || abs(v-0.94)<0.06 ? 0.68 : 1.0-0.36*fine*step(f,0.12)),0.85);
+        }
+        if (C.y == 1.0) return vec4(cream*(0.90+0.075*fine*cos(39.0*x))*(abs(v-1.0)<0.035 ? 0.65 : 1.0),0.83);
+        if (C.y == 2.0) {
+            float net = min(fract((u+v)*5.0),fract((u-v)*5.0));
+            return vec4(mix(glass,ink,mix(0.34,step(net,0.19),fine)),0.89);
+        }
+        return vec4(mix(body,PAINT[11],0.65)*(1.0-0.23*fine*step(fract(v*8.0),0.18)),0.86);
+    }
+    if (door) {
+        float pull = u-0.5*w+inset+0.13;
+        if (style == 2.0) {
+            if (abs(u)<0.041) return vec4(body,0.95);
+            pull = abs(u)-0.125;
+        }
+        if (abs(pull)<0.027 && abs(v-1.13)<0.24) return vec4(PAINT[16],0.98);
+        if (style == 3.0) {
+            float r = length(vec2(u,v-1.56));
+            if (r>0.30) return vec4(r<0.35 ? trimC : body,0.92);
+        }
+        if (v<(style == 1.0 ? 0.72 : 0.23)) return vec4(body*0.83,0.93);
+        if (style != 3.0 && abs(v-1.04)<0.032) return vec4(trimC,0.94);
+    } else {
+        // A sliding service hatch with a projecting metal ledge.
+        if (A.x == 5.0 && B.w == 3.0 && x<(x<left ? 0.0 : left+dw)+0.5*w && w>1.85) {
+            if (abs(v-1.02)<0.06 || abs(v-1.94)<0.045 || u> -0.05) return vec4(trimC,0.96);
+            if (v<1.02) return vec4(surface,0.88);
+            if (v<1.94) {
+                part = 1.0;
+                return vec4(glass*0.52,0.94);
+            }
+        }
+        if (B.x == 3.0 && v>1.68 && (abs(fract(u*2.0)-0.5)<0.043 || abs(v-2.20)<0.024 || v<1.73)) return vec4(body,0.94);
+        if (C.z>0.0 && v>1.72) {
+            float pitch = w/max(1.0,floor(w/1.04)), a = mod(u+0.5*w,pitch)-pitch*0.5;
+            float y = v-(C.z == 3.0 ? 1.98+0.12*cos(floor((u+w*0.5)/pitch)*3.14) : 1.98);
+            if (C.z == 2.0 && y>0.0 && y<0.16 && abs(a)<0.185-0.84*y) return vec4(ink,0.93);
+            if (length(vec2(a,y))<0.112) { part = 3.0; return vec4(vec3(1.0,0.97,0.77),0.99); }
+            if (abs(a)<0.012 && y>0.0) return vec4(ink,0.81);
+        }
+        float clearW = w-2.0*inset;
+        float bins = max(1.0,floor(clearW/0.74+0.5));
+        float shelfX = (u/clearW+0.5)*bins*0.74;
+        if (bins == 1.0 && (C.x == 2.0 || C.x == 3.0)) shelfX += 0.74;
+        vec4 goods = baked(C.x,shelfX,v-max(sill,0.79),sh,mix(body,PAINT[13],0.48),fine);
+        if (goods.a>0.0) return goods;
+    }
+    part = 1.0;
+    return vec4(glass,0.89);
+}
+
 void main(void) {
     float cls = floor(vColor.r * 255.0 / 40.0 + 0.5);
     float era = cls < 1.5 ? floor(vColor.r * 255.0 - cls * 40.0 + 0.5) : 0.0;   // walls and roofs: the building's period
@@ -199,6 +491,8 @@ void main(void) {
     float over = 0.0;             // how much of the glass here is behind ironwork: a railing stays a dark line against a lit window
     vec3 deco = vec3(0.0);        // what a period puts on the wall: shutters, a stone surround, a spandrel, a parapet
     float decoLean = 0.0;         // and how far the wall leans towards it
+    float windowLight = 1.0;     // light falls off below bakery lamps and in deep reveals
+    float boxLit = 0.0;           // a sign box lit from inside
     float wseed = fract(sin(h1 * 12.9898 + h2 * 78.233) * 43758.5453);   // which windows are lit at night: per wall, or per window
     if (wall && vColor.a > 0.7) {
         // a wall that holds a real shop says so: its kind in the alpha, its first bay and bay count next to the height
@@ -444,6 +738,19 @@ void main(void) {
                         if (recent) openCol = abs(fu) > dw - 0.06 || abs(fu) < 0.03 || v > dh - 0.06 ? vec3(0.400, 0.420, 0.480) : vec3(0.640, 0.710, 0.790);   // glass in a steel frame
                         trim = 0.0;
                     }
+                } else if (inBays && (kind > 9.5 || (uFront.y > 0.5 && abs(kind - 2.0) < 0.5))) {
+                    // A bakery, drawn from the table of bakery fronts: the design by the shop's hash and the building's period
+                    if (v <= gf - 0.14) trim = 0.0;
+                    float sh = mod(h1 * 3.0 + sFirst * 7.0 + h2, 60.0);
+                    int D = int(uFront.x > -0.5 ? uFront.x : BK_PICK[int(min(era, 8.0)) * 12 + int(mod(sh, 12.0))]);
+                    if (timed) wseed = shut ? 1.0 : 0.0;
+                    float part, tr;
+                    vec4 p = front(BK_A[D], BK_B[D], BK_C[D], sh, u - margin - sFirst * w, sCount * w, v, pxu,
+                                   shut, kind > 9.5 ? code - 244.0 : 0.0, part, tr);
+                    trim = max(trim, tr);
+                    windowLight = 0.38 + 0.55*smoothstep(0.12,0.70,p.g);
+                    if (p.a > 0.0 && (part < 0.5 || part > 2.5)) { band = p.rgb; lean = p.a; boxLit = part > 2.5 ? 1.0 : 0.0; }
+                    else if (p.a > 0.0) { opening = 1.0; openCol = p.rgb; lean = p.a; unlit = part > 1.5; }
                 } else if (kind > -0.5) {
                     if (v <= gf - 0.14) trim = 0.0;                        // a shopfront covers the wall's own lines
                     // A real shop (OpenStreetMap), drawn by type. The frame is always the Paris devanture en
@@ -754,7 +1061,7 @@ void main(void) {
             if (uSeason.y > 0.5) base = vec3(0.560, 0.510, 0.500);
             wuv = vWorld.xz + vWorld.y * 0.7 + vec2(h1, h2);
         } else if (prop) {
-            base = letter ? (vColor.a > 0.85 ? vec3(0.300, 0.310, 0.400) : vec3(0.975, 0.960, 0.915))   // lettering, dark or pale
+            base = letter ? (vColor.a > 0.86 ? vec3(0.300, 0.310, 0.400) : vec3(vColor.a > 0.84 ? vec3(0.900, 0.740, 0.380) : vec3(0.975, 0.960, 0.915)))   // lettering: dark, gilt or pale
                  : vColor.a < 0.135 ? vec3(0.330, 0.340, 0.400)   // tyres, saddles: ink blue-grey
                  : vColor.a < 0.235 ? vec3(0.470, 0.560, 0.520)   // painted metal: grey-green
                  : vColor.a < 0.265 ? vec3(0.520, 0.570, 0.660)   // the glass of a window in a hand-built landmark
@@ -846,7 +1153,7 @@ void main(void) {
         if (uGlow > 0.0) {
             // a lit window, a shopfront left on, the glass of a street lamp
             if (wall && opening > 0.5 && opening < 1.5 && !unlit && wseed < (lean >= 0.0 ? 0.55 : uHome)) {
-                col = mix(col, vec3(1.0, 0.86, 0.56) * (0.86 + 0.28 * blotch), uGlow);
+                col = mix(col, vec3(1.0, 0.86, 0.56) * (0.86 + 0.28 * blotch), uGlow * windowLight);
                 col = mix(col, vec3(0.170, 0.165, 0.230), over * uGlow);      // a railing in front of the light: dark against it
             }
             if (prop && vColor.a > 0.5 && vColor.a < 0.55) col = mix(col, vec3(1.0, 0.97, 0.82), uGlow);
@@ -854,7 +1161,7 @@ void main(void) {
             // sign of a métro entrance; the red lamps of an Art Nouveau one
             if ((letter && !shut) || (prop && vColor.a > 0.79 && vColor.a < 0.81)) col = mix(col, day, uGlow);
             if (prop && vColor.a > 0.67 && vColor.a < 0.71) col = mix(col, vec3(1.0, 0.62, 0.42), uGlow);
-            if (wall && band.r > 0.0 && opening < 0.5 && wseed < 0.55) col = mix(col, day, 0.8 * uGlow);
+            if (wall && band.r > 0.0 && opening < 0.5 && wseed < 0.55) col = mix(col, boxLit > 0.5 ? vec3(1.0, 0.935, 0.760) : day, (boxLit > 0.5 ? 0.95 : 0.8) * uGlow);
         }
     }
 
@@ -1210,6 +1517,7 @@ export class Look {
     this.meshMaterial.setParameter('uFar', FAR);
     this.meshMaterial.setParameter('uHours', this.paper);       // until hours.ts gives the table: no hours kept
     this.meshMaterial.setParameter('uHoursRows', 0);
+    this.meshMaterial.setParameter('uFront', [-1, 0]);          // shopfronts by the rule
     this.meshMaterial.update();
 
     this.quadMaterial = new pc.ShaderMaterial({

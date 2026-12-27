@@ -384,6 +384,8 @@ def _lines(g):
 # Real shops. The viewer lays a facade out in bays from the run length, the wall height and the building's
 # hash; _bays repeats that rule so a shop can be given whole bays. A shop's bays carry its kind in COLOR_0
 # alpha (184 + 6 * kind) and, added to the wall height in TEXCOORD_1.y, 128 * (first bay + 128 * bays).
+# The five alphas after a kind's own are free: +1 or +2 says that the shop's left or right end (seen from the
+# street) is a street corner of its building, which the viewer's table-drawn fronts (the bakery) put the door at.
 # A place whose hours are known (hours.py) also carries its row there, so that the viewer can open and shut
 # it by the clock: the low 11 bits as 512 * row added to the run's length in TEXCOORD_1.x (the length is
 # under 512 m and kept to 1/16 m, so both stay exact in a float), the next 3 as 128 * 2048 * row in
@@ -426,7 +428,23 @@ def _knots(U, Z, tol=0.05):
 SHOP_PLACED = {"placed": 0, "no_front": 0, "low_or_short": 0, "same_bay": 0}
 SIGN_TWO = 0.235                  # a name smaller than this on one line is set on two, at most this high
 SIGN_CAP, SIGN_MIN = 0.32, 0.17   # height of a capital on a fascia, and the least it may shrink to
-SIGN_LIGHT, SIGN_DARK = 212, 222  # COLOR_0 alpha of lettering (class 6): pale letters, dark letters
+SIGN_LIGHT, SIGN_DARK, SIGN_GILT = 212, 222, 217  # COLOR_0 alpha of lettering (class 6): pale, dark and gilt letters
+SIGN_ALPHA = {False: SIGN_LIGHT, True: SIGN_DARK, 2: SIGN_GILT}
+# Bakeries are drawn from the viewer's table of twenty fronts (look.ts: BK_A, BK_B, BK_C). Which one: a row of
+# twelve for each period of building, 0 to 8, read at the shop's hash (the same table as look.ts: BK_PICK).
+BAKERY_PICK = [
+    [0, 1, 3, 5, 7, 9, 10, 12, 14, 15, 16, 19],
+    [0, 0, 1, 1, 3, 3, 7, 7, 12, 16, 18, 18],
+    [0, 0, 1, 3, 3, 5, 6, 7, 7, 12, 16, 18],
+    [0, 2, 3, 4, 4, 5, 6, 6, 7, 15, 18, 18],
+    [2, 2, 4, 4, 5, 6, 6, 7, 8, 9, 17, 18],
+    [2, 4, 6, 8, 8, 8, 9, 9, 10, 13, 15, 19],
+    [9, 10, 10, 11, 11, 12, 12, 13, 14, 15, 16, 19],
+    [10, 11, 12, 13, 13, 14, 14, 15, 16, 17, 19, 19],
+    [1, 5, 13, 14, 15, 15, 16, 16, 17, 17, 19, 19],
+]
+BAKERY_LETTERS = [2, False, True, False, True, True, 2, False, True, False, True, True, False, False, False, False, True, True, False, True]   # per design: pale, dark or gilt (2)
+TRADE_WORD = {"bakery": "BOULANGERIE"}   # lettered on the fascia of a place OpenStreetMap has no name for
 SIGNS = {"lettered": 0, "no_name": 0, "no_room": 0, "shortened": 0, "two_lines": 0}
 SIGN_LINKS = {"DE", "DU", "DES", "D'", "LA", "LE", "LES", "L'", "ET", "&", "A", "AU", "AUX", "EN", "-", "+", "/", "THE", "OF", "AND"}
 PALE_PAINT = {3}
@@ -435,6 +453,7 @@ SIGN_MARK = 0.27                  # share of a one-bay fascia kept for the disc 
 
 def _sign(kind, first, n, hsh):
     """(first bay, bays, dark letters?) for a shop's name, or None. Repeats the viewer's choice of front.
+    Dark letters is True, False or 2 for gilt (SIGN_ALPHA).
     The first bay can be fractional: a one-bay front with a disc or a cross has the mark at its left end."""
     sh = (hsh[0] * 3 + first * 7 + hsh[1]) % 60
     pick = sh // 4
@@ -442,6 +461,8 @@ def _sign(kind, first, n, hsh):
     jp = kind == "japanese" or (kind in ("restaurant", "shop") and sh % 4 < 1)
     if kind == "vacant":
         return None
+    if kind == "bakery":                          # every bakery front keeps its whole fascia for the name
+        return first, n, BAKERY_LETTERS[BAKERY_PICK[min(_era(hsh), 8)][sh % 12]]
     if jp:
         dark = pick % 3 == 1                      # pale cypress
     elif kind == "food_shop":
@@ -497,6 +518,17 @@ def _bays(U, H, hsh):
     return nb, (U - 2 * BAY_MARGIN) / nb
 
 
+def _street_corner(ring, r):
+    """(start, end): does run r of a ring begin, and end, where another street front of the building meets it?"""
+    v, L, off, tot, rid, front, street = ring[:7]
+    ids = [i for i in range(len(v)) if rid[i] == r and L[i] > 1e-3]
+    if not ids:
+        return False, False
+    a, b = min(ids, key=lambda i: off[i]), max(ids, key=lambda i: off[i])
+    p, q = (a - 1) % len(v), (b + 1) % len(v)
+    return bool(street[a] and street[p] and rid[p] != r), bool(street[b] and street[q] and rid[q] != r)
+
+
 def _shop_bays(rings, pois, hq, hsh):
     """{(ring, run): per-bay (alpha, segment code) or None} for the places of one building."""
     found = {}
@@ -535,6 +567,7 @@ def _shop_bays(rings, pois, hq, hsh):
         i = int(np.where(rings[ri][4] == r)[0][0])
         nb, w = _bays(rings[ri][3][i], hq(ri, r), hsh)
         arr, bays, door = [None] * nb, sorted(slot), hsh[1] % nb
+        at_start, at_end = _street_corner(rings[ri], r)
         for j, bay in enumerate(bays):
             side = SHOP_SIDE if w < 3.0 else 1         # on a front of wide bays a shop takes fewer of them
             lo = max(bay - side, 0 if j == 0 else (bays[j - 1] + bay) // 2 + 1)
@@ -542,12 +575,12 @@ def _shop_bays(rings, pois, hq, hsh):
             lo, hi = (max(lo, door + 1), hi) if bay > door else (lo, min(hi, door - 1))
             n = min(hi - lo + 1, 15)
             for k in range(lo, lo + n):
-                arr[k] = (SHOP_CODE[slot[bay][0]], lo + 128 * n, slot[bay][2])
+                arr[k] = (SHOP_CODE[slot[bay][0]] + (1 if at_start and lo == 0 else 2 if at_end and lo + n == nb else 0), lo + 128 * n, slot[bay][2])
             SHOP_PLACED["placed"] += 1
             if slot[bay][2]:
                 fronts.append((slot[bay][2], ri, r, BAY_MARGIN + (lo + n / 2) * w))
             s = _sign(slot[bay][0], lo, n, hsh)
-            text = lettering.clean(slot[bay][1] or "")
+            text = lettering.clean(slot[bay][1] or "") or TRADE_WORD.get(slot[bay][0], "")
             if len(text.replace(" ", "")) < 2:
                 SIGNS["no_name"] += 1
             elif s is None or s[1] <= 0:
@@ -593,7 +626,7 @@ def add_sign(m: Mesh, ring, u0, u1, text, dark, z, hsh, row=0):
     a, b = v[i], v[(i + 1) % len(v)]
     d = (b - a) / L[i]
     nrm = (d[1], -d[0], 0.0)
-    col = (CLASS_TREE, hsh[0], hsh[1], SIGN_DARK if dark else SIGN_LIGHT)
+    col = (CLASS_TREE, hsh[0], hsh[1], SIGN_ALPHA[dark])
     g, c, org = lettering.GRID, lettering.CELL, lettering.ORIGIN
     mid = z + SIGN_CAP / 2                              # the middle of the fascia
     foots = [mid - cap / 2] if len(lines) == 1 else [mid + 0.045, mid - 0.045 - cap]
