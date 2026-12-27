@@ -156,8 +156,12 @@ Each step is shown with a picture of what it produces in the [README](../README.
   varies with the distance in from its outline (a building round a courtyard), whichever fits the
   returns better. So the massing is measured, to about a metre; nothing on it is. Buildings IGN
   calls Eglise, Basilique or Chapelle get round-headed windows, a rose on a gable end and belfry
-  openings on towers; the others keep ordinary windows. A landmark loses its shopfronts.
-  `landmarks_stats.json` lists what was modelled and what was skipped.
+  openings on towers; the others keep ordinary windows. Two rules keep that honest on a church of
+  our time: a gable end gets its rose only where the wall is tall enough to hold one, and a flat
+  roof whose returns the survey classes as vegetation, lying on the roof and not above it, is a roof
+  garden (drawn planted; a church under one keeps plain walls). In the 11th that is the Bon Pasteur,
+  a 1972 church sunk into the grounds of a housing estate. A landmark loses its shopfronts.
+  `landmarks_stats.json` lists what was modelled, what was skipped and the roof gardens found.
 - **Hand models (optional).** A file in `config/landmarks/` replaces or adds to the fitted model of
   the landmark it names under `match` (the IGN name), in any area that landmark falls in; or it adds
   one IGN does not list, standing at `place: [x, y]` (Lambert-93) under its own `name`, in any area
@@ -168,7 +172,8 @@ Each step is shown with a picture of what it produces in the [README](../README.
   draws: `pose` standing, seated, kneeling, bust, equestrian or lion, a `height`, the height `z` of
   its feet, `at`, `face_deg`, and for a standing one `robe` and `arms`) and `group` (some of these
   repeated, turned about the axis by each angle of `about_deg`), each in a material (stone, roof,
-  bronze, metal, wood, pale, red, gilt). `places: [[x, y], ...]` stands the same model at several
+  bronze, metal, wood, pale, red, gilt, glass, tile, green, yellow, planted). A box whose foot is
+  1.5 m or more off the ground gets an underside (a balcony, a canopy, an eave). `places: [[x, y], ...]` stands the same model at several
   points, and `name` beside `match` names a monument IGN leaves unnamed. `profile` also takes a point (`profile 653332,6863241`). To write one:
   `python -m pipeline.landmarks profile "<name>"` prints the measured radius at each height of a
   monument, and `python -m pipeline.landmarks draft "<name>"` writes the fit out as a file to edit;
@@ -205,6 +210,19 @@ Each step is shown with a picture of what it produces in the [README](../README.
   windows the front has, its four columns, the dormer with the arms and the clock from two photographs
   looked at as reference (Wikimedia Commons), which is as far as a photograph goes here: nothing of it
   is in the model. Its courtyard walls and the tower's other three faces are guesses.
+- **More buildings by hand.** Three in the 11th are done the way the Mairie is, each file's header
+  saying what is measured, what a photograph gave and what is a guess. Saint-Joseph des Nations
+  (`eglise_saint_joseph_des_nations.yaml`, 81 parts): plan, roofs, tower, spire and buttress lines
+  from the returns; doors, clocks and belfry openings from three photographs. Sainte-Marguerite
+  (`eglise_sainte_marguerite.yaml`, 78 parts): front block, low nave, high crossing and choir, arms,
+  chapels and tower from the returns; the pediment, doors and the tower's slate from three
+  photographs; its side windows and east end are guesses. The Bataclan (`le_bataclan.yaml`, 66
+  parts): the front's levels, balcony, canopy, tiled roof, attic and the hall from the returns; the
+  counts and the colours of the front from two photographs, as flat bands; no lettering. Its five
+  first-floor windows are the `arcade` pattern, which is close and not a survey. Its outer walls
+  stand on IGN's outline so that they meet the neighbours; the churches follow the LiDAR, which lies
+  up to a metre from IGN's outline. The Bon Pasteur's file (`eglise_du_bon_pasteur.yaml`) adds a
+  door to a fit that is otherwise left alone.
 - **Statues and Wallace fountains.** `statues` asks Wikidata for every sculpture with a position in
   the area's bounding box (CC0; cached, never asked twice) and reads the Wallace fountains from the
   City's drinking-fountain register. Neither says what a work looks like, and LiDAR cannot: a statue
@@ -250,8 +268,9 @@ The look (ink and watercolour) is entirely in `web/src/look.ts` and does not dep
 - **Landmarks.** The fitted models give a landmark its true bulk, towers and roof, not its
   architecture: no portico, no columns, no sculpture, and a monument is a tapering block. A landmark
   IGN does not list as a named place with a real outline (many theatres are a point) stays an
-  ordinary building. Seven have a hand model: six files in `config/landmarks/` and Saint-Ambroise
-  (older, written as code in `pipeline/church.py`). A town hall's doors and windows are one pattern
+  ordinary building. Eleven have a hand model: ten files in `config/landmarks/` (one of them only
+  adds a door) and Saint-Ambroise (older, written as code in `pipeline/church.py`). A church's
+  windows in a hand model are still the viewer's rule, spaced to the wall, not counted. A town hall's doors and windows are one pattern
   sized to the wall, not a survey of that town hall.
 - **Statues.** A statue is where Wikidata puts it, which can be a few metres off, and looks like
   every other statue in its pose: the registers hold no shape, size or direction. Works Wikidata

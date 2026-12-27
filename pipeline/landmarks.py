@@ -20,6 +20,9 @@ What is measured: where each part stands, the height of its walls and the shape 
 by rule: everything on the walls. A church (Eglise, Basilique, Chapelle) gets the church walls the
 viewer already draws (round-headed windows along the sides, a rose on a gable end, belfry openings on
 a tower); every other landmark keeps ordinary windows. Nothing is read from photographs or drawings.
+Two rules keep that honest on a church of our time. A gable end gets its rose only where the wall is tall
+enough to hold one. And a flat roof whose returns the survey classes as vegetation, lying on the roof and
+not above it, is a roof garden (`_planted`): it is drawn planted, and a church under one keeps plain walls.
 
 Hand models (optional). A fitted model gives the bulk and nothing finer, and a thin monument is hard
 to fit at all. A file `config/landmarks/<any name>.yaml` replaces or adds to the fitted model of the
@@ -89,7 +92,10 @@ HAND = CONFIG / "landmarks"
 STATUE_CLEAR = 12.0         # m: a register statue this close to a landmark model is left to that model
 HAND_WANTED = {"Mairie"}    # the rule: an area's town hall gets a hand model; a fit has its bulk and nothing of its front
 # None: a wall or roof colour; a number: the prop colour code in COLOR_0 alpha
-MATERIALS = {"stone": None, "roof": None, "bronze": 28, "metal": 40, "wood": 80, "pale": 120, "red": 160, "gilt": 200}
+MATERIALS = {"stone": None, "roof": None, "bronze": 28, "metal": 40, "glass": 64, "tile": 71, "wood": 80, "green": 103, "yellow": 111,
+             "pale": 120, "planted": 146, "red": 160, "gilt": 200}
+UNDER = 1.5                 # m: a hand box whose foot is this far off the ground gets an underside
+PLANTED = 2.0               # a flat roof is a garden when this many times more returns on it are classed vegetation than anything else
 
 
 def _fetch(key: str) -> gpd.GeoDataFrame:
@@ -475,6 +481,22 @@ def _spindle(xy, h, c):
             "profile": [[float(z[i]), float(r[i])] for i in k], "top": top}
 
 
+def _planted(part: dict, veg, g: float) -> bool:
+    """Is this part's roof a garden? A flat roof whose returns are mostly classed vegetation and lie on it, not
+    above it as the crown of a tree would: the survey has no class for a planted roof, and the fit, which
+    leaves vegetation out, sees only the edge of one."""
+    model = part["model"]
+    if part["role"] != "body" or model["type"] not in ("ridge", "offset", "flat"):
+        return False
+    z = model.get("z") or [model["top"]]
+    if max(z) - min(z) > 1.0:
+        return False
+    poly = _poly(part["ring"])
+    v = _points_in(veg, poly)[:, 2] - g
+    on = int(((v > max(z) - 1.0) & (v < max(z) + 2.0)).sum())
+    return on >= PLANTED * part["points"] and on >= 3.0 * poly.area
+
+
 def _fit_building(lm: dict, b: gpd.GeoDataFrame, towers) -> dict | None:
     zone = lm["geometry"]
     inter = b.geometry.intersection(zone).area
@@ -484,6 +506,8 @@ def _fit_building(lm: dict, b: gpd.GeoDataFrame, towers) -> dict | None:
     g = float(sel.ground_z.median())
     x0, y0, x1, y1 = sel.total_bounds
     q = _returns(x0 - 1, y0 - 1, x1 + 1, y1 + 1)
+    veg = q[np.isin(q[:, 3], [3, 4, 5]) & (q[:, 2] > g + 2.0)]
+    veg = veg[np.argsort(veg[:, 0], kind="stable")][:, :3]
     q = q[~np.isin(q[:, 3], [2, 3, 4, 5, 9, 65, 66]) & (q[:, 2] > g + 2.0)]
     pts = q[np.argsort(q[:, 0], kind="stable")][:, :3]
     raw = []
@@ -500,7 +524,11 @@ def _fit_building(lm: dict, b: gpd.GeoDataFrame, towers) -> dict | None:
     body = float(np.median(np.concatenate(big))) if big else float(np.median(np.concatenate([h for *_, h in raw if len(h)] or [np.array([float(sel.height.median())])])))
     parts = []
     for r, poly, xy, h in raw:
-        parts += _fit_part(poly, xy, h, any(poly.buffer(2.0).contains(t) for t in towers), body)
+        fitted = _fit_part(poly, xy, h, any(poly.buffer(2.0).contains(t) for t in towers), body)
+        for p in fitted:
+            if _planted(p, veg, g):
+                p["cover"] = "planted"
+        parts += fitted
     return {"ground": g, "parts": parts, "bids": [str(v) for v in sel.bid]}
 
 
@@ -538,6 +566,7 @@ def load() -> list[dict]:
                       "roofs": {k: sum(p["model"]["type"] == k for p in v["parts"]) for k in ("ridge", "offset", "lathe", "spindle", "flat")},
                       "top_m": round(top(v), 1)} for v in out],
         "skipped": skipped, "hand_files_used": used, "hand_model_wanted": wanted(out), "statues": stat,
+        "roof_gardens": [v["name"] for v in out if any(p.get("cover") == "planted" for p in v["parts"])],
         "hand_model": ["Église Saint-Ambroise"] if _hand_church() else []}, indent=1, ensure_ascii=False))
     for name in wanted(out):
         print(f"landmarks: {name} is a town hall with only a fitted model. The rule is a hand file for it in config/landmarks/ "
@@ -946,6 +975,10 @@ def add(m, lm: dict, ground: float, base: float, cls_wall: int, cls_roof: int, t
                 a, b = v[i], v[(i + 1) % len(v)]
                 tri3([(*a, ground + z0), (*b, ground + z0), (*b, ground + z1)], col)
                 tri3([(*a, ground + z0), (*b, ground + z1), (*a, ground + z1)], col)
+        if z1 - z0 >= 1e-6 and z0 >= UNDER:               # a box that hangs in the air has an underside: a balcony, a canopy, an eave
+            verts, tri = triangulate(poly)
+            if len(tri):
+                m.add(np.column_stack([verts, np.full(len(verts), ground + z0)]), (0, 0, -1), col, np.zeros((len(verts), 2)), (0, 0), np.asarray(tri).reshape(-1, 3)[:, ::-1].ravel())
         apex = float(h.get("top", z1))
         if h.get("roof") == "pyramid" and apex > z1:
             c = poly.centroid.coords[0]
@@ -1017,15 +1050,19 @@ def add(m, lm: dict, ground: float, base: float, cls_wall: int, cls_roof: int, t
             continue
         model, role = part["model"], part["role"]
 
-        def code_of(i, a, b, L, U, H, role=role):
+        garden = part.get("cover") == "planted"
+        roof = paint("planted") if garden else slate
+
+        def code_of(i, a, b, L, U, H, role=role, garden=garden):
             outside = Point((a + b) / 2).distance(whole) < 0.35
             if not church_like:
                 return (FRONT if outside and role != "monument" else BLIND), float(np.floor(max(H, 0.0) * 8) / 8)
             if role == "tower":
                 return TOWER, H
-            if not outside or U < 4.0:
+            if not outside or U < 4.0 or garden:           # a church under a roof garden is of our time: no round-headed windows
                 return BLIND, H
-            if main is not None and role == "body" and abs((b - a) @ np.array(main)) / L < 0.5 and U >= 7.0 and U == L:
+            # a gable end gets the rose only where the wall is tall enough to hold it (look.ts draws it min(0.22 U, 3.2) m in radius)
+            if main is not None and role == "body" and abs((b - a) @ np.array(main)) / L < 0.5 and U >= 7.0 and U == L and H >= 2 * min(0.22 * U, 3.2) + 1.5:
                 return GABLE, H
             return BAYS, H
 
@@ -1062,7 +1099,7 @@ def add(m, lm: dict, ground: float, base: float, cls_wall: int, cls_roof: int, t
             for r in [poly.exterior, *poly.interiors]:
                 v = np.asarray(r.coords)[:-1]
                 walls(v, np.full(len(v), zk[0]), code_of)
-            stepped(poly, dk, zk, slate)
+            stepped(poly, dk, zk, roof)
             continue
 
         zf = _zfun(model)
@@ -1084,7 +1121,7 @@ def add(m, lm: dict, ground: float, base: float, cls_wall: int, cls_roof: int, t
             z = zf(verts[:, 0], verts[:, 1])
             p3 = np.column_stack([verts, ground + z])
             for t in np.asarray(tri).reshape(-1, 3):
-                tri3(p3[t], slate, flip_up=True)
+                tri3(p3[t], roof, flip_up=True)
 
 
 if __name__ == "__main__":

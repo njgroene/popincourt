@@ -24,6 +24,10 @@ const VIEWS = [
   { file: '23_landmark_twin.png', area: 'paris11', x: 1316, y: -1127, yaw: -90, pitch: 16, look: 1, sky: 'day' },       // Colonnes du Trône
   { file: '24_landmark_added.png', area: 'paris11', x: -945, y: 560, yaw: -50, pitch: 18, look: 1, sky: 'day' },        // Cirque d'Hiver, with its hand file
   { file: '25_landmark_town_hall.png', area: 'paris11', x: -30.6, y: -2.0, yaw: -5.9, pitch: 14, look: 1, sky: 'day' },     // Mairie du 11e, by hand
+  { file: '26_landmark_church.png', area: 'paris11', x: -425, y: 1275, yaw: 175.8, pitch: -8, eye: 30, fov: 60, look: 1, sky: 'day' },   // Saint-Joseph des Nations, by hand
+  { file: '27_landmark_old_church.png', area: 'paris11', x: 76, y: -635.9, yaw: -35.6, pitch: -27, eye: 40, look: 1, sky: 'day' },      // Sainte-Marguerite, by hand
+  { file: '28_landmark_theatre.png', area: 'paris11', x: -628, y: 573.7, yaw: 137.5, pitch: 14, eye: 8, look: 1, sky: 'day' },          // the Bataclan, by hand
+  { file: '29_landmark_roof_garden.png', area: 'paris11', x: 900, y: -235, yaw: 22, pitch: -25, eye: 22, look: 1, sky: 'day' },         // the Bon Pasteur: a roof garden found by the fit
 ];
 const server = await preview({ root, preview: { port: 4181, strictPort: true }, logLevel: 'error' });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });

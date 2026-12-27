@@ -1,0 +1,164 @@
+# Église Saint-Joseph des Nations, rue Saint-Maur (Théodore Ballu, 1867-1874). A hand model in place of
+# the fit, which gave the nave and the tower their bulk and nothing of the front, the spire or the apse.
+#
+# Measured from the LiDAR returns (about 60,000 on the church): the plan — a Latin cross 78 m long, the
+# nave 11.6 m wide between aisles that reach 22.1 m, a transept 32.4 m across and 11.3 m deep, a chapel
+# with its own roof either side of the choir, a round apse 5.8 m in radius, a low ring of rooms round it
+# and a hall 26.7 m by 10.5 m behind, with a small round end of its own; every roof (nave and transept
+# ridges at 21.1 m over walls of 16.0 and 16.4 m, the roofs standing a little inside the walls behind a
+# gutter; aisles leaning from 10.9 to 7.9 m; the choir chapels' ridge at 10.45 m; the hall's at
+# 10.75 m); the bay lines of the aisles, 5.0 m apart, where the buttresses stand; the many-sided chapel
+# that swells out of each aisle behind the front, 13.5 m from the axis; the tower, 7.6 m square to a
+# ledge at 22.7 m, 6.3 m square to a cornice at 30.9 m, its two front buttresses, and the spire: a square
+# foot that draws in to 34 m, four corner turrets to 38.6 m, eight sides from 5.3 m across at 34 m to
+# 0.8 m at 49.6 m, top at 50.1 m; the little turret east of each transept arm; the corner pinnacles of
+# the transept gables. Laid over the LiDAR, the model's top is within half a metre of the highest return
+# on 83 % of the ground it covers.
+#
+# From three photographs looked at as reference (Wikimedia Commons: "P1310636 Paris XI eglise
+# St-Joseph-Nations rwk.jpg", the front; "Paris 11e Saint-Joseph-des-Nations 1243.JPG", the tower from the
+# side; "Paroisse St. Joseph des Nations, Rue du Chevet and Rue Deguerry, Paris.jpg", the back): three
+# round-arched doors in the front, the middle one in the tower, and a round window over each side door;
+# two tall windows side by side over the middle door, a clock on the tower above them, two louvred
+# openings in each face of the belfry; that the corner turrets of the spire are round; round-headed
+# windows along nave, aisles, apse and hall. Door and window sizes are judged by eye off the photographs
+# and are good to about a metre; the viewer draws the windows (`walls: bays | gable | tower`).
+#
+# Guesses and rules: the doors are plain leaves under a plain half-round (the real ones are carved, and
+# the side ones open into a porch); the clock on the south face of the tower (the photographs show the
+# front and the north); the hour on the clock; the rose and lancets the viewer puts on the transept
+# ends; the windows are spaced by the viewer's rule, one to about 5.6 m of wall (the aisle boxes run
+# 1.6 m into the transept so that it lays out six, close to the real bays; the clerestory's do not line
+# up with them). Left out: the dormers on the spire, the ribs that cross the aisle roofs at each bay
+# line, the lean-to roofs where the rooms round the apse meet the chapels.
+#
+# Frame: a = out of the front door (north-east, to rue Saint-Maur), c = to the left of someone walking
+# out; a = 0 is the front wall, c = 0 the axis of the nave. Heights above the pavement at the front
+# (47.38 m); the ground falls a metre to the back.
+match: Église Saint-Joseph des Nations
+replace: true
+origin: [654071.37, 6863422.68]
+axis_deg: 33.63
+ground: 47.38
+parts:
+  # ---------------- the nave: its walls to the aisle roofs, the clerestory and the roof
+  - box: {rect: [-72.0, -5.8, 0, 5.8], z: [0, 10.5]}
+  - box: {rect: [-72.0, -5.8, 0, 5.8], z: [10.5, 16.0], walls: bays}
+  - box: {rect: [-72.0, -5.25, 0, 5.25], z: [16.0, 16.0], roof: gable, top: 21.1, roof_material: roof}
+  # ---------------- the transept, the pinnacles at the corners of its gables, a turret east of each arm
+  - box: {rect: [-48.0, -16.2, -36.7, 16.2], z: [0, 16.4], walls: gable}
+  - box: {rect: [-46.9, -16.2, -37.8, 16.2], z: [16.4, 16.4], roof: gable, top: 21.1, roof_material: roof}
+  - box: {rect: [-48.1, 15.5, -47.3, 16.3], z: [16.4, 17.9], roof: pyramid, top: 18.7}
+  - box: {rect: [-37.4, 15.5, -36.6, 16.3], z: [16.4, 17.9], roof: pyramid, top: 18.7}
+  - box: {rect: [-48.1, -16.3, -47.3, -15.5], z: [16.4, 17.9], roof: pyramid, top: 18.7}
+  - box: {rect: [-37.4, -16.3, -36.6, -15.5], z: [16.4, 17.9], roof: pyramid, top: 18.7}
+  - box: {rect: [-47.65, 10.35, -46.75, 11.25], z: [15.5, 20.2], roof: pyramid, top: 20.8}
+  - box: {rect: [-47.65, -11.25, -46.75, -10.35], z: [15.5, 20.2], roof: pyramid, top: 20.8}
+  # ---------------- the aisles, lean-to against the nave, with a buttress at each bay line
+  - box: {rect: [-38.3, 5.6, -7.35, 11.05], z: [0, 7.9], walls: bays, roof: taper, cap: [[-38.3, 5.6], [-7.35, 5.6], [-7.35, 5.6], [-38.3, 5.6]], top: 10.9, roof_material: roof}
+  - box: {rect: [-38.3, -11.05, -7.35, -5.6], z: [0, 7.9], walls: bays, roof: taper, cap: [[-38.3, -5.6], [-7.35, -5.6], [-7.35, -5.6], [-38.3, -5.6]], top: 10.9, roof_material: roof}
+  - box: {rect: [-13.00, 11.05, -12.20, 11.6], z: [0, 8.6], roof: pyramid, top: 9.9}
+  - box: {rect: [-18.00, 11.05, -17.20, 11.6], z: [0, 8.6], roof: pyramid, top: 9.9}
+  - box: {rect: [-23.00, 11.05, -22.20, 11.6], z: [0, 8.6], roof: pyramid, top: 9.9}
+  - box: {rect: [-27.95, 11.05, -27.15, 11.6], z: [0, 8.6], roof: pyramid, top: 9.9}
+  - box: {rect: [-32.90, 11.05, -32.10, 11.6], z: [0, 8.6], roof: pyramid, top: 9.9}
+  - box: {rect: [-13.00, -11.6, -12.20, -11.05], z: [0, 8.6], roof: pyramid, top: 9.9}
+  - box: {rect: [-18.00, -11.6, -17.20, -11.05], z: [0, 8.6], roof: pyramid, top: 9.9}
+  - box: {rect: [-23.00, -11.6, -22.20, -11.05], z: [0, 8.6], roof: pyramid, top: 9.9}
+  - box: {rect: [-27.95, -11.6, -27.15, -11.05], z: [0, 8.6], roof: pyramid, top: 9.9}
+  - box: {rect: [-32.90, -11.6, -32.10, -11.05], z: [0, 8.6], roof: pyramid, top: 9.9}
+  # ---------------- the many-sided chapel on each aisle behind the front, and the low roof that joins it
+  - box:
+      ring: [[-7.8, 10.9], [-8.7, 12.9], [-10.0, 13.5], [-11.4, 13.5], [-12.7, 12.7], [-13.3, 11.6], [-13.3, 10.9]]
+      z: [0, 7.9]
+      walls: bays
+      roof: taper
+      cap: [[-10.6, 11.2], [-10.6, 11.2], [-10.6, 11.2], [-10.6, 11.2], [-10.6, 11.2], [-10.6, 11.2], [-10.6, 11.2]]
+      top: 9.3
+      roof_material: roof
+  - box:
+      ring: [[-7.8, -10.9], [-8.7, -12.9], [-10.0, -13.5], [-11.4, -13.5], [-12.7, -12.7], [-13.3, -11.6], [-13.3, -10.9]]
+      z: [0, 7.9]
+      walls: bays
+      roof: taper
+      cap: [[-10.6, -11.2], [-10.6, -11.2], [-10.6, -11.2], [-10.6, -11.2], [-10.6, -11.2], [-10.6, -11.2], [-10.6, -11.2]]
+      top: 9.3
+      roof_material: roof
+  - box: {rect: [-12.8, 7.6, -8.4, 11.2], z: [7.9, 7.9], material: roof, roof: taper, cap: [[-10.6, 7.6], [-10.6, 7.6], [-10.6, 11.2], [-10.6, 11.2]], top: 9.3}
+  - box: {rect: [-12.8, -11.2, -8.4, -7.6], z: [7.9, 7.9], material: roof, roof: taper, cap: [[-10.6, -11.2], [-10.6, -11.2], [-10.6, -7.6], [-10.6, -7.6]], top: 9.3}
+  # ---------------- the front: the aisle ends either side of the tower, a little narrower than the aisles,
+  # their front wall climbing to the nave, a pier at each corner
+  - box: {rect: [-7.5, 5.6, -0.1, 10.2], z: [0, 7.9], walls: bays, roof: taper, cap: [[-7.5, 5.6], [-0.1, 5.6], [-0.1, 5.6], [-7.5, 5.6]], top: 10.9, roof_material: roof}
+  - box: {rect: [-7.5, -9.9, -0.1, -5.6], z: [0, 7.9], walls: bays, roof: taper, cap: [[-7.5, -5.6], [-0.1, -5.6], [-0.1, -5.6], [-7.5, -5.6]], top: 10.9, roof_material: roof}
+  - box: {rect: [-0.15, 5.8, 0, 11.35], z: [0, 9.9], roof: taper, cap: [[-0.15, 5.8], [0, 5.8], [0, 5.8], [-0.15, 5.8]], top: 11.6}
+  - box: {rect: [-0.15, -11.35, 0, -5.8], z: [0, 9.9], roof: taper, cap: [[-0.15, -5.8], [0, -5.8], [0, -5.8], [-0.15, -5.8]], top: 11.6}
+  - box: {rect: [-1.1, 10.2, 0.12, 11.4], z: [0, 9.9], roof: pyramid, top: 10.7}
+  - box: {rect: [-1.1, -11.4, 0.12, -9.9], z: [0, 9.9], roof: pyramid, top: 10.7}
+  # the end of the nave either side of the tower: a small cross gable
+  - box: {rect: [-6.0, 3.6, -1.1, 5.8], z: [16.0, 16.0], roof: taper, cap: [[-3.55, 3.6], [-3.55, 3.6], [-3.55, 5.8], [-3.55, 5.8]], top: 18.8}
+  - box: {rect: [-6.0, -5.8, -1.1, -3.6], z: [16.0, 16.0], roof: taper, cap: [[-3.55, -5.8], [-3.55, -5.8], [-3.55, -3.6], [-3.55, -3.6]], top: 18.8}
+  # ---------------- the three doors (plain stand-ins): stone surround, leaves, a half-round over them; a
+  # band over the middle door, a round window over each side door
+  - box: {rect: [0.25, -2.45, 0.6, 2.45], z: [0, 5.3]}
+  - limb: {from: [0.25, 0, 5.3], to: [0.6, 0, 5.3], r: 2.45, sides: 14}
+  - box: {rect: [0.6, -1.7, 0.7, 1.7], z: [0, 5.3], material: wood}
+  - limb: {from: [0.6, 0, 5.3], to: [0.68, 0, 5.3], r: 1.7, sides: 14, material: pale}
+  - box: {rect: [0.25, -2.5, 0.55, 2.5], z: [7.6, 9.3]}
+  - box: {rect: [0, 6.2, 0.3, 10.0], z: [0, 4.3]}
+  - limb: {from: [0, 8.1, 4.3], to: [0.3, 8.1, 4.3], r: 1.9, sides: 12}
+  - box: {rect: [0.3, 6.9, 0.4, 9.3], z: [0, 4.3], material: wood}
+  - limb: {from: [0.3, 8.1, 4.3], to: [0.38, 8.1, 4.3], r: 1.2, sides: 12, material: pale}
+  - limb: {from: [0, 8.1, 8.4], to: [0.1, 8.1, 8.4], r: 0.75, sides: 10, material: glass}
+  - box: {rect: [0, -10.0, 0.3, -6.2], z: [0, 4.3]}
+  - limb: {from: [0, -8.1, 4.3], to: [0.3, -8.1, 4.3], r: 1.9, sides: 12}
+  - box: {rect: [0.3, -9.3, 0.4, -6.9], z: [0, 4.3], material: wood}
+  - limb: {from: [0.3, -8.1, 4.3], to: [0.38, -8.1, 4.3], r: 1.2, sides: 12, material: pale}
+  - limb: {from: [0, -8.1, 8.4], to: [0.1, -8.1, 8.4], r: 0.75, sides: 10, material: glass}
+  # ---------------- the tower: the shaft with its two tall windows, the stage of the clock, the ledge,
+  # the belfry (its box starts inside the shaft so that the viewer's openings fall in the belfry), the cornice
+  - box: {rect: [-7.35, -3.8, 0.25, 3.8], z: [0, 17.1], walls: tower}
+  - box: {rect: [-7.35, -3.8, 0.25, 3.8], z: [17.1, 22.7]}
+  - box: {rect: [0.25, 2.5, 0.85, 3.8], z: [0, 16.5]}
+  - box: {rect: [0.25, -3.8, 0.85, -2.5], z: [0, 16.5]}
+  - box: {rect: [-7.35, -3.8, 0.25, 3.8], z: [22.7, 22.7], roof: taper, cap_rect: [-6.7, -3.15, -0.4, 3.15], top: 23.9}
+  - box: {rect: [-6.7, -3.15, -0.4, 3.15], z: [10.0, 30.6], walls: tower}
+  - box: {rect: [-7.3, -3.75, 0.2, 3.75], z: [30.6, 31.0]}
+  # the clocks: front, and one each side
+  - limb: {from: [0.25, 0, 20.0], to: [0.33, 0, 20.0], r: 1.1, sides: 12, material: bronze}
+  - limb: {from: [0.31, 0, 20.0], to: [0.38, 0, 20.0], r: 0.92, sides: 12, material: pale}
+  - limb: {from: [0.4, 0, 20.0], to: [0.4, 0.34, 20.3], r: 0.04, sides: 4, material: bronze}
+  - limb: {from: [0.4, 0, 20.0], to: [0.4, -0.3, 20.62], r: 0.035, sides: 4, material: bronze}
+  - limb: {from: [-3.55, 3.8, 20.0], to: [-3.55, 3.9, 20.0], r: 1.0, sides: 12, material: pale}
+  - limb: {from: [-3.55, -3.8, 20.0], to: [-3.55, -3.9, 20.0], r: 1.0, sides: 12, material: pale}
+  # ---------------- the spire: a square foot, eight sides, a knob; a round turret on each corner
+  - box: {rect: [-7.15, -3.6, 0.05, 3.6], z: [31.0, 31.0], roof: taper, cap_rect: [-6.2, -2.65, -0.9, 2.65], top: 34.0}
+  - spindle: {at: [-3.55, 0], sides: 8, profile: [[33.0, 2.78], [49.6, 0.4], [49.6, 0.52], [50.1, 0.38], [50.1, 0.0]]}
+  - spindle: {at: [-0.8, 2.75], sides: 6, profile: [[31.0, 0.78], [35.0, 0.78], [35.0, 0.6], [37.3, 0.6], [37.3, 0.72], [38.6, 0.0]]}
+  - spindle: {at: [-0.8, -2.75], sides: 6, profile: [[31.0, 0.78], [35.0, 0.78], [35.0, 0.6], [37.3, 0.6], [37.3, 0.72], [38.6, 0.0]]}
+  - spindle: {at: [-6.3, 2.75], sides: 6, profile: [[31.0, 0.78], [35.0, 0.78], [35.0, 0.6], [37.3, 0.6], [37.3, 0.72], [38.6, 0.0]]}
+  - spindle: {at: [-6.3, -2.75], sides: 6, profile: [[31.0, 0.78], [35.0, 0.78], [35.0, 0.6], [37.3, 0.6], [37.3, 0.72], [38.6, 0.0]]}
+  # ---------------- the chapels either side of the choir: a lean-to against the choir, then a roof of their own
+  - box: {rect: [-67.5, 5.6, -47.8, 9.8], z: [0, 8.1], roof: taper, cap: [[-67.5, 5.6], [-47.8, 5.6], [-47.8, 5.6], [-67.5, 5.6]], top: 10.9, roof_material: roof}
+  - box: {rect: [-67.5, -9.8, -47.8, -5.6], z: [0, 8.1], roof: taper, cap: [[-67.5, -5.6], [-47.8, -5.6], [-47.8, -5.6], [-67.5, -5.6]], top: 10.9, roof_material: roof}
+  - box: {rect: [-67.5, 9.6, -47.8, 16.15], z: [0, 8.1], walls: bays, roof: taper, cap: [[-62.0, 12.7], [-47.8, 12.7], [-47.8, 12.7], [-62.0, 12.7]], top: 10.45, roof_material: roof}
+  - box: {rect: [-67.5, -16.15, -47.8, -9.6], z: [0, 8.1], walls: bays, roof: taper, cap: [[-62.0, -12.7], [-47.8, -12.7], [-47.8, -12.7], [-62.0, -12.7]], top: 10.45, roof_material: roof}
+  # ---------------- the apse: plain below, windows above, half a cone for a roof
+  - box:
+      ring: [[-72.0, 5.8], [-74.22, 5.36], [-76.1, 4.1], [-77.36, 2.22], [-77.8, 0], [-77.36, -2.22], [-76.1, -4.1], [-74.22, -5.36], [-72.0, -5.8]]
+      z: [0, 9.5]
+  - box:
+      ring: [[-72.0, 5.8], [-74.22, 5.36], [-76.1, 4.1], [-77.36, 2.22], [-77.8, 0], [-77.36, -2.22], [-76.1, -4.1], [-74.22, -5.36], [-72.0, -5.8]]
+      z: [9.5, 16.0]
+      walls: bays
+      roof: taper
+      cap: [[-72.0, 0], [-72.0, 0], [-72.0, 0], [-72.0, 0], [-72.0, 0], [-72.0, 0], [-72.0, 0], [-72.0, 0], [-72.0, 0]]
+      top: 21.1
+      roof_material: roof
+  # ---------------- the low rooms round the apse, higher along the outside
+  - box: {rect: [-76.9, -9.7, -67.4, 9.7], z: [0, 3.6], roof_material: roof}
+  - box: {rect: [-76.9, 9.5, -67.4, 12.9], z: [0, 4.8], walls: bays, roof_material: roof}
+  - box: {rect: [-76.9, -12.9, -67.4, -9.5], z: [0, 4.8], walls: bays, roof_material: roof}
+  # ---------------- the hall behind, and its small round end
+  - box: {rect: [-87.3, -13.35, -76.8, 13.35], z: [0, 7.9], walls: bays, roof: gable, top: 10.75, roof_material: roof}
+  - spindle: {at: [-87.3, 0], sides: 12, profile: [[-1.5, 2.5], [5.3, 2.5]]}
+  - spindle: {at: [-87.3, 0], sides: 12, material: roof, profile: [[5.3, 2.65], [5.75, 2.2], [6.1, 1.4], [6.3, 0.0]]}

@@ -491,8 +491,13 @@ void main(void) {
             base = letter ? (vColor.a > 0.85 ? vec3(0.300, 0.310, 0.400) : vec3(0.975, 0.960, 0.915))   // lettering, dark or pale
                  : vColor.a < 0.135 ? vec3(0.330, 0.340, 0.400)   // tyres, saddles: ink blue-grey
                  : vColor.a < 0.235 ? vec3(0.470, 0.560, 0.520)   // painted metal: grey-green
+                 : vColor.a < 0.265 ? vec3(0.520, 0.570, 0.660)   // the glass of a window in a hand-built landmark
+                 : vColor.a < 0.295 ? vec3(0.800, 0.560, 0.440)   // roof tiles
                  : vColor.a < 0.39 ? vec3(0.760, 0.640, 0.500)    // wood
+                 : vColor.a < 0.42 ? vec3(0.480, 0.640, 0.500)    // green paint
+                 : vColor.a < 0.45 ? vec3(0.940, 0.810, 0.500)    // yellow paint
                  : vColor.a < 0.55 ? vec3(0.830, 0.870, 0.880)    // glass, stone, signs: pale blue-grey
+                 : vColor.a < 0.595 ? vec3(0.660, 0.780, 0.570)   // planting on a roof garden
                  : vColor.a < 0.71 ? vec3(0.860, 0.380, 0.260)    // red glass of a lamp
                  : vColor.a < 0.76 ? carPaint(h1)                 // parked car: one of seven muted paints
                  : vec3(0.930, 0.830, 0.450);                     // yellow enamel of a sign

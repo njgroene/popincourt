@@ -1,0 +1,22 @@
+# Église du Bon Pasteur, 177 rue de Charonne (Bernard Casnin, inaugurated 1972). An addition to the fit,
+# not a replacement: the fit is right about this one. The church is sunk into the ground of a housing
+# estate: a square hall whose flat roof, 5.4 m over its forecourt, is a garden level with the estate's
+# grounds. The fit finds the roof garden by itself (the survey classes the returns on the roof as
+# vegetation: see `_planted` in pipeline/landmarks.py) and gives such a church plain walls.
+#
+# Added here: the one thing the fit cannot know, the door. The French Wikipedia article on the church says
+# it is reached from a forecourt below rue de Charonne through "une porte monumentale". The LiDAR shows
+# that forecourt (ground at 48.5 m, 3 m below the estate's grounds) along the church's south-east wall.
+#
+# Guesses: that the door is in the middle of that wall, and its size and material. Two photographs on
+# Wikimedia Commons were looked at; both are of the inside and say nothing of the outside.
+#
+# Frame: a = out of the door (south-east, to the forecourt), c = to the left of someone walking out;
+# a = 0 is the wall. Heights above the fit's ground.
+match: Église du Bon Pasteur
+replace: false
+origin: [655384.14, 6861992.86]
+axis_deg: -67.8
+parts:
+  - box: {rect: [-0.1, -1.7, 0.18, 1.7], z: [0, 3.4], material: bronze}
+  - box: {rect: [-0.1, -2.1, 0.32, 2.1], z: [3.4, 3.75]}

@@ -18,9 +18,9 @@ shaders draw it in ink and watercolour on paper.
   terraces, parked cars and bicycle stands sit where open data puts them, with shopfronts carrying
   OpenStreetMap names.
 - **Landmarks with their own shape.** Churches, the town hall, the big venues and monuments are
-  fitted to the LiDAR points over them, and a short hand-written file can refine or add one (six have
-  one so far, among them the Colonne de Juillet, the Monument à la République and the town hall of the
-  11th). The bulk is measured; the detail on the walls is still drawn by rule.
+  fitted to the LiDAR points over them, and a short hand-written file can refine or add one (ten have
+  one so far, among them the Colonne de Juillet, the Monument à la République, the town hall of the
+  11th, two churches and the Bataclan). The bulk is measured; the detail on the walls is still drawn by rule.
 - **Statues and Wallace fountains.** Every statue and bust Wikidata places in the area, and every
   Wallace fountain of the City's register, stands where the register says. Their shapes are plain
   stand-ins by rule, not likenesses.
@@ -119,7 +119,7 @@ on its walls is still drawn by rule. Here, the Cirque d'Hiver comes out as a dru
 Where the fit falls short you can model a landmark by hand. This step is optional: a file in
 `config/landmarks/` names the landmark and lists a few solids in metres (round "spindles" given as
 radius against height, boxes with a flat, pyramid, gable or mansard top, tapering "limbs" between two
-points, and plain "figures"), each in a material such as stone, bronze or gilt. Two commands help you write one:
+points, and plain "figures"), each in a material such as stone, bronze, gilt, glass, tile or a paint colour. Two commands help you write one:
 
 ```
 uv run python -m pipeline.landmarks profile "Colonne de Juillet"   # its measured radius at each height
@@ -182,6 +182,38 @@ viewer draws. How many doors and windows the front has, and the columns between 
 photographs looked at as reference; nothing of a photograph is in the model.
 
 ![A town hall built by hand: the Mairie du 11e](docs/stages/25_landmark_town_hall.png)
+
+Three more buildings of the 11th are done the same way, each from its LiDAR plan and two or three
+reference photographs. Saint-Joseph des Nations had a fit with the right bulk and nothing of its
+front: the file gives it the tower with its two ledges, the eight-sided spire to 50 m between four
+turrets, the three doors, the transept, the buttressed aisles, the round apse and the hall behind
+([eglise_saint_joseph_des_nations.yaml](config/landmarks/eglise_saint_joseph_des_nations.yaml)).
+
+![A church built by hand: Saint-Joseph des Nations](docs/stages/26_landmark_church.png)
+
+Sainte-Marguerite is the district's oldest church and the least regular: a pedimented front on the
+street, a low nave whose roof climbs in three pitches, a much higher crossing and choir behind it,
+arms and chapels of different heights and a slate-hung bell tower on the south side
+([eglise_sainte_marguerite.yaml](config/landmarks/eglise_sainte_marguerite.yaml)).
+
+![An old church built by hand: Sainte-Marguerite](docs/stages/27_landmark_old_church.png)
+
+The Bataclan is known by its painted front, which no fit can give: the file builds it from flat bands
+of colour over a wall, with the balcony, the café's canopy, the tiled roof and the attic where the
+LiDAR has them, and the long hall behind, skewed to the boulevard
+([le_bataclan.yaml](config/landmarks/le_bataclan.yaml)). There is no lettering on it and nothing of a
+photograph in it; the photographs gave the counts and which colour goes where.
+
+![A theatre front built by hand: the Bataclan](docs/stages/28_landmark_theatre.png)
+
+Not every odd fit wants a hand model. The Église du Bon Pasteur came out 5.5 m high with a slate roof
+and a rose window too big for its wall. The height was right: it is a 1972 church sunk into the
+grounds of a housing estate, and its roof is a garden. Two rules in the fit now cover such a church
+anywhere: a gable end gets a rose only where the wall can hold one, and a flat roof whose returns the
+survey classes as vegetation is drawn as a roof garden, over plain walls. Its file adds one thing, the
+door on the sunken forecourt ([eglise_du_bon_pasteur.yaml](config/landmarks/eglise_du_bon_pasteur.yaml)).
+
+![A roof garden found by the fit: the Église du Bon Pasteur](docs/stages/29_landmark_roof_garden.png)
 
 **Statues (`statues`, run just before `landmarks`).** Wikidata lists public sculptures with a position,
 what each is (statue, bust, equestrian statue), what it shows and what it is made of; the City's
