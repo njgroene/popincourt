@@ -162,6 +162,18 @@ sources:
     retrieved: 2026-12-26
     verified: true
 
+  - id: paris-open-air-markets
+    title: Marchés découverts (Ville de Paris)
+    used_for: where each open-air market stands, the days it is held, its hours, and the length of stall front it has
+    address: https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/marches-decouverts/exports/geojson
+    dataset_id: marches-decouverts
+    fields: [id_marche, nom_court, produit, localisation, lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche, lineaire, h_deb_sem_1, h_fin_sem_1, h_deb_sam, h_fin_sam, h_deb_dim, h_fin_dim, geo_shape]
+    notes: "One record per market with the outline of its pitch; 80 records for all Paris, last changed 2024-04-17. The stalls are not in it: they are laid out by rule (pipeline/markets.py). Queried once per area with the build-area bounding box, as a source of its own in the download plan."
+    licence: ODbL 1.0
+    attribution: "Ville de Paris - opendata.paris.fr (ODbL)"
+    retrieved: 2026-12-27
+    verified: true
+
   - id: ign-bd-ortho
     title: BD ORTHO aerial orthophotos, true colour and colour infrared (IGN)
     used_for: classifying ground cover only (grass, sand); never shipped, no pixel reaches the cells

@@ -14,6 +14,7 @@ line for that reason; keep it if you host a build.
   "Terrasses et étalages : Autorisations" and "Stationnement sur voie publique - emplacements" (where
   terraces, parked cars and bicycle stands are).
   "Fontaines à boire" (where the Wallace fountains stand).
+  "Marchés découverts" (the pitch, days, hours and length of stall front of each open-air market).
   Open Database License (ODbL) 1.0.
 - **IGN**: BD TOPO building footprints and LiDAR HD point clouds (building heights, ground model, trees and
   shrubs); BD ORTHO aerial photographs, used to classify ground cover only and not shipped.

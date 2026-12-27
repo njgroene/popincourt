@@ -33,6 +33,8 @@ export interface Quarter { name: string; x: number; y: number; yaw: number; ring
 // than a phone allows. The disc keeps a north-up tile three discs wide round the walker and repaints it
 // when the walker nears its edge; the overview and the reachability mask paint only what they show.
 /** A box on the page, as getBoundingClientRect gives it. */
+/** A market's ground: its outline, where its name goes, and its days and hours in a few words. */
+export interface Pitch { name: string; rings: Ring[]; at: [number, number]; when?: string }
 export interface Box { left: number; top: number; right: number; bottom: number }
 
 export class MiniMap {
@@ -56,6 +58,8 @@ export class MiniMap {
   private fx = 0; private fy = 0; private fk = 1;             // overview: the place at its middle, CSS pixels per metre
   private fkMin = 0.05;
   private quarters: Quarter[] = [];
+  private markets: Pitch[] = [];
+  private standing: (m: Pitch) => boolean = () => false;
   private lines: { ref: string; stations: string[] }[] = [];
   private pickStrip: Box | null = null;                       // what lies over the map meanwhile, on the page
   private picking: { ref: string; from: string; done: (name: string | null) => void } | null = null;   // a métro line whose stop is being chosen
@@ -188,6 +192,12 @@ export class MiniMap {
 
   get open() { return this.expanded; }
 
+  /** The markets' pitches, and how to tell whether one has its stalls up now. */
+  setMarkets(list: Pitch[], standing: (m: Pitch) => boolean) { this.markets = list; this.standing = standing; this.redraw(); }
+
+  /** Something drawn on the map changed: both maps are painted again. */
+  redraw() { this.tileAt = null; this.sheetDirty = true; }
+
   /** Where a place of the ground lies on the overview, in page pixels (the tests tap stations with it). */
   screenOf(x: number, y: number): [number, number] {
     const r = this.full.getBoundingClientRect();
@@ -319,6 +329,14 @@ export class MiniMap {
     c.fillStyle = WASH; c.strokeStyle = INK; c.lineWidth = Math.min(0.6, (0.9 * u) / k); c.lineJoin = 'round';
     const outline = k > 0.25 * u;
     for (const i of this.near(this.cellsB, x0, y0, x1, y1)) { path(this.shapes.buildings[i].rings); c.fill('evenodd'); if (outline) c.stroke(); }
+    // a market's pitch: a wash of the accent, fuller and with a firm edge while its stalls are up
+    for (const m of this.markets) {
+      const on = this.standing(m);
+      path(m.rings);
+      c.fillStyle = on ? `${ACCENT}66` : `${ACCENT}22`; c.fill();
+      c.lineWidth = ((on ? 1.3 : 0.9) * u) / k; c.strokeStyle = on ? ACCENT : `${ACCENT}99`;
+      c.setLineDash(on ? [] : [(3 * u) / k, (3 * u) / k]); c.stroke(); c.setLineDash([]);
+    }
     if (k > 0.5 * u) {
       c.fillStyle = LEAF;
       const trees = this.shapes.trees ?? [];
@@ -575,6 +593,19 @@ export class MiniMap {
       claim(tx, ty, 0, c.measureText(q.name).width);
       c.lineWidth = 4 * u; c.strokeStyle = `${PAPER}ee`; c.strokeText(q.name, tx, ty);
       c.fillStyle = INK; c.fillText(q.name, tx, ty);
+    }
+    if (this.fk > 0.2) for (const m of this.markets) {     // the markets by name; their days and hours once the map is close
+      const [mx, my] = m.at;
+      if (mx < x0 || mx > x1 || my < y0 || my > y1) continue;
+      c.font = `italic bold ${11.5 * u}px Georgia,serif`;
+      const tx = sx(mx), ty = sy(my);
+      if (!claim(tx, ty, 0, c.measureText(m.name).width)) continue;
+      c.lineWidth = 3.5 * u; c.strokeStyle = `${PAPER}ee`; c.strokeText(m.name, tx, ty);
+      c.fillStyle = ACCENT; c.fillText(m.name, tx, ty);
+      if (this.fk < 0.55 || !m.when) continue;
+      c.font = `italic ${10 * u}px Georgia,serif`;
+      claim(tx, ty + 13 * u, 0, c.measureText(m.when).width);
+      c.strokeText(m.when, tx, ty + 13 * u); c.fillText(m.when, tx, ty + 13 * u);
     }
     if (this.fk > 0.12) {
       c.font = `bold ${11 * u}px Georgia,serif`;

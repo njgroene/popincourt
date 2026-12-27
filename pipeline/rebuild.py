@@ -32,7 +32,7 @@ from . import area, issues
 STAMP = area.INTERIM / "built_for.json"
 EXTENT = area.RAW_AREA / "extent.json"
 KEEP = {"consent.json", "built_for.json"}                 # what a rebuild leaves in interim
-CUT_TO_EXTENT = ("paris", "bdtopo", "wikidata", "lidar/tiles.json", "lidar/plan_tiles.json", "plan_probe.json")
+CUT_TO_EXTENT = ("paris", "markets", "bdtopo", "wikidata", "lidar/tiles.json", "lidar/plan_tiles.json", "plan_probe.json")
 
 
 def fingerprint() -> str:
@@ -118,7 +118,8 @@ def _made_from(step: str):
         made = [f for f in I.iterdir() if f.is_file() and f.name not in BOOKKEEPING and not f.name.startswith("plan")] if I.exists() else []
         return made, [index]
     return {"pathcheck": ([collision], [walked]), "viewpoints": ([index, walked], [O / "viewpoints.json"]),
-            "minimap": ([collision, walked], [O / "minimap.json"]), "transit": ([collision, walked], [O / "metro.json"]), "shade": ([index], [O / "shade.png", O / "shade.json"])}.get(step, ([], []))
+            "minimap": ([collision, walked], [O / "minimap.json"]), "transit": ([collision, walked], [O / "metro.json"]),
+            "markets": ([collision, index], [O / "markets.json"]), "shade": ([index], [O / "shade.png", O / "shade.json"])}.get(step, ([], []))
 
 
 def refresh(step: str) -> None:

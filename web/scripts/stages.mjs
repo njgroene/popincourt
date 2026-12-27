@@ -42,6 +42,10 @@ const VIEWS = [
   { file: '39_bridge_swing.png', area: 'canal', x: 152, y: 131, yaw: -48, pitch: 2, look: 1, sky: 'day' },                     // Pont Hélène Duc, level with the quays
   { file: '40_town_hall_10e.png', area: 'canal', x: -380, y: 60, yaw: -110, pitch: -18, eye: 40, look: 1, sky: 'day' },        // Mairie du 10e, by hand
   { file: '41_town_hall_10e_front.png', area: 'canal', x: -324.6, y: 27.6, yaw: -110, pitch: 17, eye: 7, fov: 95, look: 1, sky: 'day' },   // its front on the rue du Faubourg-Saint-Martin
+  // the open-air markets of the 11th, with their stalls up whatever the hour
+  { file: '48_market_aisle.png', area: 'paris11', x: -688.6, y: -256.2, yaw: -17, pitch: -4, look: 1, sky: 'day', markets: 'always' },                 // Marché Bastille, in an aisle
+  { file: '49_market_above.png', area: 'paris11', x: -664, y: 668, yaw: 22, pitch: -33, eye: 30, look: 1, sky: 'day-bare', markets: 'always' },       // Marché Popincourt under bare trees
+  { file: '50_market_square.png', area: 'paris11', x: -46.4, y: -147.5, yaw: 23, pitch: -4, look: 1, sky: 'day', markets: 'always' },                 // the organic market, place du Père-Chaillet
 ];
 const REPORT = [{ file: '42_report.png', area: 'canal' }, { file: '43_report_walk.png', area: 'canal', part: 'figure' }];
 const server = await preview({ root, preview: { port: 4181, strictPort: true }, logLevel: 'error' });

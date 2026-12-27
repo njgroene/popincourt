@@ -8,6 +8,7 @@ import { FLY_DURATION, flyPose, setFlyKeys } from './flyover';
 import { FAR, Look, PAPER } from './look';
 import { MiniMap, type MapData } from './minimap';
 import { Metro, type Net } from './metro';
+import { Markets, when, type Market } from './markets';
 import { World } from './world';
 
 const EYE = 1.65, WALK = 1.4, RUN = 8.0, RADIUS = 0.3;
@@ -180,6 +181,12 @@ async function main() {
   const sources = credit.textContent ?? '';
   const sky = new Sky(device, camera, `${base}lamps.json${ver}`, `${base}shade.*${ver}`, params.get('sky'), !params.has('shot') && !params.has('fly'));
   sky.onCredit = (t) => { credit.textContent = sources + t; };
+  // the open-air markets: their stalls come and go with the hour in Paris, or stand always when the menu says so
+  const pitches: Market[] = await fetch(`${base}markets.json${ver}`).then((r) => (r.ok ? r.json() : null)).then((j) => j?.markets ?? []).catch(() => []);
+  const markets = new Markets(app, base, ver, look.meshMaterial, collision, pitches, params.get('markets'), params.get('when'), !params.has('shot') && !params.has('fly'));
+  const onMap = pitches.map((m) => ({ name: m.name, rings: m.rings, at: m.at, when: when(m, true), market: m }));
+  minimap.setMarkets(onMap, (p) => markets.stands((p as typeof onMap[number]).market));
+  markets.onChange = () => minimap.redraw();
   if (params.has('shot')) hint.style.display = credit.style.display = 'none';
   setTimeout(() => { hint.style.opacity = '0'; setTimeout(() => (hint.style.display = 'none'), 700); }, 9000);   // gone, so that what stands above it comes down
 
@@ -248,16 +255,17 @@ async function main() {
     if (!fly) minimap.update(px, py, controls.yaw);
     if (menu?.here && frames % 30 === 0) menu.here(px, py);
     if (metro && frames % 12 === 0) metro.update(px, py);
+    if (frames % 12 === 6) { const out = markets.update(px, py); if (out) [px, py] = collision.move(out[0], out[1], 0, 0, RADIUS); }
 
     streamTimer -= dt;
     if (streamTimer <= 0) { world.update(px, py); streamTimer = 0.25; }
 
     frames++;
     frameMs += (dt * 1000 - frameMs) * 0.05;
-    settledFrames = world.settled(px, py) ? settledFrames + 1 : 0;
+    settledFrames = world.settled(px, py) && markets.settled ? settledFrames + 1 : 0;
     (window as never as Record<string, unknown>).__state = {
       ready: settledFrames > 20, settled: settledFrames, frames, frameMs, x: px, y: py, z: standZ, draws: stats.draws, tris: stats.tris,
-      map: minimap.open, cells: world.counts, passes: look.fullScreenPasses, look: look.enabled, device: device.deviceType, sun: sky.sunState,
+      map: minimap.open, markets: markets.state, cells: world.counts, passes: look.fullScreenPasses, look: look.enabled, device: device.deviceType, sun: sky.sunState,
     };
     if (showHud && frames % 10 === 0) {
       const n = world.counts;
@@ -275,7 +283,7 @@ async function main() {
     // the release engine build counts draw calls but not triangles, so those are summed from the
     // cells that passed frustum culling this frame (plus the composite quad)
     stats.draws = app.stats.drawCalls.total || stats.draws;
-    stats.tris = world.visibleTriangles() + 2;
+    stats.tris = world.visibleTriangles() + markets.visibleTriangles() + 2;
   });
 
   document.body.style.background = `rgb(${PAPER.map((v) => Math.round(v * 255)).join(',')})`;

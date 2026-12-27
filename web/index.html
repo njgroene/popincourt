@@ -81,6 +81,16 @@
         border: 1.2px solid rgba(60, 69, 93, 0.55); border-radius: 8px; padding: 9px 14px; text-align: center;
         opacity: 0; pointer-events: none; transition: opacity 0.4s; }
       #metro-note.open { opacity: 1; }
+      /* a word about the market the walker stands on, and the way to see it outside its hours */
+      #market-note { display: none; font: 13px/1.4 Georgia, serif; color: #3c455d; background: rgba(244, 239, 228, 0.95);
+        border: 1.2px solid rgba(60, 69, 93, 0.55); border-radius: 8px; padding: 8px 14px; text-align: center; }   /* a thumb on it still walks: only its button takes a tap */
+      #market-note.open { display: block; }
+      #market-note b { font-style: italic; }
+      #market-note span { font-style: italic; opacity: 0.8; }
+      #market-note button { font: italic bold 13px/1.2 Georgia, serif; color: #b5482f; background: none; border: 0; border-bottom: 1.2px solid #b5482f;
+        padding: 6px 2px 1px; margin-top: 2px; cursor: pointer; pointer-events: auto; }
+      body.map-open #market-note, body:has(#metro.open) #market-note { display: none; }
+      #sky .row.markets a { white-space: normal; padding: 9px 10px; font-size: 13px; }
       #sky { position: fixed; left: max(10px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 46px);
         z-index: 4; font: italic 14px Georgia, serif; color: #3c455d; }
       #sky button, #sky .sheet { background: rgba(244, 239, 228, 0.9); border: 1.2px solid rgba(60, 69, 93, 0.55); border-radius: 6px; }

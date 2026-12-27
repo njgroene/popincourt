@@ -197,6 +197,12 @@ def build() -> dict:
             est = (RATES[sub] * box_km2 + fixed) * MB
             miss = [(n, r, share) for n, r, share in files if not (RAW_AREA / sub / n).exists()]
             item(tag, source, lic, what, sum(r for _, r, _ in miss), est * sum(share for *_, share in miss) + (0.2 * MB if miss else 0), _size(RAW_AREA / sub))
+        if area.get("markets", True):                 # a register of its own: an agreement to the eighteen above does not cover it
+            from . import markets
+            mf = markets.RAW_FILE
+            item(markets.TAG, "City of Paris open data: open-air markets (Marchés découverts), those of the area", "paris",
+                 "where street markets stand, on which days and at what hours", 0 if mf.exists() else 1, 0 if mf.exists() else 0.3 * MB,
+                 mf.stat().st_size if mf.exists() else 0)
         if "panoramax" in area.AUDITS:
             have = _size(RAW_AREA / "panoramax")
             item("panoramax-geoparquet", "Panoramax: street-photo metadata (no photographs)", "panoramax", "the photo-coverage audit",

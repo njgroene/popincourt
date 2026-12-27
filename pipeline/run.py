@@ -51,6 +51,7 @@ STEPS = [
     ("viewpoints", "run", "review viewpoints", None),
     ("minimap", "run", "mini map", None),
     ("transit", "run", "the métro: each station's lines, each line's stations, and where a rider comes up", None),
+    ("markets", "run", "open-air markets: the days and hours of each, and its stalls", None),
     ("quarters", "run", "the City's quarters and a place to start in each", None),
     ("shade", "run", "roof heights and trees from above, for the sun's shadows", None),
 ]

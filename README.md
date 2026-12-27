@@ -31,6 +31,8 @@ shaders draw it in ink and watercolour on paper.
   from.
 - **The métro, to get about.** At the stairs of a station you choose a line, then a stop on the map; a
   train pulls out and you come up at that station. See [below](#the-metro).
+- **Markets on their days.** The open-air markets stand on their pitches on the days and at the
+  hours the City gives, by the clock in Paris, or always if you ask. See [below](#the-markets).
 - **Any hour, any weather.** Day, dusk or night, clear, rain or snow, green, autumn or bare trees, or,
   by default, the hour and weather as they are in Paris right now, with the sun where it really stands
   and the shadows it throws. See [below](#hour-weather-and-season).
@@ -419,6 +421,44 @@ make: no livery, no signs but the station's name. Stations just outside an area'
 [area]` (in `web/`) rides through all of this in a headless browser and checks where the walker
 ends up, and that button, note, sheet, menus and map lie clear of each other; `PHONE=1`, `PHONE=land`
 and `PHONE=small` do it on a phone-sized touch screen, upright, on its side and small.
+
+## The markets
+
+The City publishes its open-air markets: the pitch each one takes up, the days it is held, its
+hours on weekdays, Saturdays and Sundays, what it sells, and how many metres of stall front it
+has. The 11th has six, all on the central reservations of its boulevards but one. The `markets`
+step reads that register (one small request, a line of its own in the download plan) and lays the
+stalls out by rule, since the register stops at the pitch: rows along the boulevard, two facing
+each other across an aisle, placed across the width where the most stalls fit between the trees,
+lamps, benches and parked cars already drawn, with a passage every forty metres and no more front
+than the register gives.
+
+![Marché Bastille, in an aisle](docs/stages/48_market_aisle.png)
+
+![Marché Popincourt on the boulevard Richard-Lenoir, under bare trees](docs/stages/49_market_above.png)
+
+A market is not part of the street the rest of the week, so its stalls are a file of their own,
+which the viewer adds when the market is held and takes away after. "Held" goes by the day and the
+hour in Paris: Marché Bastille is there on Thursday and Sunday mornings and the boulevard is bare
+on a Monday. On a pitch, a note says which market stands there and when:
+
+![The boulevard de Belleville on a day without its market](docs/stages/51_market_closed.png)
+
+"Show the markets all the same" in that note, or "Markets always" at the foot of the hour and
+weather menu, keeps every market up whatever the hour. The choice is remembered.
+
+![The same place with the stalls up](docs/stages/52_market_shown.png)
+
+Stalls stop the walker for as long as they stand; the pitches are on both maps, fuller while the
+stalls are up. `?markets=always` sets the choice from the address, and `?when=thu-0930` stops the
+markets' clock at a day and an hour, to see a given market. The stalls are plain stand-ins: no
+trader's name, no lettering, nobody behind the table, and how many of them turn up on a given
+morning is not something the register says. Where the drawn street leaves less room than the
+register's length of front (trees and parked cars on a narrow reservation), fewer stalls are drawn
+and the build report says how many metres of each. `node scripts/markets.mjs <outdir> [area]` (in
+`web/`) checks all of this in a headless browser, on a desktop and on three sizes of phone.
+
+![The organic market, place du Père-Chaillet](docs/stages/50_market_square.png)
 
 ## Layout
 

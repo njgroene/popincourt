@@ -11,9 +11,39 @@ interface CollisionFile {
 
 const GRID = 16; // metres per bucket
 
+/** Outlines as segments, with a grid to find those near a place. */
+class Layer {
+  seg: Float32Array;                                // ax, ay, bx, by per segment
+  buckets = new Map<number, number[]>();
+  count = 0;
+
+  constructor(rings: Ring[]) {
+    let n = 0;
+    for (const r of rings) n += r.length;
+    this.seg = new Float32Array(n * 4);
+    let k = 0;
+    for (const r of rings) {
+      for (let i = 0; i < r.length; i++) {
+        const a = r[i], b = r[(i + 1) % r.length];
+        this.seg.set([a[0], a[1], b[0], b[1]], k * 4);
+        const x0 = Math.floor(Math.min(a[0], b[0]) / GRID), x1 = Math.floor(Math.max(a[0], b[0]) / GRID);
+        const y0 = Math.floor(Math.min(a[1], b[1]) / GRID), y1 = Math.floor(Math.max(a[1], b[1]) / GRID);
+        for (let gx = x0; gx <= x1; gx++) for (let gy = y0; gy <= y1; gy++) {
+          const key = (gx + 4096) * 8192 + (gy + 4096);
+          let list = this.buckets.get(key);
+          if (!list) this.buckets.set(key, (list = []));
+          list.push(k);
+        }
+        k++;
+      }
+    }
+    this.count = k;
+  }
+}
+
 export class Collision {
-  private seg: Float32Array = new Float32Array(0); // ax, ay, bx, by per segment
-  private buckets = new Map<number, number[]>();
+  private layers: Layer[] = [];
+  private extra = new Map<string, Layer>();          // what comes and goes: the stalls of a market
   segments = 0;
   shapes!: CollisionFile;
 
@@ -30,27 +60,20 @@ export class Collision {
     for (const [x, y, r] of data.posts ?? []) round(x, y, r, 6);
     rings.push(...(data.solids ?? []));
     for (const poly of data.water ?? []) rings.push(...poly);
-    let n = 0;
-    for (const r of rings) n += r.length;
-    c.seg = new Float32Array(n * 4);
-    let k = 0;
-    for (const r of rings) {
-      for (let i = 0; i < r.length; i++) {
-        const a = r[i], b = r[(i + 1) % r.length];
-        c.seg.set([a[0], a[1], b[0], b[1]], k * 4);
-        const x0 = Math.floor(Math.min(a[0], b[0]) / GRID), x1 = Math.floor(Math.max(a[0], b[0]) / GRID);
-        const y0 = Math.floor(Math.min(a[1], b[1]) / GRID), y1 = Math.floor(Math.max(a[1], b[1]) / GRID);
-        for (let gx = x0; gx <= x1; gx++) for (let gy = y0; gy <= y1; gy++) {
-          const key = (gx + 4096) * 8192 + (gy + 4096);
-          let list = c.buckets.get(key);
-          if (!list) c.buckets.set(key, (list = []));
-          list.push(k);
-        }
-        k++;
-      }
-    }
-    c.segments = k;
+    const base = new Layer(rings);
+    c.layers = [base];
+    c.segments = base.count;
     return c;
+  }
+
+  /** Outlines that close to the walker from now on, under a name they can be taken away by. */
+  add(name: string, rings: Ring[]) {
+    this.extra.set(name, new Layer(rings));
+    this.layers = [this.layers[0], ...this.extra.values()];
+  }
+
+  remove(name: string) {
+    if (this.extra.delete(name)) this.layers = [this.layers[0], ...this.extra.values()];
   }
 
   /** Move a circle of the given radius from (x, y) by (dx, dy), sliding along walls. */
@@ -62,11 +85,12 @@ export class Collision {
         let moved = false;
         const gx0 = Math.floor((x - radius) / GRID), gx1 = Math.floor((x + radius) / GRID);
         const gy0 = Math.floor((y - radius) / GRID), gy1 = Math.floor((y + radius) / GRID);
-        for (let gx = gx0; gx <= gx1; gx++) for (let gy = gy0; gy <= gy1; gy++) {
-          const list = this.buckets.get((gx + 4096) * 8192 + (gy + 4096));
+        for (const layer of this.layers) for (let gx = gx0; gx <= gx1; gx++) for (let gy = gy0; gy <= gy1; gy++) {
+          const list = layer.buckets.get((gx + 4096) * 8192 + (gy + 4096));
           if (!list) continue;
+          const seg = layer.seg;
           for (const k of list) {
-            const ax = this.seg[k * 4], ay = this.seg[k * 4 + 1], bx = this.seg[k * 4 + 2], by = this.seg[k * 4 + 3];
+            const ax = seg[k * 4], ay = seg[k * 4 + 1], bx = seg[k * 4 + 2], by = seg[k * 4 + 3];
             const ex = bx - ax, ey = by - ay, len2 = ex * ex + ey * ey;
             const t = len2 > 0 ? Math.min(1, Math.max(0, ((x - ax) * ex + (y - ay) * ey) / len2)) : 0;
             const cx = ax + ex * t, cy = ay + ey * t;

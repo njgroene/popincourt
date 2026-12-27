@@ -206,6 +206,14 @@ def steps() -> list[dict]:
         made = f"{len(m['stations'])} station(s) on {len(m['lines'])} line(s): " + "; ".join(f"{ln['ref']}: {len(ln['stations'])}" for ln in m["lines"])
         return made, OK, ""
 
+    def markets():
+        s = _json(OUT / "markets_stats.json")
+        if not s["listed"]:
+            return "no open-air market on the area's ground", OK, ""
+        made = f"{len(s['drawn'])} market(s), {sum(m['bays'] for m in s['drawn'])} stall bays: " + "; ".join(
+            f"{m['name'].removeprefix('Marché ')} {m['front_m']} m" + (f" of {m['register_m']}" if m["register_m"] else "") for m in s["drawn"])
+        return made, OK, "; ".join(f"{m['name']} not drawn: {m['why']}" for m in s["left_out"])
+
     def quarters():
         q = _json(OUT / "quarters.json")
         return f"{len(q)} quarter(s)", OK, ("" if q else "no quarter lies four fifths inside the area: the menu has no starting points")
@@ -224,7 +232,8 @@ def steps() -> list[dict]:
                "streetlife": (streetlife, INTERIM / "streetlife.gpkg"), "statues": (statues, INTERIM / "statues_stats.json"),
                "landmarks": (landmarks, INTERIM / "landmarks_stats.json"), "export": (export, OUT / "cells" / "index.json"),
                "pathcheck": (pathcheck, OUT / "pathcheck.json"), "viewpoints": (viewpoints, OUT / "viewpoints.json"),
-               "minimap": (minimap, OUT / "minimap.json"), "transit": (transit, OUT / "metro.json"), "quarters": (quarters, OUT / "quarters.json"), "shade": (shade, OUT / "shade.json")}
+               "minimap": (minimap, OUT / "minimap.json"), "transit": (transit, OUT / "metro.json"),
+               "markets": (markets, OUT / "markets.json"), "quarters": (quarters, OUT / "quarters.json"), "shade": (shade, OUT / "shade.json")}
     for mod, _, what, audit in STEPS:
         last = ran.get(mod, {})
         if last.get("status") == "failed":

@@ -19,6 +19,8 @@ try {
     if (fov) q.set('fov', fov);
     if (process.env.LOOK) q.set('look', process.env.LOOK);
     if (process.env.SKY) q.set('sky', process.env.SKY);   // e.g. SKY=night-rain-autumn
+    if (process.env.MARKETS) q.set('markets', process.env.MARKETS);   // always: the open-air markets with their stalls up
+    if (process.env.WHEN) q.set('when', process.env.WHEN);            // e.g. WHEN=thu-0930: the day and hour the markets go by
     const page = await context.newPage();
     page.on('console', (m) => { if (m.type() === 'error') console.error('[page]', m.text()); });
     await page.goto(`http://localhost:4182/?${q}`);

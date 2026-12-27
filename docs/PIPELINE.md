@@ -25,6 +25,7 @@ what is measured and what is drawn by rule, and what does not carry over.
    cd web && AREA=<name> npm run build              # one build holds every exported area; <name> opens first
    AREA=<name> node scripts/smoke.mjs               # walking, collision, touch
    node scripts/metro.mjs <outdir> <name>           # a ride on the métro, from the button to the other station
+   node scripts/markets.mjs <outdir> <name>         # the open-air markets: by the hour, always, a stall in the way, the map
    ```
 
    `echo <name> > config/active_area` makes it the default for both the pipeline and the viewer.
@@ -49,6 +50,14 @@ what is measured and what is drawn by rule, and what does not carry over.
    streets. A train is seen leaving and the walker comes up at the head of the other station's
    stairs. Stops the line has in other areas of the build are listed under the map and open that
    area; `?station=<name>` starts at a station.
+
+   An open-air market has its stalls up while it is held, by the day and hour in Paris, and the
+   street is bare the rest of the week. "Markets always", at the foot of the hour-and-weather menu,
+   keeps every market up whatever the hour; the choice is remembered. On a market's pitch a note
+   names it and its days and hours, with the same choice as a link when it is not being held. Both
+   maps show the pitches, fuller while the stalls stand. `?markets=always` (or `hours`, or `never`)
+   sets the choice from the address, and `?when=thu-0930` stops the markets' clock at a day and hour.
+   A stall stops the walker like any other furniture, for as long as it stands.
 
    The mini map zooms with a pinch or the wheel. A tap opens the overview, which zooms the same way
    and moves with a drag; holding a point aims, and letting go jumps there and closes the overview.
@@ -98,6 +107,9 @@ for a yes.
   share one). The shape asked for is kept: an outline redrawn inside it reads the same answers. The
   plan also suggests bundles: it counts water surfaces and railway in the area and names the town
   hall, from IGN.
+- **A register added later is a line of its own.** The open-air markets came after the other City
+  registers, so they have their own line in the plan (`paris-markets`, one request, about 0.1 MB):
+  an agreement given before they existed does not cover them, and the run asks again.
 
 ### What it costs
 
@@ -139,6 +151,7 @@ plan says what a run will fetch and nothing is fetched without an agreement (abo
 | `osm.extra` | A list of Overpass selectors of your own, such as `way[bridge]` or `relation[type=bridge]`; they make one more query | none |
 | `osm.scope` | `area`: ask Overpass for the neighbourhood and 200 m round it. `arrondissement`: for the arrondissements listed and 100 m round them, shared by every area in them. | `arrondissement` where that extract is already on disk or the outline names stations or streets, else `area` |
 | `landmarks` | `auto`: every landmark IGN names in the area gets a model fitted to LiDAR (`pipeline/landmarks.py`). `saint_ambroise`: the one model written by hand (`pipeline/church.py`). A list may hold both. | none |
+| `markets` | `false` leaves out the open-air markets (`pipeline/markets.py`); their register is then not in the download plan. | `true` |
 | `statues` | `false` leaves out the statues, busts and Wallace fountains of the registers (`pipeline/statues.py`). | `true` |
 | `audits` | Optional steps. Only `panoramax` (the photo-coverage audit of the first handoff). | none |
 | `flyover` | Keyframes `[seconds, x, y, z, look-at x, y, z]` for `?fly=1` | no flight |
@@ -180,6 +193,7 @@ viewer's frame is metres east and north of the origin.
 | `pathcheck` | the shipped collision | Can the targets be walked to from where the player starts, without crossing a building or open water; is every bridge crossed; is any street cut off or closed off; `walk.png`, the map of it | checked, and repaired where it can be (below) |
 | `viewpoints`, `minimap` | OSM | Six review views; the map, with open water | by rule |
 | `transit` | OSM (stations, stop positions, tracks with the line's number, stairs), the path check | `metro.json`: the lines calling at each station, the stations of each line in order, and for each station a place to come up, at the head of one of its stairs | lines and order surveyed; the place to come up by rule (the walkable spot 2.5 m past the head of the nearest stairs) |
+| `markets` | Paris open data (`marches-decouverts`), the shipped collision and ground classes, the ground model | `markets.json`: each market's pitch, its hours for each day of the week, what it sells, and the outlines its stalls close to the walker; `markets/<id>.glb`: its stalls, kept out of the cells because they come and go | pitch, days, hours and length of stall front surveyed; the stalls laid out by rule (rows facing across an aisle, fitted between the trees and furniture, no more front than the register gives) |
 | `quarters` | Paris open data (`quartier_paris`) | The quarters lying inside the area, each with an outline and a starting point | outline surveyed; start by rule (pavement nearest the métro station closest to the middle) |
 | `shade` | heights, infill, roofs, landmarks, trees, ground model | `shade.png`: the height of the ground and of every roof on a 2 m grid, seen from above; `shade.json`: its place and scale, and the trees. The viewer works out the sun's shadows from it | heights as in the model; a landmark as a stack of its outlines; nothing thinner than 2.6 m |
 
@@ -209,6 +223,9 @@ is `look`. Places are given in the viewer's metres, and the page gives the addre
 | `transit` | a station with no stairs mapped near it | brings the rider up on the pavement nearest the station's point |
 | `transit` | a station no track with a line's number passes | noted: it is on the map, and no line calls at it |
 | `transit` | a station with no ground near it that can be walked away from | open: says which |
+| `markets` | a market held on a day for which the register gives no hours | gives it the hours of its other days, or 7:00 to 14:30 |
+| `markets` | a pitch that mostly lies outside the walkable area | leaves the market out, and says so in the report |
+| `markets` | fewer stalls fit on the pitch than three fifths of the register's length of front; none fit; a market with no day | noted; open: says where to look; open |
 | `pathcheck` | a street inside the area that cannot be reached; a bridge that cannot be crossed; open water that can be walked on; a target not reached | open: says where to look |
 
 What is not checked is listed further down, under what does not carry over.

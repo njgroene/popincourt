@@ -281,7 +281,7 @@ export class Sky {
       : c.weather === 'clear' ? WORDS[c.hour] : c.hour === 'day' ? WORDS[c.weather] : `${WORDS[c.hour]} · ${WORDS[c.weather]}`} ▾`;
     this.box.querySelector('.now')!.classList.toggle('on', c.live);
     this.box.querySelector('small')!.textContent = c.live ? (this.live?.text ?? 'asking…') : 'the hour and the weather as they are';
-    for (const a of Array.from(this.box.querySelectorAll('.row a')) as HTMLElement[]) {
+    for (const a of Array.from(this.box.querySelectorAll('.row[data-name] a')) as HTMLElement[]) {
       const name = a.parentElement!.dataset.name as 'hour' | 'weather' | 'trees';
       a.classList.toggle('on', !c.live && c[name] === a.dataset.key);
     }
