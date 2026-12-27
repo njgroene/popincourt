@@ -75,6 +75,13 @@ function numbers(night: number, weather: Weather, cloud: number, trees: Trees, l
 interface Live { weather: Weather; cloud: number; lying: boolean; text: string }
 
 /** 0 by day, 0.5 as the sun crosses the horizon, 1 from fifty minutes after sunset to fifty before sunrise. */
+/** The share of a street's windows that are lit at night: most in the evening, hardly any in the small hours. */
+const HOME: [number, number][] = [[0, 0.14], [90, 0.05], [300, 0.04], [420, 0.24], [540, 0.26], [1020, 0.3], [1200, 0.36], [1320, 0.3], [1440, 0.14]];
+function homeAt(m: number): number {
+  for (let i = 1; i < HOME.length; i++) if (m <= HOME[i][0]) { const [a, va] = HOME[i - 1], [b, vb] = HOME[i]; return va + ((vb - va) * (m - a)) / (b - a); }
+  return HOME[0][1];
+}
+
 function nightAt(m: number, rise: number, set: number): number {
   const ramp = (after: number) => (after < -40 ? 0 : after < 0 ? 0.5 * (after + 40) / 40 : after < 50 ? 0.5 + 0.5 * after / 50 : 1);
   return m < (rise + set) / 2 ? ramp(rise - m) : ramp(m - set);
@@ -220,6 +227,9 @@ export class Sky {
     this.scope.resolve('uLightBox').setValue([x0, z0, 1 / (w * LIGHT_RES), 1 / (h * LIGHT_RES)]);
   }
 
+  /** A script's picture: its light is fixed, whatever the hour. */
+  get scripted() { return this.fixed; }
+
   /** For the tests: how far into the night the light is (0 day, 0.5 the sun on the horizon, 1 night), and whether it is a script's fixed light. */
   get state() { return { night: Math.round(this.night * 100) / 100, fixed: this.fixed, hour: this.choice.hour, live: this.choice.live, button: this.box?.querySelector('button')?.textContent ?? '' }; }
   private night = 0;
@@ -240,6 +250,7 @@ export class Sky {
     s.resolve('uSkyHigh').setValue([n[6], n[7], n[8]]);
     s.resolve('uSkyRef').setValue([0, 1, 2].map((j) => Math.min(1, (n[3 + j] + n[6 + j]) / 2 / Math.max(0.05, n[j]))));
     s.resolve('uGlow').setValue(n[9] < 0.003 ? 0 : n[9]);
+    s.resolve('uHome').setValue(this.fixed ? 0.3 : homeAt(clock.now().minutes));
     s.resolve('uSeason').setValue([n[11], g[12], n[13], n[14]]);   // twigs are cut out, not faded: they switch at once
     s.resolve('uFx').setValue([n[15], n[16], n[10] < 0.003 ? 0 : n[10], this.time]);
     const w = this.camera.getWorldTransform().data;

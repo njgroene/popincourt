@@ -46,6 +46,13 @@ const VIEWS = [
   { file: '48_market_aisle.png', area: 'paris11', x: -688.6, y: -256.2, yaw: -17, pitch: -4, look: 1, sky: 'day', markets: 'always' },                 // Marché Bastille, in an aisle
   { file: '49_market_above.png', area: 'paris11', x: -664, y: 668, yaw: 22, pitch: -33, eye: 30, look: 1, sky: 'day-bare', markets: 'always' },       // Marché Popincourt under bare trees
   { file: '50_market_square.png', area: 'paris11', x: -46.4, y: -147.5, yaw: 23, pitch: -4, look: 1, sky: 'day', markets: 'always' },                 // the organic market, place du Père-Chaillet
+  // opening hours: one street and one terrace at hours of the week (?when stops the map's clock)
+  { file: '54_hours_tuesday.png', area: 'paris11', x: -109.4, y: -136.7, yaw: 125, pitch: 4, look: 1, sky: 'day', when: 'tue-1100' },   // a Tuesday morning: the shops open
+  { file: '55_hours_sunday.png', area: 'paris11', x: -109.4, y: -136.7, yaw: 125, pitch: 4, look: 1, sky: 'day', when: 'sun-1100' },    // Sunday morning: shutters down
+  { file: '56_hours_evening.png', area: 'paris11', x: -109.4, y: -136.7, yaw: 125, pitch: 4, look: 1, sky: 'day', when: 'tue-1830' },   // a winter evening: every open front lit
+  { file: '57_hours_late.png', area: 'paris11', x: -109.4, y: -136.7, yaw: 125, pitch: 4, look: 1, sky: 'day', when: 'tue-2230' },      // later: the street shut, fewer windows lit
+  { file: '58_terrace_out.png', area: 'paris11', x: 483.4, y: 132.6, yaw: -33, pitch: -6, look: 1, sky: 'day', when: 'tue-1100' },      // a bar open: its tables out
+  { file: '59_terrace_in.png', area: 'paris11', x: 483.4, y: 132.6, yaw: -33, pitch: -6, look: 1, sky: 'day', when: 'sun-1100' },       // the same bar on its closing day
 ];
 const REPORT = [{ file: '42_report.png', area: 'canal' }, { file: '43_report_walk.png', area: 'canal', part: 'figure' }];
 const server = await preview({ root, preview: { port: 4181, strictPort: true }, logLevel: 'error' });

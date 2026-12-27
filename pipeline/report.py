@@ -156,6 +156,16 @@ def steps() -> list[dict]:
         note = f"{p['low_or_short'] + p['no_front'] + p['same_bay']} places found no front of their own" if p else "fronts are placed by the export"
         return made, OK, note
 
+    def hours():
+        s, o = _json(INTERIM / "hours_stats.json"), (_json(OUT / "hours.json") if (OUT / "hours.json").exists() else None)
+        made = (f"{s['places']} places: {s['with_hours']} with their own hours, {s['assumed']} take those of another of their kind"
+                + (f" ({s['from_typical']} a typical table)" if s["from_typical"] else "") + f", {s['vacant']} vacant; {s['tables']} timetables")
+        if o:
+            c = o["counts"]
+            made += (f"; {c['fronts']} fronts open and shut by the clock, {c['terraces_with_a_place'] + c['terraces_alone']} terraces "
+                     f"({c['terraces_alone']} with no place near), {c['displays_with_a_place'] + c['displays_alone']} pavement displays")
+        return made, OK, (f"{s['unreadable']} opening_hours values could not be read" if s["unreadable"] else "")
+
     def streetlife():
         p = _json(INTERIM / "streetlife_placed.json")
         if not p:
@@ -228,7 +238,7 @@ def steps() -> list[dict]:
                "infill": (infill, INTERIM / "infill.gpkg"), "roofs": (roofs, INTERIM / "roofs.json"), "trees": (trees, INTERIM / "trees.gpkg"),
                "furniture": (furniture, INTERIM / "furniture_stats.json"), "groundcover": (groundcover, INTERIM / "groundcover_stats.json"),
                "water": (water, INTERIM / "water_stats.json"),
-               "bridges": (bridges, INTERIM / "bridges_stats.json"), "shops": (shops, INTERIM / "shops_stats.json"),
+               "bridges": (bridges, INTERIM / "bridges_stats.json"), "shops": (shops, INTERIM / "shops_stats.json"), "hours": (hours, INTERIM / "hours_stats.json"),
                "streetlife": (streetlife, INTERIM / "streetlife.gpkg"), "statues": (statues, INTERIM / "statues_stats.json"),
                "landmarks": (landmarks, INTERIM / "landmarks_stats.json"), "export": (export, OUT / "cells" / "index.json"),
                "pathcheck": (pathcheck, OUT / "pathcheck.json"), "viewpoints": (viewpoints, OUT / "viewpoints.json"),

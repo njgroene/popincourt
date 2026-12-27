@@ -40,6 +40,22 @@ function inRing(ring: Ring, x: number, y: number): boolean {
 
 type State = { market: Market; status: 'idle' | 'loading' | 'ready' | 'failed'; asset?: pc.Asset; entity?: pc.Entity; instances?: pc.MeshInstance[] };
 
+/** Where a walker who stands inside one of these outlines is set down: just outside its nearest side. Else null. */
+export function stepOut(rings: [number, number][][], x: number, y: number): [number, number] | null {
+  for (const ring of rings) {
+    if (!inRing(ring, x, y)) continue;
+    let best = Infinity, to: [number, number] | null = null;
+    for (let i = 0; i < ring.length; i++) {
+      const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % ring.length];
+      const ex = bx - ax, ey = by - ay, t = Math.min(1, Math.max(0, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1)));
+      const cx = ax + ex * t, cy = ay + ey * t, d = Math.hypot(x - cx, y - cy);
+      if (d < best) { best = d; const k = (d + 0.45) / Math.max(d, 1e-3); to = d > 1e-3 ? [x + (cx - x) * k, y + (cy - y) * k] : [cx, cy]; }
+    }
+    return to;
+  }
+  return null;
+}
+
 export class Markets {
   mode: Mode = 'hours';
   /** Called when a market came or went, or the choice changed: the map draws them differently. */
@@ -141,20 +157,7 @@ export class Markets {
   }
 
   /** A walker inside a stall's outline is set down just outside its nearest side. */
-  private clear(m: Market, x: number, y: number): [number, number] | null {
-    for (const ring of m.solids) {
-      if (!inRing(ring, x, y)) continue;
-      let best = Infinity, to: [number, number] | null = null;
-      for (let i = 0; i < ring.length; i++) {
-        const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % ring.length];
-        const ex = bx - ax, ey = by - ay, t = Math.min(1, Math.max(0, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1)));
-        const cx = ax + ex * t, cy = ay + ey * t, d = Math.hypot(x - cx, y - cy);
-        if (d < best) { best = d; const k = (d + 0.45) / Math.max(d, 1e-3); to = d > 1e-3 ? [x + (cx - x) * k, y + (cy - y) * k] : [cx, cy]; }
-      }
-      return to;
-    }
-    return null;
-  }
+  private clear(m: Market, x: number, y: number): [number, number] | null { return stepOut(m.solids, x, y); }
 
   private load(s: State) {
     s.status = 'loading';

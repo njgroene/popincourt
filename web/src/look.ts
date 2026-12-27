@@ -29,6 +29,9 @@ varying float vDepth;
 varying vec4 vColor;
 varying vec2 vUv0;
 varying vec2 vUv1;
+varying float vShop;        // the place a front, a name or a terrace table goes by (its row in hours.json); 0 = none
+uniform sampler2D uHours;   // who is open now: one texel per place, 256 to a line
+uniform float uHoursRows;   // how many lines; 0 = no hours are kept, every place is open
 void main(void) {
     vec4 world = matrix_model * vec4(aPosition, 1.0);
     vWorld = world.xyz;
@@ -37,8 +40,25 @@ void main(void) {
     vDepth = -(matrix_view * world).z;
     vColor = aColor;
     vUv0 = aUv0;
-    vUv1 = aUv1;
     gl_Position = matrix_viewProjection * world;
+    // A shopfront carries its place next to the facade's length and height (export.py: SHOP_CODE); it is taken
+    // out here, where the numbers are still exact. A terrace table and a letter of a name carry it as (row, mark).
+    vec2 uv1 = aUv1;
+    float row = 0.0;
+    float cls = floor(aColor.r * 255.0 / 40.0 + 0.5), code = floor(aColor.a * 255.0 + 0.5);
+    if (cls < 0.5 && code > 180.0 && code < 250.0) {
+        float lo = floor(uv1.x / 512.0), hi = floor(uv1.y / 262144.0);
+        row = lo + 2048.0 * hi;
+        uv1 -= vec2(512.0 * lo, 262144.0 * hi);
+    } else if (cls > 5.5 && uv1.x > 0.5 && uv1.y > 6.5 && uv1.y < 8.5) {
+        row = uv1.x;
+        // the tables of a terrace are taken in while the place is shut
+        if (uv1.y < 7.5 && uHoursRows > 0.5
+            && textureLod(uHours, vec2((mod(row, 256.0) + 0.5) / 256.0, (floor(row / 256.0) + 0.5) / uHoursRows), 0.0).r < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        uv1 = vec2(0.0);
+    }
+    vUv1 = uv1;
+    vShop = row;
 }`;
 
 const meshFS = /* glsl */ `
@@ -61,6 +81,10 @@ uniform sampler2D uShade;   // the height below which a point is in a building's
 uniform sampler2D uTreeShade;   // the trees' shadows on the ground
 uniform vec4 uShadeBox;     // their corner (x, z) and 1 / their size
 uniform vec4 uShear;        // how the first is laid out: each column (or row) shifted along the sun's rays
+uniform sampler2D uHours;   // who is open now: one texel per place, 256 to a line
+uniform float uHoursRows;   // how many lines; 0 = no hours are kept, every place is open
+uniform float uHome;        // the share of windows lit at night: more in the evening, few in the small hours
+varying float vShop;
 varying vec3 vWorld;
 varying vec3 vNormalW;
 varying vec3 vNormalV;
@@ -104,6 +128,10 @@ void main(void) {
     bool building = cls < 1.5;
     bool tree = cls > 5.5;
     bool crown = tree && vColor.a > 0.89;
+    // the place this belongs to, if it keeps hours, and whether it is shut at this hour
+    float place = floor(vShop + 0.5);
+    bool timed = place > 0.5 && uHoursRows > 0.5;
+    bool shut = timed && texture2D(uHours, vec2((mod(place, 256.0) + 0.5) / 256.0, (floor(place / 256.0) + 0.5) / uHoursRows)).r < 0.5;
     bool prop = tree && vColor.a > 0.08 && !crown;        // street furniture; alpha is its material
     // lettering on a shop fascia: a quad per letter, cut out of a distance field. It thins with distance
     // and is gone by 45 m, where it would only flicker.
@@ -141,6 +169,7 @@ void main(void) {
     float trim = 0.0;             // shadow lines: string course, cornice, sills, balcony rails
     vec3 band = vec3(0.0);        // shop fascia colour, if any
     float lean = -1.0;            // how far a shopfront colour leans away from the wall, when it says so itself
+    bool unlit = false;           // the part of an opening that is no glass: a frame, a door leaf, a shutter
     float wseed = fract(sin(h1 * 12.9898 + h2 * 78.233) * 43758.5453);   // which windows are lit at night: per wall, or per window
     if (wall && vColor.a > 0.7) {
         // a wall that holds a real shop says so: its kind in the alpha, its first bay and bay count next to the height
@@ -203,6 +232,10 @@ void main(void) {
                     // 5 cafe (awning, folding glazed front), 6 bar (dark, high riser, amber transom), 7 fast food
                     float st = jp ? mod(pick, 3.0) : kind < 0.5 ? 2.0 : kind > 8.5 ? 7.0 : kind > 7.5 ? 6.0 : kind > 6.5 ? 5.0 : kind > 5.5 ? 4.0 : 3.0;
                     float rz = st > 6.5 ? 0.12 : st > 5.5 ? 0.95 : st > 4.5 ? 0.35 : 0.50;   // top of the stall riser
+                    // By the clock: an open place is lit at night, a shut one is dark. Two shops in three, and one
+                    // café or restaurant in three, pull a shutter down; the others leave a dark window.
+                    if (timed) wseed = shut ? 1.0 : 0.0;
+                    bool down = shut && (st < 3.5 || st > 4.5) && mod(floor(sh / 2.0) + kind, 3.0) < (kind < 1.5 || kind > 6.5 ? 1.0 : 2.0);
                     vec3 indigo = vec3(0.250, 0.340, 0.540), washi = vec3(0.955, 0.940, 0.895);
                     float k = mod(pick, 6.0);
                     vec3 timber = k < 0.5 ? vec3(0.660, 0.330, 0.290) : k < 1.5 ? vec3(0.330, 0.480, 0.420) : k < 2.5 ? vec3(0.300, 0.400, 0.560)
@@ -234,7 +267,7 @@ void main(void) {
                             band = vec3(0.300, 0.620, 0.420); lean = 0.85;                                         // the green cross
                         }
                     } else if (inBays && v > gt && v <= gf - 0.80) trim = 0.5;   // the shadow of a shallow eave
-                    else if (((st > 4.5 && st < 5.5) || (food && st > 2.5 && st < 3.5)) && inBays && v <= gt && v > gt - 0.36 - 0.07 * abs(sin(fu * 3.14159 / 0.30))) {
+                    else if (!shut && ((st > 4.5 && st < 5.5) || (food && st > 2.5 && st < 3.5)) && inBays && v <= gt && v > gt - 0.36 - 0.07 * abs(sin(fu * 3.14159 / 0.30))) {
                         // the awning of a cafe or a food shop: a striped valance with a scalloped edge
                         float stripe = mix(step(fract(fu / 0.30), 0.5), 0.5, smoothstep(0.1, 0.3, px / 0.30));
                         band = mix(timber, washi, stripe); lean = 0.75;
@@ -253,7 +286,12 @@ void main(void) {
                         openCol = mix(vec3(0.640, 0.700, 0.780), vec3(0.740, 0.790, 0.840), smoothstep(0.5, gf - 0.9, v));
                         bool door = false;
                         bool frame = du > w * 0.5 - 0.23 || v > gt - 0.07 || (!entry && v < rz + 0.07);
-                        if (entry) {
+                        if (shut && !down) openCol *= vec3(0.86, 0.87, 0.90);                                   // nobody in: the glass is darker
+                        if (down) {
+                            // shut for the night or the day: the rolling shutter, with a little of the shop's paint
+                            float slat = step(fract(v / 0.11), 0.16) * (1.0 - smoothstep(0.02, 0.06, fwidth(v)));
+                            openCol = mix(vec3(0.780, 0.780, 0.770), timber, 0.22) * (1.0 - 0.10 * slat); lean = 0.60; unlit = true;
+                        } else if (entry) {
                             if (du < 0.80 && v < 2.56) door = du > 0.70 || v > 2.46 || v < 0.26 || du < 0.032;       // glazed door leaves, drawn firmly
                             else if (du >= 0.80 && v < rz) frame = true;                                    // riser beside the door
                         } else if (st < 0.5) {
@@ -325,8 +363,8 @@ void main(void) {
                             float slat = step(fract(v / 0.11), 0.16) * (1.0 - smoothstep(0.02, 0.06, fwidth(v)));
                             openCol = vec3(0.780, 0.780, 0.770) * (1.0 - 0.10 * slat); lean = 0.60;
                         }
-                        if (entry && du < 0.73 && v < 2.49) openCol *= vec3(0.82, 0.83, 0.87);                  // the doorway is a little deeper
-                        if (!jp && st > 1.5 && st < 2.5 && entry && du < 0.70) {
+                        if (!down && entry && du < 0.73 && v < 2.49) openCol *= vec3(0.82, 0.83, 0.87);         // the doorway is a little deeper
+                        if (!down && !jp && st > 1.5 && st < 2.5 && entry && du < 0.70) {
                             // a restaurant keeps its half-curtain on the door, and its menu there if it has no other window
                             if (v < 1.30) { openCol = washi; lean = 0.80; }
                             else if (v < 1.335) { openCol = vec3(0.800, 0.660, 0.400); lean = 0.80; }
@@ -335,11 +373,11 @@ void main(void) {
                                 openCol = edge ? timber : washi; lean = edge ? 0.60 : 0.85;
                             }
                         }
-                        if (frame) { openCol = timber; lean = 0.60; }
-                        if (door) { openCol = (st > 6.5 ? loud : timber) * 0.80; lean = 0.78; }
-                        if (entry && abs(du - 0.085) < 0.016 && v > 0.95 && v < 1.28) { openCol = vec3(0.800, 0.660, 0.400); lean = 0.85; }   // handles
-                        // noren: a short split curtain hung in the doorway
-                        if (jp && entry && du < 0.78 && v > 1.48 && v < 2.44 && !(v < 2.24 && abs(du - 0.26) < 0.012)) {
+                        if (frame) { openCol = timber; lean = 0.60; unlit = timed; }
+                        if (door) { openCol = (st > 6.5 ? loud : timber) * 0.80; lean = 0.78; unlit = timed; }
+                        if (!down && entry && abs(du - 0.085) < 0.016 && v > 0.95 && v < 1.28) { openCol = vec3(0.800, 0.660, 0.400); lean = 0.85; }   // handles
+                        // noren: a short split curtain hung in the doorway while the place is open
+                        if (!shut && jp && entry && du < 0.78 && v > 1.48 && v < 2.44 && !(v < 2.24 && abs(du - 0.26) < 0.012)) {
                             openCol = length(vec2(fu, v - 1.98)) < 0.15 ? mark : cloth; lean = 0.85;
                         }
                         if (jp && entry && du < 0.88 && v >= 2.44 && v < 2.48) { openCol = timber * 0.8; lean = 0.70; }   // its rod
@@ -578,11 +616,11 @@ void main(void) {
         col = mix(col, vec3(1.0, 0.92, 0.72), 0.30 * pud * lamp);       // a puddle under a lamp shines
         if (uGlow > 0.0) {
             // a lit window, a shopfront left on, the glass of a street lamp
-            if (wall && opening > 0.5 && opening < 1.5 && wseed < (lean >= 0.0 ? 0.55 : 0.30)) col = mix(col, vec3(1.0, 0.86, 0.56) * (0.86 + 0.28 * blotch), uGlow);
+            if (wall && opening > 0.5 && opening < 1.5 && !unlit && wseed < (lean >= 0.0 ? 0.55 : uHome)) col = mix(col, vec3(1.0, 0.86, 0.56) * (0.86 + 0.28 * blotch), uGlow);
             if (prop && vColor.a > 0.5 && vColor.a < 0.55) col = mix(col, vec3(1.0, 0.97, 0.82), uGlow);
             // signs keep their daytime colour: a shop's name and, where the shop is lit, its fascia; the enamel
             // sign of a métro entrance; the red lamps of an Art Nouveau one
-            if (letter || (prop && vColor.a > 0.79 && vColor.a < 0.81)) col = mix(col, day, uGlow);
+            if ((letter && !shut) || (prop && vColor.a > 0.79 && vColor.a < 0.81)) col = mix(col, day, uGlow);
             if (prop && vColor.a > 0.67 && vColor.a < 0.71) col = mix(col, vec3(1.0, 0.62, 0.42), uGlow);
             if (wall && band.r > 0.0 && opening < 0.5 && wseed < 0.55) col = mix(col, day, 0.8 * uGlow);
         }
@@ -938,6 +976,8 @@ export class Look {
     this.meshMaterial.setParameter('uPaper', this.paper);
     this.meshMaterial.setParameter('uGlyphs', createGlyphTexture(device, null));
     this.meshMaterial.setParameter('uFar', FAR);
+    this.meshMaterial.setParameter('uHours', this.paper);       // until hours.ts gives the table: no hours kept
+    this.meshMaterial.setParameter('uHoursRows', 0);
     this.meshMaterial.update();
 
     this.quadMaterial = new pc.ShaderMaterial({

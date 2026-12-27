@@ -27,6 +27,7 @@ what is measured and what is drawn by rule, and what does not carry over.
    node scripts/metro.mjs <outdir> <name>           # a ride on the métro, from the button to the other station
    node scripts/markets.mjs <outdir> <name>         # the open-air markets: by the hour, always, a stall in the way, the map
    node scripts/clock.mjs <outdir> <name>           # the one clock: the real time in Paris, a set hour, light and markets following
+   node scripts/hours.mjs <outdir> <name>           # opening hours: who is open at three hours, a front lit and dark, a terrace out and in
    ```
 
    `echo <name> > config/active_area` makes it the default for both the pipeline and the viewer.
@@ -61,6 +62,12 @@ what is measured and what is drawn by rule, and what does not carry over.
    sets the choice from the address. The markets go by the map's one clock, the time in Paris, like
    the light and the sun: `?when=thu-0930` stops that clock at a day and hour for everything at once.
    A stall stops the walker like any other furniture, for as long as it stands.
+
+   The shops, cafés and restaurants go by the same clock. A shut place has its shutter down or its
+   window dark, and is not lit at night; an open one is. The tables of a terrace are out, and stop
+   the walker, only while the place they belong to is open. There is no switch for this in the menu:
+   `?when=sun-1100` shows an hour of the week, and a script's picture that names no hour (`?sky=day`
+   with `shot=1`) shows every place open. The readout (H) says how many places are open.
 
    The mini map zooms with a pinch or the wheel. A tap opens the overview, which zooms the same way
    and moves with a drag; holding a point aims, and letting go jumps there and closes the overview.
@@ -155,6 +162,7 @@ plan says what a run will fetch and nothing is fetched without an agreement (abo
 | `osm.scope` | `area`: ask Overpass for the neighbourhood and 200 m round it. `arrondissement`: for the arrondissements listed and 100 m round them, shared by every area in them. | `arrondissement` where that extract is already on disk or the outline names stations or streets, else `area` |
 | `landmarks` | `auto`: every landmark IGN names in the area gets a model fitted to LiDAR (`pipeline/landmarks.py`). `saint_ambroise`: the one model written by hand (`pipeline/church.py`). A list may hold both. | none |
 | `markets` | `false` leaves out the open-air markets (`pipeline/markets.py`); their register is then not in the download plan. | `true` |
+| `hours` | `false` leaves out the opening hours (`pipeline/hours.py`): every place is then drawn open at all hours, and every terrace out. | `true` |
 | `statues` | `false` leaves out the statues, busts and Wallace fountains of the registers (`pipeline/statues.py`). | `true` |
 | `audits` | Optional steps. Only `panoramax` (the photo-coverage audit of the first handoff). | none |
 | `flyover` | Keyframes `[seconds, x, y, z, look-at x, y, z]` for `?fly=1` | no flight |
@@ -189,6 +197,7 @@ viewer's frame is metres east and north of the origin.
 | `water` | groundcover + LiDAR HD | The level of each stretch of open water (a basin, a lock chamber) | measured on the water where the survey has returns off it, else on a dry floor (a drained lock, an empty basin), else set between the stretches beside it, else 0.15 m under its bank (a pond, a water mirror) |
 | `bridges` | OSM (`man_made=bridge` outlines; roads and paths tagged `bridge` that no outline covers) + hand files in `config/landmarks/` | Each bridge of the area with its name, kind, length and width; which have a hand model and which want one | found by rule; **the rule is a hand model for every bridge**, see below |
 | `shops` | OSM | Each place with one of ten front types and a name | position and name mapped; front type by rule |
+| `hours` | OSM (`opening_hours` of the places the shops step keeps; nothing is downloaded) | A weekly table for each place; the export numbers each front, name and terrace with its place and writes `hours.json` (tables, places) and, in `collision.json`, which outlines are terrace tables (`timed`) | **hours mapped for about half the places; the others take the hours of another place of their kind, and are marked `assumed`**; a terrace's place: the nearest café within 15 m, by rule |
 | `streetlife` | Paris terrace permits, on-street parking register | Terraces, bicycle racks, parked cars | **position from the register, layout by rule, occupancy drawn by lot** |
 | `statues` | Wikidata (public sculptures with a position: three small SPARQL questions per area) + Paris drinking-fountain register (Wallace fountains) + optional corrections in `config/statues.yaml` | A stand-in for each statue, bust and Wallace fountain: a pedestal and a plain figure in one of a few poses | **position and what it is: from the registers; every size, most poses and the way it faces: by rule** |
 | `landmarks` | IGN BD TOPO (named places, bell towers) + LiDAR HD + optional hand files in `config/landmarks/` + the statues of the step before | A model for each church, town hall, museum, big venue and free-standing monument; the statues stood on the ground | which buildings: surveyed; walls and roof shape: measured; what is on the walls: by rule; a hand file overrides the fit |
@@ -226,6 +235,9 @@ is `look`. Places are given in the viewer's metres, and the page gives the addre
 | `transit` | a station with no stairs mapped near it | brings the rider up on the pavement nearest the station's point |
 | `transit` | a station no track with a line's number passes | noted: it is on the map, and no line calls at it |
 | `transit` | a station with no ground near it that can be walked away from | open: says which |
+| `hours` | an `opening_hours` value that cannot be read (words, holidays only, a rule by the sun) | the place takes the hours of another place of its kind; the report says how many |
+| `hours` | more places than a front can be numbered with (16,383) | noted: the places beyond keep no hours and are drawn open |
+| `export` | the hours on disk are of another list of places than the shops step gives | noted: every place is drawn open until the hours step has run again |
 | `markets` | a market held on a day for which the register gives no hours | gives it the hours of its other days, or 7:00 to 14:30 |
 | `markets` | a pitch that mostly lies outside the walkable area | leaves the market out, and says so in the report |
 | `markets` | fewer stalls fit on the pitch than three fifths of the register's length of front; none fit; a market with no day | noted; open: says where to look; open |

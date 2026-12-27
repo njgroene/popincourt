@@ -7,6 +7,7 @@ interface CollisionFile {
   bounds: Ring[][]; buildings: { id: string; rings: Ring[] }[];
   trees?: [number, number, number, number][]; posts?: [number, number, number][]; solids?: Ring[]; metro?: [number, number, string][];
   water?: Ring[][];   // open water, closed to the walker: outer ring first, then islands and bridge decks
+  timed?: [number, number][];   // [which of solids, row in hours.json]: the tables of a terrace, there only while its place is open
 }
 
 const GRID = 16; // metres per bucket
@@ -46,6 +47,7 @@ export class Collision {
   private extra = new Map<string, Layer>();          // what comes and goes: the stalls of a market
   segments = 0;
   shapes!: CollisionFile;
+  timed: { row: number; ring: Ring }[] = [];        // the tables of the terraces, which hours.ts brings out and takes in
 
   static async load(url: string): Promise<Collision> {
     const data: CollisionFile = await (await fetch(url)).json();
@@ -58,11 +60,13 @@ export class Collision {
       rings.push(Array.from({ length: sides }, (_, i) => [x + Math.cos(i * 2 * Math.PI / sides) * r, y + Math.sin(i * 2 * Math.PI / sides) * r] as [number, number]));
     for (const [x, y, r] of data.trees ?? []) round(x, y, Math.max(r, 0.15), 8);
     for (const [x, y, r] of data.posts ?? []) round(x, y, r, 6);
-    rings.push(...(data.solids ?? []));
+    const timed = new Map(data.timed ?? []);
+    (data.solids ?? []).forEach((ring, k) => { if (timed.has(k)) c.timed.push({ row: timed.get(k)!, ring }); else rings.push(ring); });
     for (const poly of data.water ?? []) rings.push(...poly);
     const base = new Layer(rings);
     c.layers = [base];
     c.segments = base.count;
+    if (c.timed.length) c.add('terraces', c.timed.map((s) => s.ring));   // all out, until the hours say otherwise
     return c;
   }
 

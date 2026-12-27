@@ -1,3 +1,4 @@
+import { Hours, type HoursFile } from './hours';
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { clock } from './clock';
@@ -189,6 +190,9 @@ async function main() {
   const onMap = pitches.map((m) => ({ name: m.name, rings: m.rings, at: m.at, when: when(m, true), market: m }));
   minimap.setMarkets(onMap, (p) => markets.stands((p as typeof onMap[number]).market));
   markets.onChange = () => minimap.redraw();
+  // the shops, cafés and restaurants: open and shut by the same clock, their terraces out or taken in
+  const weeks: HoursFile | null = await fetch(`${base}hours.json${ver}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const hours = weeks?.places ? new Hours(device, look.meshMaterial, collision, weeks, () => sky.scripted && !clock.pinned) : null;
   if (params.has('shot')) hint.style.display = credit.style.display = 'none';
   setTimeout(() => { hint.style.opacity = '0'; setTimeout(() => (hint.style.display = 'none'), 700); }, 9000);   // gone, so that what stands above it comes down
 
@@ -258,6 +262,7 @@ async function main() {
     if (menu?.here && frames % 30 === 0) menu.here(px, py);
     if (metro && frames % 12 === 0) metro.update(px, py);
     if (frames % 12 === 6) { const out = markets.update(px, py); if (out) [px, py] = collision.move(out[0], out[1], 0, 0, RADIUS); }
+    if (frames % 12 === 0 && hours) { const out = hours.update(px, py); if (out) [px, py] = collision.move(out[0], out[1], 0, 0, RADIUS); }
 
     streamTimer -= dt;
     if (streamTimer <= 0) { world.update(px, py); streamTimer = 0.25; }
@@ -267,7 +272,7 @@ async function main() {
     settledFrames = world.settled(px, py) && markets.settled ? settledFrames + 1 : 0;
     (window as never as Record<string, unknown>).__state = {
       ready: settledFrames > 20, settled: settledFrames, frames, frameMs, x: px, y: py, z: standZ, draws: stats.draws, tris: stats.tris,
-      map: minimap.open, markets: markets.state, cells: world.counts, passes: look.fullScreenPasses, look: look.enabled, device: device.deviceType, sun: sky.sunState, clock: clock.now().text, live: clock.now().live, sky: sky.state,
+      map: minimap.open, markets: markets.state, hours: hours?.state ?? null, cells: world.counts, passes: look.fullScreenPasses, look: look.enabled, device: device.deviceType, sun: sky.sunState, clock: clock.now().text, live: clock.now().live, sky: sky.state,
     };
     if (showHud && frames % 10 === 0) {
       const n = world.counts;
@@ -278,7 +283,8 @@ async function main() {
         `cells   ${n.ready}/${n.total}${n.loading ? ` (+${n.loading})` : ''}\n` +
         `pos     ${px.toFixed(1)} E  ${py.toFixed(1)} N\n` +
         `canvas  ${device.width}x${device.height}  ${device.deviceType}\n` +
-        `look    ${look.enabled ? 'ink + wash' : 'grey-box'}`;
+        `look    ${look.enabled ? 'ink + wash' : 'grey-box'}` +
+        (hours ? `\nopen    ${hours.state.open} of ${hours.state.open + hours.state.shut} places, ${hours.state.terraces} terraces out  (${clock.now().text})` : '');
     }
   });
   app.on('frameend', () => {

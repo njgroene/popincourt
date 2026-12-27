@@ -33,6 +33,9 @@ shaders draw it in ink and watercolour on paper.
   train pulls out and you come up at that station. See [below](#the-metro).
 - **Markets on their days.** The open-air markets stand on their pitches on the days and at the
   hours the City gives, by the clock in Paris, or always if you ask. See [below](#the-markets).
+- **Shops by their hours.** Each shop, café and restaurant opens and shuts by its own hours from
+  OpenStreetMap: shutters down on a Sunday, lit windows on a winter evening, the terrace out only
+  while the café is open. See [below](#opening-hours).
 - **One clock: the time in Paris.** By default the map shows the hour and the weather as they are in
   Paris right now, with the sun where it really stands, the shadows it throws and the markets of the
   day. The clock can be set to another hour, and rain, snow, autumn or bare trees chosen. See [below](#hour-weather-and-season).
@@ -120,7 +123,9 @@ gets a model made by hand ([below](#bridges-by-hand)). The Canal Saint-Martin ar
 ![A basin, a swing bridge and a footbridge, the locks beyond](docs/stages/44_canal_above.png)
 
 **12. `shops`.** Each shop, restaurant, café and bar in OpenStreetMap is sorted into ten front types;
-the export finds its nearest street front and gives it bays, paint and its name in lettering.
+the export finds its nearest street front and gives it bays, paint and its name in lettering. The
+`hours` step then reads each place's `opening_hours` into a weekly table, which the viewer opens and
+shuts the place by ([below](#opening-hours)).
 
 ![Shops by front type](docs/stages/10_shops.png)
 
@@ -337,7 +342,7 @@ Here, on foot at the origin, without and with the look:
 
 The map has one clock: the day and the time in Paris ([web/src/clock.ts](web/src/clock.ts)). The
 button under the quarters shows it, and the light, the sun and its shadows, the moon, the season of
-the trees and the [markets](#the-markets) all go by it. It starts on **Paris now**, running with
+the trees, the [markets](#the-markets) and the [shops](#opening-hours) all go by it. It starts on **Paris now**, running with
 the real time wherever you are. The menu can set it to an hour of today instead (Day is eleven in
 the morning, Dusk a quarter of an hour before sunset, Night eleven at night), and can choose the
 weather (clear, rain, snow) and the trees (green, autumn, bare) without touching the clock.
@@ -474,6 +479,52 @@ stalls are drawn and the build report says how many metres of each. `node script
 sizes of phone, down to a tap on the eye made while a thumb rests on the screen to walk.
 
 ![The organic market, place du Père-Chaillet](docs/stages/50_market_square.png)
+
+## Opening hours
+
+A street is not the same place on a Tuesday morning, a Sunday morning and at half past ten at night,
+and most of the difference is which doors are open. OpenStreetMap carries `opening_hours` for a good
+part of the shops, cafés and restaurants: in the 11th, 1,951 of the 4,349 places in the outline. The
+`hours` step ([pipeline/hours.py](pipeline/hours.py)) reads each value into a weekly table, with no
+new download: weekday lists and ranges, several openings in a day, closing past midnight, days off.
+Public holidays are not known to it, and 18 values it could not read (most say "by appointment" or
+"closed for now" in words).
+
+A place with no hours of its own takes those of another place of its kind in the same area, picked
+by its OpenStreetMap id. The street then opens and shuts as unevenly as it does in fact, and no kind
+of shop keeps one made-up timetable; but for those 2,195 places the hours are a likely week, not
+their own. Vacant premises keep their shutter down.
+
+![A Tuesday morning](docs/stages/54_hours_tuesday.png)
+
+![The same street on Sunday morning](docs/stages/55_hours_sunday.png)
+
+The viewer keeps the one clock, so nothing in the cells changes with the hour. Each front, each
+letter of a name and each terrace table carries the number of its place, and a small texture says
+which numbers are open this minute ([web/src/hours.ts](web/src/hours.ts)). A shut shop pulls a
+rolling shutter down (two shops in three; one café or restaurant in three) or leaves a dark window,
+takes in its awning and its door curtain, and is not lit at night. An open one is lit, so a winter
+evening shows the whole street at once and the small hours only the bars. The windows of the flats
+above follow the hour too: most are lit in the evening, hardly any at four in the morning.
+
+![Half past six on a winter evening](docs/stages/56_hours_evening.png)
+
+![The same street at half past ten](docs/stages/57_hours_late.png)
+
+The City's terrace permits say where a terrace stands, not whose it is, so each terrace goes with
+the nearest café, bar or restaurant within 15 m, and a shop's pavement display with the nearest
+shop. Its tables are out, and in the walker's way, only while that place is open. In the 11th 1,220
+terraces found their place; 118 found none and keep a plain 8:00 to 23:30.
+
+![A bar open: its tables out](docs/stages/58_terrace_out.png)
+
+![The same bar on its closing day](docs/stages/59_terrace_in.png)
+
+`?when=sun-1100` shows any hour of the week. A picture taken by a script that names no hour shows
+every place open, as before. `node scripts/hours.mjs <outdir> [area]` (in `web/`) checks the count
+of open places against the tables at three hours, a front lit and then dark, and a terrace that
+stops the walker at lunch and not before dawn. `hours: false` in an area's config leaves the step
+out.
 
 ## Layout
 

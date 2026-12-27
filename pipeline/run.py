@@ -43,6 +43,7 @@ STEPS = [
     ("water", "load", "water: the level of each stretch, from LiDAR", None),
     ("bridges", "load", "bridges: a plain deck for each, and the rule that each gets a hand model", None),
     ("shops", "load", "shops and restaurants", None),
+    ("hours", "run", "opening hours: a weekly table for each place", None),
     ("streetlife", "load", "terraces and parking bays", None),
     ("statues", "load", "statues, busts and Wallace fountains (Wikidata, the City's fountain register)", None),
     ("landmarks", "load", "landmark models fitted to LiDAR (churches, town hall, venues, monuments)", None),

@@ -480,8 +480,9 @@ def add_parasol(m, c, z, hsh, mat):
     add_prism(m, c[0], c[1], 1.35, z + 2.14, z + 2.55, 8, col(mat), taper=0.04, turn=np.pi / 8)
 
 
-def add(m, o, z):
-    """Draw one placed object on ground altitude z."""
+def add(m, o, z, timed=None):
+    """Draw one placed object on ground altitude z. `timed`: the TEXCOORD_1 that marks what is out only while
+    the place it belongs to is open (export.py): the tables and parasols of a terrace, a pavement display."""
     from .export import _rect, add_prism, add_slab
     c, u, hsh = o["c"], o["u"], o["h"]
     v = np.array([-u[1], u[0]])
@@ -499,22 +500,29 @@ def add(m, o, z):
             add_bicycle(m, c + v * off + u * (along - (0.25 if o["kind"] == "dock" else 0.0)), u if paint % 2 or o["kind"] == "dock" else -u, z, bh,
                         5 if o["kind"] == "dock" else paint >> 3)
     elif o["kind"] == "terrace":
+        since = len(m.uv1)
         for cc, uu in o["units"]:
             add_unit(m, cc, uu, z, hsh, chair)
         for cc in o["shade"]:
             add_parasol(m, cc, z, hsh, (120, 160, 200)[hsh[0] % 3])
+        if timed:
+            m.stamp(since, timed)
     elif o["kind"] == "deck":
         n, L, W = o["n"], o["L"], o["W"]
         add_slab(m, _rect(c, u, v, L, W), z - 0.02, z + 0.16, col(80))
         for g in (_rect(c + n * (W / 2 - 0.04), u, v, L, 0.07), _rect(c + u * (L / 2 - 0.04), u, v, 0.07, W), _rect(c - u * (L / 2 - 0.04), u, v, 0.07, W)):
             add_slab(m, g, z + 0.16, z + 1.0, col(80))
         add_slab(m, _rect(c + n * (W / 2 - 0.2), u, v, L - 0.3, 0.22), z + 1.0, z + 1.22, (6, hsh[0], hsh[1], 255))   # planting along the rail
+        since = len(m.uv1)
         for i, (cc, uu) in enumerate(o["units"]):
             cc = cc - n * 0.12
             add_unit(m, cc, uu, z + 0.16, hsh, chair)
             if i % 2 == 0:
                 add_parasol(m, cc, z + 0.16, hsh, (120, 160, 200)[hsh[0] % 3])
+        if timed:
+            m.stamp(since, timed)
     elif o["kind"] == "stall":
+        since = len(m.uv1)
         L, W = o["L"], o["W"]
         for s in (-L / 2 + 0.15, L / 2 - 0.15):
             add_slab(m, _rect(c + u * s, u, v, 0.05, W - 0.1), z - 0.05, z + 0.72, col(80))
@@ -524,6 +532,8 @@ def add(m, o, z):
             cc = c + u * ((i - (k - 1) / 2) * 0.62)
             add_slab(m, _rect(cc, u, v, 0.54, W - 0.12), z + 0.76, z + 0.92, col(80))
             add_slab(m, _rect(cc, u, v, 0.46, W - 0.2), z + 0.92, z + 0.99, col((255, 160, 200, 255, 120)[(hsh[0] + i * 3) % 5]))
+        if timed:
+            m.stamp(since, timed)
 
 
 def solids(o):

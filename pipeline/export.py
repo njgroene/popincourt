@@ -28,7 +28,7 @@ import shapely.ops
 from shapely.geometry import LineString, Polygon
 from shapely.geometry.polygon import orient
 
-from . import area as area_cfg, bridges, church, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, infill, lettering, lidar, metro, osm, roofs, shops, streetlife, test_area, trees
+from . import area as area_cfg, bridges, church, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, infill, lettering, lidar, metro, osm, roofs, shops, streetlife, test_area, trees
 from .common import CELL, OUT, ROOT, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -220,6 +220,11 @@ class Mesh:
         self.idx.append(np.asarray(tri, np.uint32).reshape(-1) + self.n)
         self.n += k
 
+    def stamp(self, since, uv1):
+        """Give everything added since block `since` (len(self.uv1) at the time) this TEXCOORD_1."""
+        for k in range(since, len(self.uv1)):
+            self.uv1[k] = np.broadcast_to(np.asarray(uv1, np.float32), self.uv1[k].shape)
+
     def arrays(self):
         c = np.concatenate
         return c(self.pos), c(self.nrm), c(self.col), c(self.uv0), c(self.uv1), c(self.idx)
@@ -379,7 +384,18 @@ def _lines(g):
 # Real shops. The viewer lays a facade out in bays from the run length, the wall height and the building's
 # hash; _bays repeats that rule so a shop can be given whole bays. A shop's bays carry its kind in COLOR_0
 # alpha (184 + 6 * kind) and, added to the wall height in TEXCOORD_1.y, 128 * (first bay + 128 * bays).
+# A place whose hours are known (hours.py) also carries its row there, so that the viewer can open and shut
+# it by the clock: the low 11 bits as 512 * row added to the run's length in TEXCOORD_1.x (the length is
+# under 512 m and kept to 1/16 m, so both stay exact in a float), the next 3 as 128 * 2048 * row in
+# TEXCOORD_1.y. Row 0 is a place with no hours: open at all hours, as every place was before.
+# What comes and goes with a place carries the row in TEXCOORD_1 as (row, mark): the tables of its terrace
+# and its pavement display (TIMED_OUT: not drawn while it is shut), the letters of its name (TIMED_SIGN: not
+# lit at night while it is shut).
 SHOP_CODE = {k: 184 + 6 * i for i, k in enumerate(shops.KINDS)}
+ROW_LOW, ROW_STEP, RUN_STEP = 2048, 512.0, 16.0
+TIMED_OUT, TIMED_SIGN = 7.0, 8.0
+TERRACE_REACH = 15.0  # a terrace belongs to the nearest café, bar or restaurant within this of its first table
+FRONTS: list = []     # (row, x, y, nx, ny) of every front drawn for a place with hours
 SHOP_REACH = 14.0     # a place further than this from any front of its building is not drawn
 SHOP_SIDE = 2         # a shop takes at most this many bays either side of the one it stands in
 COURT_PENALTY = 6.0   # a street front is preferred to a courtyard front this much nearer
@@ -455,7 +471,7 @@ def _bays(U, H, hsh):
 def _shop_bays(rings, pois, hq, hsh):
     """{(ring, run): per-bay (alpha, segment code) or None} for the places of one building."""
     found = {}
-    for x, y, kind, name in pois:
+    for x, y, kind, name, row in pois:
         best = None
         for ri, (v, L, off, tot, rid, front, street) in enumerate(rings):
             for i in np.where(front)[0]:
@@ -483,8 +499,8 @@ def _shop_bays(rings, pois, hq, hsh):
         if bay in slot:
             SHOP_PLACED["same_bay"] += 1
             continue
-        slot[bay] = (kind, name)
-    out, signs = {}, []
+        slot[bay] = (kind, name, row)
+    out, signs, fronts = {}, [], []
     for key, slot in found.items():
         ri, r = key
         i = int(np.where(rings[ri][4] == r)[0][0])
@@ -496,8 +512,10 @@ def _shop_bays(rings, pois, hq, hsh):
             lo, hi = (max(lo, door + 1), hi) if bay > door else (lo, min(hi, door - 1))
             n = min(hi - lo + 1, 15)
             for k in range(lo, lo + n):
-                arr[k] = (SHOP_CODE[slot[bay][0]], lo + 128 * n)
+                arr[k] = (SHOP_CODE[slot[bay][0]], lo + 128 * n, slot[bay][2])
             SHOP_PLACED["placed"] += 1
+            if slot[bay][2]:
+                fronts.append((slot[bay][2], ri, r, BAY_MARGIN + (lo + n / 2) * w))
             s = _sign(slot[bay][0], lo, n, hsh)
             text = lettering.clean(slot[bay][1] or "")
             if len(text.replace(" ", "")) < 2:
@@ -505,12 +523,12 @@ def _shop_bays(rings, pois, hq, hsh):
             elif s is None or s[1] <= 0:
                 SIGNS["no_room"] += 1
             else:
-                signs.append((ri, r, BAY_MARGIN + s[0] * w, BAY_MARGIN + (s[0] + s[1]) * w, text, s[2]))
+                signs.append((ri, r, BAY_MARGIN + s[0] * w, BAY_MARGIN + (s[0] + s[1]) * w, text, s[2], slot[bay][2]))
         out[key] = (arr, w)
-    return out, signs
+    return out, signs, fronts
 
 
-def add_sign(m: Mesh, ring, u0, u1, text, dark, z, hsh):
+def add_sign(m: Mesh, ring, u0, u1, text, dark, z, hsh, row=0):
     """One quad per letter, 3 cm proud of the fascia, centred in [u0, u1] along a facade run."""
     v, L, off, tot, rid, front, street = ring[:7]
     run = ring[7]
@@ -556,7 +574,7 @@ def add_sign(m: Mesh, ring, u0, u1, text, dark, z, hsh):
             p0, p1 = o + d * x0, o + d * x1
             cx, cy = gi % g, gi // g
             m.add([(p0[0], p0[1], z0), (p1[0], p1[1], z0), (p1[0], p1[1], z1), (p0[0], p0[1], z1)], nrm, col,
-                  [(cx / g, cy / g), ((cx + 1) / g, cy / g), ((cx + 1) / g, (cy + 1) / g), (cx / g, (cy + 1) / g)], (0, 0), [0, 1, 2, 0, 2, 3])
+                  [(cx / g, cy / g), ((cx + 1) / g, cy / g), ((cx + 1) / g, (cy + 1) / g), (cx / g, (cy + 1) / g)], (row, TIMED_SIGN) if row else (0, 0), [0, 1, 2, 0, 2, 3])
     SIGNS["lettered"] += 1
 
 
@@ -579,6 +597,8 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, 
         if len(v) < 3:
             continue
         L, off, tot, rid = _runs(v)
+        if pois and any(q[4] for q in pois):   # a front that carries a row keeps its length to 1/16 m (see SHOP_CODE)
+            tot = np.floor(np.asarray(tot, float) * RUN_STEP) / RUN_STEP
         mid = [shapely.Point((v[i] + v[(i + 1) % len(v)]) / 2) for i in range(len(v))]
         front = np.array([L[i] >= 1e-3 and (ol is None or (not ol.is_empty and mid[i].distance(ol) < 0.35)) for i in range(len(v))])
         street = np.array([bool(front[i]) and st is not None and not st.is_empty and mid[i].distance(st) < 0.35 for i in range(len(v))])
@@ -621,7 +641,15 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, 
                         FOOT["sloping_followed"] += dev > FOOT_SLOPE
     gof = lambda ri, k: foot.get((ri, int(k)), ground)
     hof = lambda ri, k: float(np.floor((roof - gof(ri, k)) * 8) / 8)
-    coded, signs = _shop_bays(rings, pois, hof, hsh) if pois and not soffit else ({}, [])
+    coded, signs, fronts = _shop_bays(rings, pois, hof, hsh) if pois and not soffit else ({}, [], [])
+    for row, ri, r, uc in fronts:            # where each numbered front stands, and which way it faces
+        v, L, off, tot, rid, front, street = rings[ri]
+        for i in range(len(v)):
+            if rid[i] == r and L[i] > 1e-3 and off[i] <= uc <= off[i] + L[i]:
+                d = (v[(i + 1) % len(v)] - v[i]) / L[i]
+                at = v[i] + d * (uc - off[i])
+                FRONTS.append((row, float(at[0]), float(at[1]), float(d[1]), float(-d[0])))
+                break
     for ri, (v, L, off, tot, rid, front, street) in enumerate(rings):
         for i in range(len(v)):
             a, b = v[i], v[(i + 1) % len(v)]
@@ -634,12 +662,13 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, 
                 cuts += [c for c in (BAY_MARGIN + k * w - off[i] for k in range(1, len(arr)) if arr[k - 1] != arr[k]) if 0.01 < c < L[i] - 0.01]
                 cuts.sort()
             for s0, s1 in zip(cuts[:-1], cuts[1:]):
-                alpha, seg = 255 if front[i] else BLIND, 0
+                alpha, seg, row = 255 if front[i] else BLIND, 0, 0
                 if arr:
                     code = arr[int(np.clip(np.floor((off[i] + (s0 + s1) / 2 - BAY_MARGIN) / w), 0, len(arr) - 1))]
-                    alpha, seg = code if code else (alpha, seg)
+                    alpha, seg, row = code if code else (alpha, seg, 0)
+                    row = row if tot[i] < ROW_STEP else 0
                 gr = gof(ri, rid[i]) if front[i] else ground
-                uv1 = (tot[i], (hof(ri, rid[i]) if front[i] else hq) + 128.0 * seg)
+                uv1 = (tot[i] + ROW_STEP * (row % ROW_LOW), (hof(ri, rid[i]) if front[i] else hq) + 128.0 * (seg + 2048 * (row // ROW_LOW)))
                 colr = (CLASS_WALL, hsh[0], hsh[1], alpha)
                 prof_run = slope.get((ri, int(rid[i]))) if front[i] else None
                 if prof_run is None:
@@ -662,11 +691,11 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, 
                             ((zt, zt, GROUND_FLOOR, GROUND_FLOOR), (roof, roof, roof - gr, roof - gr))):
                         pos = [(p0[0], p0[1], za0), (p1[0], p1[1], za1), (p1[0], p1[1], zb1), (p0[0], p0[1], zb0)]
                         m.add(pos, (nx, ny, 0), colr, [(x0, va0), (x1, va1), (x1, vb1), (x0, vb0)], uv1, [0, 1, 2, 0, 2, 3])
-    for ri, run, u0, u1, text, dark in signs:  # the fascia is centred 0.47 m under a 3.7 m ground floor
+    for ri, run, u0, u1, text, dark, row in signs:  # the fascia is centred 0.47 m under a 3.7 m ground floor
         zf = GROUND_FLOOR - 0.47
         if (ri, int(run)) in slope:   # a stretched ground floor carries its fascia with it
             zf += (float(np.interp((u0 + u1) / 2, *slope[(ri, int(run))])) - gof(ri, run)) * (1 - zf / GROUND_FLOOR)
-        add_sign(m, (*rings[ri], run), u0, u1, text, dark, gof(ri, run) + zf - SIGN_CAP / 2, hsh)
+        add_sign(m, (*rings[ri], run), u0, u1, text, dark, gof(ri, run) + zf - SIGN_CAP / 2, hsh, row)
     verts, tri = _triangulate(poly)
     if len(tri):
         if prof:
@@ -1374,9 +1403,44 @@ def run(force: bool = False) -> dict:
     # real shops: each place goes to the nearest building within 8 m
     sh = shops.load()
     near = b.sindex.nearest(sh.geometry.values, max_distance=8.0, return_all=False)
+    # hours: each place that has a weekly table is numbered with its row in shops.gpkg + 1 (hours.py)
+    hrs = hours.load()
+    tables = list(hrs["tables"]) if hrs else []
+    rows = [(rw if si < hours.MAX_ROWS else None) for si, rw in enumerate(hrs["rows"])] if hrs and len(hrs["rows"]) == len(sh) else []
+    if hrs and not rows:
+        issues.found("hours_not_of_these_places", "the hours on disk are of another list of places than the shops step now gives: run the hours step again; every place is drawn open meanwhile", step="export")
+    row_of = lambda si: si + 1 if si < len(rows) and rows[si] else 0
     pois = {}
     for si, bi in zip(*near):
-        pois.setdefault(b.bid.iloc[bi], []).append((sh.geometry.iloc[si].x, sh.geometry.iloc[si].y, sh.kind.iloc[si], sh["name"].iloc[si] if isinstance(sh["name"].iloc[si], str) else ""))
+        pois.setdefault(b.bid.iloc[bi], []).append((sh.geometry.iloc[si].x, sh.geometry.iloc[si].y, sh.kind.iloc[si], sh["name"].iloc[si] if isinstance(sh["name"].iloc[si], str) else "", row_of(si)))
+    # a terrace is out while its café is open, a pavement display while its shop is: each goes with the nearest
+    # such place; one with none near takes a typical table of its own, in a row after the places
+    FRONTS.clear()
+    alone, timed_solids, life_rows = [], {}, {"terraces_with_a_place": 0, "terraces_alone": 0, "displays_with_a_place": 0, "displays_alone": 0}
+    if rows:
+        xy = np.array([[g.x, g.y] for g in sh.geometry.values])
+        drinks = np.array([k in ("restaurant", "japanese", "cafe", "bar", "fast_food") for k in sh.kind.values])
+        numbered = np.array([bool(rw) for rw in rows])
+        for o in life:
+            if o["kind"] not in ("terrace", "deck", "stall"):
+                continue
+            what = "displays" if o["kind"] == "stall" else "terraces"
+            far = np.hypot(xy[:, 0] - o["c"][0], xy[:, 1] - o["c"][1])
+            far[~numbered | (drinks if what == "displays" else ~drinks)] = 1e9
+            si = int(np.argmin(far)) if len(far) else -1
+            if si >= 0 and far[si] < TERRACE_REACH:
+                o["row"] = si + 1
+                life_rows[what + "_with_a_place"] += 1
+            elif len(sh) + len(alone) < hours.MAX_ROWS:
+                week = hours.TYPICAL["terrace" if what == "terraces" else "shop"]
+                if week not in tables:
+                    tables.append(week)
+                alone.append([tables.index(week), 1, len(shops.KINDS) + (what == "displays"), round(float(o["c"][0] - ox), 1), round(float(o["c"][1] - oy), 1), 0, 0])
+                o["row"] = len(sh) + len(alone)
+                life_rows[what + "_alone"] += 1
+            if o.get("row") and o["kind"] != "deck":     # the deck itself stays where it is; its tables go
+                for g in streetlife.solids(o):
+                    timed_solids[id(g)] = o["row"]
     for k in SHOP_PLACED:
         SHOP_PLACED[k] = 0
     for k in SIGNS:
@@ -1450,7 +1514,7 @@ def run(force: bool = False) -> dict:
                     solids.append(sol[1])
         for o in life:
             if (o["ix"], o["iy"]) == (ix, iy):
-                streetlife.add(m, o, o["z"])
+                streetlife.add(m, o, o["z"], (o["row"], TIMED_OUT) if o.get("row") else None)
         for k, e in enumerate(entrances):
             if box.contains(shapely.Point(e["top"])):
                 hsh = zlib.crc32(f"m{k}".encode())
@@ -1544,6 +1608,24 @@ def run(force: bool = False) -> dict:
                                                                  "by_depth_on_streets": {f"{lo}-{hi} m": sum(1 for t in STEEP if t[5] and lo <= t[0] < hi) for lo, hi in ((0.3, 0.5), (0.5, 0.8), (0.8, 1.2), (1.2, 9))},
                                                                  "steepest_on_streets": [[d, round(x - ox, 1), round(y - oy, 1), round(yaw), f] for d, x, y, yaw, f, st in sorted(STEEP, reverse=True) if st][:40]}, "roof_detail": ROOF_DETAIL}, indent=1))
     index_file.write_text(json.dumps(index, indent=1))
+    # hours.json: row i + 1 of `places` is what a front, a sign or a terrace numbered i + 1 goes by
+    if rows:
+        at = {f[0]: f[1:] for f in FRONTS}
+        places = []
+        for si, rw in enumerate(rows):
+            if not rw:
+                places.append(None)
+                continue
+            f = at.get(si + 1)
+            x, y, nx, ny = f if f else (sh.geometry.iloc[si].x, sh.geometry.iloc[si].y, 0, 0)
+            places.append([rw[0], rw[1], shops.KINDS.index(sh.kind.iloc[si]), round(x - ox, 1), round(y - oy, 1), round(nx, 2), round(ny, 2)])
+        (OUT / "hours.json").write_text(json.dumps({
+            "about": "places[i] is row i + 1: [table, 1 if its hours are assumed, kind, x, y, and the way its front faces (0, 0 when no front is drawn)]. "
+                     "tables: seven lists of [start, end] in minutes, Monday first; an end over 1440 runs past midnight.",
+            "kinds": [*shops.KINDS, "terrace", "display"], "tables": tables, "places": places + alone,
+            "counts": {"fronts": len(at), **life_rows}}, separators=(",", ":")))
+    else:
+        (OUT / "hours.json").unlink(missing_ok=True)
     (OUT / "flyover.json").write_text(json.dumps(area_cfg.get("flyover") or []))
     # every light, in decimetres from the origin: street lamps, and one over the mouth of each métro entrance
     lights = LIGHTS + [[e["top"][0], e["top"][1], 3.4] for e in entrances]
@@ -1560,6 +1642,8 @@ def run(force: bool = False) -> dict:
                      for r in tr.itertuples()],
            "posts": posts,
            "metro": [[round(e["top"][0] - ox, 2), round(e["top"][1] - oy, 2), e["name"]] for e in entrances],
+           # [which of `solids`, row in hours.json]: the tables of a terrace, which stand there only while the place is open
+           "timed": [[k, timed_solids[id(p)]] for k, p in enumerate(p for p in solids if not p.is_empty) if id(p) in timed_solids],
            "solids": [rings(p)[0] for p in solids if not p.is_empty]
                      # the two sides of each bridge that is walked on, as walls: it is entered at its ends
                      + [[[round(x - ox, 2), round(y - oy, 2)] for x, y in side] for lm in spans if lm.get("walk") for side in lm["walk"]["walls"]],
