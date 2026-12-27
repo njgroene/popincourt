@@ -394,6 +394,41 @@ void main(void) {
                 openCol = vec3(0.400, 0.430, 0.520) * (1.0 - 0.18 * step(fract(v / 0.45), 0.3) * (1.0 - smoothstep(0.03, 0.10, fwidth(v))));
             } else if (abs(fu) < U * 0.07 && v > 0.36 * H && (v < 0.50 * H || length(vec2(fu, v - 0.50 * H)) < U * 0.07)) { opening = 1.0; openCol = glassC; }
             else if (abs(v - 0.30 * H) < 0.15 || abs(v - 0.64 * H) < 0.15 || H - v < 0.5) trim = 0.4;
+        } else if (code > 141.0) {
+            // a town hall: two tall floors under a cornice, laid out in bays of about 4.7 m. An arcade wall (142)
+            // has a round-arched door with an iron gate in each bay and a tall arched window over it; a civic
+            // wall (144) has a plain window on each floor. Heights go with the wall's own height.
+            bool arcade = code < 143.0;
+            float margin = arcade ? 0.8 : 0.0;
+            float nb = max(1.0, floor((U - 2.0 * margin) / 4.7 + 0.5)), w = (U - 2.0 * margin) / nb;
+            float bu = (u - margin) / w;
+            float fu = (fract(bu) - 0.5) * w;
+            float gs = 0.455 * H;                                 // the string course over the ground floor
+            float fine = 1.0 - smoothstep(0.03, 0.12, fwidth(v));
+            if (bu > 0.0 && bu < nb && U > 3.0) {
+                if (arcade) {
+                    float hw = min(0.35 * w, 1.75), spring = 0.29 * H;
+                    float hw2 = min(0.22 * w, 1.1), sill = 0.535 * H, spring2 = 0.71 * H;
+                    if (abs(fu) < hw && (v < spring || length(vec2(fu, v - spring)) < hw)) {
+                        opening = 2.0;                            // the gate: dark iron, a rail across it, bars near to
+                        openCol = vec3(0.250, 0.280, 0.330);
+                        if (abs(v - 0.245 * H) < 0.10) openCol = vec3(0.420, 0.440, 0.480);
+                        else if (v < 0.245 * H && abs(fract(fu / 0.24) - 0.5) < 0.16) openCol *= 1.0 + 0.30 * (1.0 - smoothstep(0.03, 0.10, px));
+                    } else if (abs(fu) < hw2 && v > sill && (v < spring2 || length(vec2(fu, v - spring2)) < hw2)) { opening = 1.0; openCol = glassC; }
+                    else if (abs(fu) < hw2 + 0.5 && abs(v - 0.845 * H) < 0.09) trim = 0.4;                     // the hood over the window
+                    else if (abs(fu) < hw + 0.28 && (v < spring ? abs(fu) > hw + 0.14 : length(vec2(fu, v - spring)) < hw + 0.28 && length(vec2(fu, v - spring)) > hw + 0.14)) trim = 0.25 * fine;
+                } else {
+                    if (abs(fu) < 0.70 && v > 0.125 * H && v < 0.375 * H) { opening = 1.0; openCol = glassC * (abs(fract(fu / 0.28) - 0.5) < 0.12 ? 1.0 - 0.25 * (1.0 - smoothstep(0.03, 0.10, px)) : 1.0); }
+                    else if (abs(fu) < 0.65 && v > 0.53 * H && v < 0.69 * H) { opening = 1.0; openCol = glassC; }
+                    else if (abs(fu) < 1.05 && abs(v - 0.745 * H) < 0.09) trim = 0.4;                          // the hood over it
+                    else if (abs(fu) < 0.85 && (abs(v - 0.52 * H) < 0.07 || abs(v - 0.118 * H) < 0.06)) trim = 0.35;   // sills
+                }
+            }
+            if (opening < 0.5 && trim < 0.01) {
+                if (abs(v - gs) < 0.17) trim = 0.4;
+                else if (abs(v - 0.90 * H) < 0.07 || (H - v < 0.5 && H - v > 0.22)) trim = 0.4;               // the beam and the cornice
+                else if (v < gs - 0.3 && v > 0.9 && fract(v / 0.62) < 0.09) trim = 0.16 * fine;               // coursed stone below
+            }
         } else {
             // the porch: three open arches, the middle one wider, and a cornice
             float fu = u - U * 0.5;

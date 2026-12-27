@@ -23,6 +23,7 @@ const VIEWS = [
   { file: '22_landmark_group.png', area: 'paris11', x: 1168.6, y: -1116.8, yaw: -12.9, pitch: 13, look: 1, sky: 'day' }, // Le Triomphe de la République
   { file: '23_landmark_twin.png', area: 'paris11', x: 1316, y: -1127, yaw: -90, pitch: 16, look: 1, sky: 'day' },       // Colonnes du Trône
   { file: '24_landmark_added.png', area: 'paris11', x: -945, y: 560, yaw: -50, pitch: 18, look: 1, sky: 'day' },        // Cirque d'Hiver, with its hand file
+  { file: '25_landmark_town_hall.png', area: 'paris11', x: -30.6, y: -2.0, yaw: -5.9, pitch: 14, look: 1, sky: 'day' },     // Mairie du 11e, by hand
 ];
 const server = await preview({ root, preview: { port: 4181, strictPort: true }, logLevel: 'error' });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });

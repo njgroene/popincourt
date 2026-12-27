@@ -163,7 +163,7 @@ Each step is shown with a picture of what it produces in the [README](../README.
   one IGN does not list, standing at `place: [x, y]` (Lambert-93) under its own `name`, in any area
   that reaches there (a building IGN draws on that spot gives way to it). It lists
   solids in metres in the landmark's own frame: `spindle` (radius against height, with a number of
-  sides), `box` (a rectangle or outline between two heights, with a flat, pyramid or gable top),
+  sides), `box` (a rectangle or outline between two heights, with a flat, pyramid or gable top; for a building also `taper` or `hip`, see the town hall rule below),
   `limb` (a tapering round bar between two points), `figure` (the plain stand-in the statues step
   draws: `pose` standing, seated, kneeling, bust, equestrian or lion, a `height`, the height `z` of
   its feet, `at`, `face_deg`, and for a standing one `robe` and `arms`) and `group` (some of these
@@ -183,6 +183,28 @@ Each step is shown with a picture of what it produces in the [README](../README.
   an oval base), the two Colonnes du Trône (`colonnes_du_trone.yaml`, one model at two places, every
   size from the returns) and the Cirque d'Hiver (`cirque_d_hiver.yaml`, added to the fit: lantern,
   cornice, a column at each of its twenty corners, the porch).
+- **The town hall rule.** An area's town hall (IGN nature `Mairie`) gets a hand model. A fit gives it
+  its bulk and nothing of its front, and it is the one public building every arrondissement has.
+  `landmarks` names a town hall that still stands on its fit, in its output and under
+  `hand_model_wanted` in `landmarks_stats.json`; it does not stop for it, so a new area builds first
+  and is finished after. To write the file: `python -m pipeline.landmarks plan "<IGN name>" [axis_deg]`
+  draws the LiDAR heights over the building as a picture with a metre grid in a frame of its own
+  (`interim/plan_<name>.png`) and prints the `origin`, `axis_deg` and `ground` to copy; wings, eaves,
+  ridges, towers and chimneys are read off it. A building's file uses a few things a monument's does
+  not. A `box` may carry `roof: taper` (the roof climbs from the top of the walls to a smaller outline
+  `cap`, or `cap_rect`, at `top`: a mansard with sides of different slopes, a hipped roof when the cap
+  is a line) or `roof: hip` (`steps: [[metres in, height], ...]`, the same from every side, flat past
+  the last step); `roof_material` paints the roof apart from the walls; a box whose two `z` are the
+  same is a roof alone. `walls` picks what the viewer draws on a stone box: `blind` (nothing, the
+  default), `front` (ordinary windows), `bays`, `gable`, `tower` (a church's), `arcade` (a town hall's
+  middle: a round-arched door with a gate in each bay of about 4.7 m, a tall arched window over it) or
+  `civic` (a town hall's other walls: a window on each of two tall floors, a string course, a
+  cornice). `ground` is the altitude the file's heights are measured from, when that is not the fit's.
+  The Mairie du 11e is done this way (`mairie_du_11e.yaml`, in place of the fit, 69 parts): plan,
+  wall and roof heights, the clock tower and every chimney from the returns; how many doors and
+  windows the front has, its four columns, the dormer with the arms and the clock from two photographs
+  looked at as reference (Wikimedia Commons), which is as far as a photograph goes here: nothing of it
+  is in the model. Its courtyard walls and the tower's other three faces are guesses.
 - **Statues and Wallace fountains.** `statues` asks Wikidata for every sculpture with a position in
   the area's bounding box (CC0; cached, never asked twice) and reads the Wallace fountains from the
   City's drinking-fountain register. Neither says what a work looks like, and LiDAR cannot: a statue
@@ -228,8 +250,9 @@ The look (ink and watercolour) is entirely in `web/src/look.ts` and does not dep
 - **Landmarks.** The fitted models give a landmark its true bulk, towers and roof, not its
   architecture: no portico, no columns, no sculpture, and a monument is a tapering block. A landmark
   IGN does not list as a named place with a real outline (many theatres are a point) stays an
-  ordinary building. Six have a hand model: five files in `config/landmarks/` and Saint-Ambroise
-  (older, written as code in `pipeline/church.py`).
+  ordinary building. Seven have a hand model: six files in `config/landmarks/` and Saint-Ambroise
+  (older, written as code in `pipeline/church.py`). A town hall's doors and windows are one pattern
+  sized to the wall, not a survey of that town hall.
 - **Statues.** A statue is where Wikidata puts it, which can be a few metres off, and looks like
   every other statue in its pose: the registers hold no shape, size or direction. Works Wikidata
   does not list, or lists without a position, are missing.

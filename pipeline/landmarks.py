@@ -27,7 +27,7 @@ landmark whose IGN name it gives under `match`; or, for one IGN does not list, i
 (Lambert-93) and a `name`, and the landmark is added where it says (skipped in an area that does not
 reach there). It is a short list of solids in the landmark's own frame, in metres: `spindle` (a round or
 many-sided solid given as radius against height), `box` (a rectangle or outline between two heights,
-with a flat, pyramid or gable top), `limb` (a tapering round bar between two points: an arm, a pole, the
+with a flat, pyramid or gable top, or a roof that climbs to a smaller outline: `taper`, `hip`), `limb` (a tapering round bar between two points: an arm, a pole, the
 body of an animal), `figure` (a plain stand-in for a person, a rider or a lion: a pose, a height, where it
 stands and which way it faces; statues.py draws it) and `group` (some of these, repeated turned about the
 axis by each angle of `about_deg`). `places: [[x, y], ...]` stands the same model at several points (a pair
@@ -37,6 +37,15 @@ to be read off the fit and the LiDAR returns:
     uv run python -m pipeline.landmarks draft "Colonne de Juillet"     # the fit, written as a hand file to edit
     uv run python -m pipeline.landmarks profile "Colonne de Juillet"   # measured radius at each height
     uv run python -m pipeline.landmarks profile 653332,6863241         # the same round a point
+    uv run python -m pipeline.landmarks plan "<name>" [axis_deg]       # a building: its heights as a picture with a metre grid
+
+A rule goes with them: an area's town hall gets a hand model (HAND_WANTED). The fit gives a town hall its
+bulk and nothing of its front, and it is the one public building every arrondissement has. The step names
+a town hall that still stands on its fit, in its output and under `hand_model_wanted` in the stats; it
+does not stop for it. A building's hand file has more to say than a monument's: a `box` takes
+`walls: civic` or `arcade` (the two tall floors of a town hall, drawn by the viewer), a roof that climbs to
+a `cap` (`roof: taper`) or by `steps` in from every side (`roof: hip`), a `roof_material`, and may be a roof
+alone (both heights of `z` the same); `ground` in the file is the altitude its heights are measured from.
 
 Saint-Ambroise has an older hand model written as code (church.py) and keeps it.
 
@@ -71,11 +80,14 @@ NATURES = {"Culte chrétien": ("worship", 5), "Culte israélite": ("worship", 5)
 CHURCHES = {"Eglise", "Basilique", "Chapelle", "Cathédrale"}
 MIN_ZONE = 150.0            # m2: smaller than this the zone is IGN's square round a point, not an outline
 BAYS, GABLE, TOWER, BLIND, FRONT = 110, 120, 130, 100, 255   # wall codes in COLOR_0 alpha (see church.py, look.ts)
+ARCADE, CIVIC = 142, 144    # a town hall's walls: round arches under tall arched windows; a window on each of two tall floors
+WALLS = {"bays": BAYS, "gable": GABLE, "tower": TOWER, "front": FRONT, "blind": BLIND, "arcade": ARCADE, "civic": CIVIC}
 TOWER_AREA, ROUND = 220.0, 0.80     # a tower is smaller than this; a round part is at least this compact (4 pi A / P^2)
 MONUMENT_R, MONUMENT_MIN = 9.0, 4.0  # points within this of a monument's point; it must stand this high to be modelled
 MIN_PTS = 40
 HAND = CONFIG / "landmarks"
 STATUE_CLEAR = 12.0         # m: a register statue this close to a landmark model is left to that model
+HAND_WANTED = {"Mairie"}    # the rule: an area's town hall gets a hand model; a fit has its bulk and nothing of its front
 # None: a wall or roof colour; a number: the prop colour code in COLOR_0 alpha
 MATERIALS = {"stone": None, "roof": None, "bronze": 28, "metal": 40, "wood": 80, "pale": 120, "red": 160, "gilt": 200}
 
@@ -525,8 +537,17 @@ def load() -> list[dict]:
                       "parts": {k: sum(p["role"] == k for p in v["parts"]) for k in ("body", "tower", "round", "monument")},
                       "roofs": {k: sum(p["model"]["type"] == k for p in v["parts"]) for k in ("ridge", "offset", "lathe", "spindle", "flat")},
                       "top_m": round(top(v), 1)} for v in out],
-        "skipped": skipped, "hand_files_used": used, "statues": stat, "hand_model": ["Église Saint-Ambroise"] if _hand_church() else []}, indent=1, ensure_ascii=False))
+        "skipped": skipped, "hand_files_used": used, "hand_model_wanted": wanted(out), "statues": stat,
+        "hand_model": ["Église Saint-Ambroise"] if _hand_church() else []}, indent=1, ensure_ascii=False))
+    for name in wanted(out):
+        print(f"landmarks: {name} is a town hall with only a fitted model. The rule is a hand file for it in config/landmarks/ "
+              f"(python -m pipeline.landmarks plan \"{name}\" draws what to measure; docs/PIPELINE.md, hand models).", flush=True)
     return out
+
+
+def wanted(out: list[dict]) -> list[str]:
+    """The landmarks the rule gives a hand model that have none yet."""
+    return [v["name"] for v in out if v["nature"] in HAND_WANTED and not v.get("hand_file")]
 
 
 def _hand_files() -> list[dict]:
@@ -585,8 +606,25 @@ def _resolve(hand: dict, lm: dict) -> list[dict]:
                 else:
                     ring = q["ring"]
                 z0, z1 = q["z"]
-                out.append({"type": "box", "ring": [R(a, c) for a, c in ring], "z": [float(z0), float(z1)], "roof": q.get("roof", "flat"), "top": float(q.get("top", z1)),
-                            "material": mat, "walls": q.get("walls", "blind")})
+                b = {"type": "box", "ring": [R(a, c) for a, c in ring], "z": [float(z0), float(z1)], "roof": q.get("roof", "flat"), "top": float(q.get("top", z1)),
+                     "material": mat, "walls": q.get("walls", "blind")}
+                if b["walls"] not in WALLS or q.get("roof_material", mat) not in MATERIALS:
+                    raise ValueError(f"{hand['file']}: unknown walls {b['walls']!r} (one of {sorted(WALLS)}) or roof_material {q.get('roof_material')!r}")
+                if "roof_material" in q:
+                    b["roof_material"] = q["roof_material"]
+                if b["roof"] == "taper":                  # up to a smaller outline: a mansard, a hipped roof
+                    if "cap_rect" in q:
+                        a0, c0, a1, c1 = q["cap_rect"]
+                        cap = [(a0, c0), (a1, c0), (a1, c1), (a0, c1)]
+                    else:
+                        cap = q["cap"]
+                    if len(cap) != len(ring):
+                        raise ValueError(f"{hand['file']}: a taper roof's cap has as many corners as its box, in the same order")
+                    b["cap"] = [R(a, c) for a, c in cap]
+                elif b["roof"] == "hip":                  # the same slope in from every side, step after step
+                    b["steps"] = [[float(d), float(z)] for d, z in q["steps"]]
+                    b["top"] = max(z for _, z in b["steps"])
+                out.append(b)
             elif kind == "limb":
                 (a0, c0, z0), (a1, c1, z1) = q["from"], q["to"]
                 r = q.get("r", 0.2)
@@ -634,6 +672,8 @@ def _apply_hand(out: list[dict]) -> tuple[list[str], dict]:
                 lm["hand_file"] = hand["file"]
                 if hand.get("name"):                      # IGN leaves some monuments unnamed
                     lm["name"] = hand["name"]
+                if hand.get("ground") is not None:        # the altitude the file's heights are measured from
+                    lm["ground"] = float(hand["ground"])
                 if hand.get("replace", True):
                     lm["fitted"], lm["parts"] = lm["parts"], []
                 used.append(hand["file"])
@@ -650,6 +690,54 @@ def _apply_hand(out: list[dict]) -> tuple[list[str], dict]:
     return used, {"placed": placed, "left_to_a_landmark": left}
 
 
+def _slug(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()).strip("_")
+
+
+def plan(name: str, axis_deg: float | None = None) -> str:
+    """Draw the LiDAR returns over a landmark as a picture of heights in a frame of its own, with a metre
+    grid, to read the sizes of a hand file off: wings, eaves, ridges, chimneys. Prints the origin, the
+    axis and the ground level to copy into the file. Heights are the highest return in each 0.25 m cell,
+    above the ground round the landmark; a is up the picture, c to the left."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    lm = next((v for v in selection() if v["name"] == name), None)
+    if lm is None:
+        raise SystemExit(f"no landmark named {name!r} in area {area.NAME}")
+    poly = lm["geometry"]
+    if axis_deg is None:                                  # across the longer side of the outline's tightest rectangle
+        r = np.array(poly.minimum_rotated_rectangle.exterior.coords)
+        d = max((r[1] - r[0], r[2] - r[1]), key=lambda v: float(np.hypot(*v)))
+        axis_deg = float(np.degrees(np.arctan2(d[1], d[0]))) - 90.0
+    o = np.array(poly.centroid.coords[0])
+    t = np.radians(axis_deg)
+    e, n = np.array([np.cos(t), np.sin(t)]), np.array([-np.sin(t), np.cos(t)])
+    half = float(np.hypot(*(np.array(poly.bounds[2:]) - poly.bounds[:2]))) / 2 + 8.0
+    q = _returns(o[0] - half, o[1] - half, o[0] + half, o[1] + half)
+    g = float(np.median(q[q[:, 3] == 2][:, 2]))
+    q = q[~np.isin(q[:, 3], [3, 4, 5, 9, 65, 66])]
+    d = q[:, :2] - o
+    a, c, z = d @ e, d @ n, q[:, 2] - g
+    res, size = 0.25, int(2 * half / 0.25)
+    H = np.full((size, size), np.nan)
+    keep = (np.abs(a) < half) & (np.abs(c) < half)
+    i, j = ((a[keep] + half) / res).astype(int).clip(0, size - 1), ((half - c[keep]) / res).astype(int).clip(0, size - 1)
+    order = np.argsort(z[keep])                           # the highest return of a cell is written last
+    H[i[order], j[order]] = z[keep][order]
+    fig, ax = plt.subplots(figsize=(13, 12))
+    im = ax.imshow(H, origin="lower", extent=[half, -half, -half, half], cmap="turbo", vmin=0, vmax=float(np.nanpercentile(H, 99.5)), interpolation="nearest")
+    step = 2 if half < 45 else 5
+    ax.set_xticks(np.arange(-np.floor(half / step) * step, half, step)); ax.set_yticks(np.arange(-np.floor(half / step) * step, half, step))
+    ax.grid(alpha=0.35); ax.tick_params(labelsize=7); ax.set_xlabel("c (m)"); ax.set_ylabel("a (m)")
+    ax.set_title(f"{name}: origin [{o[0]:.2f}, {o[1]:.2f}], axis_deg {axis_deg:.1f}, ground {g:.2f} m, top {float(np.nanmax(H)):.1f} m above it")
+    plt.colorbar(im, shrink=0.7, label="m above the ground")
+    f = INTERIM / f"plan_{_slug(name)}.png"
+    fig.savefig(f, dpi=90); plt.close(fig)
+    print(f"{name}: origin: [{o[0]:.2f}, {o[1]:.2f}]   axis_deg: {axis_deg:.1f}   ground: {g:.2f}   top {float(np.nanmax(H)):.1f} m above it")
+    return str(f)
+
+
 def draft(name: str) -> str:
     """Write the fitted model of one landmark as a hand file to edit. Only spindles carry over as solids;
     the body of a building is kept as fitted (`replace: false`) and solids are added to it."""
@@ -662,7 +750,7 @@ def draft(name: str) -> str:
     doc = {"match": name, "note": f"Drafted from the fit of area {area.NAME}. Heights in metres above the ground, radii in metres.",
            "replace": lm["kind"] == "monument", "axis_deg": 0, "parts": parts}
     HAND.mkdir(parents=True, exist_ok=True)
-    f = HAND / (re.sub(r"[^a-z0-9]+", "_", unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()).strip("_") + ".yaml")
+    f = HAND / (_slug(name) + ".yaml")
     if f.exists():
         raise SystemExit(f"{f} exists; delete it first to draft again")
     f.write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True, default_flow_style=None, width=120))
@@ -788,6 +876,36 @@ def add(m, lm: dict, ground: float, base: float, cls_wall: int, cls_roof: int, t
             m.add([(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], ground + top[j]), (a[0], a[1], ground + top[i])], (nx, ny, 0), stone(code),
                   [(off[i], v0), (off[i] + L[i], v0), (off[i] + L[i], top[j] - dz), (off[i], top[i] - dz)], (tot[i], H), [0, 1, 2, 0, 2, 3])
 
+    def away(t, point, col):
+        """A triangle, turned to face away from a point inside the solid."""
+        t = np.asarray(t, float)
+        if np.cross(t[1] - t[0], t[2] - t[0]) @ (t.mean(axis=0) - point) < 0:
+            t = t[::-1]
+        tri3(t, col)
+
+    def stepped(poly, dk, zk, col):
+        """A roof that rises with the distance in from the outline: zk[k] at dk[k] metres in, flat beyond the last."""
+        prev = poly
+        for k in range(1, len(dk) + 1):
+            nxt = poly.buffer(-dk[k], join_style="mitre", mitre_limit=2.0) if k < len(dk) else Polygon()
+            nxt = nxt if nxt.is_empty else shapely.union_all([g for g in getattr(nxt, "geoms", [nxt]) if g.geom_type == "Polygon" and g.area > 1.0] or [Polygon()])
+            band = prev.difference(nxt.buffer(-1e-6)) if not nxt.is_empty else prev
+            z_in = zk[min(k, len(zk) - 1)]
+            for piece in getattr(band, "geoms", [band]):
+                if piece.geom_type != "Polygon" or piece.area < 0.02:
+                    continue
+                verts, tri = triangulate(piece)
+                if not len(tri):
+                    continue
+                verts = np.asarray(verts, float)
+                inner = (shapely.distance(shapely.points(verts), nxt.boundary) < 1e-3) if not nxt.is_empty else np.zeros(len(verts), bool)
+                p3 = np.column_stack([verts, ground + np.where(inner, z_in, zk[k - 1])])
+                for t in np.asarray(tri).reshape(-1, 3):
+                    tri3(p3[t], col, flip_up=True)
+            if nxt.is_empty:
+                break
+            prev = nxt
+
     def paint(mat, roofish=False):
         code = MATERIALS.get(mat)
         return (cls_prop, hsh[0], hsh[1], code) if code is not None else (slate if mat == "roof" else stone(BLIND))   # a stone ledge is still stone
@@ -817,9 +935,11 @@ def add(m, lm: dict, ground: float, base: float, cls_wall: int, cls_roof: int, t
         v = np.asarray(poly.exterior.coords)[:-1]
         z0, z1 = h["z"]
         mat = h.get("material", "stone")
-        col, lid = paint(mat), paint(mat, roofish=True)
-        code = {"bays": BAYS, "gable": GABLE, "tower": TOWER, "front": FRONT, "blind": BLIND}[h.get("walls", "blind")]
-        if MATERIALS.get(mat) is None:
+        col, lid = paint(mat), paint(h.get("roof_material", mat), roofish=True)
+        code = WALLS[h.get("walls", "blind")]
+        if z1 - z0 < 1e-6:
+            pass                                          # a roof on its own: no walls under it
+        elif MATERIALS.get(mat) is None:
             walls(v, np.full(len(v), z1), lambda i, a, b, L, U, H: (code, z1 - max(z0, 0.0)), None if z0 <= 0.01 else z0)
         else:
             for i in range(len(v)):
@@ -839,6 +959,20 @@ def add(m, lm: dict, ground: float, base: float, cls_wall: int, cls_roof: int, t
             tri3([P(q[0], z1), P(q[1], z1), P(r1, apex)], lid); tri3([P(q[0], z1), P(r1, apex), P(r0, apex)], lid)
             tri3([P(q[2], z1), P(q[3], z1), P(r0, apex)], lid); tri3([P(q[2], z1), P(r0, apex), P(r1, apex)], lid)
             tri3([P(q[1], z1), P(q[2], z1), P(r1, apex)], col); tri3([P(q[3], z1), P(q[0], z1), P(r0, apex)], col)
+        elif h.get("roof") == "taper" and h.get("cap"):
+            r, cap = np.asarray(h["ring"], float), np.asarray(h["cap"], float)
+            mid = np.array([*poly.centroid.coords[0], ground + (z1 + apex) / 2])
+            for i in range(len(r)):
+                j = (i + 1) % len(r)
+                q = [(*r[i], ground + z1), (*r[j], ground + z1), (*cap[j], ground + apex), (*cap[i], ground + apex)]
+                away(q[:3], mid, lid); away([q[0], q[2], q[3]], mid, lid)
+            top_ = Polygon(cap).buffer(0)
+            if top_.geom_type == "Polygon" and top_.area > 0.01:      # a cap drawn as a line is a ridge
+                verts, tri = triangulate(orient(top_, 1.0))
+                if len(tri):
+                    m.add(np.column_stack([verts, np.full(len(verts), ground + apex)]), (0, 0, 1), lid, np.zeros((len(verts), 2)), (0, 0), tri)
+        elif h.get("roof") == "hip" and h.get("steps"):
+            stepped(poly, [0.0] + [d for d, _ in h["steps"]], [z1] + [z for _, z in h["steps"]], lid)
         else:
             verts, tri = triangulate(poly)
             if len(tri):
@@ -928,26 +1062,7 @@ def add(m, lm: dict, ground: float, base: float, cls_wall: int, cls_roof: int, t
             for r in [poly.exterior, *poly.interiors]:
                 v = np.asarray(r.coords)[:-1]
                 walls(v, np.full(len(v), zk[0]), code_of)
-            prev = poly
-            for k in range(1, len(dk) + 1):
-                nxt = poly.buffer(-dk[k], join_style="mitre", mitre_limit=2.0) if k < len(dk) else Polygon()
-                nxt = nxt if nxt.is_empty else shapely.union_all([g for g in getattr(nxt, "geoms", [nxt]) if g.geom_type == "Polygon" and g.area > 1.0] or [Polygon()])
-                band = prev.difference(nxt.buffer(-1e-6)) if not nxt.is_empty else prev
-                z_in = zk[min(k, len(zk) - 1)]
-                for piece in getattr(band, "geoms", [band]):
-                    if piece.geom_type != "Polygon" or piece.area < 0.02:
-                        continue
-                    verts, tri = triangulate(piece)
-                    if not len(tri):
-                        continue
-                    verts = np.asarray(verts, float)
-                    inner = (shapely.distance(shapely.points(verts), nxt.boundary) < 1e-3) if not nxt.is_empty else np.zeros(len(verts), bool)
-                    p3 = np.column_stack([verts, ground + np.where(inner, z_in, zk[k - 1])])
-                    for t in np.asarray(tri).reshape(-1, 3):
-                        tri3(p3[t], slate, flip_up=True)
-                if nxt.is_empty:
-                    break
-                prev = nxt
+            stepped(poly, dk, zk, slate)
             continue
 
         zf = _zfun(model)
@@ -978,6 +1093,8 @@ if __name__ == "__main__":
         print("wrote", draft(sys.argv[2]))
     elif len(sys.argv) == 3 and sys.argv[1] == "profile":
         profile(sys.argv[2])
+    elif len(sys.argv) in (3, 4) and sys.argv[1] == "plan":
+        print("wrote", plan(sys.argv[2], float(sys.argv[3]) if len(sys.argv) == 4 else None))
     else:
         for v in load():
             print(f"{v['kind']:9s} {v['name'][:44]:44s} top {top(v):5.1f} m  {v.get('hand_file') or [p['role'] + ':' + p['model']['type'] for p in v['parts']]}")

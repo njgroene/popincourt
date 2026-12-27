@@ -1,0 +1,135 @@
+# Mairie du 11e arrondissement, place Léon-Blum (Gancel, 1862-1865). A hand model in place of the fit,
+# which read the building as one ring with one roof and missed the front block and its clock tower.
+#
+# Measured from the LiDAR returns (about 44,000 on the building): the plan — a front block 28.2 m wide and
+# 17.5 m deep, two wings 7.7 m thick that splay 11 degrees outwards, a back wing 12.5 m deep, the stair
+# hall that stands out into the courtyard; the top of the walls at 17.2 m and a parapet to 18.4 m; the
+# string course over the ground floor at 7.8 m; every roof (the front block's mansard to 23.8 m and its
+# low top to 25.4 m, the wings' to 19.9 and 22.0 m, the back wing's to 24.7 m); the clock tower on the
+# ridge (ledges at 28.4 and 33.0 m, top 34.3 m); the balcony over the door; where each chimney stands
+# and how high. The LiDAR puts the building 0.6 to 0.8 m from IGN's outline; the model follows the LiDAR.
+#
+# From two photographs looked at as reference (Wikimedia Commons: the front in 2024, and Marville's view
+# of about 1865): the three arched doors and the three arched windows over them between four columns,
+# one window on each floor either side, the dormer with the arms and two figures over the middle, a clock
+# on the front of the tower. Widths and heights of doors and windows are scaled off the first photograph
+# and are good to about half a metre; the viewer draws them (`walls: arcade`, `walls: civic`).
+#
+# Guesses: the tower's faces other than the front (one clock is drawn, on the front); the courtyard walls,
+# which no photograph showed; the hour on the clock. The figures are plain stand-ins.
+#
+# Frame: a = out of the front door (south-east, to the place), c = to the left of someone walking out;
+# a = 0 is the front wall. Heights above the pavement in front of the door (38.0 m).
+match: Mairie de Paris - 11e Arrondissement
+replace: true
+origin: [654475.79, 6862230.54]
+axis_deg: -53.57
+ground: 38.0
+parts:
+  # ---------------- the front block: walls, the middle part that stands 0.6 m forward, cornice, parapet
+  - box:
+      ring: [[0, -14.12], [0, -7.9], [0.5, -7.9], [0.5, 7.9], [0, 7.9], [0, 14.12], [-17.5, 17.51], [-17.5, -17.51]]
+      z: [0, 17.2]
+      walls: civic
+  - box: {rect: [-0.5, -7.95, 0.6, 7.95], z: [0, 17.2], walls: arcade}
+  - box:
+      ring: [[0.35, -14.5], [0.35, -8.35], [1.6, -8.35], [1.6, 8.35], [0.35, 8.35], [0.35, 14.5], [-17.4, 17.9], [-17.4, -17.9]]
+      z: [16.55, 17.2]
+  - box:
+      ring: [[-0.1, -14.0], [-0.1, -7.85], [1.2, -7.85], [1.2, 7.85], [-0.1, 7.85], [-0.1, 14.0], [-17.4, 17.4], [-17.4, -17.4]]
+      z: [17.2, 18.4]
+  # ---------------- its roofs: the low sides, the mansard between them, the low top
+  - box: {ring: [[0, 11], [0, 14.12], [-17.5, 17.51], [-17.5, 11]], z: [17.2, 17.2], material: roof, roof: taper, cap: [[-2.2, 11], [-2.2, 13.55], [-17.5, 16.5], [-17.5, 11]], top: 20.6}
+  - box: {ring: [[0, -11], [0, -14.12], [-17.5, -17.51], [-17.5, -11]], z: [17.2, 17.2], material: roof, roof: taper, cap: [[-2.2, -11], [-2.2, -13.55], [-17.5, -16.5], [-17.5, -11]], top: 20.6}
+  - box: {rect: [-17.2, -13.95, -0.3, 13.95], z: [17.2, 17.2], material: roof, roof: taper, cap_rect: [-14.1, -12.1, -3.4, 12.1], top: 23.8}
+  - box: {rect: [-14.1, -12.1, -3.4, 12.1], z: [23.8, 23.8], material: roof, roof: taper, cap_rect: [-8.75, -7.4, -8.75, 7.4], top: 25.4}
+  # ---------------- the clock tower on the ridge
+  - box: {rect: [-10.25, -1.5, -7.25, 1.5], z: [24.6, 28.4]}
+  - box: {rect: [-9.85, -1.1, -7.65, 1.1], z: [28.4, 32.5]}
+  - box: {rect: [-10.1, -1.35, -7.4, 1.35], z: [32.5, 33.0]}
+  - box: {rect: [-9.75, -1.0, -7.75, 1.0], z: [33.0, 33.0], roof: pyramid, top: 33.8}
+  - spindle: {at: [-8.75, 0], sides: 6, profile: [[33.5, 0.22], [34.0, 0.16], [34.3, 0.0]]}
+  - limb: {from: [-7.66, 0, 30.6], to: [-7.6, 0, 30.6], r: 0.74, sides: 16, material: bronze}
+  - limb: {from: [-7.62, 0, 30.6], to: [-7.56, 0, 30.6], r: 0.62, sides: 16, material: pale}
+  - limb: {from: [-7.54, 0, 30.6], to: [-7.54, 0.3, 30.82], r: 0.035, sides: 4, material: bronze}
+  - limb: {from: [-7.54, 0, 30.6], to: [-7.54, -0.42, 30.86], r: 0.03, sides: 4, material: bronze}
+  # ---------------- the dormer over the middle: the arms between two figures, a small crest
+  - box: {rect: [-3.4, -1.7, 0.7, 1.7], z: [17.2, 23.4]}
+  - box: {rect: [-1.5, -2.8, 0.65, 2.8], z: [17.2, 20.6]}
+  - box: {rect: [0.1, -1.0, 0.7, 1.0], z: [23.4, 23.4], roof: pyramid, top: 24.4}
+  - box: {rect: [0.7, -0.55, 0.8, 0.55], z: [19.7, 21.5], material: pale}
+  - figure: {pose: standing, robe: true, height: 2.1, at: [0.95, 1.2], z: 18.4, material: pale}
+  - figure: {pose: standing, robe: true, height: 2.1, at: [0.95, -1.2], z: 18.4, material: pale}
+  # ---------------- the front: a ledge at the first floor, the balcony over the door on two brackets,
+  # four columns between the windows, the beam they carry
+  - box: {rect: [0.6, -7.95, 1.2, 7.95], z: [7.7, 8.05]}
+  - box: {rect: [1.2, -3.1, 1.9, 3.1], z: [7.7, 8.05]}
+  - box: {rect: [1.75, -3.1, 1.9, 3.1], z: [8.05, 9.0]}
+  - box: {rect: [1.2, -3.1, 1.75, -2.95], z: [8.05, 9.0]}
+  - box: {rect: [1.2, 2.95, 1.75, 3.1], z: [8.05, 9.0]}
+  - box: {rect: [0.6, -2.6, 1.6, -2.2], z: [6.8, 7.7]}
+  - box: {rect: [0.6, 2.2, 1.6, 2.6], z: [6.8, 7.7]}
+  - spindle: {at: [0.8, 2.39], sides: 10, profile: [[8.05, 0.5], [8.9, 0.5], [8.9, 0.38], [15.0, 0.33], [15.2, 0.46], [15.8, 0.5]]}
+  - spindle: {at: [0.8, -2.39], sides: 10, profile: [[8.05, 0.5], [8.9, 0.5], [8.9, 0.38], [15.0, 0.33], [15.2, 0.46], [15.8, 0.5]]}
+  - spindle: {at: [0.8, 7.16], sides: 10, profile: [[8.05, 0.5], [8.9, 0.5], [8.9, 0.38], [15.0, 0.33], [15.2, 0.46], [15.8, 0.5]]}
+  - spindle: {at: [0.8, -7.16], sides: 10, profile: [[8.05, 0.5], [8.9, 0.5], [8.9, 0.38], [15.0, 0.33], [15.2, 0.46], [15.8, 0.5]]}
+  - box: {rect: [0.6, -7.95, 1.3, 7.95], z: [15.8, 16.55]}
+  # ---------------- the front block's chimneys
+  - box: {rect: [-3.9, 7.15, -1.6, 8.05], z: [19, 25.2]}
+  - box: {rect: [-3.9, -8.05, -1.6, -7.15], z: [19, 25.2]}
+  - box: {rect: [-6.3, 11.3, -5.0, 13.5], z: [19, 25.3]}
+  - box: {rect: [-6.3, -13.5, -5.0, -11.3], z: [19, 25.3]}
+  - box: {rect: [-11.7, 12.2, -10.4, 14.7], z: [19, 25.3]}
+  - box: {rect: [-11.7, -14.7, -10.4, -12.2], z: [19, 25.3]}
+  - box: {rect: [-16.0, 9.3, -13.7, 10.3], z: [19, 25.2]}
+  - box: {rect: [-16.0, -10.3, -13.7, -9.3], z: [19, 25.2]}
+  # ---------------- the stair hall, out into the courtyard: a low part round a high one
+  - box: {rect: [-22.4, -6.3, -17.3, 6.3], z: [0, 17.2], walls: civic, roof_material: roof, roof: taper, cap_rect: [-20.6, -3.6, -17.3, 3.6], top: 19.4}
+  - box: {rect: [-20.6, -3.6, -13.8, 3.6], z: [17.2, 22.8], roof_material: roof}
+  # ---------------- the two wings (each runs a little way into the blocks at its ends, so the roofs meet)
+  - box:
+      ring: [[-15.0, 11.0], [-15.0, 15.5], [-17.5, 17.51], [-42.33, 22.32], [-45.5, 20.0], [-45.5, 15.5], [-42.33, 14.5], [-17.5, 9.69]]
+      z: [0, 17.2]
+      walls: civic
+      roof: hip
+      steps: [[0.8, 19.9], [1.7, 19.9], [2.7, 22.0]]
+      roof_material: roof
+  - box:
+      ring: [[-15.0, -11.0], [-15.0, -15.5], [-17.5, -17.51], [-42.33, -22.32], [-45.5, -20.0], [-45.5, -15.5], [-42.33, -14.5], [-17.5, -9.69]]
+      z: [0, 17.2]
+      walls: civic
+      roof: hip
+      steps: [[0.8, 19.9], [1.7, 19.9], [2.7, 22.0]]
+      roof_material: roof
+  - box: {ring: [[-17.4, 17.9], [-42.33, 22.72], [-42.33, 21.5], [-17.4, 16.7]], z: [16.55, 17.2]}
+  - box: {ring: [[-17.4, -17.9], [-42.33, -22.72], [-42.33, -21.5], [-17.4, -16.7]], z: [16.55, 17.2]}
+  # their chimneys: two rows on the wing to the right of someone walking out, one lower row on the other
+  - box: {rect: [-21.3, -13.2, -20.0, -11.9], z: [19.9, 23.3]}
+  - box: {rect: [-20.8, -16.5, -19.4, -15.2], z: [19.9, 23.3]}
+  - box: {rect: [-28.2, -14.4, -26.6, -13.1], z: [19.9, 23.3]}
+  - box: {rect: [-27.7, -18.0, -26.2, -16.1], z: [19.9, 23.3]}
+  - box: {rect: [-32.1, -15.3, -30.8, -14.0], z: [19.9, 23.3]}
+  - box: {rect: [-31.3, -18.6, -30.1, -17.3], z: [19.9, 23.3]}
+  - box: {rect: [-39.0, -16.8, -37.7, -15.5], z: [19.9, 23.3]}
+  - box: {rect: [-38.5, -20.1, -37.1, -18.2], z: [19.9, 23.3]}
+  - box: {rect: [-21.4, 11.9, -19.9, 12.8], z: [19.9, 22.6]}
+  - box: {rect: [-28.0, 13.1, -27.1, 14.3], z: [19.9, 22.6]}
+  - box: {rect: [-31.6, 14.0, -30.7, 14.9], z: [19.9, 22.6]}
+  - box: {rect: [-38.8, 15.5, -37.6, 16.4], z: [19.9, 22.6]}
+  # ---------------- the back wing, its corners cut
+  - box:
+      ring: [[-42.33, -22.32], [-42.33, 22.32], [-52.3, 24.25], [-54.84, 22.2], [-54.84, -22.2], [-52.3, -24.25]]
+      z: [0, 17.2]
+      walls: civic
+      roof: hip
+      steps: [[3.8, 24.0], [6.1, 24.7]]
+      roof_material: roof
+  - box:
+      ring: [[-42.4, -22.72], [-42.4, 22.72], [-52.45, 24.68], [-55.2, 22.35], [-55.2, -22.35], [-52.45, -24.68]]
+      z: [16.55, 17.2]
+  - box: {rect: [-50.3, 13.7, -48.6, 15.2], z: [22, 25.2]}
+  - box: {rect: [-50.3, -15.2, -48.6, -13.7], z: [22, 25.2]}
+  - box: {rect: [-49.3, 19.5, -47.8, 21.9], z: [22, 25.2]}
+  - box: {rect: [-49.3, -21.9, -47.8, -19.5], z: [22, 25.2]}
+  - box: {rect: [-46.3, 18.9, -44.8, 21.3], z: [22, 25.3]}
+  - box: {rect: [-46.3, -21.3, -44.8, -18.9], z: [22, 25.3]}

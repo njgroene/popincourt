@@ -18,9 +18,9 @@ shaders draw it in ink and watercolour on paper.
   terraces, parked cars and bicycle stands sit where open data puts them, with shopfronts carrying
   OpenStreetMap names.
 - **Landmarks with their own shape.** Churches, the town hall, the big venues and monuments are
-  fitted to the LiDAR points over them, and a short hand-written file can refine or add one (five have
-  one so far, among them the Colonne de Juillet and the Monument à la République). The bulk is measured;
-  the detail on the walls is still drawn by rule.
+  fitted to the LiDAR points over them, and a short hand-written file can refine or add one (six have
+  one so far, among them the Colonne de Juillet, the Monument à la République and the town hall of the
+  11th). The bulk is measured; the detail on the walls is still drawn by rule.
 - **Statues and Wallace fountains.** Every statue and bust Wikidata places in the area, and every
   Wallace fountain of the City's register, stands where the register says. Their shapes are plain
   stand-ins by rule, not likenesses.
@@ -118,7 +118,7 @@ on its walls is still drawn by rule. Here, the Cirque d'Hiver comes out as a dru
 
 Where the fit falls short you can model a landmark by hand. This step is optional: a file in
 `config/landmarks/` names the landmark and lists a few solids in metres (round "spindles" given as
-radius against height, boxes with a flat, pyramid or gable top, tapering "limbs" between two
+radius against height, boxes with a flat, pyramid, gable or mansard top, tapering "limbs" between two
 points, and plain "figures"), each in a material such as stone, bronze or gilt. Two commands help you write one:
 
 ```
@@ -159,6 +159,29 @@ and gains its lantern, a cornice, a column at each of its twenty corners and the
 ([cirque_d_hiver.yaml](config/landmarks/cirque_d_hiver.yaml)).
 
 ![A fit with parts added by hand: the Cirque d'Hiver](docs/stages/24_landmark_added.png)
+
+One rule goes with the hand step: **an area's town hall gets a hand model.** A fit gives a town hall
+its bulk and nothing of its front, and it is the one public building every arrondissement has. The
+`landmarks` step names any town hall that still stands on its fit (in its output, and under
+`hand_model_wanted` in `landmarks_stats.json`); it does not stop for it. For a building, a third
+command draws what there is to measure, the LiDAR heights as a picture with a metre grid in the
+building's own frame:
+
+```
+uv run python -m pipeline.landmarks plan "Mairie de Paris - 11e Arrondissement"
+```
+
+The Mairie du 11e is done that way ([mairie_du_11e.yaml](config/landmarks/mairie_du_11e.yaml)). The
+fit had read it as one ring under one roof. The file gives it its front block with a mansard roof and
+the clock tower on the ridge, the two splayed wings, the back wing, the stair hall in the courtyard and
+its twenty-six chimneys, all read off the returns. A building needs a little more than a monument does:
+a box can carry a roof that climbs to a smaller outline (`roof: taper` to a `cap`, or `roof: hip` by
+`steps` in from every side), and its walls can be a town hall's (`walls: arcade` for round-arched
+doors under tall arched windows, `walls: civic` for a window on each of two tall floors), which the
+viewer draws. How many doors and windows the front has, and the columns between them, come from two
+photographs looked at as reference; nothing of a photograph is in the model.
+
+![A town hall built by hand: the Mairie du 11e](docs/stages/25_landmark_town_hall.png)
 
 **Statues (`statues`, run just before `landmarks`).** Wikidata lists public sculptures with a position,
 what each is (statue, bust, equestrian statue), what it shows and what it is made of; the City's
