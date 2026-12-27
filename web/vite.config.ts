@@ -45,9 +45,14 @@ function cellData(): Plugin {
   };
 }
 
+// A shared link's picture has to be a full address: sites that draw link previews do not resolve a relative one.
+// SITE_URL is where the build will be served (a fork sets its own).
+const SITE = (process.env.SITE_URL || 'https://njgroene.github.io/popincourt/').replace(/\/*$/, '/');
+const siteAddress = (): Plugin => ({ name: 'site-address', transformIndexHtml: (html) => html.replaceAll('%SITE%', SITE) });
+
 export default defineConfig(({ command }) => ({
   base: './',
   define: { __BUILD__: JSON.stringify(command === 'build' ? BUILD : '') },
-  plugins: [cellData()],
+  plugins: [cellData(), siteAddress()],
   build: { target: 'es2022', chunkSizeWarningLimit: 3000 },
 }));
