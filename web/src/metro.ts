@@ -25,8 +25,10 @@ export class Metro {
   private choosing = false;
 
   /** Show a line on the map and ask for one of its stops (null: the map was shut); and take that back. */
-  pick: (ref: string, from: string, done: (name: string | null) => void) => void = () => {};
+  pick: (ref: string, from: string, done: (name: string | null) => void, strip: DOMRect) => void = () => {};
   unpick: () => void = () => {};
+  /** The strip over the map has grown: `strip` is its box on the page now, and the line must clear it. */
+  refit: (strip: DOMRect) => void = () => {};
 
   /** Called with the station to come up at. */
   onRide: (s: Station) => void = () => {};
@@ -35,7 +37,8 @@ export class Metro {
     this.button.id = 'metro-go';
     this.sheet.id = 'metro';
     this.note.id = 'metro-note';
-    document.body.append(this.button, this.sheet, this.note);
+    (document.getElementById('dock') ?? document.body).prepend(this.note, this.button);     // above the hint, the note topmost
+    document.body.append(this.sheet);
     this.button.addEventListener('click', () => this.open());
     // keep taps on these away from the game's look, joystick and tap gestures
     for (const el of [this.button, this.sheet]) for (const t of ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'mousedown', 'click', 'wheel']) el.addEventListener(t, (e) => e.stopPropagation());
@@ -181,7 +184,7 @@ export class Metro {
       this.choosing = false;
       const to = name ? by.get(name) : null;
       if (to) this.ride(to, ref); else this.close();
-    });
+    }, this.sheet.getBoundingClientRect());
     this.others().then((list) => {
       if (this.here !== from || !this.choosing) return;
       // areas of a build may overlap: a station is offered once, in the area that has most of the métro,
@@ -197,6 +200,7 @@ export class Metro {
         box.append(...far.map((s) => this.chip(s.name, () => { leave(); this.ride(s, ref, area); })));
         tail.append(label, box);
       }
+      if (tail.childElementCount) this.refit(this.sheet.getBoundingClientRect());
     });
   }
 

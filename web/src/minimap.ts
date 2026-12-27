@@ -13,6 +13,7 @@ interface Shapes { bounds: Ring[][]; buildings: { rings: Ring[] }[]; trees?: [nu
 
 const RADIUS_M = 85;        // metres from the player to the rim of the disc, to begin with
 const RADIUS_MIN = 40, RADIUS_MAX = 700;
+const FAR_OUT = 0.5;        // a métro line may take the overview this much further out than the whole area needs
 const HOLD_MS = 400;        // how long a press must last before the magnifier comes up
 const REACH_PX = 2;          // pixels per metre of the reachability mask
 const REACH_M = 120;        // the mask covers this far round the spot aimed at
@@ -29,6 +30,9 @@ export interface Quarter { name: string; x: number; y: number; yaw: number; ring
 // Nothing is painted for the whole area at once: an arrondissement at a useful scale is a larger canvas
 // than a phone allows. The disc keeps a north-up tile three discs wide round the walker and repaints it
 // when the walker nears its edge; the overview and the reachability mask paint only what they show.
+/** A box on the page, as getBoundingClientRect gives it. */
+export interface Box { left: number; top: number; right: number; bottom: number }
+
 export class MiniMap {
   private tile = document.createElement('canvas');
   private tileAt: [number, number, number] | null = null;    // centre x, y and the radius it was painted for
@@ -51,6 +55,7 @@ export class MiniMap {
   private fkMin = 0.05;
   private quarters: Quarter[] = [];
   private lines: { ref: string; stations: string[] }[] = [];
+  private pickStrip: Box | null = null;                       // what lies over the map meanwhile, on the page
   private picking: { ref: string; from: string; done: (name: string | null) => void } | null = null;   // a métro line whose stop is being chosen
   private names: { name: string; len: number; mx: number; my: number; ang: number }[] = [];
   private dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -79,6 +84,7 @@ export class MiniMap {
     this.names = [...best].map(([name, b]) => ({ name, ...b })).sort((p, q) => q.len - p.len);
 
     const d = this.disc;
+    d.id = 'minimap'; this.full.id = 'overview';
     d.width = d.height = SIZE * this.dpr;
     this.tile.width = this.tile.height = SIZE * this.dpr * 3;
     d.style.cssText = `position:fixed;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));` +
@@ -203,17 +209,35 @@ export class MiniMap {
   /** Choose a stop of a métro line on the overview. The map opens far enough out to show the whole line, the
    *  streets go pale and the line is drawn across them with its stops; a tap on one calls `done` with its name.
    *  Shutting the map calls it with null. `from` is the station the rider is at: marked, and not to be chosen. */
-  choose(ref: string, from: string, done: (name: string | null) => void) {
+  choose(ref: string, from: string, done: (name: string | null) => void, strip: Box | null = null) {
     this.picking = { ref, from, done };
-    if (!this.expanded) { this.expanded = true; this.full.style.display = 'block'; }
-    const pts = this.stops(ref), W = this.full.width / this.dpr, H = this.full.height / this.dpr;
-    const left = 34, right = Math.min(180, W * 0.42), top = 56, bottom = 150;      // room for the names, and for the strip below
+    if (!this.expanded) { this.expanded = true; this.shown(); }
+    this.refit(strip);
+  }
+
+  /** Set the line being chosen from in the part of the sheet that is free. `strip` is the box, on the page, of
+   *  what lies over the map (the métro's strip: across its foot on an upright screen, in a corner on a wide
+   *  one). The line goes above it or beside it, whichever leaves it more room, and the map may go further
+   *  out than it otherwise does to get the whole line in. */
+  refit(strip: Box | null) {
+    if (!this.picking) return;
+    this.pickStrip = strip;
+    const pts = this.stops(this.picking.ref), r = this.full.getBoundingClientRect();
+    let free = [r.left, r.top, r.right, r.bottom];
+    if (strip) {
+      const area = (f: number[]) => Math.max(0, f[2] - f[0]) * Math.max(0, f[3] - f[1]);
+      free = [[r.left, r.top, r.right, Math.min(r.bottom, strip.top)], [Math.max(r.left, strip.right), r.top, r.right, r.bottom],
+        [r.left, r.top, Math.min(r.right, strip.left), r.bottom]].sort((p, q) => area(q) - area(p))[0];
+    }
+    const fw = free[2] - free[0], fh = free[3] - free[1];
+    const left = 30, right = Math.min(170, fw * 0.42), top = 40, bottom = 40;      // room for the names beside the stops
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const s of pts) { x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); y0 = Math.min(y0, s.y); y1 = Math.max(y1, s.y); }
     if (pts.length) {
-      this.fk = Math.min(1.4, Math.max(this.fkMin, Math.min((W - left - right) / Math.max(1, x1 - x0), (H - top - bottom) / Math.max(1, y1 - y0))));
-      this.fx = (x0 + x1) / 2 + (right - left) / 2 / this.fk;
-      this.fy = (y0 + y1) / 2 - (bottom - top) / 2 / this.fk;
+      this.fk = Math.min(1.4, Math.max(this.fkMin * FAR_OUT, Math.min((fw - left - right) / Math.max(1, x1 - x0), (fh - top - bottom) / Math.max(1, y1 - y0))));
+      // the middle of the line under the middle of the free part
+      this.fx = (x0 + x1) / 2 - ((free[0] + left + free[2] - right) / 2 - (r.left + r.right) / 2) / this.fk;
+      this.fy = (y0 + y1) / 2 + ((free[1] + top + free[3] - bottom) / 2 - (r.top + r.bottom) / 2) / this.fk;
     }
     this.clampFull();
   }
@@ -236,13 +260,18 @@ export class MiniMap {
       return;
     }
     const at = this.locate(el, cx, cy), r = el.getBoundingClientRect();
-    this.fk = Math.min(6, Math.max(this.fkMin, this.fk * f));
+    this.fk = Math.min(6, Math.max(this.picking ? Math.min(this.fk, this.fkMin) : this.fkMin, this.fk * f));
     this.fx = at[0] - (cx - r.left - r.width / 2) / this.fk;
     this.fy = at[1] + (cy - r.top - r.height / 2) / this.fk;
     this.clampFull();
   }
 
   private clampFull() {
+    if (this.picking) {      // a line is shown where the strip leaves room: only keep the area on the sheet
+      this.fx = Math.min(this.maxX, Math.max(this.minX, this.fx)); this.fy = Math.min(this.maxY, Math.max(this.minY, this.fy));
+      this.sheetDirty = true; this.tick = 0;
+      return;
+    }
     // the sheet never shows more than a third of itself beyond the area, and less the further out it is:
     // fully out, the area sits in the middle
     const one = (v: number, lo: number, hi: number, px: number) => {
@@ -417,15 +446,23 @@ export class MiniMap {
     return null;
   }
 
-  hide() { this.disc.style.display = this.label.style.display = this.full.style.display = this.loupe.style.display = 'none'; this.expanded = false; this.tick = -1e9; }
+  hide() { this.disc.style.display = this.label.style.display = this.full.style.display = this.loupe.style.display = 'none'; this.expanded = false; document.body.classList.remove('map-open'); this.tick = -1e9; }
 
   toggle() {
     this.expanded = !this.expanded;
     const p = this.picking;
     if (p && !this.expanded) { this.picking = null; this.sheetDirty = true; p.done(null); }
-    this.full.style.display = this.expanded ? 'block' : 'none';
+    this.shown();
     if (this.expanded) { this.fx = this.x; this.fy = this.y; this.fk = Math.max(this.fkMin, Math.min(this.fk, 1.2)); if (this.fk === 1) this.fk = Math.max(this.fkMin, 0.45); this.clampFull(); }
     this.tick = 0;
+  }
+
+  /** The overview is up, or down again: while it is up the disc it grew from, and the menus over its corner
+   *  (index.html, `map-open`), stand aside. */
+  private shown() {
+    this.full.style.display = this.expanded ? 'block' : 'none';
+    this.disc.style.visibility = this.label.style.visibility = this.expanded ? 'hidden' : '';
+    document.body.classList.toggle('map-open', this.expanded);
   }
 
   private sizeFull() {
@@ -575,23 +612,49 @@ export class MiniMap {
       c.lineWidth = 9.5 * u; c.strokeStyle = INK; c.stroke();
       c.lineWidth = 5.5 * u; c.strokeStyle = ACCENT; c.stroke();
     }
+    // Each name goes where it is clearest of the line and of the names already set: to the right of its stop,
+    // above it, below it, to the left or at one of the four corners, whichever of those stays on the free part
+    // of the sheet and lies furthest from the line.
+    const r = this.full.getBoundingClientRect(), b = this.pickStrip;
+    const strip = b ? [(b.left - r.left - 6) * u, (b.top - r.top - 6) * u, (b.right - r.left + 6) * u, (b.bottom - r.top + 6) * u] : null;      // on the sheet
+    const at = pts.map((s) => [sx(s.x), sy(s.y)]);
+    const off = (px: number, py: number) => {              // how far a point lies from the line
+      let best = Infinity;
+      for (let i = 1; i < at.length; i++) {
+        const [ax, ay] = at[i - 1], ex = at[i][0] - ax, ey = at[i][1] - ay, l2 = ex * ex + ey * ey;
+        const t = l2 > 0 ? Math.min(1, Math.max(0, ((px - ax) * ex + (py - ay) * ey) / l2)) : 0;
+        best = Math.min(best, Math.hypot(px - ax - ex * t, py - ay - ey * t));
+      }
+      return best;
+    };
+    const set: [number, number, number, number][] = [];   // the names set so far, as boxes
+    c.font = `bold ${13 * u}px Georgia,serif`; c.textAlign = 'left';
     pts.forEach((s, i) => {
-      const x = sx(s.x), y = sy(s.y), here = s.name === from;
+      const [x, y] = at[i], here = s.name === from, width = c.measureText(s.name).width, half = 8 * u;
+      const mid = Math.min(w - width - 8 * u, Math.max(8 * u, x - width / 2));
+      let best: [number, number] | null = null, score = -Infinity;
+      const places = [[x + 15 * u, y], [mid, y - 21 * u], [mid, y + 22 * u], [x - 15 * u - width, y],
+        [x + 11 * u, y - 17 * u], [x + 11 * u, y + 18 * u], [x - 11 * u - width, y - 17 * u], [x - 11 * u - width, y + 18 * u]];
+      const n = Math.max(4, Math.ceil(width / (3 * u)));
+      for (const [tx, ty] of places) {
+        let clear = tx < 6 * u || tx + width > w - 6 * u || ty < 12 * u || ty + half > h - 4 * u
+          || (strip && tx < strip[2] && tx + width > strip[0] && ty - half < strip[3] && ty + half > strip[1]) ? -1e6 : Infinity;      // off the sheet or under the strip: only if nothing else will do
+        for (let k = 0; k <= n; k++) clear = Math.min(clear, off(tx + (width * k) / n, ty));
+        clear = Math.min(clear, 26 * u);                   // far enough is far enough: then the earlier place wins
+        for (const [x0, y0, x1, y1] of set) if (tx < x1 + 4 * u && tx + width > x0 - 4 * u && ty - half < y1 && ty + half > y0) clear -= 1e3;
+        for (const [qx, qy] of at) if (qx > tx - 9 * u && qx < tx + width + 9 * u && Math.abs(qy - ty) < half + 9 * u) clear -= 1e3;   // on another stop's mark
+        if (clear > score + 2 * u) { score = clear; best = [tx, ty]; }      // the earlier place wins unless a later one is clearly better
+      }
+      const [tx, ty] = best!;
+      set.push([tx, ty - half, tx + width, ty + half]);
+      c.lineWidth = 4.5 * u; c.strokeStyle = PAPER; c.strokeText(s.name, tx, ty);
+      c.fillStyle = here ? ACCENT : INK; c.fillText(s.name, tx, ty);
+    });
+    at.forEach(([x, y], i) => {                            // the stops themselves, over line and names
+      const here = pts[i].name === from;
       c.beginPath(); c.arc(x, y, (here ? 9.5 : 8) * u, 0, 7); c.fillStyle = here ? ACCENT : PAPER; c.fill();
       c.lineWidth = 2.6 * u; c.strokeStyle = INK; c.stroke();
       if (here) { c.beginPath(); c.arc(x, y, 3.4 * u, 0, 7); c.fillStyle = PAPER; c.fill(); }
-      // The name goes beside the stop; where the line runs flat, above and below it in turn, so that
-      // neighbours do not run into each other. A name that would leave the sheet goes on the other side.
-      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
-      const flat = Math.abs(b.y - a.y) < 0.5 * Math.abs(b.x - a.x);
-      c.font = `bold ${13 * u}px Georgia,serif`;
-      const width = c.measureText(s.name).width;
-      let tx = x, ty = y;
-      if (flat) { c.textAlign = 'center'; ty = y + (i % 2 ? 21 : -20) * u; tx = Math.min(w - width / 2 - 8 * u, Math.max(width / 2 + 8 * u, x)); }
-      else if (x + 15 * u + width < w - 8 * u) { c.textAlign = 'left'; tx = x + 15 * u; }
-      else { c.textAlign = 'right'; tx = x - 15 * u; }
-      c.lineWidth = 4.5 * u; c.strokeStyle = PAPER; c.strokeText(s.name, tx, ty);
-      c.fillStyle = here ? ACCENT : INK; c.fillText(s.name, tx, ty);
     });
     c.fillStyle = INK; c.textAlign = 'right'; c.font = `${11 * u}px Georgia,serif`; c.fillText('N ↑', w - 12 * u, 16 * u);
   }

@@ -1,6 +1,8 @@
 // Ride the métro in the built viewer, in a headless browser: the button at a station's stairs, the line, the stop
 // tapped on the map, the train leaving, and where the walker comes up. Pictures of each moment go to <outdir>.
-// Usage: npm run build && node scripts/metro.mjs <outdir> [area]        (PHONE=1 for a phone-sized touch screen)
+// Usage: npm run build && node scripts/metro.mjs <outdir> [area]
+// PHONE=1: a phone-sized touch screen, upright; PHONE=land: the same on its side; PHONE=small: a small phone.
+// LINES=1: a picture of every line on the map as well, to look at how the names of its stops fall.
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,7 +14,8 @@ const out = resolve(process.argv[2] ?? 'metro-shots'), area = process.argv[3] ??
 mkdirSync(out, { recursive: true });
 const net = JSON.parse(readFileSync(resolve(root, 'dist/data', area, 'metro.json'), 'utf8'));
 const slug = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const phone = process.env.PHONE === '1';
+const kind = process.env.PHONE ?? '', phone = kind !== '';
+const screen = { 1: [390, 844], land: [844, 390], small: [320, 568] }[kind] ?? [1280, 720];
 // a station on two lines to leave from, and the far end of one of its lines to ride to
 const from = net.stations.find((s) => s.lines.length > 1) ?? net.stations[0];
 const line = net.lines.find((l) => from.lines.includes(l.ref) && l.stations.length > 2) ?? net.lines.find((l) => from.lines.includes(l.ref));
@@ -23,13 +26,26 @@ const checks = [];
 const check = (what, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${detail ? `: ${detail}` : ''}`); };
 try {
   const context = await browser.newContext(phone
-    ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }
+    ? { viewport: { width: screen[0], height: screen[1] }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }
     : { viewport: { width: 1280, height: 720 } });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   const press = (sel) => (phone ? page.tap(sel) : page.click(sel));
-  const shot = (name) => page.screenshot({ path: resolve(out, `${phone ? 'phone_' : ''}${name}.png`) });
+  const shot = (name) => page.screenshot({ path: resolve(out, `${phone ? `phone${kind === '1' ? '' : kind}_` : ''}${name}.png`) });
+  // which of these lie on which: only what can be seen counts
+  const overlaps = (sels) => page.evaluate((list) => {
+    const boxes = list.map((q) => [q, document.querySelector(q)]).filter(([, e]) => e && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).opacity !== '0' && e.getClientRects().length)
+      .map(([q, e]) => [q, e.getBoundingClientRect()]);
+    const hit = [];
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i][1], b = boxes[j][1];
+      if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) hit.push(boxes[i][0] + ' on ' + boxes[j][0]);
+    }
+    return hit;
+  }, sels);
+  const clear = async (what, sels) => { const hit = await overlaps(sels); check(what, hit.length === 0, hit.join(', ')); };
+  const parts = ['#metro-go', '#metro-note', '#hint', '#areas', '#sky', '#minimap', '#metro', '#credit'];
   const state = () => page.evaluate(() => ({ x: window.__state.x, y: window.__state.y, map: window.__state.map }));
   const near = (s, st) => Math.hypot(s.x - st.at[0], s.y - st.at[1]) < 3;
   const where = (s, st) => `(${s.x.toFixed(1)}, ${s.y.toFixed(1)}) for (${st.at[0]}, ${st.at[1]})`;
@@ -44,21 +60,27 @@ try {
   check(`?station=${slug(from.name)} starts at its stairs`, near(s, from), where(s, from));
   await page.waitForSelector('#metro-go', { state: 'visible', timeout: 5000 });
   check('the button names the station', (await page.textContent('#metro-go')).includes(from.name), await page.textContent('#metro-go'));
+  await clear('button, hint, menus and mini map lie clear of each other', parts);
   await shot('1_button');
   await press('#metro-go');
   await page.waitForSelector('#metro.open');
   const picks = await page.$$eval('#metro .pick .disc', (els) => els.map((e) => e.textContent));
   check('it asks for the line first', from.lines.length < 2 || picks.join() === from.lines.join(), picks.join(', '));
+  await clear('the sheet of lines lies on nothing', parts);
   await shot('2_lines');
   if (from.lines.length > 1) await press(`#metro .pick:has(.disc:text-is("${line.ref}"))`);
   // the stop is chosen on the map: the line lies across it, all of it in view and clear of the strip below
   await page.waitForFunction(() => window.__state.map === true);
   await page.waitForTimeout(700);
   const size = page.viewportSize();
-  const strip = await page.$eval('#metro', (e) => e.getBoundingClientRect().top);
+  const box = () => page.evaluate(() => { const r = document.querySelector('#metro').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; });
+  // every mark on the screen, on the map, and not under the strip
+  const free = (list, b) => list.every(([x, y]) => x > 12 && x < size.width - 12 && y > 30 && y < size.height - 12 && !(x > b[0] - 12 && x < b[2] + 12 && y > b[1] - 12 && y < b[3] + 12));
+  const strip = await box();
   const marks = await page.evaluate((pts) => pts.map(([x, y]) => window.__mapAt(x, y)), net.stations.filter((x) => line.stations.includes(x.name)).map((x) => [x.x, x.y]));
-  check(`the map opens with line ${line.ref} in view`, marks.every(([x, y]) => x > 12 && x < size.width - 12 && y > 50 && y < strip - 12), marks.map(([x, y]) => `${Math.round(x)},${Math.round(y)}`).join(' '));
+  check(`the map opens with line ${line.ref} in view`, free(marks, strip), marks.map(([x, y]) => `${Math.round(x)},${Math.round(y)}`).join(' '));
   check('the sheet is a strip under it', (await page.textContent('#metro h2 span')) === `Line ${line.ref} from ${from.name}`, await page.textContent('#metro h2 span'));
+  await clear('with the map up, the strip lies on nothing but the map', parts);
   await shot('3_line_on_map');
   await tap(from);
   await page.waitForTimeout(300);
@@ -74,6 +96,7 @@ try {
   check(`the walker comes up at ${to.name}`, near(s, to), where(s, to));
   check('the drawing is gone and the map is shut', !(await riding()) && s.map === false);
   await page.waitForFunction(() => window.__state?.ready === true, null, { timeout: 90000 });
+  await clear('on arrival the note lies on nothing', parts);
   await shot('5_arrived');
   check('the button now names the new station', (await page.textContent('#metro-go')).includes(to.name), await page.textContent('#metro-go'));
   // a station on one line goes straight to the map; Escape shuts the strip and the map
@@ -92,6 +115,7 @@ try {
     .sort((a, b) => Math.hypot(a.x - to.x, a.y - to.y) - Math.hypot(b.x - to.x, b.y - to.y))[0];     // the nearest: it is on the sheet as it opens
   await page.keyboard.press('KeyM');
   await page.waitForTimeout(900);
+  await clear('with the plain map up, nothing lies on anything', parts);
   await shot('6_map');
   if (back) {
     await tap(back);
@@ -119,6 +143,9 @@ try {
     if (far.start.lines.length > 1) await press(`#metro .pick:has(.disc:text-is("${far.ref}"))`);
     await page.waitForSelector(`#metro .stop:text-is("${far.st.name}")`);
     await page.waitForTimeout(600);
+    const tall = await box();
+    const own = await page.evaluate((pts) => pts.map(([x, y]) => window.__mapAt(x, y)), net.stations.filter((x) => x.lines.includes(far.ref)).map((x) => [x.x, x.y]));
+    check(`line ${far.ref} stays clear of the taller strip`, free(own, tall), own.map(([x, y]) => `${Math.round(x)},${Math.round(y)}`).join(' ') + ` clear of ${tall.map(Math.round).join(',')}`);
     await shot('8_other_area');
     await press(`#metro .stop:text-is("${far.st.name}")`);
     await page.waitForURL((u) => u.searchParams.get('area') === far.other && u.searchParams.get('station') === slug(far.st.name), { timeout: 15000 });
@@ -126,6 +153,17 @@ try {
     s = await state();
     check(`line ${far.ref} from ${far.start.name} to ${far.st.name}, in the area ${far.other}`, near(s, far.st), where(s, far.st));
     await shot('9_arrived_other_area');
+  }
+  if (process.env.LINES === '1') for (const l of net.lines) {         // every line on the map, to look at
+    await page.goto(`http://localhost:4184/?area=${area}&station=${slug(l.stations[0])}&sky=day`);
+    await page.waitForFunction(() => window.__state?.ready === true, null, { timeout: 90000 });
+    await page.waitForSelector('#metro-go', { state: 'visible', timeout: 5000 });
+    await press('#metro-go');
+    await page.waitForSelector('#metro.open');
+    if (await page.locator('#metro .pick').count()) await press(`#metro .pick:has(.disc:text-is("${l.ref}"))`);
+    await page.waitForFunction(() => window.__state.map === true);
+    await page.waitForTimeout(900);
+    await shot(`line_${l.ref}`);
   }
   check('no page errors', errors.length === 0, errors.join(' | '));
 } finally {

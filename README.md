@@ -417,7 +417,8 @@ are known by their numbers only, and the train and the platform are plain drawin
 make: no livery, no signs but the station's name. Stations just outside an area's outline
 (République or Bastille for the 11th) are not part of it yet. `node scripts/metro.mjs <outdir>
 [area]` (in `web/`) rides through all of this in a headless browser and checks where the walker
-ends up.
+ends up, and that button, note, sheet, menus and map lie clear of each other; `PHONE=1`, `PHONE=land`
+and `PHONE=small` do it on a phone-sized touch screen, upright, on its side and small.
 
 ## Layout
 

@@ -161,7 +161,8 @@ async function main() {
       if (minimap.open) minimap.toggle();
     };
     minimap.onStation = (name) => metro.fromMap(name, px, py);
-    metro.pick = (ref, from, done) => minimap.choose(ref, from, done);
+    metro.pick = (ref, from, done, strip) => minimap.choose(ref, from, done, strip);
+    metro.refit = (strip) => minimap.refit(strip);
     metro.unpick = () => minimap.endChoice();
   }
 
@@ -180,7 +181,7 @@ async function main() {
   const sky = new Sky(device, camera, `${base}lamps.json${ver}`, `${base}shade.*${ver}`, params.get('sky'), !params.has('shot') && !params.has('fly'));
   sky.onCredit = (t) => { credit.textContent = sources + t; };
   if (params.has('shot')) hint.style.display = credit.style.display = 'none';
-  setTimeout(() => (hint.style.opacity = '0'), 9000);
+  setTimeout(() => { hint.style.opacity = '0'; setTimeout(() => (hint.style.display = 'none'), 700); }, 9000);   // gone, so that what stands above it comes down
 
   const onResize = () => { app.resizeCanvas(); look.resize(); };
   window.addEventListener('resize', onResize);
