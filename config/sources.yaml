@@ -184,6 +184,27 @@ sources:
     retrieved: 2026-12-26
     verified: true
 
+  - id: wikidata-sculptures
+    title: Wikidata Query Service (public sculptures with a position)
+    used_for: where statues and busts stand, what each is, shows and is made of (pipeline/statues.py)
+    address: https://query.wikidata.org/sparql
+    notes: "Three small SPARQL questions per area, cut to its bounding box: everything with a position and its class; which of those classes are sculptures; the details of the sculptures. Answers kept under data/raw/areas/<name>/wikidata and not asked again. No key."
+    licence: CC0 1.0
+    attribution: "Wikidata (CC0)"
+    retrieved: 2026-12-27
+    verified: true
+
+  - id: paris-fontaines-a-boire
+    title: Fontaines à boire (Ville de Paris, Eau de Paris)
+    dataset_id: fontaines-a-boire
+    used_for: where the Wallace fountains stand and which model each is (pipeline/statues.py)
+    address: https://opendata.paris.fr/explore/dataset/fontaines-a-boire/
+    notes: "Queried once per area with a bounding-box filter, Wallace fountains only."
+    licence: ODbL 1.0
+    attribution: "Ville de Paris - opendata.paris.fr (ODbL)"
+    retrieved: 2026-12-27
+    verified: true
+
   - id: open-meteo
     title: Open-Meteo weather forecast API
     used_for: the viewer's "Paris now" sky (current weather code, temperature, snow depth, cloud cover, sunrise and sunset in Paris)

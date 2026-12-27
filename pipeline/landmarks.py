@@ -28,14 +28,21 @@ landmark whose IGN name it gives under `match`; or, for one IGN does not list, i
 reach there). It is a short list of solids in the landmark's own frame, in metres: `spindle` (a round or
 many-sided solid given as radius against height), `box` (a rectangle or outline between two heights,
 with a flat, pyramid or gable top), `limb` (a tapering round bar between two points: an arm, a pole, the
-body of an animal) and `group` (some of these, repeated turned about the axis by each angle of
-`about_deg`). Sizes and positions are meant to be read off the fit and the LiDAR returns:
+body of an animal), `figure` (a plain stand-in for a person, a rider or a lion: a pose, a height, where it
+stands and which way it faces; statues.py draws it) and `group` (some of these, repeated turned about the
+axis by each angle of `about_deg`). `places: [[x, y], ...]` stands the same model at several points (a pair
+of columns), and `name` beside `match` names a monument IGN leaves unnamed. Sizes and positions are meant
+to be read off the fit and the LiDAR returns:
 
     uv run python -m pipeline.landmarks draft "Colonne de Juillet"     # the fit, written as a hand file to edit
     uv run python -m pipeline.landmarks profile "Colonne de Juillet"   # measured radius at each height
     uv run python -m pipeline.landmarks profile 653332,6863241         # the same round a point
 
 Saint-Ambroise has an older hand model written as code (church.py) and keeps it.
+
+Statues, busts and Wallace fountains (statues.py: positions from Wikidata and the City's fountain
+register, shapes by rule) are stood through the same path as a placed hand file, except where a monument
+with a model of its own already stands: that model has its own figures.
 
 Output: data/.../interim/landmarks.json, one entry per landmark with its fitted parts.
 """
@@ -51,7 +58,7 @@ import shapely
 from shapely.geometry import Point, Polygon
 from shapely.geometry.polygon import orient
 
-from . import area, church, grid, heights, infill, lidar
+from . import area, church, grid, heights, infill, lidar, statues
 from .common import CONFIG, INTERIM, RAW, RAW_AREA, http_get
 
 OUT = INTERIM / "landmarks.json"
@@ -68,6 +75,7 @@ TOWER_AREA, ROUND = 220.0, 0.80     # a tower is smaller than this; a round part
 MONUMENT_R, MONUMENT_MIN = 9.0, 4.0  # points within this of a monument's point; it must stand this high to be modelled
 MIN_PTS = 40
 HAND = CONFIG / "landmarks"
+STATUE_CLEAR = 12.0         # m: a register statue this close to a landmark model is left to that model
 # None: a wall or roof colour; a number: the prop colour code in COLOR_0 alpha
 MATERIALS = {"stone": None, "roof": None, "bronze": 28, "metal": 40, "wood": 80, "pale": 120, "red": 160, "gilt": 200}
 
@@ -509,7 +517,7 @@ def load() -> list[dict]:
     if OUT.exists():
         return json.loads(OUT.read_text())
     out, skipped = _fit_all()
-    used = _apply_hand(out)
+    used, stat = _apply_hand(out)
     OUT.write_text(json.dumps(out, ensure_ascii=False))
     (INTERIM / "landmarks_stats.json").write_text(json.dumps({
         "modelled": [{"name": v["name"], "nature": v["nature"], "detail": v["detail"], "kind": v["kind"],
@@ -517,7 +525,7 @@ def load() -> list[dict]:
                       "parts": {k: sum(p["role"] == k for p in v["parts"]) for k in ("body", "tower", "round", "monument")},
                       "roofs": {k: sum(p["model"]["type"] == k for p in v["parts"]) for k in ("ridge", "offset", "lathe", "spindle", "flat")},
                       "top_m": round(top(v), 1)} for v in out],
-        "skipped": skipped, "hand_files_used": used, "hand_model": ["Église Saint-Ambroise"] if _hand_church() else []}, indent=1, ensure_ascii=False))
+        "skipped": skipped, "hand_files_used": used, "statues": stat, "hand_model": ["Église Saint-Ambroise"] if _hand_church() else []}, indent=1, ensure_ascii=False))
     return out
 
 
@@ -526,7 +534,10 @@ def _hand_files() -> list[dict]:
     out = []
     for f in sorted(HAND.glob("*.yaml")) if HAND.exists() else []:
         d = yaml.safe_load(f.read_text()) or {}
-        if d.get("match") or d.get("place"):
+        if d.get("places"):                               # the same model in several places: a pair of columns
+            for k, xy in enumerate(d["places"]):
+                out.append({**d, "place": xy, "name": (d.get("names") or [d.get("name", f.stem)] * (k + 1))[k], "file": f.name, "stem": f"{f.stem}_{k + 1}"})
+        elif d.get("match") or d.get("place"):
             out.append({**d, "file": f.name})
     return out
 
@@ -556,6 +567,9 @@ def _resolve(hand: dict, lm: dict) -> list[dict]:
                 for t_ in turns if isinstance(turns, list) else [turns]:
                     solids(q["parts"], rot + float(t_))
                 continue
+            if kind == "figure":                          # a plain stand-in figure, the same the statues step uses
+                solids(statues.figure(q), rot)
+                continue
             mat = q.get("material", "stone")
             if mat not in MATERIALS:
                 raise ValueError(f"{hand['file']}: unknown material {mat!r}; one of {sorted(MATERIALS)}")
@@ -580,40 +594,60 @@ def _resolve(hand: dict, lm: dict) -> list[dict]:
                 out.append({"type": "limb", "p0": [*R(a0, c0), float(z0)], "p1": [*R(a1, c1), float(z1)], "r": [float(r0), float(r1)], "sides": int(q.get("sides", 6)),
                             "material": mat, "top": float(max(z0 + r0, z1 + r1))})
             else:
-                raise ValueError(f"{hand['file']}: unknown solid {kind!r}; spindle, box, limb or group")
+                raise ValueError(f"{hand['file']}: unknown solid {kind!r}; spindle, box, limb, figure or group")
 
     solids(hand.get("parts", []), 0.0)
     return out
 
 
-def _apply_hand(out: list[dict]) -> list[str]:
+def _place(hand: dict, out: list[dict], id_: str, nature: str = "Monument") -> bool:
+    """Stand a set of solids where it says: on the ground measured round the spot. False when the spot is
+    outside the area."""
+    x, y = (float(v) for v in hand["place"])
+    if not grid.build_area().contains(Point(x, y)):
+        return False
+    ring = Point(x, y).buffer(float(hand.get("ground_ring", 12.0)), 8).exterior.coords[:-1]
+    g = float(np.median(lidar.sample_dtm(lidar.dtm(), np.array([p[0] for p in ring]), np.array([p[1] for p in ring]))))
+    bids, clear = [], float(hand.get("clear", 2.0))
+    if clear > 0:
+        # IGN may draw a monument's pedestal as a building: whatever stands on the axis gives way to the model
+        built = gpd.GeoDataFrame(__import__("pandas").concat([heights.load()[infill.COLS], infill.load()], ignore_index=True), geometry="geometry", crs=2154)
+        bids = [str(v) for v in built[built.intersects(Point(x, y).buffer(clear))].bid]
+    lm = {"id": id_, "name": hand.get("name", hand["file"]), "nature": nature, "detail": "", "kind": "monument", "ground": g, "parts": [], "bids": bids}
+    lm["hand"] = _resolve({**hand, "origin": [x, y]}, lm)
+    lm["hand_file"] = hand["file"]
+    out.append(lm)
+    return True
+
+
+def _apply_hand(out: list[dict]) -> tuple[list[str], dict]:
     used = []
     for hand in _hand_files():
         if hand.get("place"):
-            # a landmark IGN does not list: it stands where the file says, on the ground measured round it
-            x, y = (float(v) for v in hand["place"])
-            if not grid.build_area().contains(Point(x, y)):
-                continue
-            ring = Point(x, y).buffer(float(hand.get("ground_ring", 12.0)), 8).exterior.coords[:-1]
-            g = float(np.median(lidar.sample_dtm(lidar.dtm(), np.array([p[0] for p in ring]), np.array([p[1] for p in ring]))))
-            # IGN may draw a monument's pedestal as a building: whatever stands on the axis gives way to the model
-            built = gpd.GeoDataFrame(__import__("pandas").concat([heights.load()[infill.COLS], infill.load()], ignore_index=True), geometry="geometry", crs=2154)
-            under = built[built.intersects(Point(x, y).buffer(float(hand.get("clear", 2.0))))]
-            lm = {"id": "hand:" + hand["file"].rsplit(".", 1)[0], "name": hand.get("name", hand["file"]), "nature": "Monument", "detail": "", "kind": "monument",
-                  "ground": g, "parts": [], "bids": [str(v) for v in under.bid]}
-            lm["hand"] = _resolve({**hand, "origin": [x, y]}, lm)
-            lm["hand_file"] = hand["file"]
-            out.append(lm)
-            used.append(hand["file"])
+            # a landmark IGN does not list: it stands where the file says
+            if _place(hand, out, "hand:" + hand.get("stem", hand["file"].rsplit(".", 1)[0])) and hand["file"] not in used:
+                used.append(hand["file"])
             continue
         for lm in out:
             if lm["name"] == hand["match"] or lm["id"] == hand["match"]:
                 lm["hand"] = _resolve(hand, lm)
                 lm["hand_file"] = hand["file"]
+                if hand.get("name"):                      # IGN leaves some monuments unnamed
+                    lm["name"] = hand["name"]
                 if hand.get("replace", True):
                     lm["fitted"], lm["parts"] = lm["parts"], []
                 used.append(hand["file"])
-    return used
+    # statues and Wallace fountains from the registers (statues.py), except where a landmark already stands:
+    # its model has its own figures
+    taken = [(footprint(lm).buffer(STATUE_CLEAR), lm["name"]) for lm in out if lm["kind"] == "monument"]
+    placed, left = 0, []
+    for st in statues.load() if area.get("statues", True) else []:
+        near = next((name for fp, name in taken if fp.contains(Point(*st["place"]))), None)
+        if near is not None:
+            left.append({"name": st["name"], "why": f"part of, or next to, the landmark model {near or 'of a monument'}"})
+        elif _place({**st, "file": st["source"]}, out, st["id"], st["nature"]):
+            placed += 1
+    return used, {"placed": placed, "left_to_a_landmark": left}
 
 
 def draft(name: str) -> str:

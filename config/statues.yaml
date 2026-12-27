@@ -1,0 +1,13 @@
+# Corrections to the statues the statues step draws (pipeline/statues.py), one entry per Wikidata id.
+# Only what is known about a work goes here; everything left out stays by rule.
+
+Q3220549:                 # Le Botteleur, square Maurice-Gardette (Jacques Perrin, bronze, 1888)
+  # published descriptions: a peasant bent over a bundle of hay, holding it down with his right knee
+  # while he ties a rope round it; it stands on a pedestal
+  pose: kneeling
+  plinth_l: 1.9
+  parts:
+    - limb: {from: [0.42, -0.5, 0.21], to: [0.42, 0.4, 0.21], r: [0.2, 0.22], sides: 8, material: bronze}   # the bundle
+
+Q23646419:                # Répit du travailleur, esplanade Roger-Linet (Jules Pendariès, marble, 1925)
+  pose: seated            # from its title, a worker at rest; no description of the pose was found
