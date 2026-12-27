@@ -69,7 +69,7 @@ def _throttle(url: str) -> None:
 
 
 def http_get(url: str, *, params=None, tag: str = "", timeout: float = 120, stream_to: Path | None = None,
-             headers=None, method: str = "GET", data=None) -> requests.Response:
+             headers=None, method: str = "GET", data=None, redirects: bool = True) -> requests.Response:
     """GET (or POST) with ledger logging, Panoramax throttling and 429 handling.
 
     A gateway error (502, 503, 504) is the server's passing trouble: the request is tried again after 20 s and
@@ -80,7 +80,7 @@ def http_get(url: str, *, params=None, tag: str = "", timeout: float = 120, stre
         consent.before(tag, url)                      # raises ConsentNeeded unless an approved plan covers it
         _throttle(url)
         r = _session.request(method, url, params=params, timeout=timeout, stream=stream_to is not None,
-                             headers=headers, data=data)
+                             headers=headers, data=data, allow_redirects=redirects)
         n = 0
         if r.status_code == 429:
             _consecutive_429 += 1
@@ -101,7 +101,7 @@ def http_get(url: str, *, params=None, tag: str = "", timeout: float = 120, stre
             time.sleep((20, 60)[hiccups])
             hiccups += 1
             continue
-        if stream_to is not None and r.ok:
+        if stream_to is not None and r.ok and not r.is_redirect:
             tmp = stream_to.with_suffix(stream_to.suffix + ".part")
             stream_to.parent.mkdir(parents=True, exist_ok=True)
             room = consent.room(tag)

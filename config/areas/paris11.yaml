@@ -7,3 +7,6 @@ outline:
   limits_km2: [3.0, 4.2]
 origin: {station: Voltaire}
 landmarks: auto                # every landmark OpenStreetMap names in the area gets a model (pipeline/landmarks.py)
+
+# reference photographs of dated fronts, to look at when the rules for the fronts are drawn (pipeline/reference.py)
+audits: [reference]

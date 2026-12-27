@@ -32,6 +32,15 @@ SLACK_BYTES, SLACK_REQUESTS = 5 * 1024**2, 2
 PROBES = {"paris-outline": 2 * 1024**2, "ign-lidar-index": 2 * 1024**2, "ign-probe": 1024**2}
 # the open-licence sources the pipeline may talk to at all; consent cannot add to this list
 ALLOWED = ("data.geopf.fr", "opendata.paris.fr", "overpass-api.de", "query.wikidata.org", "api.panoramax.xyz")
+# Panoramax's catalogue holds no photographs: each stays on the instance it was given to. Those hosts may be
+# asked for photograph files only (reference.py), never for anything else.
+# The third is the storage the IGN instance keeps its files on: the address the catalogue gives for them.
+PHOTO_HOSTS = ("panoramax.ign.fr", "panoramax.openstreetmap.fr", "panoramax-storage-public-fast.s3.gra.perf.cloud.ovh.net")
+PHOTO_TAG = "panoramax-reference-photos"
+
+
+def photo_host(host: str) -> bool:
+    return any(host == h or host.endswith("." + h) for h in PHOTO_HOSTS)
 
 
 class ConsentNeeded(RuntimeError):
@@ -83,7 +92,7 @@ def room(tag: str) -> float:
 def before(tag: str, url: str) -> None:
     """Called before every request. Raises ConsentNeeded unless the request is covered."""
     host = urlparse(url).hostname or ""
-    if not any(host == h or host.endswith("." + h) for h in ALLOWED):
+    if not any(host == h or host.endswith("." + h) for h in ALLOWED) and not (tag == PHOTO_TAG and photo_host(host)):
         raise ConsentNeeded(f"{host} is not one of the open-licence sources the pipeline may use ({', '.join(ALLOWED)}); "
                             f"that list is in pipeline/consent.py and a plan cannot add to it")
     if tag in PROBES:

@@ -119,15 +119,17 @@ float bayWidth(float e, float h) {
          : e < 4.5 ? 2.50 + k * 0.16 : e < 5.5 ? 3.00 + k * 0.24 : e < 6.5 ? 3.40 + k * 0.34 : e < 7.5 ? 3.00 + k * 0.28 : 3.20 + k * 0.36;
 }
 
-// is this front of brick? Two in three of those of 1895-1939.
-bool brickFront(float e, float h) { return e > 3.5 && e < 5.5 && (e < 4.5 ? mod(h, 3.0) > 0.5 : mod(h, 3.0) < 1.5); }
+// is this front of brick? One in three of those of 1895-1914 (on the boulevards stone still led), two in three between the wars.
+bool brickFront(float e, float h) { return e > 3.5 && e < 5.5 && (e < 4.5 ? mod(h, 3.0) > 1.5 : mod(h, 3.0) < 1.5); }
 
 vec3 eraWall(float e, float h) {
     float k = mod(floor(h / 4.0), 4.0);
-    if (e < 1.5) return k < 0.5 ? vec3(0.950, 0.932, 0.885) : k < 1.5 ? vec3(0.940, 0.900, 0.810) : k < 2.5 ? vec3(0.905, 0.895, 0.865) : vec3(0.935, 0.865, 0.800);   // plaster
-    if (e < 2.5) return k < 1.5 ? vec3(0.930, 0.880, 0.760) : k < 2.5 ? vec3(0.925, 0.860, 0.725) : vec3(0.915, 0.880, 0.790);                                      // cut stone
-    if (e < 3.5) return k < 0.5 ? vec3(0.930, 0.880, 0.760) : k < 1.5 ? vec3(0.885, 0.860, 0.810) : k < 2.5 ? vec3(0.950, 0.932, 0.885) : vec3(0.925, 0.850, 0.700);   // stone or plaster
-    if (e < 4.5) return !brickFront(e, h) ? vec3(0.930, 0.880, 0.760) : k < 1.5 ? vec3(0.850, 0.640, 0.540) : k < 2.5 ? vec3(0.895, 0.790, 0.610) : vec3(0.830, 0.670, 0.560);   // brick, red or yellow
+    // the stone and plaster washes were set against street photographs of dated fronts (pipeline/reference.py): boulevard
+    // stone is a pale cream, greyer where it has not been cleaned; faubourg plaster is whitewashed, seldom coloured
+    if (e < 1.5) return k < 0.5 ? vec3(0.958, 0.948, 0.918) : k < 1.5 ? vec3(0.948, 0.928, 0.878) : k < 2.5 ? vec3(0.920, 0.914, 0.892) : vec3(0.942, 0.902, 0.826);   // plaster
+    if (e < 2.5) return k < 1.5 ? vec3(0.950, 0.932, 0.878) : k < 2.5 ? vec3(0.945, 0.920, 0.852) : vec3(0.928, 0.918, 0.882);                                      // cut stone
+    if (e < 3.5) return k < 0.5 ? vec3(0.950, 0.932, 0.878) : k < 1.5 ? vec3(0.912, 0.902, 0.870) : k < 2.5 ? vec3(0.954, 0.942, 0.905) : vec3(0.942, 0.912, 0.836);   // stone or plaster
+    if (e < 4.5) return !brickFront(e, h) ? vec3(0.946, 0.926, 0.868) : k < 1.5 ? vec3(0.850, 0.640, 0.540) : k < 2.5 ? vec3(0.895, 0.790, 0.610) : vec3(0.830, 0.670, 0.560);   // brick, red or yellow
     if (e < 5.5) return !brickFront(e, h) ? vec3(0.930, 0.910, 0.860) : k < 1.5 ? vec3(0.820, 0.600, 0.500) : k < 2.5 ? vec3(0.880, 0.770, 0.590) : vec3(0.800, 0.650, 0.560);
     if (e < 6.5) return k < 0.5 ? vec3(0.920, 0.920, 0.905) : k < 1.5 ? vec3(0.865, 0.870, 0.865) : k < 2.5 ? vec3(0.905, 0.885, 0.835) : vec3(0.880, 0.890, 0.900);   // concrete, render
     if (e < 7.5) return k < 0.5 ? vec3(0.945, 0.942, 0.930) : k < 1.5 ? vec3(0.915, 0.885, 0.825) : k < 2.5 ? vec3(0.910, 0.855, 0.815) : vec3(0.880, 0.880, 0.870);   // pale cladding
@@ -218,6 +220,10 @@ void main(void) {
             float fh = era < 0.5 ? 2.95 + m3 * 0.12 : era < 1.5 ? 2.72 + m3 * 0.08 : era < 2.5 ? 3.12 + m3 * 0.07 : era < 4.5 ? 3.02 + m3 * 0.08
                      : era < 5.5 ? 2.92 + m3 * 0.06 : era < 7.5 ? 2.72 + m3 * 0.05 : 2.88 + m3 * 0.08;   // height of an upper floor
             float nfl = floor((H - gf + 0.35) / fh);
+            // where IGN counts the building's levels the wall is divided into that many floors (export.py: _storeys)
+            float storeys = era > 0.5 ? floor(h2 / 16.0) : 0.0;
+            float fhs = (H - gf - 0.25) / max(storeys, 1.0);
+            if (storeys > 0.5 && fhs > 2.35 && fhs < 3.90) { fh = fhs; nfl = storeys; }
             // half the width of a window: narrow before 1850, a French window after, wide between the wars, post to post after 1940
             float ww = era < 0.5 ? min(1.25, w * 0.48) * 0.5 : era < 1.5 ? min(0.50, w * 0.27) : era < 3.5 ? min(0.60, w * 0.25) : era < 4.5 ? min(0.58, w * 0.24)
                      : era < 5.5 ? min(1.05, w * 0.36) : era < 6.5 ? w * 0.5 - 0.10 : era < 7.5 ? min(0.70, w * 0.26) : 0.60;
@@ -237,7 +243,7 @@ void main(void) {
                     // before 1850, the faubourg house: plaster, a tall narrow window, shutters folded back against the wall
                     float sill = 0.78, top = min(fh - 0.30, 2.42);
                     float sw = min(0.32, w * 0.5 - ww - 0.05);
-                    bool shutters = mod(h2, 4.0) > 0.5 && sw > 0.16;
+                    bool shutters = mod(h2, 4.0) > 1.5 && sw > 0.16;                                                  // one front in two keeps them
                     if (floorHere && fv > sill && fv < top) {
                         if (abs(fu) < ww) {
                             opening = 1.0; openCol = glass;
@@ -255,20 +261,44 @@ void main(void) {
                     if (H - v < 0.30 && H - v > 0.17) trim = 0.35;                                                    // a slim cornice
                 } else if (era < 4.5) {
                     // 1851-1914: the Haussmann rule and what came of it. Cut stone, a French window in a stone surround, a balcony
-                    // along the second floor and the top one; after 1870 plainer; about 1900 in brick with stone bands, a shallow
-                    // arch over the window and a balconet of its own to a window.
+                    // along the second floor and the top one; after 1870 plainer; about 1900 in stone still or in brick with stone
+                    // bands, a shallow arch over the window and a balconet of its own to a window.
+                    // What the street photographs added (pipeline/reference.py): the balcony stands on brackets and throws a
+                    // shadow, the top one on a cornice of small blocks; the main floors have a moulding over each window; and
+                    // many fronts keep folding shutters, white or pale grey.
                     bool nine = era > 3.5;
                     bool along = !nine && nfl >= 4.0 && (fl == nfl - 1.0 || (fl == 1.0 && (era < 2.5 || mod(h1, 3.0) > 0.5)));
                     bool own = nine && nfl >= 3.0 && (fl == 1.0 || fl == nfl - 1.0 || mod(bi + fl * 2.0 + h2, 5.0) < 1.0);
                     float sill = along || own ? 0.10 : 0.42, top = min(fh - 0.42, 2.62);
                     float head = nine ? top - 0.11 * (fu * fu) / (ww * ww) : top;
+                    float sw = min(0.27, w * 0.5 - ww - 0.17);                                                        // a folded leaf
+                    bool leaves = !nine && sw > 0.14 && mod(h2, 4.0) < (era < 2.5 ? 1.0 : 2.0);                       // one front in four, then one in two
                     if (floorHere && abs(fu) < ww && fv > sill && fv < head) {
                         opening = 1.0; openCol = glass;
                         float bar = (abs(fu) < 0.024 || abs(fv - (top - 0.52)) < 0.020) ? 1.0 - smoothstep(0.02, 0.06, pxu) : 0.0;                // two leaves under a fanlight
                         openCol = mix(openCol, white, 0.8 * bar);
+                    } else if (leaves && floorHere && abs(fu) > ww + 0.015 && abs(fu) < ww + 0.015 + sw && fv > sill + 0.03 && fv < top) {
+                        float lou = step(fract(fv / 0.07), 0.30) * (1.0 - smoothstep(0.015, 0.05, pxv));
+                        deco = (mod(h2, 8.0) < 4.0 ? vec3(0.935, 0.936, 0.928) : vec3(0.845, 0.868, 0.880)) * (1.0 - 0.17 * lou); decoLean = 0.88;
+                        if (abs(fu) > ww + sw - 0.012 || fv > top - 0.03 || fv < sill + 0.06) trim = 0.24 * (1.0 - smoothstep(0.03, 0.09, pxu));
                     } else if (floorHere && abs(fu) < ww + 0.13 && fv > sill - 0.07 && fv < top + 0.17) {
                         deco = pale; decoLean = brick ? 0.80 : 0.40;                                                   // the stone surround
                         if (fv > top + 0.10) trim = 0.30;                                                             // the moulding over it
+                    }
+                    // the main floors: a moulding over the window, on its own small shelf
+                    if (!nine && floorHere && (fl == 1.0 || (era < 2.5 && fl == 0.0)) && abs(fu) < ww + 0.22 && fv > top + 0.17 && fv < top + 0.31) {
+                        deco = pale; decoLean = 0.45; trim = fv > top + 0.24 ? 0.50 * (1.0 - smoothstep(0.04, 0.12, pxv)) : 0.0;
+                    }
+                    // what carries the balcony of the floor above: brackets on the piers under the second floor, a cornice of
+                    // small blocks under the top one, and the shadow of the slab
+                    bool upTop = fl + 1.0 == nfl - 1.0, upMain = fl == 0.0 && (era < 2.5 || mod(h1, 3.0) > 0.5);
+                    if (!nine && nfl >= 4.0 && (upTop || upMain) && fv > fh - 0.30 && bi >= 0.0 && bi <= nb) {
+                        float t = (fv - (fh - 0.30)) / 0.30;                                                          // 0 at the foot of a bracket, 1 under the slab
+                        bool block = upTop ? fract(u / 0.46) < 0.30 && t > 0.42 : (w * 0.5 - abs(fu)) < 0.05 + 0.10 * t;
+                        float far = 1.0 - smoothstep(0.05, 0.16, pxu);
+                        if (block) { deco = pale * 0.88; decoLean = 0.85 * far; trim = max(trim, 0.36 * far); }
+                        if (t > 0.50) trim = max(trim, block ? 0.46 : 0.72 * (0.6 + 0.4 * far));                      // the slab's shadow, deepest between the brackets
+                        else if (upTop && t > 0.30 && t < 0.42) trim = max(trim, 0.30);                               // the cornice's lower fillet
                     }
                     if (brick && fl < nfl && fv < 0.17 && fl > 0.5 && opening < 0.5) { deco = pale; decoLean = 0.80; trim = fv < 0.03 ? 0.25 : 0.0; }   // a stone band at each floor
                     // ironwork: bars and a rail, along the whole front or across one window

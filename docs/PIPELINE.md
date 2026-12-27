@@ -108,7 +108,11 @@ for a yes.
   itself.
 - **What no agreement unlocks.** Requests go only to the five hosts of the open sources
   (`data.geopf.fr`, `opendata.paris.fr`, `overpass-api.de`, `query.wikidata.org`,
-  `api.panoramax.xyz`). The rules at the end of this page stand whatever is agreed to.
+  `api.panoramax.xyz`). One exception, for photograph files only: Panoramax's catalogue holds no
+  photographs, so the optional `reference` step fetches each from the instance it is kept on
+  (`panoramax.ign.fr` and its storage `panoramax-storage-public-fast.s3.gra.perf.cloud.ovh.net`,
+  `panoramax.openstreetmap.fr`: `consent.PHOTO_HOSTS`); a forward to any other host is not followed.
+  The rules at the end of this page stand whatever is agreed to.
 - **OpenStreetMap in bundles.** An area asks Overpass for what it needs, once: `base` (streets,
   squares, green, barriers, stations, bridges) and `shops` always; `water` (canals and basins mapped as
   relations, locks) when the area lists it under `osm.bundles`; and whatever selectors it lists under
@@ -165,7 +169,7 @@ plan says what a run will fetch and nothing is fetched without an agreement (abo
 | `eras` | `false` leaves out the period of each building (`pipeline/eras.py`): every front is then drawn by the one old rule. | `true` |
 | `hours` | `false` leaves out the opening hours (`pipeline/hours.py`): every place is then drawn open at all hours, and every terrace out. | `true` |
 | `statues` | `false` leaves out the statues, busts and Wallace fountains of the registers (`pipeline/statues.py`). | `true` |
-| `audits` | Optional steps. Only `panoramax` (the photo-coverage audit of the first handoff). | none |
+| `audits` | Optional steps. `panoramax` (the photo-coverage audit of the first handoff); `reference` (a few street photographs of dated fronts, to look at when the rules for the fronts are drawn: `pipeline/reference.py`). | none |
 | `flyover` | Keyframes `[seconds, x, y, z, look-at x, y, z]` for `?fly=1` | no flight |
 | `layout: legacy` | Popincourt only: its files stay where they were before areas existed | |
 
@@ -192,6 +196,7 @@ viewer's frame is metres east and north of the origin.
 | `volumes`, `infill` | Paris "Volumes bâtis" | Low buildings BD TOPO misses | added only where LiDAR confirms them |
 | `heights` | LiDAR HD, BD TOPO as fallback | One height per building | measured (90th percentile of roof points) |
 | `eras` | IGN BD TOPO (`date_d_apparition` of the footprints already on disk; nothing is downloaded) | One of eight periods per building (to 1850, 1851–1870, 1871–1894, 1895–1914, 1915–1939, 1940–1974, 1975–1999, since 2000); `eras_stats.json` counts them | **year as IGN gives it, six times in ten a round decade; a building with no year (four in ten in the 11th) takes the period of the dated building it shares the longest wall with, else of most of the dated buildings within 45 m, else the commonest of the area, and is marked `assumed`** |
+| `reference` (optional: `audits: [reference]`) | Panoramax: one catalogue search per spot (`api.panoramax.xyz`), then the photographs from the instance each is kept on (IGN's and its storage, OpenStreetMap France's) | Up to 42 street photographs at 18 spots where the dated buildings on both sides are of one period, under `data/raw/.../reference/`, with an index of where, when, by whom and under which licence | **spots by rule from the dated buildings; the photographs are looked at by whoever draws the rules: no step reads them, nothing is traced or measured from them, they are never shipped; at most 300 are kept** |
 | `roofs` | LiDAR HD | Eave, mansard break and upper roof height per building | measured; shape by rule (roofs slope back from the block's outline) |
 | `trees` | Paris tree register + LiDAR HD | Position and genus; height and crown | position surveyed, size measured |
 | `furniture` | Paris street plan, lighting register | Bollards, benches, bins, kiosks, shelters, lamps | position surveyed; **type guessed from the size of the plan symbol** |
@@ -238,6 +243,7 @@ is `look`. Places are given in the viewer's metres, and the page gives the addre
 | `transit` | a station no track with a line's number passes | noted: it is on the map, and no line calls at it |
 | `transit` | a station with no ground near it that can be walked away from | open: says which |
 | `eras` | no building of the area carries a year | noted: every front is drawn by the one old rule |
+| `reference` | a photograph kept on a host that is not one of the photograph hosts (`consent.PHOTO_HOSTS`) | skips it and names the host in the index: nothing is fetched from there |
 | `hours` | an `opening_hours` value that cannot be read (words, holidays only, a rule by the sun) | the place takes the hours of another place of its kind; the report says how many |
 | `hours` | more places than a front can be numbered with (16,383) | noted: the places beyond keep no hours and are drawn open |
 | `export` | the hours on disk are of another list of places than the shops step gives | noted: every place is drawn open until the hours step has run again |
@@ -309,6 +315,12 @@ route in the built viewer and prints the height the walker stood at on each leg.
   and roof vertex beside the class, as class × 40 + period (0 for no period: the one old rule), so
   a cell exported before the step existed, whose byte is class × 40, is still drawn as it was. A
   landmark carries no period.
+- **Floors.** Where a building has a period, the high half of its second hash byte (the colour's blue)
+  is its number of upper floors: IGN's `nombre_d_etages` (levels: the ground floor and the floors in
+  the roof count) less the ground floor and the levels the roof profile makes room for (none under a
+  rise of 2 m, one under 5.2 m, else two; one more or less is tried), kept where it gives floors
+  2.45 to 3.75 m high on the measured wall. 0 means not known: the viewer divides the wall by the
+  floor height of the period. `index.json` counts both (`storeys`).
 - **Shopfronts.** Which building a shop is in, its kind and its name are from OpenStreetMap. Which
   bays it takes, its paint, and whether it gets the Japanese-inspired treatment (Japanese
   restaurants, and one in four other restaurants and shops) are by rule.

@@ -163,6 +163,13 @@ def steps() -> list[dict]:
                 + ", ".join(f"{n.replace('_', ' ')} {v['dated'] + v['assumed']}" for n, v in s["by_period"].items()))
         return made, OK, ""
 
+    def reference():
+        from .reference import INDEX
+        s = _json(INDEX)
+        made = (f"{len(s['photos'])} photograph(s) at {len(s['spots'])} spot(s): "
+                + ", ".join(f"{n} of period {p}" for p in sorted({q['period'] for q in s['spots']}) for n in [sum(q['period'] == p for q in s['spots'])]))
+        return made, OK, (f"{len(s['skipped'])} skipped" if s["skipped"] else "")
+
     def hours():
         s, o = _json(INTERIM / "hours_stats.json"), (_json(OUT / "hours.json") if (OUT / "hours.json").exists() else None)
         made = (f"{s['places']} places: {s['with_hours']} with their own hours, {s['assumed']} take those of another of their kind"
@@ -199,6 +206,9 @@ def steps() -> list[dict]:
         i = _json(OUT / "cells" / "index.json")
         c = i["cells"]
         made = f"{len(c)} cells, {sum(x['triangles'] for x in c):,} triangles, {_mb(sum(x['bytes'] for x in c))}; start {i['start']['note']}"
+        st = i.get("storeys") or {}
+        if st.get("from_the_register"):
+            made += f"; floors from IGN's count of levels on {st['from_the_register']} buildings, by the rule of their period on {st['by_rule']}"
         return made, OK, ""
 
     def pathcheck():
@@ -245,7 +255,7 @@ def steps() -> list[dict]:
                "infill": (infill, INTERIM / "infill.gpkg"), "roofs": (roofs, INTERIM / "roofs.json"), "trees": (trees, INTERIM / "trees.gpkg"),
                "furniture": (furniture, INTERIM / "furniture_stats.json"), "groundcover": (groundcover, INTERIM / "groundcover_stats.json"),
                "water": (water, INTERIM / "water_stats.json"),
-               "bridges": (bridges, INTERIM / "bridges_stats.json"), "shops": (shops, INTERIM / "shops_stats.json"), "hours": (hours, INTERIM / "hours_stats.json"), "eras": (eras, INTERIM / "eras_stats.json"),
+               "bridges": (bridges, INTERIM / "bridges_stats.json"), "shops": (shops, INTERIM / "shops_stats.json"), "hours": (hours, INTERIM / "hours_stats.json"), "eras": (eras, INTERIM / "eras_stats.json"), "reference": (reference, area.RAW_AREA / "reference" / "index.json"),
                "streetlife": (streetlife, INTERIM / "streetlife.gpkg"), "statues": (statues, INTERIM / "statues_stats.json"),
                "landmarks": (landmarks, INTERIM / "landmarks_stats.json"), "export": (export, OUT / "cells" / "index.json"),
                "pathcheck": (pathcheck, OUT / "pathcheck.json"), "viewpoints": (viewpoints, OUT / "viewpoints.json"),

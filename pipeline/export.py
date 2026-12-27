@@ -466,6 +466,26 @@ def _sign(kind, first, n, hsh):
 BAY_WIDTH = [(2.30, 0.22), (1.90, 0.12), (2.45, 0.12), (2.35, 0.14), (2.50, 0.16), (3.00, 0.24), (3.40, 0.34), (3.00, 0.28), (3.20, 0.36)]
 _era = lambda hsh: hsh[2] if len(hsh) > 2 else 0
 
+# Floors. IGN gives most buildings a number of levels (`nombre_d_etages`: the ground floor counts, and so do the
+# floors in the roof). Less the ground floor and the levels the roof profile makes room for, that is the number of
+# upper floors on the wall, and it is kept where it gives floors of a believable height against the measured
+# wall. It rides in the high half of the building's second hash byte (0 = not known: the viewer divides the wall
+# by the rule of the period), and only for a building that has a period, so older cells read as before.
+GROUND_FLOOR, CORNICE, STOREY = 3.7, 0.25, (2.45, 3.75)
+STOREYS = {"from_the_register": 0, "by_rule": 0}
+
+
+def _storeys(levels, wall, rise) -> int:
+    """Upper floors on a wall `wall` metres high under a roof rising `rise` metres, from IGN's count of levels; 0 = unknown."""
+    if levels is None or levels != levels or levels < 2 or wall < 7.0:
+        return 0
+    attic = 0 if rise < 2.0 else 1 if rise < 5.2 else 2
+    for a in (attic, attic - 1, attic + 1):                # the roof profile can be a level out either way
+        n = int(levels) - 1 - a
+        if 0 <= a <= 2 and 1 <= n <= 15 and STOREY[0] <= (wall - GROUND_FLOOR - CORNICE) / n <= STOREY[1]:
+            return n
+    return 0
+
 
 def _bays(U, H, hsh):
     w0, dw = BAY_WIDTH[_era(hsh)]
@@ -1470,6 +1490,8 @@ def run(force: bool = False) -> dict:
         b.at[i, "ix"], b.at[i, "iy"] = int(k[0]), int(k[1])
 
     era_of = eras.load()
+    levels = dict(zip(*(lambda t: (t.bid, pd.to_numeric(t.nombre_d_etages, errors="coerce")))(heights.load())))
+    STOREYS.update(from_the_register=0, by_rule=0)
     entries, tmp = [], CELLS_DIR / "_raw.glb"
     for (ix, iy), box in sorted(cells.items()):
         m = Mesh()
@@ -1479,7 +1501,13 @@ def run(force: bool = False) -> dict:
             zs = zfun(ring[:, 0], ring[:, 1])
             g = r.ground_z - z0
             hsh = zlib.crc32(r.bid.encode())
-            hs, low = (hsh & 255, (hsh >> 8) & 255, era_of.get(r.bid, 0)), float(min(zs.min(), g)) - 0.5
+            era, second = era_of.get(r.bid, 0), (hsh >> 8) & 255
+            if era and not r.bid.startswith("landmark:"):
+                pr = profiles.get(r.bid)
+                st = _storeys(levels.get(r.bid), pr[0] if pr else r.height, pr[2] - pr[0] if pr else 0.0)
+                second = (second & 15) | (st << 4)
+                STOREYS["from_the_register" if st else "by_rule"] += 1
+            hs, low = (hsh & 255, second, era), float(min(zs.min(), g)) - 0.5
             if CHURCH and r.bid == church.BID:
                 church.add(m, g, low, CLASS_WALL, CLASS_ROOF, _triangulate, _runs)
                 # its east end lies beyond the last cell: a plain apron of paving goes with the church itself
@@ -1601,6 +1629,8 @@ def run(force: bool = False) -> dict:
         "class_4": "ground, cover told by COLOR_0.a: 255 plain, 40 grass, 80 planting, 120 gravel or sand, 160 water, 200 play surface",
         "class_6": "trees and street furniture, told apart by COLOR_0.a: 0 trunk, 255 foliage, 28 dark rubber, 40 metal, 80 wood, 120 pale, 132 lamp glass (pale by day, lit at night), 160 red glass, 176 red lamp (lit at night), 186 car paint (picked by COLOR_0.g), 200 yellow enamel, 204 enamel sign (lit at night), 212 and 222 lettering",
         "class_encoding": "round(COLOR_0.r * 255 / 40); on walls and roofs what is left over is the building's period, 1 to 8 (eras.py), 0 = none",
+        "storeys_encoding": "where a wall has a period: floor(COLOR_0.b * 255 / 16) is its number of upper floors from IGN's count of levels, 0 = not known",
+        "storeys": dict(STOREYS),
         "start": start_point(ox, oy, pavement, shapely.union_all(
             [p for p in solids if not p.is_empty and p.distance(here) < 200] + [shapely.Point(x + ox, y + oy).buffer(r) for x, y, r in near_posts]
             + [g.buffer(0.5) for g in tr.geometry[tr.distance(here) < 200]])),

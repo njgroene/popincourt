@@ -209,6 +209,17 @@ def build() -> dict:
                  0 if have else 25, 0 if have else 90 * MB, have)
             item("panoramax-search", "Panoramax API", "panoramax", "the photo-coverage audit", 0 if have else 10, 0 if have else MB, 0)
             item("panoramax-api", "Panoramax API", "panoramax", "the photo-coverage audit", 0 if have else 5, 0 if have else MB, 0)
+        if "reference" in area.AUDITS:                 # photographs to look at when the rules are drawn: read by no step, never shipped
+            from . import reference
+            done = reference.INDEX.exists()
+            have = _size(reference.DIR / "photos")
+            item(reference.SEARCH_TAG, f"Panoramax catalogue: which street photographs exist at {reference.SPOTS} spots", "panoramax",
+                 "choosing reference photographs of dated fronts", 0 if done else reference.SPOTS, 0 if done else reference.SPOTS * 0.7 * MB,
+                 _size(reference.DIR / "search"))
+            flat = reference.SPOTS * 2
+            item(reference.PHOTO_TAG, f"Panoramax photographs, from the IGN and OpenStreetMap France instances: up to {flat} at 2048 px, "
+                 f"{reference.ROUND} taken all round at full size", "panoramax", "reference for drawing the fronts of each period; looked at, never shipped",
+                 0 if done else 2 * (flat + reference.ROUND), 0 if done else (flat * 0.6 + reference.ROUND * 8) * MB, have)
         notes += _suggest(ext)
     for tag, url in consent.refused().items():       # anything the gate stopped that no line above covers
         if not any(i["tag"] == tag and i["requests"] for i in items):

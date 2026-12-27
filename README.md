@@ -543,10 +543,10 @@ building into one of eight periods, cut where Paris fronts change, with no new d
 
 | Period | Years | How its front is drawn |
 |---|---|---|
-| faubourg | to 1850 | plaster, narrow bays, tall windows with shutters and a guard bar, a slim cornice; one roof in three tiled |
-| Haussmann | 1851 to 1870 | cut stone with a channelled ground floor, French windows in stone surrounds, a balcony along the second floor and the top one, a strong cornice |
-| fin de siècle | 1871 to 1894 | the same order in plainer stone or plaster, an iron guard at every window |
-| 1900 | 1895 to 1914 | brick with stone bands, arched window heads, a balconet here and there |
+| faubourg | to 1850 | whitewashed plaster, narrow bays, tall windows with a guard bar, shutters on one front in two, a slim cornice; one roof in three tiled |
+| Haussmann | 1851 to 1870 | pale cut stone with a channelled ground floor, French windows in stone surrounds with a moulding over those of the main floors, a balcony on brackets along the second floor and one on a cornice along the top floor, folding shutters on one front in four |
+| fin de siècle | 1871 to 1894 | the same order in plainer stone or plaster, an iron guard at every window, folding shutters on one front in two |
+| 1900 | 1895 to 1914 | stone still, or brick with stone bands on one front in three; arched window heads, a balconet here and there |
 | interwar | 1915 to 1939 | brick or render, wide three-light windows, flat bands, balconies with solid fronts |
 | modern | 1940 to 1974 | a concrete grid: glazing from post to post over coloured spandrels, or a balcony along each floor; a flat roof |
 | late | 1975 to 1999 | pale cladding with its joints, square windows, loggias |
@@ -558,9 +558,9 @@ The period also sets the width of a bay (1.9 m for a faubourg house, over 3 m fo
 height of a floor, the colour of the wall, and what the ground floor does: a carriage door on the
 wider bays up to 1914, a glazed hall door since.
 
-![Brick of about 1900, a faubourg house, cut stone](docs/stages/61_eras_street.png)
+![Brick of about 1900, a faubourg house with its shutters, cut stone](docs/stages/61_eras_street.png)
 
-![Before 1850: plaster and shutters](docs/stages/62_era_faubourg.png)
+![Before 1850: whitewashed plaster, narrow bays](docs/stages/62_era_faubourg.png)
 
 ![A front dated 1869: balconies along the second floor and the top one](docs/stages/63_era_haussmann.png)
 
@@ -574,6 +574,24 @@ The windows of each period light up at night like any others:
 
 ![The same three fronts at half past eight](docs/stages/70_eras_evening.png)
 
+**Floors.** IGN also counts the levels of most buildings (`nombre_d_etages`: the ground floor counts,
+and so do the floors in the roof). Less the ground floor and the levels the measured roof makes room
+for, that is the number of floors on the wall, and the export keeps it where it gives floors 2.45 to
+3.75 m high against the measured wall: 4,278 of the 8,071 buildings drawn in the 11th. Those fronts
+have as many rows of windows as the building has floors; the others are divided by the usual floor
+height of their period. Where the count fits, a floor is about 3.0 m high in every period before 1940.
+
+**Looked at, not copied.** The rules were first written from memory of what such fronts look like.
+An optional step, `reference` ([pipeline/reference.py](pipeline/reference.py), `audits: [reference]`),
+now fetches a few open-licence street photographs from [Panoramax](https://panoramax.fr), taken
+where the dated buildings on both sides of a street are of one period: in the 11th 21 photographs at
+18 spots, most of them the City's own survey, 50 MB. They are looked at and nothing more: no step
+reads them, nothing in them is traced, sampled or measured, and they stay under `data/`, never
+shipped. What they changed: boulevard stone is a pale cream and faubourg plaster nearly white (both
+were too yellow); a balcony stands on brackets and throws a shadow on the wall under it; the main
+floors have a moulding over each window; many fronts keep white folding shutters; and about 1900
+the boulevards were still built in stone, brick being the exception.
+
 How far to trust it:
 
 - **The year is IGN's, and coarse.** Six dates in ten are a round decade (1880 and 1900 alone are a
@@ -583,6 +601,8 @@ How far to trust it:
   mostly courtyard wings and workshops: 2,088 take the period of the dated building they share the
   longest wall with, 628 that of most of the dated buildings within 45 m, 3 the commonest of the
   area. The map shows those paler.
+- **The floor count is IGN's too**, and where it does not fit the measured height (one building in
+  five that has a count) it is not used.
 - **The period is real; the front is its type.** A building of 1865 gets the Haussmann rule, not
   its own front: the number of bays, where the balconies run, brick or stone are all drawn by lot
   within the period. Most houses built under Haussmann in a faubourg street were plainer than the
