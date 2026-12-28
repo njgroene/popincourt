@@ -14,7 +14,7 @@ A person can start you with one line, for example:
 
 | | |
 |---|---|
-| **Yours** | the area's config file, running steps, re-running a step that failed, repairing what a step reports as repairable, the order of work, a hand model for every bridge (rule 9), small fixes to the pipeline when a new area shows a fault in it |
+| **Yours** | the area's config file, running steps, re-running a step that failed, repairing what a step reports as repairable, the order of work, a hand model for every bridge (rule 9) and every railway station (the station rule, below), small fixes to the pipeline when a new area shows a fault in it |
 | **The person's** | agreeing to a download plan; every decision gate (`review`); whether to write a hand model for a landmark; whether a bridge may be left without one (`leave:` in `config/bridges.yaml`); pushing, deploying, opening a pull request; anything that adds a data source or a host |
 
 Rules that hold whatever you are asked, short of the person changing them in so many words:
@@ -138,6 +138,28 @@ a bridge, a bridge OpenStreetMap marks private, one wholly beyond the outline. A
 you think should be left out is the person's decision; if they agree, it goes into
 `config/bridges.yaml` under `leave:` with the reason.
 
+### Railway stations
+
+A mainline station above ground (OpenStreetMap: `railway=station`, `train=yes`) is a landmark, and the
+pipeline cannot fit one: IGN lists stations in a table it does not read and maps each as a dozen
+footprints, so a station left alone is drawn as a dozen houses. The `landmarks` step names every station
+that has no hand model; writing it is your work, as a bridge's is, and it is the largest hand file an
+area will ask of you.
+
+```
+AREA=<name> uv run python -m pipeline.landmarks stations                          # each station, and its file if it has one
+AREA=<name> uv run python -m pipeline.landmarks plan "<station name>" <axis> <reach>   # the LiDAR heights over it, in a frame
+```
+
+The file names the station (`station: <OpenStreetMap name>`), stands at `place: [x, y]`, and gives its
+`site`: the ground of all its buildings, in the file's frame; every footprint that lies mostly on the site
+gives way to the model. Measure from the returns: the plan, every eave and ridge, the halls' roofs, the
+platform roofs. Take what the parts are from what is published about the building, and say in the
+header which is which. `config/landmarks/gare_de_l_est.yaml` and `gare_du_nord.yaml` are the examples;
+`mirror` and `row` keep a long symmetrical front short, `walls: fan` and `walls: glazed` are a station's
+walls. Then look at it in the viewer from the forecourt, from the air and from the tracks. No lettering,
+no likeness of a statue, as everywhere.
+
 ### 6. Read the report, and pass it on
 
 ```
@@ -157,6 +179,7 @@ found. Give the person the whole table, not a summary of it, then deal with each
 | `bridges`: a model is still a draft | look at that bridge in the viewer, correct its file, take `draft: true` out |
 | `bridges`: a bridge left a plain deck, with its reason | nothing; pass the list on |
 | `landmarks`: a town hall on its fitted model | tell the person; write `config/landmarks/<name>.yaml` only if they ask (examples in that folder) |
+| `landmarks`: a railway station with no hand model | write it: "Railway stations" below. The run goes on without it, but the area is not finished |
 | `review`: periods wait for a decision | step 8 |
 | `pathcheck`: a target not reached, a street cut off | the outline probably runs along a street: move its edge and run again |
 | a step `failed` | read the error in the report, fix it, run the pipeline again |

@@ -216,7 +216,7 @@ viewer's frame is metres east and north of the origin.
 | `hours` | OSM (`opening_hours` of the places the shops step keeps; nothing is downloaded) | A weekly table for each place; the export numbers each front, name and terrace with its place and writes `hours.json` (tables, places) and, in `collision.json`, which outlines are terrace tables (`timed`) | **hours mapped for about half the places; the others take the hours of another place of their kind, and are marked `assumed`**; a terrace's place: the nearest café within 15 m, by rule |
 | `streetlife` | Paris terrace permits, on-street parking register | Terraces, bicycle racks, parked cars | **permit address and size from the register, nine layouts by street geometry, eight furniture sets weighted by nearby shops, parking occupancy drawn by lot**. Closed terraces are omitted |
 | `statues` | Wikidata (public sculptures with a position: three small SPARQL questions per area) + Paris drinking-fountain register (Wallace fountains) + optional corrections in `config/statues.yaml` | A stand-in for each statue, bust and Wallace fountain: a pedestal and a plain figure in one of a few poses | **position and what it is: from the registers; every size, most poses and the way it faces: by rule** |
-| `landmarks` | IGN BD TOPO (named places, bell towers) + LiDAR HD + optional hand files in `config/landmarks/` + the statues of the step before | A model for each church, town hall, museum, big venue and free-standing monument; the statues stood on the ground | which buildings: surveyed; walls and roof shape: measured; what is on the walls: by rule; a hand file overrides the fit |
+| `landmarks` | IGN BD TOPO (named places, bell towers) + OSM (which railway stations stand in the area) + LiDAR HD + hand files in `config/landmarks/` + the statues of the step before | A model for each church, town hall, museum, big venue and free-standing monument; a railway station where a hand file models it; the statues stood on the ground | which buildings: surveyed; walls and roof shape: measured; what is on the walls: by rule; a hand file overrides the fit |
 | `fronts` | Panoramax: the catalogue's metadata for the area (the weekly GeoParquet export, read remotely by bounding box), then photographs taken all round at 2048 px from the instance each is kept on | For each building it could read: red brick or not (periods 1895 to 1939), which of the period's four washes, which of its four bay widths (`fronts.json`); the share of brick among the read fronts, which the unread ones of those periods then follow | **which photographs: by rule, with no download (4 to 30 m before a front, near square, nothing built in the way, leafless months and few tree crowns first, two views a building, never more than the allowance); the reading: plain image arithmetic on the front set square by the footprint and the roof profile. A front not read keeps its variant by lot. No photograph, crop or sampled colour is shipped** |
 | `export` | all of the above, plus `kerbs` (Paris street plan: pavements, reservations, islands, separators, crossings, cycle tracks) and `metro` (OSM) | The cells (GLB, 150 m grid), collision, heightfield, start point | see below |
 | `pathcheck` | the shipped collision | Can the targets be walked to from where the player starts, without crossing a building or open water; is every bridge crossed; is any street cut off or closed off; `walk.png`, the map of it | checked, and repaired where it can be (below) |
@@ -247,7 +247,7 @@ is `look`. Places are given in the viewer's metres, and the page gives the addre
 | `water` | a stretch of water with no return off its surface | sets it between the stretches beside it, or under its bank |
 | `bridges` | a bridge without a hand model | **the step fails and the run stops**: names the bridge and the command that drafts its model |
 | `bridges` | a bridge model that is still the draft made from the survey; a bridge left a plain deck (private, beyond the outline, or named in `config/bridges.yaml`) | open: look at it in the viewer and finish the file; noted, with the reason |
-| `landmarks` | a town hall on its fitted model; a named place with nothing to fit | open: names the file to write; noted |
+| `landmarks` | a town hall on its fitted model; a railway station with no hand model; a named place with nothing to fit | open: names the file to write (both); noted |
 | `export` | railings and barriers of the street plan across a bridge; objects standing in open water; pavement posts just off the kerb | takes them off; leaves them out; stands them back on the pavement |
 | `pathcheck` | the start stands on ground that leads nowhere | moves it to the nearest pavement of the main walkable ground |
 | `pathcheck` | a strip of street inside the outline that no street inside it leads to (the outline runs along a street) | leaves it out of the walk, with any station on it: no target, no map marker, no viewpoint there. Moving the outline's edge is still cleaner |
@@ -436,6 +436,26 @@ route in the built viewer and prints the height the walker stood at on each leg.
   windows the front has, its four columns, the dormer with the arms and the clock from two photographs
   looked at as reference (Wikimedia Commons), which is as far as a photograph goes here: nothing of it
   is in the model. Its courtyard walls and the tower's other three faces are guesses.
+- **The station rule.** A mainline railway station that stands above ground gets a hand model. IGN's
+  table of named places holds no stations, and it maps one as many footprints (the Gare de l'Est is
+  fourteen: front buildings, halls, platform roofs), so a station left to itself is drawn as so many
+  houses with the windows of their period. `landmarks` finds the stations in OpenStreetMap, already on
+  disk (`railway=station` with `train=yes`, not a métro station, not under ground; one entry a name),
+  and names each that no hand file models, in its output, as an open fault and under
+  `station_model_wanted` in `landmarks_stats.json`; like the town hall rule it does not stop the run.
+  `python -m pipeline.landmarks stations` lists them; `plan "<station name>" <axis_deg> <reach>` draws
+  the heights over one (it also takes a point `x,y`). A station's file carries `station: <the
+  OpenStreetMap name>`, a `place`, a `ground`, and a `site`: a ring in the file's frame round all the
+  station's ground, or a list of rings; every building footprint that lies mostly on it gives way to the model. Three
+  things serve such files. `mirror: {parts: [...]}` draws its parts and the same again on the other
+  side of the frame's axis (c to -c), and `row: {from: [a, c], to: [a, c], n: k, parts: [...]}` stands
+  its parts k times, evenly from one point to the other: a symmetrical front, a line of posts, a
+  dozen gables. Two more `walls`: `fan` (the front of a hall: an arcade of doors and over it one great
+  half-round window with bars like the spokes of a wheel) and `glazed` (tall round-headed bays of glass
+  in iron bars from the pavement up, one for about every 0.56 of the wall's height). And a model wider
+  than a cell is not put whole into the cell of its largest footprint, which the viewer loads only
+  from 300 m: the export sorts its solids into the cells they stand in, so a platform roof is there
+  when one stands beside it.
 - **More buildings by hand.** Three in the 11th are done the way the Mairie is, each file's header
   saying what is measured, what a photograph gave and what is a guess. Saint-Joseph des Nations
   (`eglise_saint_joseph_des_nations.yaml`, 81 parts): plan, roofs, tower, spire and buttress lines
@@ -494,8 +514,8 @@ The look (ink and watercolour) is entirely in `web/src/look.ts` and does not dep
 - **Landmarks.** The fitted models give a landmark its true bulk, towers and roof, not its
   architecture: no portico, no columns, no sculpture, and a monument is a tapering block. A landmark
   IGN does not list as a named place with a real outline (many theatres are a point) stays an
-  ordinary building. Nineteen have a hand model: eighteen files in `config/landmarks/` (seven of
-  them bridges, one that only adds a door) and Saint-Ambroise (older, written as code in
+  ordinary building. Twenty-nine have a hand model: twenty-eight files in `config/landmarks/` (thirteen
+  of them bridges, two railway stations, one that only adds a door) and Saint-Ambroise (older, written as code in
   `pipeline/church.py`). A church's
   windows in a hand model are still the viewer's rule, spaced to the wall, not counted. A town hall's doors and windows are one pattern
   sized to the wall, not a survey of that town hall.

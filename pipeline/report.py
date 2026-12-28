@@ -223,9 +223,11 @@ def steps() -> list[dict]:
         s = _json(INTERIM / "landmarks_stats.json")
         w = s.get("hand_model_wanted", [])           # stats written before the town hall rule have no such list
         made = f"{len(s['modelled'])} modelled ({len(s.get('hand_files_used', []))} from a hand file): " + ", ".join(v["name"] for v in s["modelled"][:8])
+        st = s.get("station_model_wanted", [])
         note = "; ".join(filter(None, [f"the town hall rule: {', '.join(w)} wants a hand model" if w else "",
+                                       f"the station rule: {', '.join(st)} wants a hand model" if st else "",
                                        f"{len(s['skipped'])} skipped ({', '.join(v['name'] for v in s['skipped'][:4])})" if s.get("skipped") else ""]))
-        return made, (LOOK if w else OK), note
+        return made, (LOOK if w or st else OK), note
 
     def export():
         i = _json(OUT / "cells" / "index.json")

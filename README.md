@@ -20,9 +20,10 @@ shaders draw it in ink and watercolour on paper.
   terraces, parked cars and bicycle stands sit where open data puts them, with shopfronts carrying
   OpenStreetMap names.
 - **Landmarks with their own shape.** Churches, the town hall, the big venues and monuments are
-  fitted to the LiDAR points over them, and a short hand-written file can refine or add one (ten have
-  one so far, among them the Colonne de Juillet, the Monument à la République, the town hall of the
-  11th, two churches and the Bataclan: see [custom models](#custom-models-landmarks-built-by-hand)). The bulk is measured; the detail on the walls is still drawn by rule.
+  fitted to the LiDAR points over them, and a short hand-written file can refine or add one (fifteen
+  have one so far, among them the Colonne de Juillet, the Monument à la République, the town hall of
+  the 11th, two churches, the Bataclan, two city gates and two railway stations: see
+  [custom models](#custom-models-landmarks-built-by-hand)). The bulk is measured; the detail on the walls is still drawn by rule.
 - **Statues and Wallace fountains.** Every statue and bust Wikidata places in the area, and every
   Wallace fountain of the City's register, stands where the register says. Their shapes are plain
   stand-ins by rule, not likenesses.
@@ -279,9 +280,53 @@ photograph in it; the photographs gave the counts and which colour goes where.
 
 ![The Bataclan from above: the front building and the hall behind it](docs/stages/32_landmark_theatre_above.png)
 
+#### Railway stations, by hand
+
+A second rule: **a mainline railway station gets a hand model.** The fit cannot make one. IGN's table
+of named places holds no stations, and it maps a station as a dozen footprints (front buildings,
+halls, platform roofs), so left alone it is drawn as a dozen houses with the windows of their
+period. The `landmarks` step finds the stations in OpenStreetMap and names each one that has no file
+(`python -m pipeline.landmarks stations` lists them); it does not stop the build.
+
+A station's file is the largest an area asks for. It names the station, stands at a point, and gives
+a `site`: the ground of all the station's buildings, on which every mapped footprint gives way to the
+model. The plan, each eave and ridge, the halls' roofs and the platform roofs are measured in the
+LiDAR returns (`python -m pipeline.landmarks plan "<station name>" <axis> <reach>` draws them in the
+file's frame); what the parts are comes from what is published about the building, and each file's
+header says which is which and what is a guess. `mirror` and `row` keep a long symmetrical front
+short, and two walls are a station's own: `glazed` (tall round-headed bays of glass in iron bars) and
+`fan` (an arcade of doors under one great half-round window).
+
+[gare_du_nord.yaml](config/landmarks/gare_du_nord.yaml): the stone front on the square with its
+stepped gable, the great arch and the two smaller ones, the end pavilions, the train hall behind
+with its side halls, the range along the west flank and the glass hall of 2001. The figures on the
+skyline are plain stand-ins where the returns show something standing; the statues lower on the
+front, the clock and the lettering are left out.
+
+![A station built by hand: the Gare du Nord from its forecourt](docs/stages/72_station_nord_front.png)
+
+![The Gare du Nord from above: the front, the train hall and the tracks behind](docs/stages/73_station_nord_above.png)
+
+![The Gare du Nord from the tracks: the hall's back and the side halls](docs/stages/74_station_nord_tracks.png)
+
+[gare_de_l_est.yaml](config/landmarks/gare_de_l_est.yaml): two halls with rounded roofs and a
+half-rose window each, the wings and the arcaded middle block between them, the awning along the
+whole front, the hall across the platforms and fourteen platform roofs on their posts under thirteen
+gantries. There are no tracks, trains or platforms under those roofs: the ground there is plain.
+
+![The Gare de l'Est: the west hall's front](docs/stages/75_station_est_hall.png)
+
+![The Gare de l'Est from above](docs/stages/76_station_est_above.png)
+
+![The platform roofs of the Gare de l'Est, from the bridge over the tracks](docs/stages/77_station_est_platforms.png)
+
+A model this wide is not put into one cell of the grid, which the viewer would load only from 300 m:
+the export sorts its solids into the cells they stand in, so a platform roof is there when one
+stands beside it.
+
 #### Bridges, by hand
 
-The second rule is a hard one: **every bridge gets a hand model**, and the build does not go past
+The third rule is a hard one: **every bridge gets a hand model**, and the build does not go past
 the `bridges` step while one has none. A first file is drafted from the survey
 (`python -m pipeline.bridges draft <way id>`: the span, the deck's heights, its width and what stands
 along its edges are measured; what is under the deck is set by rule) and then corrected by whoever
@@ -742,7 +787,7 @@ what a build now puts right without asking: an outline redrawn since the area wa
 again), an output older than what it is made from (made again), a start point shut in a courtyard
 (moved to the nearest pavement), a strip of street the outline cuts off from the rest (left out of the
 walk), the street plan's railings standing across a bridge (taken off). What it hands to you: a town
-hall without its hand model, a bridge model still in draft, a street something closes off, a bridge
+hall or a railway station without its hand model, a bridge model still in draft, a street something closes off, a bridge
 that cannot be crossed. A bridge with no model at all stops the build.
 The full list is in [docs/PIPELINE.md](docs/PIPELINE.md#faults-found-repaired-or-handed-to-you).
 
@@ -756,9 +801,9 @@ from it (courtyards, gardens), water, and any strip cut off or closed off.
 
 ![The map of where one can walk, from the same page](docs/stages/43_report_walk.png)
 
-Two rules ask for work by hand: an area's town hall gets a hand model (the report names one that
-still wants it), and so does every bridge, which is the harder rule: the build stops until each has
-one. The walker climbs a bridge's steps and crosses on its deck: the seven bridges of the Canal Saint-Martin area are the examples
+Three rules ask for work by hand: an area's town hall gets a hand model and so does a mainline
+railway station (the report names one that still wants it), and so does every bridge, which is the
+harder rule: the build stops until each has one. The walker climbs a bridge's steps and crosses on its deck: the seven bridges of the Canal Saint-Martin area are the examples
 ([docs/PIPELINE.md](docs/PIPELINE.md#bridges-the-rule-is-a-hand-model-for-each)). What the pipeline
 checks and repairs by itself is listed [there too](docs/PIPELINE.md#faults-found-repaired-or-handed-to-you).
 

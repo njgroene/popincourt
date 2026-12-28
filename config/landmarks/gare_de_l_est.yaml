@@ -1,0 +1,308 @@
+# Gare de l'Est (place du 11-Novembre-1918): the terminus of the lines to the east. The west half is François
+# Duquesney's Embarcadère de Strasbourg of 1849; the east half, a copy of it, and the long front between them date
+# from Bernaut's rebuilding of 1924-1931. IGN keeps stations in a table the pipeline does not read and maps this one
+# as fourteen footprints, so it was drawn as fourteen houses; this file stands the station in their place (`site`).
+#
+# Measured from the LiDAR returns (about 1.6 million on the site), read off a 0.5 m grid of the highest return:
+# the plan — a front 178 m long, symmetrical about its middle to within half a metre; two halls 28 m wide whose
+# gable fronts stand 16.5 m behind the front wall, each between two wings 16 to 18 m wide that come forward to it;
+# a middle block 48 m long; a range 14 m deep across the back of them all, 203 m long; behind it the hall across
+# the platforms' head, 25 m deep; then twelve small gabled roofs 13 m apart; then fourteen platform roofs. Heights
+# above the forecourt (45.3 m): the wings' cornice at 18.3 m and their ridges at 20.4 to 20.6; the halls' eaves
+# at 17.2 and ridges at 23.6 (the east hall carries a raised roof to 25.0 over 30 m of its length, the west hall
+# none); what stands on each hall's gable, to 28.3 m; the wall behind each hall, to 25.7; the low blocks before the
+# halls, 9.0 m, with a glass roof to 11.3; the terrace before the middle block, 8.9 m; the middle block's eaves
+# 18.4 and ridge 20.6; the glass roof of the court behind it, 9.2 to 11.0; the back range's ridge, 21.2; the hall
+# across the platforms: a rounded roof from 10.0 m at its walls to 18.35 m, with a step of 1.4 m each side of its
+# crown, and rounded ends; the small gables, 6.5 to 9.2 m; the awning along the whole front, a sheet 5.4 m deep
+# that falls from 8.2 to 7.7 m with open pavement under it (so an awning, not an arcade); every platform roof's
+# outline (traced where the returns lie between 4.85 and 5.9 m, a station every 10 m, every 5 m in the curve), at
+# 5.35 m; the thirteen gantries across them, 6.3 m high, 18.3 m apart. The east street lies 3 to 5 m under the forecourt:
+# the walls go down to it.
+#
+# From published descriptions, not from the returns: that each hall's front is a great half-round window (a half
+# rose) over an arcade; that a seated figure of a city stands on each gable (Strasbourg to the west, Verdun to the
+# east): drawn as the plain stand-in the statues step uses, no likeness; that the fronts are two floors of arched
+# and plain windows in pale stone; that the awning is of glass on iron brackets; that the platform roofs are thin
+# slabs on a line of posts.
+#
+# Guesses: how the windows and arches are spaced (the viewer lays them out to each wall's length, they are not
+# counted); the number of brackets under the awning and of posts under each platform roof (one every 9 m); the
+# clock before each half rose (its place and size); the size of the pedestals; chimneys are left out.
+# Left out: all lettering, the arms and the reliefs, the statues on the balustrades, the forecourt's railings, the
+# tracks and the trains (the returns show trains standing at eleven platforms), the lanterns between the platform
+# roofs near the hall, everything inside.
+#
+# Frame: a = out of the front door (south-south-west, down the boulevard de Strasbourg), c = to the left of someone
+# walking out (east); a = 0 is the front wall of the wings, c = 0 the middle of the front. Heights above the
+# forecourt (45.3 m).
+name: Gare de l'Est
+station: Paris Gare de l'Est
+place: [652992.85, 6864243.04]
+axis_deg: 248.2
+ground: 45.3
+stone: cream
+site: [[8, -104], [8, 105], [-102, 105], [-115, 101], [-320, 97], [-365, 86], [-394, 70], [-380, -5], [-378, -67], [-341, -85], [-285, -89.5], [-102, -89.5], [-102, -104]]
+parts:
+  # ---------------- the range across the back of the front buildings
+  - box: {rect: [-61, -101.5, -47, 101.5], z: [0, 18.6], walls: civic, roof: hip, steps: [[1.2, 18.7], [6.6, 21.2]], roof_material: roof}
+  # ---------------- the middle block: arched doors and tall windows, a low gallery of glazed arches before it with
+  # a terrace on top, a strip of flat roof and the glass roof of the court behind
+  - box: {rect: [-19, -24.2, -5.5, 24.2], z: [0, 18.4], walls: arcade, roof: hip, steps: [[1.2, 18.5], [6.4, 20.6]], roof_material: roof}
+  - box: {rect: [-5.5, -24.2, 0, 24.2], z: [0, 8.9], walls: glazed}
+  - railing: {across: true, a: -0.25, along: [[-24, 8.9], [24, 8.9]], height: 1.0, every: 2.0, material: pale}
+  - box: {rect: [-25, -24.2, -19, 24.2], z: [0, 12.5]}
+  - box: {rect: [-47, -22.5, -25, 22.5], z: [0, 9.2], roof: gable, top: 11.0, roof_material: glass}
+  - box: {rect: [-47, -24.2, -25, 24.2], z: [0, 6.6]}
+  - box: {rect: [-19.3, -24.5, -5.2, 24.5], z: [17.9, 18.4], material: pale}
+  - mirror:
+      parts:
+        # ---------------- the wings each side of a hall: two floors of windows under a cornice, a ridged roof
+        - box: {rect: [-48, 73.5, 0, 90.7], z: [0, 18.3], walls: civic, roof: hip, steps: [[2.4, 18.4], [8.2, 20.6]], roof_material: roof}
+        - box: {rect: [-48, 24.2, 0, 42.2], z: [0, 18.3], walls: civic, roof: hip, steps: [[2.4, 18.4], [8.6, 20.4]], roof_material: roof}
+        - box: {rect: [-48, 73.2, 0.3, 91], z: [17.8, 18.3], material: pale}
+        - box: {rect: [-48, 23.9, 0.3, 42.5], z: [17.8, 18.3], material: pale}
+        - box: {rect: [-48, 73.3, 0.2, 90.9], z: [8.6, 8.95], material: pale}
+        - box: {rect: [-48, 24, 0.2, 42.4], z: [8.6, 8.95], material: pale}
+        # ---------------- the hall: its long roof, the wall that closes it behind, the coping of its gable in front
+        - box: {rect: [-61, 44, -16.5, 72], z: [0, 16.4]}
+        - ribbon: {across: true, a: [-61, -16.5], curve: true, every: 1.0, along: [[44.2, 16.4], [46, 18.0], [48, 19.6], [50, 20.9], [52, 21.9], [54, 22.7], [56, 23.3], [58, 23.5], [60, 23.3], [62, 22.7], [64, 21.9], [66, 20.9], [68, 19.6], [70, 18.0], [71.8, 16.4]], dz: [-0.3, 0], material: roof}
+        - ribbon: {across: true, a: [-61.4, -60.6], along: [[43.6, 17.6], [58, 25.7], [72.4, 17.6]], dz: [-9, 0]}
+        # the pediment that closes it in front, wider than the hall: it runs into the wings each side
+        - ribbon: {across: true, a: [-17.0, -16.5], along: [[41, 18.3], [58, 23.7], [75, 18.3]], dz: [-9, 0]}
+        - ribbon: {across: true, a: [-17.2, -16.2], along: [[41, 18.3], [58, 23.7], [75, 18.3]], dz: [0, 0.3], material: pale}
+        # its front: the half rose over the arcade (the viewer draws both on this one wall)
+        - box: {rect: [-16.5, 48, -16.15, 68], z: [0, 20.4], walls: fan}
+        # the pedestal on the gable and the seated figure of a city on it: a plain stand-in
+        - box: {rect: [-17.7, 56.3, -15.5, 59.7], z: [22.8, 24.7]}
+        - figure: {pose: seated, at: [-16.6, 58], z: 24.7, height: 3.6, robe: true, material: stone}
+        # ---------------- the low block before the hall: glazed arches, a glass roof over its middle, a balustrade,
+        # and a clock on it before the half rose (a plain face, no figures)
+        - box: {rect: [-16.5, 42.2, 0, 73.5], z: [0, 9.0], walls: glazed}
+        - box: {rect: [-13.5, 47, -3, 69], z: [9.0, 9.5], material: glass, roof: taper, cap_rect: [-9.5, 51, -7, 65], top: 11.3}
+        - railing: {across: true, a: -0.25, along: [[42.6, 9.0], [56.4, 9.0]], height: 1.0, every: 2.0, material: pale}
+        - railing: {across: true, a: -0.25, along: [[59.6, 9.0], [73.1, 9.0]], height: 1.0, every: 2.0, material: pale}
+        - box: {rect: [-0.9, 56.5, 0, 59.5], z: [9.0, 11.6]}
+        - box: {rect: [-1.05, 56.3, 0.15, 59.7], z: [11.6, 11.85], material: pale}
+        - limb: {from: [0, 58, 10.4], to: [0.07, 58, 10.4], r: 1.0, sides: 12, material: bronze}
+        - limb: {from: [0.05, 58, 10.4], to: [0.11, 58, 10.4], r: 0.84, sides: 12, material: pale}
+        - limb: {from: [0.13, 58, 10.4], to: [0.13, 58.42, 10.72], r: 0.05, sides: 4, material: bronze}
+        - limb: {from: [0.13, 58, 10.4], to: [0.13, 57.45, 10.76], r: 0.045, sides: 4, material: bronze}
+        # ---------------- the rounded end of the hall across the platforms
+        - box: {rect: [-86.5, 89.5, -61.5, 98], z: [0, 10.0], roof: taper, cap: [[-79.5, 89.5], [-67, 89.5], [-67, 89.55], [-79.5, 89.55]], top: 17.6, roof_material: roof}
+        - ribbon: {c: [89.3, 90], along: [[-86.5, 10.0], [-85, 11.5], [-83, 13.3], [-81, 14.6], [-79.6, 15.2], [-79.5, 16.6], [-78, 17.2], [-76, 18.0], [-74, 18.35], [-73, 18.3], [-71, 18.0], [-69, 17.4], [-67.1, 16.6], [-67, 15.0], [-66, 13.6], [-64, 11.8], [-61.5, 10.0]], dz: [-9, 0]}
+  # the raised roof on the east hall
+  - box: {rect: [-56, 45.5, -26.5, 69], z: [16.4, 21.9], material: glass}
+  - ribbon: {across: true, a: [-56.3, -26.2], curve: true, every: 1.0, along: [[45.2, 21.9], [51, 23.9], [57.2, 25.0], [63.5, 23.9], [69.3, 21.9]], dz: [-0.3, 0], material: roof}
+  - ribbon: {across: true, a: [-56.2, -55.8], curve: true, every: 1.0, along: [[45.2, 21.9], [51, 23.9], [57.2, 25.0], [63.5, 23.9], [69.3, 21.9]], dz: [-4, 0], material: glass}
+  - ribbon: {across: true, a: [-26.7, -26.3], curve: true, every: 1.0, along: [[45.2, 21.9], [51, 23.9], [57.2, 25.0], [63.5, 23.9], [69.3, 21.9]], dz: [-4, 0], material: glass}
+  # ---------------- the hall across the head of the platforms: walls, and a rounded roof with a glazed crown
+  - box: {rect: [-86.5, -90, -61.5, 90], z: [0, 10.0]}
+  - ribbon: {c: [-90, 90], along: [[-86.5, 10.0], [-85, 11.5], [-83, 13.3], [-81, 14.6], [-79.6, 15.2]], dz: [-0.3, 0], material: roof}
+  - ribbon: {c: [-90, 90], along: [[-79.6, 15.2], [-79.5, 16.6], [-78, 17.2], [-76, 18.0], [-74, 18.35], [-73, 18.3], [-71, 18.0], [-69, 17.4], [-67.1, 16.6], [-67, 15.0]], dz: [-0.3, 0], material: glass}
+  - ribbon: {c: [-90, 90], along: [[-67, 15.0], [-66, 13.6], [-64, 11.8], [-61.5, 10.0]], dz: [-0.3, 0], material: roof}
+  # ---------------- behind it: twelve small glazed gables on posts, a building at each end of them
+  - row:
+      from: [0, -64.3]
+      to: [0, 78.7]
+      n: 12
+      parts:
+        - box: {rect: [-101, -6.5, -86.5, 6.5], z: [6.35, 6.5], material: glass, roof: gable, top: 9.2}
+        - limb: {from: [-100.7, -6.5, 0], to: [-100.7, -6.5, 6.5], r: 0.2, sides: 6, material: metal}
+        - limb: {from: [-100.7, 6.5, 0], to: [-100.7, 6.5, 6.5], r: 0.2, sides: 6, material: metal}
+  - box: {rect: [-101, -100, -86.5, -71], z: [0, 11.8]}
+  - box: {rect: [-101.2, -100, -86.3, -86], z: [11.8, 11.8], material: roof, roof: gable, top: 13.3}
+  - box: {rect: [-101.2, -86, -86.3, -72], z: [11.8, 11.8], material: roof, roof: gable, top: 13.3}
+  - box: {rect: [-101, 87, -86.5, 103], z: [0, 19.6], walls: civic}
+  # ---------------- the awning along the whole front: a sheet of glass on iron brackets, a beam along its edge
+  - ribbon: {c: [-89, 89], along: [[0, 8.2], [5.4, 7.7]], dz: [-0.12, 0], material: glass}
+  - box: {rect: [5.2, -89, 5.4, 89], z: [7.4, 7.72], material: metal}
+  - row:
+      from: [0, -88]
+      to: [0, 88]
+      n: 41
+      parts:
+        - limb: {from: [0, 0, 6.2], to: [4.8, 0, 7.5], r: 0.07, sides: 4, material: metal}
+        - limb: {from: [0, 0, 8.05], to: [5.3, 0, 7.58], r: 0.06, sides: 4, material: metal}
+  # ---------------- the gantries across the platform roofs
+  - row:
+      from: [-127.5, 0]
+      to: [-347.1, 0]
+      n: 13
+      parts:
+        - box: {rect: [-0.25, -78, 0.25, 72], z: [5.8, 6.3], material: metal}
+  # ---------------- the fourteen platform roofs, each a thin slab on a line of posts: outlines traced from the returns
+  - box: {ring: [[-101.5, 94.5], [-210.2, 94.5], [-220.2, 95], [-230.2, 95], [-300.2, 95], [-310.2, 95], [-330.2, 93], [-340.2, 91], [-345.2, 89.8], [-350.2, 88.5], [-360.2, 85], [-365.2, 83.3], [-370.2, 81.3], [-375.2, 79], [-385.2, 74], [-390.2, 71], [-390.2, 65.5], [-385.2, 67.5], [-375.2, 71], [-370.2, 74], [-365.2, 76], [-360.2, 77.1], [-350.2, 80.6], [-345.2, 81.5], [-340.2, 83], [-330.2, 84.5], [-310.2, 86], [-300.2, 86.5], [-230.2, 86], [-220.2, 86.5], [-210.2, 86], [-101.5, 86]], z: [5.0, 5.35], material: pale}
+  - row: {from: [-105.681, 90.2], to: [-206.019, 90.2], n: 13, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-212.7, 90.35], to: [-217.7, 90.65], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-222.7, 90.725], to: [-227.7, 90.575], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-234.089, 90.5167], to: [-296.311, 90.7833], n: 9, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-302.7, 90.725], to: [-307.7, 90.575], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-313.533, 90.2167], to: [-326.867, 89.0833], n: 3, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-332.7, 88.35], to: [-337.7, 87.45], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-341.45, 86.675], to: [-343.95, 86.025], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-346.45, 85.4], to: [-348.95, 84.8], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-352.7, 83.625], to: [-357.7, 81.875], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-361.45, 80.675], to: [-363.95, 80.025], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-366.45, 79.2], to: [-368.95, 78.2], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-371.45, 77.025], to: [-373.95, 75.675], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-377.7, 73.95], to: [-382.7, 71.85], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-386.45, 70.15], to: [-388.95, 68.85], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - box: {ring: [[-101.5, 81], [-190.2, 81], [-200.2, 81.5], [-220.2, 81], [-230.2, 81], [-250.2, 81], [-260.2, 81], [-270.2, 81], [-290.2, 81.5], [-310.2, 81], [-320.2, 80.5], [-350.2, 75], [-360.2, 72], [-365.2, 70], [-370.2, 68], [-375.2, 66], [-380.2, 63.5], [-385.2, 62], [-385.2, 55.5], [-380.2, 57.5], [-375.2, 59.5], [-370.2, 60.6], [-365.2, 63], [-360.2, 64.5], [-350.2, 67.5], [-320.2, 72.5], [-310.2, 73], [-290.2, 73], [-270.2, 72.5], [-260.2, 73], [-250.2, 72.5], [-230.2, 73], [-220.2, 72.5], [-200.2, 72.5], [-190.2, 72.5], [-101.5, 72.5]], z: [5.0, 5.35], material: pale}
+  - row: {from: [-105.532, 76.8], to: [-186.168, 76.8], n: 11, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-192.7, 76.85], to: [-197.7, 76.95], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-203.533, 76.9667], to: [-216.867, 76.8333], n: 3, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-222.7, 76.85], to: [-227.7, 76.95], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-233.533, 76.9667], to: [-246.867, 76.8333], n: 3, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-252.7, 76.85], to: [-257.7, 76.95], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-262.7, 76.95], to: [-267.7, 76.85], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-273.533, 76.8667], to: [-286.867, 77.1333], n: 3, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-293.533, 77.1667], to: [-306.867, 77.0333], n: 3, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-312.7, 76.875], to: [-317.7, 76.625], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-323.95, 75.8375], to: [-346.45, 71.8625], n: 4, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-352.7, 70.45], to: [-357.7, 68.95], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-361.45, 67.775], to: [-363.95, 66.925], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-366.45, 65.95], to: [-368.95, 64.85], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-371.45, 63.925], to: [-373.95, 63.175], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-376.45, 62.225], to: [-378.95, 61.075], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-381.45, 60.075], to: [-383.95, 59.225], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - box: {ring: [[-101.5, 67], [-180.2, 67], [-280.2, 67.5], [-290.2, 67.5], [-310.2, 67.5], [-320.2, 67], [-325.2, 66.5], [-335.2, 65], [-340.2, 64.5], [-350.2, 61.5], [-355.2, 60.8], [-365.2, 57.4], [-370.2, 55.9], [-375.2, 53.4], [-380.2, 52], [-380.2, 45], [-375.2, 47], [-370.2, 48.5], [-365.2, 50.5], [-355.2, 53], [-350.2, 54.5], [-340.2, 56], [-335.2, 57.5], [-325.2, 58], [-320.2, 59], [-310.2, 59], [-290.2, 58.5], [-280.2, 59], [-180.2, 59], [-101.5, 59]], z: [5.0, 5.35], material: pale}
+  - row: {from: [-105.435, 63], to: [-176.265, 63], n: 10, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-184.367, 63.0083], to: [-276.033, 63.1917], n: 12, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-282.7, 63.15], to: [-287.7, 63.05], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-293.533, 63.0333], to: [-306.867, 63.1667], n: 3, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-312.7, 63.15], to: [-317.7, 63.05], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-321.45, 62.8], to: [-323.95, 62.4], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-327.7, 61.95], to: [-332.7, 61.45], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-336.45, 60.95], to: [-338.95, 60.45], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-342.7, 59.65], to: [-347.7, 58.55], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-351.45, 57.725], to: [-353.95, 57.175], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-357.7, 56.175], to: [-362.7, 54.725], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-366.45, 53.55], to: [-368.95, 52.65], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-371.45, 51.7], to: [-373.95, 50.7], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-376.45, 49.775], to: [-378.95, 48.925], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - box: {ring: [[-101.5, 53.3], [-170.2, 53.5], [-180.2, 53.5], [-190.2, 53.5], [-260.2, 53.5], [-315.2, 53.8], [-335.2, 52], [-350.2, 49], [-360.2, 46], [-365.2, 45.5], [-375.2, 41], [-375.2, 35.5], [-365.2, 37.5], [-360.2, 39.5], [-350.2, 41.5], [-335.2, 44], [-315.2, 45.5], [-260.2, 45.5], [-190.2, 45], [-180.2, 45.5], [-170.2, 45], [-101.5, 45]], z: [5.0, 5.35], material: pale}
+  - row: {from: [-105.317, 49.1056], to: [-166.383, 49.1944], n: 9, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-172.7, 49.275], to: [-177.7, 49.425], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-182.7, 49.425], to: [-187.7, 49.275], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-194.089, 49.2167], to: [-256.311, 49.4833], n: 9, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-264.129, 49.5071], to: [-311.271, 49.5929], n: 7, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-318.533, 49.3333], to: [-331.867, 48.2667], n: 3, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-337.7, 47.5333], to: [-347.7, 45.6667], n: 3, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-352.7, 44.6], to: [-357.7, 43.4], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-361.45, 42.475], to: [-363.95, 41.825], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-367.7, 40.675], to: [-372.7, 39.025], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - box: {ring: [[-101.5, 40], [-130.2, 40.2], [-140.2, 40.5], [-210.2, 40], [-220.2, 41], [-230.2, 40], [-290.2, 40], [-300.2, 40], [-320.2, 40], [-325.2, 39.3], [-335.2, 38.5], [-345.2, 36.9], [-350.2, 36.5], [-355.2, 34.5], [-360.2, 33.5], [-365.2, 32.4], [-375.2, 29.9], [-375.2, 23.9], [-365.2, 25.4], [-360.2, 27.4], [-355.2, 28], [-350.2, 28.6], [-345.2, 29.9], [-335.2, 31.4], [-325.2, 31.9], [-320.2, 32.5], [-300.2, 32.5], [-290.2, 31.9], [-230.2, 31.9], [-220.2, 31.9], [-210.2, 31.9], [-140.2, 31.9], [-130.2, 30.4], [-101.5, 31.9]], z: [5.0, 5.35], material: pale}
+  - row: {from: [-105.088, 35.9125], to: [-126.612, 35.3875], n: 4, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-132.7, 35.525], to: [-137.7, 35.975], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-144.089, 36.1889], to: [-206.311, 36.0111], n: 9, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-212.7, 36.125], to: [-217.7, 36.375], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-222.7, 36.375], to: [-227.7, 36.125], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-233.95, 36], to: [-286.45, 36], n: 8, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-292.7, 36.05], to: [-297.7, 36.15], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-303.533, 36.2], to: [-316.867, 36.2], n: 3, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-321.45, 36.05], to: [-323.95, 35.75], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-327.7, 35.45], to: [-332.7, 35.15], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-337.7, 34.6], to: [-342.7, 33.8], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-346.45, 33.175], to: [-348.95, 32.725], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-351.45, 32.175], to: [-353.95, 31.525], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-356.45, 31], to: [-358.95, 30.6], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-361.45, 30.025], to: [-363.95, 29.275], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-367.7, 28.4], to: [-372.7, 27.4], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - box: {ring: [[-101.5, 26.4], [-130.2, 27.9], [-190.2, 27.9], [-200.2, 27.4], [-320.2, 26.9], [-330.2, 26.4], [-335.2, 25.9], [-345.2, 24.4], [-350.2, 23.8], [-355.2, 22.4], [-360.2, 21.9], [-375.2, 18.4], [-375.2, 12.4], [-360.2, 15], [-355.2, 15.9], [-350.2, 15.9], [-345.2, 16.9], [-335.2, 17.6], [-330.2, 18.4], [-320.2, 18.9], [-200.2, 18.9], [-190.2, 17.4], [-130.2, 17.8], [-101.5, 18.6]], z: [5.0, 5.35], material: pale}
+  - row: {from: [-105.088, 22.55], to: [-126.612, 22.85], n: 4, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-133.95, 22.8812], to: [-186.45, 22.6188], n: 8, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-192.7, 22.725], to: [-197.7, 22.975], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-204.486, 23.0929], to: [-315.914, 22.9071], n: 14, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-322.7, 22.775], to: [-327.7, 22.525], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-331.45, 22.25], to: [-333.95, 21.95], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-337.7, 21.5], to: [-342.7, 20.9], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-346.45, 20.425], to: [-348.95, 20.075], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-351.45, 19.7], to: [-353.95, 19.3], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-356.45, 18.925], to: [-358.95, 18.575], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-362.7, 17.9], to: [-372.7, 15.9], n: 3, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - box: {ring: [[-101.5, 13.4], [-130.2, 14.4], [-180.2, 14.4], [-190.2, 13.4], [-210.2, 13.4], [-220.2, 13.9], [-230.2, 13.4], [-300.2, 13.9], [-325.2, 13.4], [-345.2, 11.9], [-375.2, 7.5], [-375.2, 1.5], [-345.2, 4.5], [-325.2, 5.5], [-300.2, 5.5], [-230.2, 5.5], [-220.2, 5.5], [-210.2, 5.5], [-190.2, 5.5], [-180.2, 5.5], [-130.2, 5.5], [-101.5, 5.5]], z: [5.0, 5.35], material: pale}
+  - row: {from: [-105.088, 9.4625], to: [-126.612, 9.8375], n: 4, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-133.771, 9.9], to: [-176.629, 9.9], n: 7, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-182.7, 9.775], to: [-187.7, 9.525], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-193.533, 9.4], to: [-206.867, 9.4], n: 3, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-212.7, 9.475], to: [-217.7, 9.625], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-222.7, 9.625], to: [-227.7, 9.475], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-234.089, 9.41667], to: [-296.311, 9.68333], n: 9, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-303.325, 9.6625], to: [-322.075, 9.4375], n: 4, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-328.533, 9.2], to: [-341.867, 8.4], n: 3, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-348.95, 7.7375], to: [-371.45, 4.9625], n: 4, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - box: {ring: [[-101.5, 0.5], [-130.2, 1], [-140.2, 0.9], [-260.2, 0.5], [-320.2, 0.5], [-325.2, 0.5], [-330.2, 0.1], [-335.2, -0], [-340.2, -0], [-345.2, -1], [-350.2, -1], [-355.2, -1.8], [-360.2, -2], [-370.2, -3.5], [-375.2, -4], [-375.2, -12], [-370.2, -11.5], [-360.2, -10], [-355.2, -9.8], [-350.2, -9], [-345.2, -9], [-340.2, -8], [-335.2, -8], [-330.2, -7.9], [-325.2, -7.5], [-320.2, -7.5], [-260.2, -7.5], [-140.2, -7.1], [-130.2, -7], [-101.5, -7.5]], z: [5.0, 5.35], material: pale}
+  - row: {from: [-105.088, -3.4375], to: [-126.612, -3.0625], n: 4, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-132.7, -3.025], to: [-137.7, -3.075], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-144.486, -3.11429], to: [-255.914, -3.48571], n: 14, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-263.95, -3.5], to: [-316.45, -3.5], n: 8, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-321.45, -3.5], to: [-323.95, -3.5], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-326.45, -3.6], to: [-328.95, -3.8], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-331.45, -3.925], to: [-333.95, -3.975], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-336.45, -4], to: [-338.95, -4], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-341.45, -4.25], to: [-343.95, -4.75], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-346.45, -5], to: [-348.95, -5], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-351.45, -5.2], to: [-353.95, -5.6], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-356.45, -5.85], to: [-358.95, -5.95], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-362.7, -6.375], to: [-367.7, -7.125], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-371.45, -7.625], to: [-373.95, -7.875], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - box: {ring: [[-101.5, -13.1], [-130.2, -13.1], [-140.2, -13.5], [-260.2, -13.1], [-320.2, -12.6], [-325.2, -13.1], [-330.2, -12.6], [-335.2, -13.1], [-340.2, -12.6], [-345.2, -12.6], [-350.2, -12.6], [-355.2, -12.6], [-360.2, -13.1], [-370.2, -12.6], [-375.2, -13], [-375.2, -21], [-370.2, -20.6], [-360.2, -21.1], [-355.2, -20.6], [-350.2, -20.6], [-345.2, -20.6], [-340.2, -20.6], [-335.2, -21.1], [-330.2, -20.6], [-325.2, -21.1], [-320.2, -20.6], [-260.2, -21.1], [-140.2, -21.5], [-130.2, -21.1], [-101.5, -21.1]], z: [5.0, 5.35], material: pale}
+  - row: {from: [-105.088, -17.1], to: [-126.612, -17.1], n: 4, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-132.7, -17.2], to: [-137.7, -17.4], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-144.486, -17.4857], to: [-255.914, -17.1143], n: 14, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-263.95, -17.0688], to: [-316.45, -16.6313], n: 8, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-321.45, -16.725], to: [-323.95, -16.975], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-326.45, -16.975], to: [-328.95, -16.725], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-331.45, -16.725], to: [-333.95, -16.975], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-336.45, -16.975], to: [-338.95, -16.725], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-341.45, -16.6], to: [-343.95, -16.6], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-346.45, -16.6], to: [-348.95, -16.6], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-351.45, -16.6], to: [-353.95, -16.6], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-356.45, -16.725], to: [-358.95, -16.975], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-362.7, -16.975], to: [-367.7, -16.725], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-371.45, -16.7], to: [-373.95, -16.9], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - box: {ring: [[-101.5, -26.1], [-240.2, -26.1], [-250.2, -25.6], [-260.2, -26.1], [-270.2, -25.6], [-280.2, -26.1], [-310.2, -25.6], [-315.2, -26.1], [-345.2, -25.6], [-355.2, -26.1], [-375.2, -25.6], [-375.2, -32.5], [-355.2, -33], [-345.2, -33.5], [-315.2, -34], [-310.2, -34], [-280.2, -34], [-270.2, -34], [-260.2, -34], [-250.2, -34], [-240.2, -34], [-101.5, -34]], z: [5.0, 5.35], material: pale}
+  - row: {from: [-105.834, -30.1], to: [-235.866, -30.1], n: 16, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-242.7, -30.025], to: [-247.7, -29.875], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-252.7, -29.875], to: [-257.7, -30.025], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-262.7, -30.025], to: [-267.7, -29.875], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-272.7, -29.875], to: [-277.7, -30.025], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-283.95, -30.0625], to: [-306.45, -29.8375], n: 4, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-311.45, -29.875], to: [-313.95, -30.025], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-318.95, -30.0375], to: [-341.45, -29.6625], n: 4, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-347.7, -29.6], to: [-352.7, -29.6], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-358.533, -29.5167], to: [-371.867, -29.1833], n: 3, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - box: {ring: [[-101.5, -39.5], [-180.2, -39.5], [-210.2, -39.5], [-220.2, -39], [-250.2, -39.5], [-325.2, -39], [-345.2, -38.5], [-370.2, -38], [-375.2, -38], [-375.2, -44], [-370.2, -44], [-345.2, -46], [-325.2, -47], [-250.2, -47], [-220.2, -47], [-210.2, -47], [-180.2, -47.5], [-101.5, -47]], z: [5.0, 5.35], material: pale}
+  - row: {from: [-105.435, -43.215], to: [-176.265, -43.485], n: 10, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-183.95, -43.4625], to: [-206.45, -43.2375], n: 4, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-212.7, -43.15], to: [-217.7, -43.05], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-223.95, -43.025], to: [-246.45, -43.175], n: 4, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-254.367, -43.1889], to: [-321.033, -43.0111], n: 9, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-328.533, -42.8667], to: [-341.867, -42.3333], n: 3, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-348.325, -42.05], to: [-367.075, -41.15], n: 4, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-371.45, -41], to: [-373.95, -41], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - box: {ring: [[-101.5, -53], [-140.2, -53], [-160.2, -52.5], [-315.2, -52.5], [-335.2, -51.5], [-345.2, -51.5], [-375.2, -49], [-375.2, -54.6], [-345.2, -58.5], [-335.2, -59.5], [-315.2, -60.4], [-160.2, -60.9], [-140.2, -60.5], [-101.5, -61]], z: [5.0, 5.35], material: pale}
+  - row: {from: [-105.37, -56.98], to: [-136.33, -56.82], n: 5, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-143.533, -56.7833], to: [-156.867, -56.7167], n: 3, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-164.506, -56.6944], to: [-310.894, -56.5056], n: 18, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-318.533, -56.3333], to: [-331.867, -55.6667], n: 3, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-337.7, -55.375], to: [-342.7, -55.125], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-348.95, -54.6], to: [-371.45, -52.2], n: 4, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - box: {ring: [[-101.5, -66.2], [-300.2, -66], [-315.2, -66], [-330.2, -65], [-345.2, -64], [-360.2, -62.1], [-365.2, -61.5], [-375.2, -60], [-375.2, -66], [-365.2, -67.1], [-360.2, -68.5], [-345.2, -70], [-330.2, -72.5], [-315.2, -73.5], [-300.2, -74], [-101.5, -74]], z: [5.0, 5.35], material: pale}
+  - row: {from: [-105.82, -70.0978], to: [-295.88, -70.0022], n: 23, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-302.7, -69.9667], to: [-312.7, -69.8333], n: 3, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-317.7, -69.6333], to: [-327.7, -68.9667], n: 3, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-332.7, -68.5], to: [-342.7, -67.3], n: 3, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-347.7, -66.7167], to: [-357.7, -65.5833], n: 3, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-361.45, -65.05], to: [-363.95, -64.55], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-367.7, -63.975], to: [-372.7, -63.325], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - box: {ring: [[-101.5, -79.5], [-220.2, -79.5], [-230.2, -79.2], [-240.2, -79.5], [-250.2, -79], [-270.2, -79], [-315.2, -79], [-335.2, -78], [-340.2, -78.2], [-340.2, -83.5], [-335.2, -84], [-315.2, -86], [-270.2, -87.5], [-250.2, -87], [-240.2, -87.5], [-230.2, -87.5], [-220.2, -87.5], [-101.5, -87.5]], z: [5.0, 5.35], material: pale}
+  - row: {from: [-105.739, -83.5], to: [-215.961, -83.5], n: 14, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-222.7, -83.45], to: [-227.7, -83.35], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-232.7, -83.35], to: [-237.7, -83.45], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-242.7, -83.375], to: [-247.7, -83.125], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-253.533, -83.0333], to: [-266.867, -83.1667], n: 3, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-273.95, -83.1417], to: [-311.45, -82.5583], n: 6, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-318.533, -82.25], to: [-331.867, -81.25], n: 3, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}
+  - row: {from: [-336.45, -80.95], to: [-338.95, -80.85], n: 2, parts: [{limb: {from: [0, 0, 0], to: [0, 0, 5.0], r: 0.16, sides: 6, material: metal}}]}

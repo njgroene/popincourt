@@ -1532,6 +1532,21 @@ def run(force: bool = False) -> dict:
         k = keys[np.argmin(np.abs(keys[:, 0] - b.at[i, "ix"]) + np.abs(keys[:, 1] - b.at[i, "iy"]))]
         b.at[i, "ix"], b.at[i, "iy"] = int(k[0]), int(k[1])
 
+    # a hand model wider than a cell (a railway station with its platform roofs) is not put whole into the cell of its
+    # largest footprint, which the viewer loads only from 300 m: each of its solids goes into the cell it stands in
+    spread, spread_low = {}, {}
+    for bid, lm in marks.items():
+        at = np.array([landmarks.anchor(h) for h in lm.get("hand", [])]).reshape(-1, 2)
+        if len(at) and np.hypot(*(at.max(axis=0) - at.min(axis=0))) > CELL:
+            ks = np.column_stack([np.floor((at[:, 0] - ox) / CELL), np.floor((at[:, 1] - oy) / CELL)]).astype(int)
+            by_cell = {}
+            for i, k in enumerate(ks):
+                k = tuple(int(v) for v in (k if tuple(k) in cells else keys[np.argmin(np.abs(keys[:, 0] - k[0]) + np.abs(keys[:, 1] - k[1]))]))
+                by_cell.setdefault(k, []).append(i)
+            spread[bid] = {k: set(v) for k, v in by_cell.items()}
+            ring = np.array([q for g_ in _polys(landmarks.footprint(lm)) for q in g_.exterior.coords])      # its walls go down to the lowest ground it stands on
+            spread_low[bid] = float(min(zfun(ring[:, 0], ring[:, 1]).min(), lm["ground"] - z0)) - 0.5 if len(ring) else lm["ground"] - z0 - 0.5
+
     era_of = eras.load()
     read_fronts = fronts.load()
     brick_share = fronts.brick_shares()
@@ -1571,7 +1586,7 @@ def run(force: bool = False) -> dict:
                     add_surface(m, apron, shapely.box(ax, ay, ax + CELL, ay + CELL), CLASS_PAVEMENT, KERB, zfun)
                 continue
             if r.bid.startswith("landmark:"):
-                if r.bid in marks:
+                if r.bid in marks and r.bid not in spread:
                     landmarks.add(m, marks[r.bid], g, low, CLASS_WALL, CLASS_ROOF, _triangulate, _runs, hs[:2])
                 continue
             prof = [g + v for v in profiles[r.bid]] if r.bid in profiles else None
@@ -1585,6 +1600,11 @@ def run(force: bool = False) -> dict:
             if (prof[0] if prof else g + r.height) > clear + 0.5:
                 for p in _polys(r.geometry.intersection(cut)):
                     add_building(m, p, clear, g, g + r.height, hs, soffit=True, prof=prof, shape=shape)
+        for bid, by_cell in spread.items():               # a landmark wider than a cell: each cell holds the solids that stand in it
+            if (ix, iy) in by_cell:
+                lm, hsh = marks[bid], zlib.crc32(bid.encode())
+                g = lm["ground"] - z0
+                landmarks.add(m, lm, g, spread_low[bid], CLASS_WALL, CLASS_ROOF, _triangulate, _runs, (hsh & 255, (hsh >> 8) & 255), only=by_cell[(ix, iy)])
         tsel = tr[(tr.ix == ix) & (tr.iy == iy)]
         for r in tsel.itertuples():
             hsh = zlib.crc32(str(r.idbase).encode())

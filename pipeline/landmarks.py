@@ -88,13 +88,15 @@ CHURCHES = {"Eglise", "Basilique", "Chapelle", "Cathédrale"}
 MIN_ZONE = 150.0            # m2: smaller than this the zone is IGN's square round a point, not an outline
 BAYS, GABLE, TOWER, BLIND, FRONT = 110, 120, 130, 100, 255   # wall codes in COLOR_0 alpha (see church.py, look.ts)
 ARCADE, CIVIC = 142, 144    # a town hall's walls: round arches under tall arched windows; a window on each of two tall floors
-WALLS = {"bays": BAYS, "gable": GABLE, "tower": TOWER, "front": FRONT, "blind": BLIND, "arcade": ARCADE, "civic": CIVIC}
+FAN, GLAZED = 148, 150      # a railway station's: a great half-round window over an arcade of doors; tall round-headed bays of glass in iron
+WALLS = {"bays": BAYS, "gable": GABLE, "tower": TOWER, "front": FRONT, "blind": BLIND, "arcade": ARCADE, "civic": CIVIC, "fan": FAN, "glazed": GLAZED}
 TOWER_AREA, ROUND = 220.0, 0.80     # a tower is smaller than this; a round part is at least this compact (4 pi A / P^2)
 MONUMENT_R, MONUMENT_MIN = 9.0, 4.0  # points within this of a monument's point; it must stand this high to be modelled
 MIN_PTS = 40
 HAND = CONFIG / "landmarks"
 STATUE_CLEAR = 12.0         # m: a register statue this close to a landmark model is left to that model
 HAND_WANTED = {"Mairie"}    # the rule: an area's town hall gets a hand model; a fit has its bulk and nothing of its front
+STATION = "Gare"            # the nature of a railway station's model: the same rule holds for it (stations(), below)
 # None: a wall or roof colour; a number: the prop colour code in COLOR_0 alpha
 MATERIALS = {"stone": None, "roof": None, "bronze": 28, "metal": 40, "glass": 64, "tile": 71, "wood": 80, "green": 103, "yellow": 111,
              "pale": 120, "planted": 146, "red": 160, "gilt": 200}
@@ -142,6 +144,27 @@ def selection() -> list[dict]:
             kind = "church" if detail in CHURCHES else "hall"
         out.append({"id": r.cleabs, "name": name, "nature": r.nature, "detail": detail, "kind": kind, "geometry": r.geometry})
     return out
+
+
+def stations() -> list[dict]:
+    """The mainline railway stations of the area that stand above ground, from OpenStreetMap. IGN keeps stations
+    in a table of their own, so none is among the zones above, and a station is built of several footprints: left
+    to itself it is drawn as so many houses. One entry a name; `place` is the station's point (Lambert-93)."""
+    from . import osm
+
+    def above(t):
+        try:
+            return min(float(t.get("layer", 0)), float(t.get("level", 0))) >= 0
+        except ValueError:
+            return True
+    ba = grid.build_area()
+    g = osm.nodes(lambda t: t.get("railway") == "station" and t.get("train") == "yes" and t.get("name")
+                  and t.get("station") != "subway" and t.get("subway") != "yes" and above(t))
+    out = {}
+    for r in g.itertuples():
+        if r.geometry.within(ba):
+            out.setdefault(r.tags["name"], {"name": r.tags["name"], "place": [round(r.geometry.x, 1), round(r.geometry.y, 1)], "osm": int(r.osm_id)})
+    return list(out.values())
 
 
 def _hand_church() -> bool:
@@ -573,6 +596,7 @@ def load() -> list[dict]:
                       "roofs": {k: sum(p["model"]["type"] == k for p in v["parts"]) for k in ("ridge", "offset", "lathe", "spindle", "flat")},
                       "top_m": round(top(v), 1)} for v in out],
         "skipped": skipped, "hand_files_used": used, "hand_model_wanted": wanted(out), "statues": stat,
+        "stations": [s["name"] for s in stations()], "station_model_wanted": [s["name"] for s in stations_wanted(out)],
         "roof_gardens": [v["name"] for v in out if any(p.get("cover") == "planted" for p in v["parts"])],
         "hand_model": ["Église Saint-Ambroise"] if _hand_church() else []}, indent=1, ensure_ascii=False))
     issues.clear("landmarks")
@@ -581,6 +605,11 @@ def load() -> list[dict]:
             c = shapely.union_all([Polygon(p["ring"]) for p in v["parts"] if len(p.get("ring", [])) >= 3] or [Polygon()]).centroid
             issues.found("town_hall_wants_model", f"{v['name']} stands on its fitted model", where=None if c.is_empty else (c.x, c.y),
                          todo=f"the town hall rule: a hand file in config/landmarks/ with `match: {v['name']}` (python -m pipeline.landmarks plan \"{v['name']}\" draws what to measure)", step="landmarks")
+    for s in stations_wanted(out):
+        issues.found("station_wants_model", f"{s['name']} is a railway station drawn as ordinary buildings", where=tuple(s["place"]),
+                     todo=f"the station rule: a hand file in config/landmarks/ with `station: {s['name']}`, a `place` and a `site` (docs/PIPELINE.md, hand models)", step="landmarks")
+        print(f"landmarks: {s['name']} is a railway station with no hand model: it is drawn as ordinary buildings. The rule is a hand file for it "
+              f"in config/landmarks/ (`station: {s['name']}`; docs/PIPELINE.md, hand models).", flush=True)
     for s in skipped:
         issues.found("landmark_skipped", f"{s['name']} ({s['nature']}) got no model: {s['why']}", step="landmarks")
     for name in wanted(out):
@@ -592,6 +621,12 @@ def load() -> list[dict]:
 def wanted(out: list[dict]) -> list[str]:
     """The landmarks the rule gives a hand model that have none yet."""
     return [v["name"] for v in out if v["nature"] in HAND_WANTED and not v.get("hand_file")]
+
+
+def stations_wanted(out: list[dict]) -> list[dict]:
+    """The railway stations of the area that no hand file models."""
+    have = {v.get("station") for v in out}
+    return [s for s in stations() if s["name"] not in have]
 
 
 def _hand_files() -> list[dict]:
@@ -622,18 +657,30 @@ def _resolve(hand: dict, lm: dict) -> list[dict]:
     W = lambda a, c: [float(v) for v in o + e * a + n * c]
     out = []
 
-    def solids(parts, rot):
+    def solids(parts, rot, off=(0.0, 0.0), flip=1.0):
         cr, sr = np.cos(np.radians(rot)), np.sin(np.radians(rot))
-        R = lambda a, c: W(a * cr - c * sr, a * sr + c * cr)     # a point of the part, turned about the axis
+        # a point of the part: mirrored and moved as the rows and mirrors it lies in say (a mirror inside a row mirrors
+        # about the row's own place, a row inside a mirror is stood on both sides), then turned about the axis
+        R = lambda a, c: W((a + off[0]) * cr - (flip * c + off[1]) * sr, (a + off[0]) * sr + (flip * c + off[1]) * cr)
         for part in parts:
             (kind, q), = part.items()
             if kind == "group":
                 turns = q.get("about_deg", 0.0)
                 for t_ in turns if isinstance(turns, list) else [turns]:
-                    solids(q["parts"], rot + float(t_))
+                    solids(q["parts"], rot + float(t_), off, flip)
+                continue
+            if kind == "mirror":                          # the parts, and the same again on the other side of the axis (c to -c)
+                solids(q["parts"], rot, off, flip)
+                solids(q["parts"], rot, off, -flip)
+                continue
+            if kind == "row":                             # the parts stood n times, evenly from one point to another: a colonnade, a line of posts
+                (a0, c0), (a1, c1), n_ = q["from"], q["to"], int(q["n"])
+                for k in range(n_):
+                    f = k / (n_ - 1) if n_ > 1 else 0.0
+                    solids(q["parts"], rot, (off[0] + a0 + (a1 - a0) * f, off[1] + flip * (c0 + (c1 - c0) * f)), flip)
                 continue
             if kind == "figure":                          # a plain stand-in figure, the same the statues step uses
-                solids(statues.figure(q), rot)
+                solids(statues.figure(q), rot, off, flip)
                 continue
             mat = q.get("material", "stone")
             if mat not in MATERIALS:
@@ -643,6 +690,8 @@ def _resolve(hand: dict, lm: dict) -> list[dict]:
                 prof = [[float(z), float(r)] for z, r in q["profile"]]
                 out.append({"type": "spindle", "centre": R(a, c), "sides": int(q.get("sides", 12)), "turn": float(q.get("turn_deg", 0.0)) + float(hand.get("axis_deg", 0.0)) + rot,
                             "material": mat, "profile": prof, "top": max(z for z, _ in prof)})
+                if flip < 0:
+                    out[-1]["turn"] = -float(q.get("turn_deg", 0.0)) + float(hand.get("axis_deg", 0.0)) + rot
             elif kind == "box":
                 if "rect" in q:
                     a0, c0, a1, c1 = q["rect"]
@@ -717,7 +766,7 @@ def _resolve(hand: dict, lm: dict) -> list[dict]:
                                 out.append({"type": "limb", "p0": [*P(a[i - 1], c_), float(z[i - 1] + za)], "p1": [*P(ai, c_), float(zi + zb)], "r": [bar, bar], "sides": 4 if big else 3,
                                             "material": mat, "top": float(max(z[i - 1], zi) + h_)})
             else:
-                raise ValueError(f"{hand['file']}: unknown solid {kind!r}; spindle, box, limb, ribbon, stairs, railing, truss, figure or group")
+                raise ValueError(f"{hand['file']}: unknown solid {kind!r}; spindle, box, limb, ribbon, stairs, railing, truss, figure, group, mirror or row")
 
     solids(hand.get("parts", []), 0.0)
     return out
@@ -842,7 +891,21 @@ def _place(hand: dict, out: list[dict], id_: str, nature: str = "Monument") -> b
         # IGN may draw a monument's pedestal as a building: whatever stands on the axis gives way to the model
         built = gpd.GeoDataFrame(__import__("pandas").concat([heights.load()[infill.COLS], infill.load()], ignore_index=True), geometry="geometry", crs=2154)
         bids = [str(v) for v in built[built.intersects(Point(x, y).buffer(clear))].bid]
+    if hand.get("site"):
+        # a landmark made of several buildings (a station: its front, its halls, its platform roofs): `site` is its
+        # ground in the file's frame, and every footprint that lies mostly on it gives way to the model
+        t = np.radians(float(hand.get("axis_deg", 0.0)))
+        e, n = np.array([np.cos(t), np.sin(t)]), np.array([-np.sin(t), np.cos(t)])
+        rings = hand["site"] if isinstance(hand["site"][0][0], (list, tuple)) else [hand["site"]]     # one ring, or several
+        site = shapely.union_all([Polygon([np.array([x, y]) + e * a + n * c for a, c in ring]).buffer(0) for ring in rings])
+        built = gpd.GeoDataFrame(__import__("pandas").concat([heights.load()[infill.COLS], infill.load()], ignore_index=True), geometry="geometry", crs=2154)
+        near = built[built.intersects(site)]
+        bids += [str(v) for v in near[near.geometry.buffer(0).intersection(site).area > 0.5 * near.geometry.area].bid if str(v) not in bids]
+    if hand.get("ground") is not None:                    # the altitude the file's heights are measured from
+        g = float(hand["ground"])
     lm = {"id": id_, "name": hand.get("name", hand["file"]), "nature": nature, "detail": "", "kind": "monument", "ground": g, "parts": [], "bids": bids}
+    if hand.get("station"):
+        lm["station"] = hand["station"]
     lm["hand"] = _resolve({**hand, "origin": [x, y]}, lm)
     lm["hand_file"] = hand["file"]
     if hand.get("stone"):
@@ -860,7 +923,7 @@ def _apply_hand(out: list[dict]) -> tuple[list[str], dict]:
             continue
         if hand.get("place"):
             # a landmark IGN does not list: it stands where the file says
-            if _place(hand, out, "hand:" + hand.get("stem", hand["file"].rsplit(".", 1)[0])) and hand["file"] not in used:
+            if _place(hand, out, "hand:" + hand.get("stem", hand["file"].rsplit(".", 1)[0]), STATION if hand.get("station") else "Monument") and hand["file"] not in used:
                 used.append(hand["file"])
             continue
         for lm in out:
@@ -893,18 +956,29 @@ def _slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()).strip("_")
 
 
-def plan(name: str, axis_deg: float | None = None) -> str:
+def plan(name: str, axis_deg: float | None = None, reach: float | None = None) -> str:
     """Draw the LiDAR returns over a landmark as a picture of heights in a frame of its own, with a metre
     grid, to read the sizes of a hand file off: wings, eaves, ridges, chimneys. Prints the origin, the
-    axis and the ground level to copy into the file. Heights are the highest return in each 0.25 m cell,
-    above the ground round the landmark; a is up the picture, c to the left."""
+    axis and the ground level to copy into the file. Heights are the highest return in each 0.25 m cell
+    (0.5 m for a picture more than 180 m across), above the ground round the landmark; a is up the picture,
+    c to the left. `name` is a landmark of IGN's, a railway station of OpenStreetMap's (stations()) or a
+    point `x,y` in Lambert-93; for the last two the picture reaches `reach` metres from the point (120)."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     lm = next((v for v in selection() if v["name"] == name), None)
+    at = re.fullmatch(r"\s*([\d.]+)\s*,\s*([\d.]+)\s*", name)
+    st = next((v for v in stations() if v["name"] == name), None)
+    if lm is None and not at and st is None:
+        raise SystemExit(f"no landmark or station named {name!r} in area {area.NAME}")
     if lm is None:
-        raise SystemExit(f"no landmark named {name!r} in area {area.NAME}")
-    poly = lm["geometry"]
+        x, y = (float(at[1]), float(at[2])) if at else st["place"]
+        r = float(reach or 120.0) / np.sqrt(2)
+        poly = shapely.box(x - r, y - r, x + r, y + r)
+        axis_deg = 0.0 if axis_deg is None else axis_deg
+        poly = __import__("shapely.affinity").affinity.rotate(poly, axis_deg, origin=(x, y))
+    else:
+        poly = lm["geometry"]
     if axis_deg is None:                                  # across the longer side of the outline's tightest rectangle
         r = np.array(poly.minimum_rotated_rectangle.exterior.coords)
         d = max((r[1] - r[0], r[2] - r[1]), key=lambda v: float(np.hypot(*v)))
@@ -918,7 +992,8 @@ def plan(name: str, axis_deg: float | None = None) -> str:
     q = q[~np.isin(q[:, 3], [3, 4, 5, 9, 65, 66])]
     d = q[:, :2] - o
     a, c, z = d @ e, d @ n, q[:, 2] - g
-    res, size = 0.25, int(2 * half / 0.25)
+    res = 0.25 if half < 90 else 0.5
+    size = int(2 * half / res)
     H = np.full((size, size), np.nan)
     keep = (np.abs(a) < half) & (np.abs(c) < half)
     i, j = ((a[keep] + half) / res).astype(int).clip(0, size - 1), ((half - c[keep]) / res).astype(int).clip(0, size - 1)
@@ -926,7 +1001,7 @@ def plan(name: str, axis_deg: float | None = None) -> str:
     H[i[order], j[order]] = z[keep][order]
     fig, ax = plt.subplots(figsize=(13, 12))
     im = ax.imshow(H, origin="lower", extent=[half, -half, -half, half], cmap="turbo", vmin=0, vmax=float(np.nanpercentile(H, 99.5)), interpolation="nearest")
-    step = 2 if half < 45 else 5
+    step = 2 if half < 45 else 5 if half < 110 else 10
     ax.set_xticks(np.arange(-np.floor(half / step) * step, half, step)); ax.set_yticks(np.arange(-np.floor(half / step) * step, half, step))
     ax.grid(alpha=0.35); ax.tick_params(labelsize=7); ax.set_xlabel("c (m)"); ax.set_ylabel("a (m)")
     ax.set_title(f"{name}: origin [{o[0]:.2f}, {o[1]:.2f}], axis_deg {axis_deg:.1f}, ground {g:.2f} m, top {float(np.nanmax(H)):.1f} m above it")
@@ -1038,8 +1113,17 @@ def _cells(poly: Polygon, model):
     return out
 
 
-def add(m, lm: dict, ground: float, base: float, cls_wall: int, cls_roof: int, triangulate, runs, hsh, cls_prop: int = 6):
-    """Mesh one landmark. `ground` is its ground level in the mesh's z, `base` how far down its walls go."""
+def anchor(h: dict) -> list[float]:
+    """Where a hand solid stands, as one point: the export sorts the solids of a wide model into its cells by it."""
+    if h["type"] == "spindle":
+        return [float(v) for v in h["centre"]]
+    pts = h["ring"] if h["type"] == "box" else [h["p0"][:2], h["p1"][:2]] if h["type"] == "limb" else [p[:2] for p in h["left"] + h["right"]]
+    return [float(v) for v in np.mean(np.asarray(pts, float), axis=0)]
+
+
+def add(m, lm: dict, ground: float, base: float, cls_wall: int, cls_roof: int, triangulate, runs, hsh, cls_prop: int = 6, only=None):
+    """Mesh one landmark. `ground` is its ground level in the mesh's z, `base` how far down its walls go.
+    `only`: the numbers of the hand solids to mesh (a model spread over several cells), and nothing else of it."""
     church_like = lm["kind"] == "church"
     if lm.get("stone") in STONES:                         # the hand file names its stone: the viewer picks the wall's wash by this byte
         hsh = (hsh[0] - hsh[0] % 5 + STONES.index(lm["stone"]) if hsh[0] < 250 else STONES.index(lm["stone"]), *hsh[1:])
@@ -1228,8 +1312,11 @@ def add(m, lm: dict, ground: float, base: float, cls_wall: int, cls_roof: int, t
                         continue
                     tri3(q if nrm @ (q.mean(axis=0) - mid) > 0 else q[::-1], col)
 
-    for h in lm.get("hand", []):
-        {"spindle": spindle, "box": box, "limb": limb, "ribbon": ribbon}[h["type"]](h)
+    for k, h in enumerate(lm.get("hand", [])):
+        if only is None or k in only:
+            {"spindle": spindle, "box": box, "limb": limb, "ribbon": ribbon}[h["type"]](h)
+    if only is not None:
+        return
 
     for part in lm["parts"]:
         if part["model"]["type"] == "spindle":
@@ -1320,8 +1407,12 @@ if __name__ == "__main__":
         print("wrote", draft(sys.argv[2]))
     elif len(sys.argv) == 3 and sys.argv[1] == "profile":
         profile(sys.argv[2])
-    elif len(sys.argv) in (3, 4) and sys.argv[1] == "plan":
-        print("wrote", plan(sys.argv[2], float(sys.argv[3]) if len(sys.argv) == 4 else None))
+    elif len(sys.argv) in (3, 4, 5) and sys.argv[1] == "plan":
+        print("wrote", plan(sys.argv[2], float(sys.argv[3]) if len(sys.argv) >= 4 else None, float(sys.argv[4]) if len(sys.argv) == 5 else None))
+    elif len(sys.argv) == 2 and sys.argv[1] == "stations":
+        have = {v.get("station"): v.get("hand_file") for v in load()}
+        for s_ in stations():
+            print(f"{s_['name']:40s} at {s_['place'][0]:.1f},{s_['place'][1]:.1f}   {have.get(s_['name']) or 'no hand model'}")
     else:
         for v in load():
             print(f"{v['kind']:9s} {v['name'][:44]:44s} top {top(v):5.1f} m  {v.get('hand_file') or [p['role'] + ':' + p['model']['type'] for p in v['parts']]}")

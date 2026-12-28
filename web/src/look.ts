@@ -930,7 +930,7 @@ void main(void) {
 
     // ---- a church (Saint-Ambroise): its walls say what they are in the alpha, and each wall has its own
     // coordinates: vUv0 = metres along it and above its foot, vUv1 = its length and height.
-    if (wall && vColor.a > 0.41 && vColor.a < 0.57) {
+    if (wall && vColor.a > 0.41 && vColor.a < 0.60) {
         float code = floor(vColor.a * 255.0 + 0.5);
         float U = vUv1.x, H = vUv1.y, u = vUv0.x, v = vUv0.y;
         vec3 glassC = vec3(0.470, 0.540, 0.690);                 // deep, quiet glass
@@ -965,6 +965,46 @@ void main(void) {
                 openCol = vec3(0.400, 0.430, 0.520) * (1.0 - 0.18 * step(fract(v / 0.45), 0.3) * (1.0 - smoothstep(0.03, 0.10, fwidth(v))));
             } else if (abs(fu) < U * 0.07 && v > 0.36 * H && (v < 0.50 * H || length(vec2(fu, v - 0.50 * H)) < U * 0.07)) { opening = 1.0; openCol = glassC; }
             else if (abs(v - 0.30 * H) < 0.15 || abs(v - 0.64 * H) < 0.15 || H - v < 0.5) trim = 0.4;
+        } else if (code > 145.0) {
+            // a railway station. A fan wall (148) is the front of a pavilion that closes a train hall: an arcade of
+            // round-arched doors, and over it one great half-round window, its bars set like the spokes of a wheel.
+            // A glazed wall (150) is tall round-headed bays of glass in iron bars from the pavement up, between piers.
+            vec3 iron = vec3(0.300, 0.330, 0.380), pale = vec3(0.900, 0.880, 0.820), doorC = vec3(0.330, 0.370, 0.450);
+            float fine = 1.0 - smoothstep(0.05, 0.20, px);
+            if (code < 149.0) {
+                float gs = 0.38 * H;                                  // the string course over the arcade
+                float nb = max(1.0, floor(U / 5.2 + 0.5)), w = U / nb;
+                float fu = (fract(u / w) - 0.5) * w;
+                float hw = min(0.32 * w, 1.7), spring = gs - hw - 1.0;
+                vec2 c = vec2(u - 0.5 * U, v - 0.47 * H);
+                float R = min(0.46 * U, 0.50 * H), r = length(c);
+                if (U > 6.0 && c.y > 0.0 && r < R) {
+                    opening = 1.0;
+                    float spoke = abs(fract(atan(c.y, c.x) * 12.0 / 3.14159) - 0.5) * 3.14159 / 12.0 * r;
+                    bool stone = r > R - 0.34 || c.y < 0.26 || abs(r - 0.34 * R) < 0.13 || (r > 0.34 * R && abs(r - 0.67 * R) < 0.10);
+                    bool bar = r > 0.34 * R && spoke < 0.10 && px < 0.25;
+                    openCol = stone ? pale : (bar ? mix(glassC, pale, fine) : glassC);
+                } else if (U > 3.0 && abs(fu) < hw && (v < spring || length(vec2(fu, v - spring)) < hw)) {
+                    opening = 2.0;                                    // a door of glass and iron, a bar across at the springing
+                    openCol = abs(v - spring) < 0.09 || abs(fu) < 0.05 ? iron : doorC;
+                } else if (abs(v - gs) < 0.20 || (H - v < 0.55 && H - v > 0.22)) trim = 0.4;
+                else if (U > 6.0 && c.y > -0.2 && r < R + 0.45) trim = 0.3;                                   // the moulding round the window
+                else if (v < gs - 0.3 && v > 0.9 && fract(v / 0.62) < 0.09) trim = 0.16 * fine;               // coursed stone below
+            } else {
+                float nb = max(1.0, floor(U / max(0.56 * H, 3.6) + 0.5)), w = U / nb;
+                float fu = (fract(u / w) - 0.5) * w;
+                float hw = min(0.37 * w, 0.44 * H), spring = 0.91 * H - hw;
+                float d = v < spring ? abs(fu) : length(vec2(fu, v - spring));
+                if (U > 2.5 && d < hw) {
+                    opening = 1.0;
+                    float cell = max(1.0, hw / 3.5);
+                    bool frame = d > hw - 0.18 || abs(v - spring) < 0.11 || abs(v - 3.3) < 0.09;
+                    bool bar = v < spring ? (abs(fract(fu / cell + 0.5) - 0.5) * cell < 0.045 || abs(fract(v / (1.5 * cell)) - 0.5) * 1.5 * cell < 0.045)
+                                          : (abs(fract(atan(v - spring, fu) * 8.0 / 3.14159) - 0.5) * 3.14159 / 8.0 * d < 0.05 || abs(d - 0.5 * hw) < 0.05);
+                    openCol = frame ? iron : (bar && px < 0.2 ? mix(glassC, iron, fine) : (v < 3.3 ? doorC : glassC));
+                } else if (H - v < 0.5 && H - v > 0.2) trim = 0.4;
+                else if (U > 2.5 && d < hw + 0.32 && d > hw + 0.14) trim = 0.25 * fine;
+            }
         } else if (code > 141.0) {
             // a town hall: two tall floors under a cornice, laid out in bays of about 4.7 m. An arcade wall (142)
             // has a round-arched door with an iron gate in each bay and a tall arched window over it; a civic
