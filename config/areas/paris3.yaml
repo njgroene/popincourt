@@ -1,0 +1,9 @@
+# The whole 3rd arrondissement, by itself.
+title: Paris 3e
+arrondissements: [3]
+outline:
+  kind: district
+  limits_km2: [1.0, 1.4]
+origin: {station: Arts et Métiers}
+landmarks: auto                # every landmark IGN names in the area gets a model (pipeline/landmarks.py)
+audits: [reference]            # reference photographs of dated fronts and the review sheet (pipeline/reference.py, review.py)

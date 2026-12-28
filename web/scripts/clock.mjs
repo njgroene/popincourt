@@ -83,11 +83,12 @@ try {
   await pick('#sky .now');
 
   // ---- from the address
-  const bastille = markets.find((m) => m.hours[3] && m.hours[6]) ?? markets[0], d = bastille.hours.findIndex((h) => h), h0 = bastille.hours[d][0] + 240;   // late morning: day at any time of year
+  // an area with no market is set to a Thursday at 11:00: the hour is checked, and that nothing stands
+  const bastille = markets.find((m) => m.hours[3] && m.hours[6]) ?? markets[0] ?? null, d = bastille ? bastille.hours.findIndex((h) => h) : 3, h0 = bastille ? bastille.hours[d][0] + 240 : 660;   // late morning: day at any time of year
   const stamp = `${SHORT[d]}-${String(Math.floor(h0 / 60)).padStart(2, '0')}${String(h0 % 60).padStart(2, '0')}`;
   await open({ when: stamp });
   s = await state();
-  check(`?when=${stamp}: the whole map at that hour`, !s.live && s.clock.toLowerCase().startsWith(SHORT[d]) && minutesOf(s.clock) === h0 && s.sky.night === 0 && s.m.standing.includes(bastille.id), `${s.clock}, night ${s.sky.night}, standing ${s.m.standing.join()}`);
+  check(`?when=${stamp}: the whole map at that hour`, !s.live && s.clock.toLowerCase().startsWith(SHORT[d]) && minutesOf(s.clock) === h0 && s.sky.night === 0 && (bastille ? s.m.standing.includes(bastille.id) : s.m.standing.length === 0), `${s.clock}, night ${s.sky.night}, standing ${s.m.standing.join()}`);
   await open({ when: `${SHORT[d]}-2330` });
   s = await state();
   check('the same day at 23:30: night, and no market', s.sky.night === 1 && s.m.standing.length === 0, `${s.clock}, night ${s.sky.night}`);

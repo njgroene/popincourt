@@ -1,0 +1,10 @@
+{
+  "crs": "EPSG:2154",
+  "x": 652764.066,
+  "y": 6863019.383,
+  "wgs84": {
+    "lon": 2.3561116,
+    "lat": 48.8654718
+  },
+  "note": "Local origin of area paris3 = OSM subway station node Arts et M\u00e9tiers (node 243507793). Set by pipeline/test_area.py."
+}
