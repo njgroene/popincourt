@@ -21,7 +21,7 @@ interface Vehicle {
   x: number; y: number; hx: number; hy: number; line: number; halt: number; served: number; stuck: number; bold: number; pace: number; wait: number; from: number; at: number; gone: number; id: number;
 }
 interface Walker {
-  name: string; dress: number; poses: pc.Entity[]; stand: pc.Entity; path: number; dir: number; s: number; walked: number; speed: number; side: number; stride: number;
+  name: string; dress: number; look: number; shut: number; poses: pc.Entity[]; stand: pc.Entity; path: number; dir: number; s: number; walked: number; speed: number; side: number; stride: number;
   x: number; y: number; hx: number; hy: number; held: number; crossing: boolean;
 }
 
@@ -84,6 +84,8 @@ export class Life {
   private wanted = { cars: 0, bikes: 0, buses: 0, walkers: 0 };
   /** Rain or snow: fewer people out, and umbrellas up. */
   weather: () => string = () => 'clear';
+  /** A place nobody walks just now: a park that is shut. */
+  closed: (x: number, y: number) => boolean = () => false;
   /** The hour's traffic against the week's busiest hour, for the hum of the town. */
   traffic = 0.5;
   get heard(): Vehicle[] { return this.vehicles; }
@@ -219,7 +221,7 @@ export class Life {
 
   private addWalker(px: number, py: number, yaw: number) {
     const path = pick(this.nearPaths, (l) => (l.crossing ? 0 : l.len));
-    if (!path) return;
+    if (!path || this.closed(path.mx, path.my)) return;
     const s = Math.random() * path.len, [x, y, hx, hy] = along(path, s);
     if (!this.unseen(x, y, px, py, yaw, 35, 14)) return;
     const name = this.who();
@@ -227,7 +229,7 @@ export class Life {
     if (!poses) return;
     const dir = Math.random() < 0.5 ? 1 : -1, tall = this.models[name + '0'].height;
     this.walkers.push({
-      name, dress: 0, poses: poses.slice(0, 4), stand: poses[4], path: this.paths.indexOf(path), dir, s, walked: Math.random() * 3, speed: (1.05 + Math.random() * 0.4) * (tall < 1.3 ? 0.85 : 1),
+      name, dress: 0, look: Math.random() * 2, shut: 0, poses: poses.slice(0, 4), stand: poses[4], path: this.paths.indexOf(path), dir, s, walked: Math.random() * 3, speed: (1.05 + Math.random() * 0.4) * (tall < 1.3 ? 0.85 : 1),
       side: (Math.random() - 0.5) * 2, stride: 1.4 * Math.min(1, tall / 1.7), x, y, hx: hx * dir, hy: hy * dir, held: 0, crossing: false,
     });
   }
@@ -394,8 +396,9 @@ export class Life {
   private walk(dt: number, px: number, py: number) {
     for (let k = this.walkers.length - 1; k >= 0; k--) {
       const w = this.walkers[k];
-      if (Math.hypot(w.x - px, w.y - py) > FAR_FOOT) { w.stand.destroy(); for (const e of w.poses) e.destroy(); this.walkers.splice(k, 1); continue; }
+      if (Math.hypot(w.x - px, w.y - py) > FAR_FOOT || (w.shut > 0 && Math.hypot(w.x - px, w.y - py) > 25)) { w.stand.destroy(); for (const e of w.poses) e.destroy(); this.walkers.splice(k, 1); continue; }
       if (w.dress > 0 && (w.dress -= dt) <= 0) this.redress(w);
+      if ((w.look -= dt) <= 0) { w.look = 2; w.shut = this.closed(w.x, w.y) ? 1 : 0; }       // caught in a park at closing time: gone, once out of sight
       let path = this.paths[w.path];
       // the walker in the way: stand a moment, then go back the way one came
       const dx = px - w.x, dy = py - w.y, blocked = dx * w.hx + dy * w.hy > 0 && Math.hypot(dx, dy) < 1.1;
@@ -404,7 +407,7 @@ export class Life {
       w.s += step * w.dir; w.walked += step;
       if (w.s > path.len || w.s < 0) {
         const node = w.s < 0 ? path.a : path.b, [, , ox, oy] = along(path, w.s < 0 ? 0 : path.len), sign = w.dir;
-        const options = (this.meeting[node] ?? []).filter((i) => i !== w.path);
+        const options = (this.meeting[node] ?? []).filter((i) => i !== w.path && !this.closed(this.paths[i].mx, this.paths[i].my));
         const to = pick(options, (i) => {
           const l = this.paths[i], d = along(l, l.a === node ? 0 : l.len), f = l.a === node ? 1 : -1;
           return (l.crossing ? 0.3 : 1) * (1.15 + (d[2] * f * ox + d[3] * f * oy) * sign);      // rather on than back, rather along than across

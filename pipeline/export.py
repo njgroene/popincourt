@@ -25,10 +25,10 @@ import pandas as pd
 import shapely
 import shapely.affinity
 import shapely.ops
-from shapely.geometry import LineString, Polygon
+from shapely.geometry import LineString, Polygon, Point as Point
 from shapely.geometry.polygon import orient
 
-from . import area as area_cfg, bridges, church, eras, fronts, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, infill, lettering, lidar, metro, osm, railway, roofs, shops, streetlife, terrain, test_area, trees
+from . import area as area_cfg, bridges, church, district, eras, fronts, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, parks as parks_step, infill, lettering, lidar, metro, osm, railway, roofs, shops, streetlife, terrain, test_area, trees
 from .common import CELL, OUT, ROOT, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -952,6 +952,48 @@ def add_fence(m: Mesh, line, zfun, hsh, wall=False, high=PARAPET_H):
         add_prism(m, c[-1][0], c[-1][1], 0.05, float(z[-1]) - 0.3, float(z[-1]) + FENCE_H + 0.08, 4, col)
 
 
+PARK_H, PARK_PANEL, PARK_BARS, PARK_PLINTH, HEDGE_H, PIER_H = 1.7, 2.0, 8, 0.22, 1.15, 2.15   # a park's railing on its stone foot, the hedge behind, a gate pier
+PARK_GREEN, PLANTING = 103, 146
+
+
+def add_park_fence(m: Mesh, line, zfun, hsh):
+    """A park's railing: a low stone foot, a post every panel, two rails and upright bars with their points, in the green
+    of the City's gardens."""
+    n = max(1, int(round(line.length / PARK_PANEL)))
+    c = np.array([line.interpolate(k / n, normalized=True).coords[0][:2] for k in range(n + 1)])
+    z = zfun(c[:, 0], c[:, 1]) + KERB
+    iron, stone = (CLASS_TREE, hsh[0], hsh[1], PARK_GREEN), (CLASS_TREE, hsh[0], hsh[1], PALE)
+    for i in range(n):
+        a, b = c[i], c[i + 1]
+        if np.hypot(*(b - a)) < 0.05:
+            continue
+        seg, lo, zm = LineString([a, b]), float(min(z[i], z[i + 1])), float((z[i] + z[i + 1]) / 2)
+        add_slab(m, seg.buffer(0.11, cap_style="flat"), lo - 0.3, zm + PARK_PLINTH, stone)
+        add_prism(m, a[0], a[1], 0.045, zm + PARK_PLINTH, zm + PARK_H + 0.12, 4, iron)
+        for z0_, z1_ in ((PARK_PLINTH + 0.10, PARK_PLINTH + 0.15), (PARK_H - 0.16, PARK_H - 0.11)):
+            add_slab(m, seg.buffer(0.022, cap_style="flat"), zm + z0_, zm + z1_, iron, bottom=True)
+        for k in range(1, PARK_BARS + 1):
+            q = a + (b - a) * k / (PARK_BARS + 1)
+            add_prism(m, q[0], q[1], 0.014, zm + PARK_PLINTH, zm + PARK_H, 4, iron, taper=0.3 if k % 2 else 1.0)
+    add_prism(m, c[-1][0], c[-1][1], 0.045, float(z[-1]) + PARK_PLINTH, float(z[-1]) + PARK_H + 0.12, 4, iron)
+
+
+def park_gate_leaf() -> Mesh:
+    """One leaf of a park gate, 1.35 m wide: hinged at the origin, lying along +x, z up. The viewer swings it."""
+    m, iron = Mesh(), (CLASS_TREE, 3, 7, PARK_GREEN)
+    w, h = GATE_LEAF, PARK_H + 0.1
+    for x in (0.03, w - 0.03):
+        add_prism(m, x, 0.0, 0.035, 0.06, h + (0.14 if x < 0.1 else 0.0), 4, iron)
+    for z0, z1 in ((0.10, 0.16), (0.62, 0.66), (h - 0.14, h - 0.08)):
+        add_slab(m, LineString([(0.03, 0), (w - 0.03, 0)]).buffer(0.022, cap_style="flat"), z0, z1, iron, bottom=True)
+    for k in range(1, 9):
+        add_prism(m, 0.03 + (w - 0.06) * k / 9, 0.0, 0.013, 0.16, h + 0.05, 4, iron, taper=0.3)
+    return m
+
+
+GATE_LEAF = 1.35
+
+
 def add_retaining(m: Mesh, line, zlow, zhigh, x0, y0, hsh):
     """The face of a retaining wall along `line`, between the two grounds that meet there (functions of Lambert-93
     points): cut where the line crosses the ground's triangles, so that it meets both exactly. Seen from both sides."""
@@ -1511,10 +1553,19 @@ def run(force: bool = False) -> dict:
     fu["iy"] = np.floor((fc.y - oy) / CELL).astype(int)
     fu["z"] = zfun(fc.x.values, fc.y.values) + KERB
     posts, solids = [], []
+    # the parks: their railing and their hedge are not walked through; the gates are the viewer's, by the hour
+    park_rows = parks_step.load()
+    for p_ in park_rows:
+        solids += [LineString(f).buffer(0.1, cap_style="flat") for f in p_["fence"] if len(f) >= 2]
+        solids += [Polygon(h).buffer(0) for h in p_["hedge"] if len(h) >= 4]
+        for g_ in p_["gates"]:
+            solids += [shapely.Point(g_[e]).buffer(0.24, quad_segs=1) for e in ("a", "b")]
     entrances = metro.load()
     wells = shapely.union_all([metro_well(e)[5].buffer(0.15, join_style="mitre") for e in entrances]) if entrances else Polygon()
     roadway, pavement, ground = roadway.difference(wells), pavement.difference(wells), ground.difference(wells)
     street_plan = roadway                             # the carriageway as the mini map and the checks read it, bridges included
+    global ROADWAY
+    ROADWAY = roadway
     solids += [metro_well(e)[5].buffer(0.15, join_style="mitre") for e in entrances]  # the stairs are not walkable
     # ground covers, clipped to open ground and applied in priority order; each takes its patch out of
     # the pavement and the plain ground. Sand read from the photographs counts on public ground only.
@@ -1877,6 +1928,26 @@ def run(force: bool = False) -> dict:
             if box.contains(shapely.Point(e["top"])):
                 hsh = zlib.crc32(f"m{k}".encode())
                 add_metro(m, e, float(zfun(*e["top"])) + KERB, (hsh & 255, (hsh >> 8) & 255))
+        for k_, p_ in enumerate(park_rows):
+            ph = zlib.crc32(f"park{k_}".encode())
+            ph = (ph & 255, (ph >> 8) & 255)
+            for f in p_["fence"]:
+                for ln in _each_line(LineString(f).intersection(box)):
+                    if ln.length > 0.2:
+                        add_park_fence(m, ln, zfun, ph)
+            for h in p_["hedge"]:
+                hp = Polygon(h).buffer(0)
+                c_ = hp.representative_point()
+                if box.contains(c_) and not hp.is_empty:
+                    hz = float(zfun(c_.x, c_.y)) + KERB
+                    add_slab(m, hp.buffer(-0.12).simplify(0.05), hz - 0.3, hz + HEDGE_H - 0.12, (CLASS_TREE, ph[0], (ph[1] + 40) % 256, PLANTING))
+                    add_slab(m, hp.simplify(0.05), hz - 0.3, hz + HEDGE_H - 0.3, (CLASS_TREE, ph[0], ph[1], PLANTING))
+            for g_ in p_["gates"]:
+                for e in ("a", "b"):
+                    if box.contains(shapely.Point(g_[e])):
+                        gz = float(zfun(*g_[e])) + KERB
+                        add_slab(m, shapely.Point(g_[e]).buffer(0.2, quad_segs=1), gz - 0.3, gz + PIER_H, (CLASS_TREE, ph[0], ph[1], PALE))
+                        add_slab(m, shapely.Point(g_[e]).buffer(0.26, quad_segs=1), gz + PIER_H, gz + PIER_H + 0.1, (CLASS_TREE, ph[0], ph[1], PALE), bottom=True)
         if box.intersects(rail_near):
             rh = zlib.crc32(f"rail{ix},{iy}".encode())
             rh = (rh & 255, (rh >> 8) & 255)
@@ -2017,6 +2088,19 @@ def run(force: bool = False) -> dict:
     # every light, in decimetres from the origin: street lamps, and one over the mouth of each métro entrance
     lights = LIGHTS + [[e["top"][0], e["top"][1], 3.4] for e in entrances]
     (OUT / "lamps.json").write_text(json.dumps([[round((x - ox) * 10), round((y - oy) * 10), round(h * 10)] for x, y, h in lights], separators=(",", ":")))
+
+    # the parks for the viewer: each outline, its gates and the hours it is open; and one leaf of a gate, which it swings
+    loc = lambda q: [round(q[0] - ox, 2), round(q[1] - oy, 2)]
+    (OUT / "parks.json").write_text(json.dumps({"leaf": {"file": "parks/leaf.glb", "width": GATE_LEAF}, "parks": [
+        {"name": p_["name"], "ring": [loc(q) for q in p_["ring"]], "gates": [{"a": loc(g_["a"]), "b": loc(g_["b"]), "in": g_["in"]} for g_ in p_["gates"]],
+         "always": p_["always"], "open": p_["open"], "close": p_["close"]} for p_ in park_rows]}, separators=(",", ":")))
+    if park_rows:
+        (OUT / "parks").mkdir(exist_ok=True)
+        pos, nrm, col_, uv0, uv1, idx = park_gate_leaf().arrays()
+        col_ = col_.copy(); col_[:, 0] = col_[:, 0] * 40
+        write_glb(OUT / "parks" / "_leaf.glb", np.column_stack([pos[:, 0], pos[:, 2], -pos[:, 1]]), np.column_stack([nrm[:, 0], nrm[:, 2], -nrm[:, 1]]), col_, uv0, uv1, idx, {"name": "park gate leaf"})
+        meshopt(OUT / "parks" / "_leaf.glb", OUT / "parks" / "leaf.glb")
+        (OUT / "parks" / "_leaf.glb").unlink(missing_ok=True)
 
     # collision: building footprints as 2D polygons in local coordinates, plus the walkable boundary
     def rings(p):

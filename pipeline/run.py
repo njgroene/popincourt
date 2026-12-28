@@ -42,6 +42,7 @@ STEPS = [
     ("trees", "load", "trees (City register + LiDAR)", None),
     ("furniture", "load", "street furniture and lamps", None),
     ("groundcover", "load", "lawns, beds, sand, water", None),
+    ("parks", "run", "parks and gardens: the fence round each, its hedge, its gates and its hours", None),
     ("water", "load", "water: the level of each stretch, from LiDAR", None),
     ("railway", "load", "railways above ground: the tracks, the land they lie on, the platforms", None),
     ("bridges", "step", "bridges: where they are, and the hard rule that each has a hand model", None),

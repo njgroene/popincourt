@@ -1,6 +1,7 @@
 import { Hours, type HoursFile } from './hours';
 import { Life } from './life';
 import { Sound } from './sound';
+import { Parks } from './parks';
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { clock } from './clock';
@@ -197,6 +198,9 @@ async function main() {
   // the shops, cafés and restaurants: open and shut by the same clock, their terraces out or taken in
   const weeks: HoursFile | null = await fetch(`${base}hours.json${ver}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const hours = weeks?.places ? new Hours(device, look.meshMaterial, collision, weeks, () => sky.scripted && !clock.pinned) : null;
+  // the parks: railed in, their gates shut at night (parks.ts)
+  const parks = new Parks(app, base, ver, look.meshMaterial, collision, (x, y) => world.groundAt(x, y));
+  parks.init().catch((e) => console.error(e));
   // what moves in the street (life.ts); ?show= sets its models out in a row for a picture
   const life = new Life(app, base, ver, look.meshMaterial, (x, y) => world.groundAt(x, y));
   const sound = new Sound(collision.shapes.trees ?? [], !params.has('shot') && !params.has('fly') && params.get('sound') !== 'off');
@@ -204,6 +208,7 @@ async function main() {
   life.init().then(async (ok) => {
     if (!ok) return;
     life.weather = () => sky.weather;
+    life.closed = (x, y) => parks.closedAt(x, y);
     life.on = params.get('life') !== 'off' && shown;
     await life.start();
     const list = (k: string) => params.get(k)!.split(',');
@@ -290,6 +295,7 @@ async function main() {
 
     { const out = life.push(px, py); if (out) [px, py] = collision.move(out[0], out[1], 0, 0, RADIUS); }
     life.update(dt, px, py, fly ? flyPose(flyManual ?? flyClock).yaw : controls.yaw);
+    parks.update(dt, px, py);
     sound.update(dt, px, py, controls.yaw, life.heard, sky.weather, sky.state.night, life.traffic);
     if (!fly) minimap.update(px, py, controls.yaw);
     if (menu?.here && frames % 30 === 0) menu.here(px, py);
@@ -305,7 +311,7 @@ async function main() {
     settledFrames = world.settled(px, py) && markets.settled && shown ? settledFrames + 1 : 0;
     (window as never as Record<string, unknown>).__state = {
       ready: settledFrames > 20, settled: settledFrames, frames, frameMs, x: px, y: py, z: standZ, draws: stats.draws, tris: stats.tris,
-      map: minimap.open, markets: markets.state, hours: hours?.state ?? null, life: life.state, sound: sound.state, cells: world.counts, passes: look.fullScreenPasses, look: look.enabled, device: device.deviceType, sun: sky.sunState, clock: clock.now().text, live: clock.now().live, sky: sky.state,
+      map: minimap.open, markets: markets.state, hours: hours?.state ?? null, life: life.state, sound: sound.state, parks: parks.state, cells: world.counts, passes: look.fullScreenPasses, look: look.enabled, device: device.deviceType, sun: sky.sunState, clock: clock.now().text, live: clock.now().live, sky: sky.state,
     };
     if (showHud && frames % 10 === 0) {
       const n = world.counts;

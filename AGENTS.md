@@ -206,6 +206,7 @@ AREA=<name> node scripts/smoke.mjs                 # walking, collision, touch
 node scripts/metro.mjs <outdir> <name>             # a ride on the métro (skip if the area has no station)
 node scripts/markets.mjs <outdir> <name>           # open-air markets (skip if it has none)
 node scripts/life.mjs <outdir> <name>              # the street life: cars, buses, cyclists, walkers
+node scripts/parks.mjs <outdir> <name>             # the parks: their fences, their gates open by day and shut at night
 node scripts/sound.mjs <outdir> <name>             # the sound: steps, traffic, rain, birds, the button
 node scripts/clock.mjs <outdir> <name>             # the one clock
 node scripts/hours.mjs <outdir> <name>             # opening hours

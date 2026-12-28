@@ -334,6 +334,25 @@ def run() -> dict:
     if wet:
         issues.found("water_walked", f"{wet * RES * RES:.0f} m2 of open water can be walked on", todo="a fault of the export: collision.json `water`", step="pathcheck")
 
+    # ---- every park behind a fence is walked into through one of its gates
+    pk = OUT / "parks.json"
+    if pk.exists():
+        res["parks"] = {}
+        for i, park in enumerate(json.loads(pk.read_text())["parks"]):
+            m = ra.walk & ra.mask(Polygon(park["ring"]))
+            if m.sum() * RES * RES < 40:
+                continue                      # all planting and pond: nothing to stand on
+            share = float((m & reach).sum()) / float(m.sum())
+            name = park["name"] or f"a garden ({i})"
+            res["parks"][name if name not in res["parks"] else f"{name} ({i})"] = round(share, 2)
+            c = Polygon(park["ring"]).representative_point()
+            if share < 0.3 and not (reach & ra.mask(Polygon(park["ring"]).buffer(8.0))).any():
+                # nothing round it is reached either: it lies in a courtyard, behind the buildings
+                issues.found("park_in_a_courtyard", f"{name} lies in a courtyard the walker does not get into", where=(c.x + ox, c.y + oy), step="pathcheck")
+            elif share < 0.3:
+                issues.found("park_not_entered", f"{name}: {share:.0%} of its ground can be walked to from the street", where=(c.x + ox, c.y + oy),
+                             todo="its gates do not lead in: look at them in the viewer, and at what stands behind each (interim/parks.json: gates)", step="pathcheck")
+
     res["cut_off"] = cut_off
     res["closed_off"] = closed
     res["stations_left_out"] = left_out

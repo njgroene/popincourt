@@ -307,6 +307,16 @@ def steps() -> list[dict]:
                                      f"{s['bus_stops_listed'] - s['bus_stops']} bus stop(s) with no lane of their line beside them" if s["bus_stops_listed"] > s["bus_stops"] else "") if x)
         return made, OK, note
 
+    def parks():
+        s = _json(INTERIM / "parks_stats.json")
+        if not s["parks"]:
+            return "no park or garden to fence in the area", OK, ""
+        made = (f"{s['parks']} park(s) and garden(s) railed in: {s['fence_m']} m of fence, {s['gates']} gate(s), {s['hedge_m2']} m2 of hedge; open from 8 (9 at the weekend) "
+                f"until an hour that follows the sun, by rule" + (f"; {len(s['always'])} open day and night" if s["always"] else ""))
+        note = "; ".join(x for x in (f"{len(s['left_open'])} left open (no fence mapped round them, or walled in)" if s["left_open"] else "",
+                                     f"{len(s['gate_by_rule'])} with a gate set by rule" if s["gate_by_rule"] else "") if x)
+        return made, OK, note
+
     def quarters():
         q = _json(OUT / "quarters.json")
         return f"{len(q)} quarter(s)", OK, ("" if q else "no quarter lies four fifths inside the area: the menu has no starting points")
@@ -320,7 +330,7 @@ def steps() -> list[dict]:
                "volumes": (volumes, INTERIM / "volumes_alignment.json"), "heights": (heights, INTERIM / "heights_stats.json"),
                "infill": (infill, INTERIM / "infill.gpkg"), "roofs": (roofs, INTERIM / "roofs.json"), "trees": (trees, INTERIM / "trees.gpkg"),
                "furniture": (furniture, INTERIM / "furniture_stats.json"), "groundcover": (groundcover, INTERIM / "groundcover_stats.json"),
-               "water": (water, INTERIM / "water_stats.json"), "railway": (railway, INTERIM / "railway_stats.json"),
+               "parks": (parks, INTERIM / "parks_stats.json"), "water": (water, INTERIM / "water_stats.json"), "railway": (railway, INTERIM / "railway_stats.json"),
                "bridges": (bridges, INTERIM / "bridges_stats.json"), "shops": (shops, INTERIM / "shops_stats.json"), "hours": (hours, INTERIM / "hours_stats.json"), "eras": (eras, INTERIM / "eras_stats.json"), "fronts": (fronts, INTERIM / "fronts_stats.json"), "reference": (reference, area.RAW_AREA / "reference" / "index.json"),
                "streetlife": (streetlife, INTERIM / "streetlife.gpkg"), "statues": (statues, INTERIM / "statues_stats.json"),
                "landmarks": (landmarks, INTERIM / "landmarks_stats.json"), "export": (export, OUT / "cells" / "index.json"),
