@@ -52,11 +52,13 @@ SAME = ["paris/eclairage_meta.json"]                # a description of the regis
 def sources(ext) -> list[str]:
     """The areas whose downloads together cover `ext`, the one that covers most first; [] when they do not."""
     cands = []
-    for f in sorted(AREAS.glob("*/extent.json")):
-        if f.parent.name != area.NAME:
+    # the files this area set aside when its ground grew are a source like another area's: what they hold is not fetched again
+    for f in sorted([*AREAS.glob("*/extent.json"), *AREAS.glob(f"{area.NAME}/superseded_*/extent.json")]):
+        name = str(f.parent.relative_to(AREAS))
+        if name != area.NAME:
             g = shapely.from_wkt(json.loads(f.read_text())["wkt"])
             if g.intersects(ext):
-                cands.append((f.parent.name, g.buffer(1.0)))
+                cands.append((name, g.buffer(1.0)))
     chosen, left = [], ext
     while cands and left.area > 1.0:
         name, g = max(cands, key=lambda c: c[1].intersection(left).area)

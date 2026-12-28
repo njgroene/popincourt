@@ -24,15 +24,32 @@ def cell_box(ix: int, iy: int):
     return shapely.box(ox + ix * CELL, oy + iy * CELL, ox + (ix + 1) * CELL, oy + (iy + 1) * CELL)
 
 
+def on_disk():
+    """The ground the downloads of every area cover between them (each area's `extent.json`, and those of the
+    files an area set aside when it grew), or None."""
+    held = [*(area.RAW / "areas").glob("*/extent.json"), *(area.RAW / "areas").glob("*/superseded_*/extent.json")]
+    return shapely.union_all([shapely.from_wkt(json.loads(f.read_text())["wkt"]) for f in held]) if held else None
+
+
+def ground_of(outline):
+    """The ground an area of this outline is built on: the outline and BUILD_MARGIN round it. On the city's grid,
+    an outline whose ground is on disk already (an arrondissement that was built as part of a larger area, or
+    before it stood on the grid) is cut from that ground: its margin stops where the ground on disk stops, and
+    nothing is fetched again. An outline on new ground has its whole margin, and a plan to fetch it."""
+    want = outline.buffer(BUILD_MARGIN)
+    have = on_disk() if CITY else None
+    if have is not None and have.buffer(1.0).covers(outline):
+        return shapely.union_all([p for p in getattr(want.intersection(have), "geoms", [want.intersection(have)]) if p.geom_type == "Polygon" and p.area > 1.0])
+    return want
+
+
 @functools.lru_cache(maxsize=1)
 def _ground():
-    """On the city's grid: the area's ground, its outline and BUILD_MARGIN round it, as far as its own downloads
-    reach (an area built before it stood on the grid keeps the ground they were cut to: nothing is fetched again)."""
+    """On the city's grid: the area's ground, as far as its own downloads reach (the plan cut them to `ground_of`
+    its outline and wrote that down)."""
     g = test_area.polygon().buffer(BUILD_MARGIN)
     f = area.RAW_AREA / "extent.json"
-    if f.exists():
-        g = g.intersection(shapely.from_wkt(json.loads(f.read_text())["wkt"]))
-    return g
+    return g.intersection(shapely.from_wkt(json.loads(f.read_text())["wkt"])) if f.exists() else ground_of(test_area.polygon())
 
 
 def cells() -> dict[tuple[int, int], shapely.Polygon]:

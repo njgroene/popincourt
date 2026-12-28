@@ -76,10 +76,13 @@ def _outline(ground=None):
     return o if o is not None else ground if ground is not None else test_area.polygon()
 
 
+ON_DISK = "on_disk"   # `fronts: {photos: on_disk}`: only the photographs other areas have fetched on this ground; none is fetched
+
+
 def allowance(ground=None) -> int:
     """The most photographs this area may fetch where no other area has fetched any. `ground`: see _outline."""
     f = area_cfg.get("fronts")
-    if isinstance(f, dict) and f.get("photos"):
+    if isinstance(f, dict) and f.get("photos") and f["photos"] != ON_DISK:
         return int(f["photos"])
     return int(round(PER_KM2 * _outline(ground).area / 1e6))
 
@@ -117,6 +120,8 @@ def to_fetch(ground=None) -> tuple[int, int, int]:
     o = _outline(ground)
     done, held = elsewhere(o)
     f = area_cfg.get("fronts")
+    if isinstance(f, dict) and f.get("photos") == ON_DISK:    # an area cut from ground already photographed: it reads what is there
+        return 0, len(held), sum(p.stat().st_size for p in held.values())
     if not held or (isinstance(f, dict) and f.get("photos")):
         return cap, len(held), sum(p.stat().st_size for p in held.values())
     new = PER_KM2 * o.difference(done).area / 1e6 + SEAM * len(held)

@@ -1629,6 +1629,67 @@ def _facets(smooth, ox, oy):
     return z
 
 
+GROUND = SIDES / "_ground.npz"
+
+
+def _one_ground(own, outline, ox, oy):
+    """The street sheet at the corners of the ground's squares, the same for every area on the city's grid.
+
+    An arrondissement is built 100 m past its outline, and so is its neighbour: where they overlap each has its
+    own sheet, measured from its own share of the survey, and the two differ by centimetres in the open and by
+    decimetres near the end of either's ground. A map takes each cell from one of them, so along the cell edges
+    where the owner changes the ground would step. So the city has one sheet: inside an arrondissement's
+    outline, that arrondissement's. Each area writes its own sheet beside its cells (_ground.npz: the corners
+    of the SUB squares, which are the city's, which of them lie inside its outline and which on its ground), and
+    draws its margin on the sheets its neighbours have written; past every outline built so far, on the sheet of
+    the first area, by name, that reaches there. Returns (the sheet at such corners, {neighbour: the state of
+    its sheet that was read}): a neighbour built or changed since is a reason to export this area again, and
+    the map says so (compose.py)."""
+    import hashlib
+    x0, y0, x1, y1 = grid.build_area().bounds
+    i0, j0 = int(np.floor((x0 - ox) / SUB)) - 2, int(np.floor((y0 - oy) / SUB)) - 2
+    ni, nj = int(np.ceil((x1 - ox) / SUB)) + 3 - i0, int(np.ceil((y1 - oy) / SUB)) + 3 - j0
+    gx, gy = np.meshgrid(ox + (i0 + np.arange(ni)) * SUB, oy + (j0 + np.arange(nj)) * SUB)
+    z = np.asarray(own(gx, gy), np.float32)               # as it is written: every area reads the same numbers
+    inside, within = shapely.contains_xy(outline, gx, gy), shapely.contains_xy(grid.build_area(), gx, gy)
+    state = hashlib.sha1(np.array([i0, j0, ni, nj]).tobytes() + np.packbits(inside).tobytes() + np.packbits(within).tobytes() + z[inside | within].tobytes()).hexdigest()[:16]
+    SIDES.mkdir(parents=True, exist_ok=True)
+    if not GROUND.exists() or str(np.load(GROUND)["state"]) != state:
+        np.savez(GROUND, i0=i0, j0=j0, z=z, inside=inside, within=within, state=state)
+    z, used, taken = z.astype(float), {}, inside.copy()
+    others = []
+    for f in sorted(OUT.parent.parent.glob("*/out/sides/_ground.npz")):   # in the order of their names
+        name = f.parent.parent.parent.name
+        d = np.load(f)
+        a0, b0 = int(d["i0"]), int(d["j0"])
+        ia, ib = max(i0, a0), min(i0 + ni, a0 + d["z"].shape[1])
+        ja, jb = max(j0, b0), min(j0 + nj, b0 + d["z"].shape[0])
+        if name != area_cfg.NAME and ia < ib and ja < jb and "within" in d:
+            others.append((name, d, (slice(ja - j0, jb - j0), slice(ia - i0, ib - i0)), (slice(ja - b0, jb - b0), slice(ia - a0, ib - a0))))
+
+    def read(name, d, mine, their, take):
+        if take.any():
+            z[mine] = np.where(take, d["z"][their], z[mine])
+            used[name] = str(d["state"])
+    for name, d, mine, their in others:
+        # a corner inside their outline is theirs; one that both outlines claim goes by the names' order
+        take = d["inside"][their] & (~taken[mine] | (inside[mine] & (name < area_cfg.NAME)))
+        read(name, d, mine, their, take)
+        taken[mine] |= take
+    # a corner inside no outline built so far (the ground past the edge of the map): the first area, by name, that reaches it
+    for name, d, mine, their in others:
+        take = ~taken[mine] & d["within"][their] & ~(within[mine] & (area_cfg.NAME < name))
+        read(name, d, mine, their, take)
+        taken[mine] |= take
+
+    def at(X, Y):
+        i = np.rint((np.asarray(X, float) - ox) / SUB).astype(int) - i0
+        j = np.rint((np.asarray(Y, float) - oy) / SUB).astype(int) - j0
+        ok = (i >= 0) & (i < ni) & (j >= 0) & (j < nj)
+        return np.where(ok, z[np.clip(j, 0, nj - 1), np.clip(i, 0, ni - 1)], own(X, Y))
+    return at, used
+
+
 def _on_corners(fn, geom, ox, oy):
     """`fn` read once at the corners of the ground's squares over `geom`, for _facets, which asks for nothing else."""
     x0, y0, x1, y1 = geom.bounds
@@ -1881,7 +1942,10 @@ def run(force: bool = False) -> dict:
     zone = tg["zone"]
     if pts is not None:
         z0 = ground_altitude() or float(lidar.sample_dtm(tg["raw"], [ox], [oy])[0])
-        zstreet = _facets(lambda x, y: lidar.sample_dtm(tg["street"], x, y) - z0, ox, oy)
+        smooth, ground_from = lambda x, y: lidar.sample_dtm(tg["street"], x, y) - z0, {}
+        if grid.CITY:                                     # one ground for the city: see _one_ground
+            smooth, ground_from = _one_ground(smooth, area, ox, oy)
+        zstreet = _facets(smooth, ox, oy)
         zbed = zfun = zstreet
         if not zone.is_empty:
             zbed = _facets(_on_corners(lambda x, y: tg["bed"](x, y) - z0, zone, ox, oy), ox, oy)
@@ -1891,6 +1955,7 @@ def run(force: bool = False) -> dict:
     else:
         z0 = ground_altitude() or float(b.ground_z.mean())
         zstreet = zbed = zfun = lambda x, y: np.zeros(np.shape(x))
+        ground_from = {}
         ground_model = "flat"
     roadway, pavement, ground = ground_classes(b, cut)
     tr = trees.load()
@@ -2510,6 +2575,10 @@ def run(force: bool = False) -> dict:
         "bounds": [rings(p) for p in _polys(area)],
         "water": [rings(p.simplify(0.2)) for p in _polys(covers.get("water", Polygon()).difference(modelled)) if p.area > 4.0],
         "closed": [rings(p) for p in _polys(rail_closed) if p.area > 4.0],
+        # for a map that takes cells from this area (compose.py): its outline and the ground it was built on
+        "outline": shapely.to_wkt(area, rounding_precision=2), "built_on": shapely.to_wkt(grid.build_area(), rounding_precision=2),
+        # whose ground this area drew in its margin, and which state of it (see _one_ground)
+        "ground_from": ground_from,
     }
     _keep(SIDES / "_area.json", json.dumps(top, separators=(",", ":")))
     index = gather.write(OUT, shops.STATS.parent, made, top)

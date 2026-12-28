@@ -53,13 +53,13 @@ def _extent():
     if rebuild.stale():                               # the files on disk are for another outline: plan for the one in the config
         o = test_area.outline_geometry()
         if o is not None:
-            return o.buffer(grid.BUILD_MARGIN)
+            return grid.ground_of(o)
     if test_area.OUT_FILE.exists() and area.ORIGIN.exists():
         return grid.build_area()
     o = test_area.outline_geometry()
     if o is None and test_area.OUT_FILE.exists():
         o = test_area.polygon()
-    return None if o is None else o.buffer(grid.BUILD_MARGIN)
+    return None if o is None else grid.ground_of(o)
 
 
 def _lidar_tiles(ext) -> list[dict]:
@@ -211,7 +211,7 @@ def build() -> dict:
                   [("batiment_000000.geojson", _footprint_pages(box_km2), 0.85)] + ([("zone_d_activite_ou_d_interet.json", 1, 0.1), ("construction_ponctuelle.json", 1, 0.05)] if named else [])),
                  ("paris-opendata", "paris", "City of Paris open data: eighteen registers cut to the area", "paris",
                   "trees, street furniture, lamps, kerbs, terraces, parking, building volumes, quarters, fountains", 2.0,
-                  [(n + ".geojson", 1, 1 / len(PARIS)) for n in PARIS] + [("eclairage_meta.json", 1, 0.0)])]
+                  [(n + ".geojson", 1, 1 / len(PARIS)) for n in (["quartiers"] if area.PARTS else PARIS)] + ([] if area.PARTS else [("eclairage_meta.json", 1, 0.0)]))]
         if area.get("statues", True):
             parts.append(("wikidata", "wikidata", "Wikidata: public sculptures with a position", "wikidata", "where statues and busts stand", 1.0,
                           [(n + ".json", 2, 1 / len(WIKIDATA)) for n in WIKIDATA]))
@@ -262,6 +262,11 @@ def build() -> dict:
                  f"{reference.ROUND} taken all round at full size", "panoramax", "reference for drawing the fronts of each period; looked at, never shipped",
                  0 if done else 2 * (flat + reference.ROUND), 0 if done else (flat * 0.6 + reference.ROUND * 8) * MB, have)
         notes += _suggest(ext)
+    if area.PARTS:
+        # a map made of parts (compose.py) measures and draws nothing: of the sources above it reads OpenStreetMap, the
+        # City's quarters and counts, and the reference photographs of its review sheet. The rest is its parts' to fetch.
+        items[:] = [i for i in items if i["tag"].startswith(("overpass", "paris-traffic", "panoramax-reference")) or i["tag"] in ("paris-bike-counts", "paris-opendata")]
+        notes.append(f"This area is a map made of {len(area.PARTS)} parts ({', '.join(area.PARTS)}): each part has its own plan for what it is built from")
     if put.get("runs"):
         n, frm = sum(len(r["files"]) for r in put["runs"]), sorted({a for r in put["runs"] for a in r["from"]})
         notes.append(f"{n} of this area's files were put together from what {' and '.join(frm)} hold on disk, with no request "

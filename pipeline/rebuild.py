@@ -4,7 +4,7 @@ Every step keeps its output and skips its work when the output is there, so a re
 otherwise go unnoticed: the old cells would stand, cut to the old shape. Two stamps catch it.
 
 - `<interim>/built_for.json` holds the fingerprint of what places the area (its `outline`, the polygon
-  file it names, `arrondissements`, `origin`). When a run finds another fingerprint it clears the area's
+  file it names, `arrondissements`, `origin`, and whether it stands on the city's grid). When a run finds another fingerprint it clears the area's
   derived files (everything under its `interim` and `out`, less the agreement, the plan and this stamp)
   and builds again. Downloads are never touched by this.
 - `<raw>/areas/<name>/extent.json` holds the ground the area's own downloads were cut to. A smaller
@@ -38,6 +38,8 @@ CUT_TO_EXTENT = ("paris", "markets", "bdtopo", "wikidata", "lidar/tiles.json", "
 def fingerprint() -> str:
     o = area.get("outline") or {}
     parts = {"outline": o, "arrondissements": area.ARRONDISSEMENTS, "origin": area.get("origin")}
+    if area.CITY:                                         # the city's grid is another frame and other cells
+        parts["grid"] = [area.get("grid"), json.loads(area.FRAME.read_text())["x"], json.loads(area.FRAME.read_text())["y"], area.PARTS]
     if o.get("file") and (area.ROOT / o["file"]).exists():
         parts["file"] = hashlib.sha1((area.ROOT / o["file"]).read_bytes()).hexdigest()
     return hashlib.sha1(json.dumps(parts, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
@@ -91,6 +93,8 @@ def extent(ext) -> list[str]:
                 (aside / rel).parent.mkdir(parents=True, exist_ok=True)
                 f.rename(aside / rel)
                 moved.append(rel)
+        if moved:                                         # what they were cut to goes with them: they still serve, as a source (assemble.py)
+            (aside / "extent.json").write_text(EXTENT.read_text())
         grown = ext.difference(had).area
         print(f"the area reaches {grown:.0f} m2 past what its downloads were cut to: {len(moved)} of them set aside in {aside.relative_to(area.ROOT)}; "
               f"the plan lists them again", flush=True)

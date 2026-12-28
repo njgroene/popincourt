@@ -20,8 +20,8 @@ from PIL import Image, ImageDraw
 from shapely.affinity import scale
 from shapely.geometry import Point, Polygon
 
-from . import heights, infill, landmarks, lidar, roofs, test_area, trees
-from .common import OUT, load_origin
+from . import grid, heights, infill, landmarks, lidar, roofs, test_area, trees
+from .common import OUT, ground_altitude, load_origin
 
 PICTURE, FACTS = OUT / "shade.png", OUT / "shade.json"
 RES = 2.0        # metres per pixel
@@ -85,6 +85,9 @@ def run() -> dict:
         return json.loads(FACTS.read_text())
     ox, oy = load_origin()
     x0, y0, x1, y1 = test_area.polygon().buffer(MARGIN).bounds
+    if grid.CITY:                                         # on the city's grid the picture's points are the grid's: two areas' pictures lie on each other
+        x0, y0 = ox + np.floor((x0 - ox) / RES) * RES, oy + np.floor((y0 - oy) / RES) * RES
+        x1, y1 = ox + np.ceil((x1 - ox) / RES) * RES, oy + np.ceil((y1 - oy) / RES) * RES
     nx, ny = int(np.ceil((x1 - x0) / RES)), int(np.ceil((y1 - y0) / RES))
     to_px = lambda c: np.column_stack([(c[:, 0] - x0) / RES, (y1 - c[:, 1]) / RES])   # north up
 
@@ -109,10 +112,10 @@ def run() -> dict:
     gx, gy = np.meshgrid(x0 + (np.arange(nx) + 0.5) * RES, y1 - (np.arange(ny) + 0.5) * RES)
     if lidar.points() is not None:
         from . import terrain
-        datum = float(lidar.sample_dtm(lidar.dtm(), [ox], [oy])[0])   # the viewer's zero: the ground at the origin, as in export
+        datum = ground_altitude() or float(lidar.sample_dtm(lidar.dtm(), [ox], [oy])[0])   # the viewer's zero: the ground at the origin, as in export
         ground = terrain.level(gx.ravel(), gy.ravel()).reshape(ny, nx)   # the drawn ground: the streets' sheet, the track bed in its zone
     else:
-        datum = float(b.ground_z.mean())
+        datum = ground_altitude() or float(b.ground_z.mean())
         ground = np.full((ny, nx), datum)
     ground = np.where(np.isfinite(ground), ground, datum)
     top = np.maximum(ground, roof) - datum

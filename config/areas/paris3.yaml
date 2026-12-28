@@ -5,5 +5,6 @@ outline:
   kind: district
   limits_km2: [1.0, 1.4]
 origin: {station: Arts et Métiers}
+grid: city                     # on the city's one grid (config/city.json): its cells can be taken into the map
 landmarks: auto                # every landmark IGN names in the area gets a model (pipeline/landmarks.py)
 audits: [reference]            # reference photographs of dated fronts and the review sheet (pipeline/reference.py, review.py)
