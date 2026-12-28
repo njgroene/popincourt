@@ -13,6 +13,9 @@ and street photographs are kept once for all areas (shared.py), so only those no
 are estimates from what the 11th arrondissement cost per square kilometre (RATES), good to about half
 as much again. A source that takes more than 1.5 times its estimate stops the run and asks again.
 
+Before it counts, the plan puts together the files this area lacks and other areas hold between them
+(assemble.py): a map made of areas already built asks the servers for next to nothing.
+
 To draw the plan up, a few small requests are made without asking (consent.PROBES): the outline of the
 arrondissement, the index of LiDAR tiles and each new tile's size, and a count of what IGN maps as
 water and railway there, from which bundles are suggested. They are counted at the foot of the plan.
@@ -32,11 +35,8 @@ MB = 1024 ** 2
 # what the 11th cost: megabytes per km2 (of the bounding box for sources asked by box, of the query's polygon for OpenStreetMap)
 RATES = {"paris": 42.0, "bdtopo": 4.0, "wikidata": 0.5, "osm-base": 2.9, "osm-shops": 0.3, "osm-water": 0.3, "osm-extra": 0.5}
 ORTHO_TILE, LIDAR_TILE = 18.5 * MB, 130 * MB    # one 500 m aerial image; a LiDAR tile whose size the server would not give
-# the files each step leaves under data/raw/areas/<name>: what is missing from these is what is left to fetch. A step that
-# fetches something not listed here is stopped by the gate, and the next plan shows it as a line of its own.
-PARIS = ["arbres", "fountains_wallace", "furniture_bornes", "furniture_concessions", "furniture_eclairage", "furniture_env",
-         "furniture_transport", "kerbs_crossings", "kerbs_cycle", "kerbs_islands", "kerbs_medians", "kerbs_mixed", "kerbs_pavements",
-         "kerbs_separators", "quartiers", "streetlife_parking", "streetlife_terraces", "volumes_batis"]
+# the files each step leaves under data/raw/areas/<name> (the registers' names are assemble.PARIS): what is missing from these is
+# what is left to fetch. A step that fetches something not listed here is stopped by the gate, and the next plan shows it as a line of its own.
 WIKIDATA = ["box", "kinds", "details"]
 LICENCES = {"ign": "Licence Ouverte 2.0 (IGN)", "paris": "ODbL (Ville de Paris)", "osm": "ODbL (OpenStreetMap contributors)",
             "wikidata": "CC0 (Wikidata)", "panoramax": "CC BY-SA 4.0 (Panoramax contributors)"}
@@ -166,6 +166,9 @@ def build() -> dict:
     ext = _extent()
     from . import rebuild
     rebuild.extent(ext)                               # downloads cut to a smaller outline are set aside and planned again
+    from . import assemble
+    put = assemble.run(ext)                           # what other areas hold of this ground is not fetched again
+    PARIS = assemble.PARIS
     items: list[dict] = []
 
     def item(tag, source, licence, what, requests, size, on_disk, exact=False):
@@ -259,6 +262,10 @@ def build() -> dict:
                  f"{reference.ROUND} taken all round at full size", "panoramax", "reference for drawing the fronts of each period; looked at, never shipped",
                  0 if done else 2 * (flat + reference.ROUND), 0 if done else (flat * 0.6 + reference.ROUND * 8) * MB, have)
         notes += _suggest(ext)
+    if put.get("runs"):
+        n, frm = sum(len(r["files"]) for r in put["runs"]), sorted({a for r in put["runs"] for a in r["from"]})
+        notes.append(f"{n} of this area's files were put together from what {' and '.join(frm)} hold on disk, with no request "
+                     f"({assemble.RECORD.relative_to(area.ROOT)} lists them)")
     for tag, url in consent.refused().items():       # anything the gate stopped that no line above covers
         if not any(i["tag"] == tag and i["requests"] for i in items):
             item(tag, f"a request the plan had not foreseen ({url.split('?')[0]})", "ign" if "geopf" in url else "paris" if "paris" in url else "osm",

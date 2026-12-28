@@ -100,7 +100,10 @@ What to expect: 0.4 to 0.7 GB for a small neighbourhood whose LiDAR tiles are ne
 photographs the `fronts` step reads (about 900 per km², 0.35 MB each; `fronts: {photos: N}` sets
 another allowance, `fronts: false` leaves the step out). LiDAR tiles, aerial squares and street
 photographs are kept once for all areas: an area beside or over one already built fetches only what
-is new, and its plan says how much was on disk.
+is new, and its plan says how much was on disk. A map made of areas already built (several
+arrondissements as one) fetches next to nothing: the plan puts its files together from theirs and
+says so in a note. To grow such a map, build the new arrondissement by itself first, then add it to
+the merged area's config.
 
 ### 5. Run it
 

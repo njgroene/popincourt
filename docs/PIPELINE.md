@@ -165,7 +165,18 @@ only for buildings those leave short of a view, so an area that overlaps others,
 already built, asks for few: the plan for the 3rd, 10th and 11th as one map went from 8,163 photographs and
 106 aerial squares (5.6 GB) to at most 323 photographs and no square (0.15 GB) once the three areas' files
 were shared. Its allowance of new photographs is 900 per km² of ground no other area has photographed, and a
-tenth of the photographs on disk again, for the seams and for fronts only a newer photograph shows. Every
+tenth of the photographs on disk again, for the seams and for fronts only a newer photograph shows.
+
+The files cut to an area (the City's registers, IGN's footprints and named places, Wikidata's sculptures, the
+counts, the photograph catalogue, OpenStreetMap's answers, the reference photographs) are not fetched again
+either where other areas hold them: when the ground other areas' downloads were cut to covers a new area's,
+the plan first puts each file the area lacks together from theirs, record by record, each record once
+(`pipeline/assemble.py`; `data/raw/areas/<name>/assembled.json` lists what was put together and from which
+areas). Where one area's file already holds every record it is linked, not copied. A file that one of the
+source areas lacks stays in the plan. So a map made of areas already built costs next to nothing: the 3rd,
+10th and 11th as one map came down to one OpenStreetMap request (the water bundle, which the 3rd had not
+asked for) and its allowance of new photographs. The rule for growing the map follows: build an
+arrondissement by itself, then add it to the merged area's config. Every
 request goes through `pipeline/common.py` and is logged in `data/raw/requests.jsonl`. There is no size limit: the
 plan says what a run will fetch and nothing is fetched without an agreement (above).
 

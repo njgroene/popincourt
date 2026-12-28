@@ -11,7 +11,8 @@ Where things go:
   data/raw                      downloads shared by every area: LiDAR tiles, aerial squares and street
                                 photographs (shared.py), one OpenStreetMap extract per arrondissement,
                                 arrondissement outlines, the request ledger
-  data/raw/areas/<name>         downloads cut to this area's bounding box
+  data/raw/areas/<name>         downloads cut to this area's bounding box (put together from other areas'
+                                files where those cover its ground: assemble.py)
   data/areas/<name>/interim     intermediate files
   data/areas/<name>/out         what the viewer loads
   config/areas/<name>.origin.json   the local origin, written by the test_area step
