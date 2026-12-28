@@ -98,7 +98,9 @@ gate working. Show the new plan and ask again.
 
 What to expect: 0.4 to 0.7 GB for a small neighbourhood whose LiDAR tiles are new, plus the street
 photographs the `fronts` step reads (about 900 per km², 0.35 MB each; `fronts: {photos: N}` sets
-another allowance, `fronts: false` leaves the step out).
+another allowance, `fronts: false` leaves the step out). LiDAR tiles, aerial squares and street
+photographs are kept once for all areas: an area beside or over one already built fetches only what
+is new, and its plan says how much was on disk.
 
 ### 5. Run it
 

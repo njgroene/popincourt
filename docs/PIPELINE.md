@@ -157,8 +157,16 @@ The street photographs the `fronts` step reads came later and are not in the tab
 94 MB of catalogue metadata and 1,759 photographs, 557 MB, against a plan of 3,299 and 1.5 GB (the
 allowance; the step fetched only what it chose), in about 35 minutes at under two requests a second.
 
-LiDAR tiles are 1 km squares of 100 to 150 MB each and are shared between areas. Every request goes
-through `pipeline/common.py` and is logged in `data/raw/requests.jsonl`. There is no size limit: the
+LiDAR tiles are 1 km squares of 100 to 150 MB each and are shared between areas. So are the aerial
+squares (a fixed 500 m grid) and the street photographs (each named by its Panoramax id): they are kept
+once, under `data/raw/ign/ortho` and `data/raw/fronts/photos`, and an area fetches only those no area has
+(`pipeline/shared.py`). The `fronts` step chooses among the photographs on disk first and fetches new ones
+only for buildings those leave short of a view, so an area that overlaps others, or a map made of areas
+already built, asks for few: the plan for the 3rd, 10th and 11th as one map went from 8,163 photographs and
+106 aerial squares (5.6 GB) to at most 323 photographs and no square (0.15 GB) once the three areas' files
+were shared. Its allowance of new photographs is 900 per km² of ground no other area has photographed, and a
+tenth of the photographs on disk again, for the seams and for fronts only a newer photograph shows. Every
+request goes through `pipeline/common.py` and is logged in `data/raw/requests.jsonl`. There is no size limit: the
 plan says what a run will fetch and nothing is fetched without an agreement (above).
 
 ## The area config
@@ -182,15 +190,15 @@ plan says what a run will fetch and nothing is fetched without an agreement (abo
 | `markets` | `false` leaves out the open-air markets (`pipeline/markets.py`); their register is then not in the download plan. | `true` |
 | `busyness` | `false` leaves out the usual week of traffic (`pipeline/busyness.py`); its three registers are then not in the download plan. | `true` |
 | `eras` | `false` leaves out the period of each building (`pipeline/eras.py`): every front is then drawn by the one old rule. | `true` |
-| `fronts` | `false` leaves out the reading of fronts from street photographs (`pipeline/fronts.py`): every building then draws its period's variant by lot, and the photographs are not in the download plan. `{photos: N}` sets how many photographs the area may fetch. | `true`, 900 photographs per km² |
+| `fronts` | `false` leaves out the reading of fronts from street photographs (`pipeline/fronts.py`): every building then draws its period's variant by lot, and the photographs are not in the download plan. `{photos: N}` sets how many photographs the area may fetch; those already on disk from another area cost nothing and are not counted. | `true`, 900 photographs per km² of ground no other area has photographed |
 | `hours` | `false` leaves out the opening hours (`pipeline/hours.py`): every place is then drawn open at all hours, and every terrace out. | `true` |
 | `statues` | `false` leaves out the statues, busts and Wallace fountains of the registers (`pipeline/statues.py`). | `true` |
 | `audits` | Optional steps. `panoramax` (the photo-coverage audit of the first handoff); `reference` (a few street photographs of dated fronts, to look at when the rules for the fronts are drawn: `pipeline/reference.py`). | none |
 | `flyover` | Keyframes `[seconds, x, y, z, look-at x, y, z]` for `?fly=1` | no flight |
 | `layout: legacy` | Popincourt only: its files stay where they were before areas existed | |
 
-Where files go: `data/raw` holds downloads shared by all areas (LiDAR tiles, the OpenStreetMap
-extract of an arrondissement, the request ledger); `data/raw/areas/<name>` holds downloads cut to the
+Where files go: `data/raw` holds downloads shared by all areas (LiDAR tiles, aerial squares, street
+photographs, the OpenStreetMap extract of an arrondissement, the request ledger); `data/raw/areas/<name>` holds downloads cut to the
 area's bounding box, its own OpenStreetMap answers among them (`osm/<bundle>_<fingerprint>.json`, and
 `osm/reach.json`, the shape they were asked for); `data/areas/<name>/interim` and `.../out` hold the
 rest, with the plan, the agreement (`consent.json`), the runner's record of each step (`run.json`) and
@@ -226,7 +234,7 @@ viewer's frame is metres east and north of the origin.
 | `streetlife` | Paris terrace permits, on-street parking register | Terraces, bicycle racks, parked cars | **permit address and size from the register, nine layouts by street geometry, eight furniture sets weighted by nearby shops, parking occupancy drawn by lot**. Closed terraces are omitted |
 | `statues` | Wikidata (public sculptures with a position: three small SPARQL questions per area) + Paris drinking-fountain register (Wallace fountains) + optional corrections in `config/statues.yaml` | A stand-in for each statue, bust and Wallace fountain: a pedestal and a plain figure in one of a few poses | **position and what it is: from the registers; every size, most poses and the way it faces: by rule** |
 | `landmarks` | IGN BD TOPO (named places, bell towers) + OSM (which railway stations stand in the area) + LiDAR HD + hand files in `config/landmarks/` + the statues of the step before | A model for each church, town hall, museum, big venue and free-standing monument; a railway station where a hand file models it; the statues stood on the ground | which buildings: surveyed; walls and roof shape: measured; what is on the walls: by rule; a hand file overrides the fit |
-| `fronts` | Panoramax: the catalogue's metadata for the area (the weekly GeoParquet export, read remotely by bounding box), then photographs taken all round at 2048 px from the instance each is kept on | For each building it could read: red brick or not (periods 1895 to 1939), which of the period's four washes, which of its four bay widths (`fronts.json`); the share of brick among the read fronts, which the unread ones of those periods then follow | **which photographs: by rule, with no download (4 to 30 m before a front, near square, nothing built in the way, leafless months and few tree crowns first, two views a building, never more than the allowance); the reading: plain image arithmetic on the front set square by the footprint and the roof profile. A front not read keeps its variant by lot. No photograph, crop or sampled colour is shipped** |
+| `fronts` | Panoramax: the catalogue's metadata for the area (the weekly GeoParquet export, read remotely by bounding box), then photographs taken all round at 2048 px from the instance each is kept on | For each building it could read: red brick or not (periods 1895 to 1939), which of the period's four washes, which of its four bay widths (`fronts.json`); the share of brick among the read fronts, which the unread ones of those periods then follow | **which photographs: by rule, with no download (4 to 30 m before a front, near square, nothing built in the way, leafless months and few tree crowns first, two views a building, photographs already on disk before new ones, never more new ones than the allowance); the reading: plain image arithmetic on the front set square by the footprint and the roof profile. A front not read keeps its variant by lot. No photograph, crop or sampled colour is shipped** |
 | `export` | all of the above, plus `kerbs` (Paris street plan: pavements, reservations, islands, separators, crossings, cycle tracks) and `metro` (OSM) | The cells (GLB, 150 m grid), collision, heightfield, start point. The ground is the street sheet (`terrain.py`, under "The railway"): every street of the map at the level of the returns on its own axis, and the ground model drawn again round the stretches it had more than 0.3 m off | see below |
 | `pathcheck` | the shipped collision | Can the targets be walked to from where the player starts, without crossing a building or open water; is every bridge crossed; is any street cut off or closed off; `walk.png`, the map of it | checked, and repaired where it can be (below) |
 | `viewpoints`, `minimap` | OSM | Six review views; the map, with open water | by rule |
@@ -268,6 +276,7 @@ is `look`. Places are given in the viewer's metres, and the page gives the addre
 | `transit` | a station with no ground near it that can be walked away from | open: says which |
 | `eras` | no building of the area carries a year | noted: every front is drawn by the one old rule |
 | `fronts` | buildings with an open wall that could not be read: on no photographed street, hidden from every camera, or showing too little wall (leaves, sky, night, a wall the footprint misplaces) | noted, with the count of each: they keep the variant of their period drawn by lot |
+| `fronts` | the allowance of new photographs used up with buildings still short of a view (an area set beside others, whose allowance counts what they left on disk) | open: `fronts: {photos: N}` in the config allows more; set `fronts/choice.json` aside so that the step chooses again, and plan |
 | `fronts` | a photograph the catalogue lists that its host no longer has | noted; it is not asked for again (`fronts/gone.json`) |
 | `reference` | a photograph kept on a host that is not one of the photograph hosts (`consent.PHOTO_HOSTS`) | skips it and names the host in the index: nothing is fetched from there |
 | `review` | a period on the review sheet with no decision, or one that lapsed because the rules or the cells changed | open: names the sheet and the command to decide |

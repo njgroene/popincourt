@@ -8,7 +8,8 @@ pipeline to agree to (consent.py). There is no cap on downloads: there is this p
 
 Each line is one source: who publishes it and under which licence, what the pipeline wants it for, how
 many requests it will take and about how much it weighs, and what is already on disk. LiDAR tiles are
-exact (the server is asked for each tile's size); OpenStreetMap is one request per bundle; the rest
+exact (the server is asked for each tile's size); OpenStreetMap is one request per bundle; aerial squares
+and street photographs are kept once for all areas (shared.py), so only those no area has are counted; the rest
 are estimates from what the 11th arrondissement cost per square kilometre (RATES), good to about half
 as much again. A source that takes more than 1.5 times its estimate stops the run and asks again.
 
@@ -104,14 +105,20 @@ def _hits(layer: str, ext) -> int:
 
 
 def _town_halls(ext) -> list[str]:
-    """The town halls IGN names over the extent (their names only)."""
+    """The town halls IGN names on the extent (their names only). The question is asked by bounding box, so the
+    answer is cut to the extent here: a hall in the box and beyond the outline is not this area's. Nor is a mark
+    a hall: IGN keeps the halls of the 1st, 2nd and 4th arrondissements as 25 m2 marks on the one that replaced them."""
+    import shapely
     from .common import http_get
     x0, y0, x1, y1 = ext.bounds
     r = http_get("https://data.geopf.fr/wfs/ows", tag="ign-probe", params={
         "SERVICE": "WFS", "VERSION": "2.0.0", "REQUEST": "GetFeature", "TYPENAMES": "BDTOPO_V3:zone_d_activite_ou_d_interet",
-        "SRSNAME": "EPSG:2154", "OUTPUTFORMAT": "application/json", "COUNT": 20, "PROPERTYNAME": "toponyme,nature",
+        "SRSNAME": "EPSG:2154", "OUTPUTFORMAT": "application/json", "COUNT": 50, "PROPERTYNAME": "toponyme,nature,geometrie",
         "CQL_FILTER": f"nature='Mairie' AND BBOX(geometrie,{x0:.0f},{y0:.0f},{x1:.0f},{y1:.0f},'EPSG:2154')"})
-    return [f["properties"].get("toponyme") or "a town hall" for f in r.json().get("features", [])] if r.ok else []
+    if not r.ok:
+        return []
+    return [f["properties"].get("toponyme") or "a town hall" for f in r.json().get("features", [])
+            if f.get("geometry") and (g := shapely.geometry.shape(f["geometry"])).intersects(ext) and g.area >= 100.0]
 
 
 def _suggest(ext) -> list[str]:
@@ -123,11 +130,11 @@ def _suggest(ext) -> list[str]:
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(json.dumps({"water": _hits("BDTOPO_V3:surface_hydrographique", ext), "rail": _hits("BDTOPO_V3:troncon_de_voie_ferree", ext)}))
     seen, out = json.loads(f.read_text()), []
-    if "town_halls" not in seen:
-        seen["town_halls"] = _town_halls(ext)
+    if "halls" not in seen:                           # ("town_halls", in older files: every hall of the bounding box)
+        seen["halls"] = _town_halls(ext)
         f.write_text(json.dumps(seen))
     hand = {str(yaml.safe_load(p.read_text()).get("match")) for p in (area.CONFIG / "landmarks").glob("*.yaml")}
-    for name in seen["town_halls"]:
+    for name in seen["halls"]:
         if "auto" in area.LANDMARKS and name not in hand:
             out.append(f"IGN names a town hall here ({name}). It will be built from a fit, and the town hall rule will then ask for "
                        f"a hand model of it (config/landmarks/, docs/PIPELINE.md)")
@@ -187,13 +194,14 @@ def build() -> dict:
              sum((RAW / "lidar" / t["url"].rsplit("/", 1)[1]).stat().st_size for t in ts if t["on_disk"]), exact=True)
         import shapely
         from . import ortho
-        d = RAW_AREA / "ign" / "ortho"
-        need = [(k, tx, ty) for tx in range(int(x0 // ortho.TILE) * ortho.TILE, int(x1) + 1, ortho.TILE)
+        from . import shared
+        d = shared.folder(ortho.DIR)
+        need = [f"{k}_{tx}_{ty}.tif" for tx in range(int(x0 // ortho.TILE) * ortho.TILE, int(x1) + 1, ortho.TILE)
                 for ty in range(int(y0 // ortho.TILE) * ortho.TILE, int(y1) + 1, ortho.TILE)
                 if ext.intersects(shapely.box(tx, ty, tx + ortho.TILE, ty + ortho.TILE)) for k in ortho.LAYERS]
-        miss = [n for n in need if not (d / f"{n[0]}_{n[1]}_{n[2]}.tif").exists()]
-        item("ign-ortho", f"IGN aerial images (20 cm, colour and infrared): {len(need)} squares of 500 m", "ign",
-             "telling lawn from gravel from paving; never shipped", len(miss), len(miss) * ORTHO_TILE, _size(d))
+        miss = [n for n in need if not (d / n).exists()]
+        item("ign-ortho", f"IGN aerial images (20 cm, colour and infrared): {len(need)} squares of 500 m, shared between areas", "ign",
+             "telling lawn from gravel from paving; never shipped", len(miss), len(miss) * ORTHO_TILE, shared.size(ortho.DIR, need))
         # sources cut to the area's bounding box: what is left is the share of their files not yet on disk
         named = "auto" in area.LANDMARKS
         parts = [("ign-bdtopo", "bdtopo", "IGN BD TOPO: buildings, named places", "ign", "building footprints, which buildings are landmarks", 1.0,
@@ -233,11 +241,12 @@ def build() -> dict:
             item("panoramax-api", "Panoramax API", "panoramax", "the photo-coverage audit", 0 if have else 5, 0 if have else MB, 0)
         if fronts.wanted():                            # read by the fronts step, never shipped: exact once the photographs are chosen
             left = fronts.pending()
-            n = fronts.allowance(ext) if left is None else left
-            item(fronts.TAG, "Panoramax photographs taken all round, at 2048 px, from the IGN and OpenStreetMap France instances: "
-                 + (f"up to {n}" if left is None else f"{n} chosen and not yet on disk"), "panoramax",
+            n, held, held_bytes = fronts.to_fetch(ext) if left is None else (left, *fronts.on_disk())
+            item(fronts.TAG, "Panoramax photographs taken all round, at 2048 px, from the IGN and OpenStreetMap France instances, shared between areas: "
+                 + ((f"up to {n} new, {held} taken here are on disk from other areas" if held else f"up to {n}") if left is None
+                    else f"{n} chosen and not yet on disk"), "panoramax",
                  "reading each front: brick or stone, the wall's tone, bays, floors; never shipped", n, n * fronts.PHOTO_MB * MB,
-                 _size(fronts.PHOTOS), exact=False)
+                 held_bytes, exact=False)
         if "reference" in area.AUDITS:                 # photographs to look at when the rules are drawn: read by no step, never shipped
             from . import reference
             done = reference.INDEX.exists()

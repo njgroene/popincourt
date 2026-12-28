@@ -8,8 +8,9 @@ The active area is the AREA environment variable, else the one line of config/ac
 "popincourt". `python -m pipeline.run --area <name>` sets it for one run.
 
 Where things go:
-  data/raw                      downloads shared by every area: LiDAR tiles, one OpenStreetMap extract per
-                                arrondissement, arrondissement outlines, the request ledger
+  data/raw                      downloads shared by every area: LiDAR tiles, aerial squares and street
+                                photographs (shared.py), one OpenStreetMap extract per arrondissement,
+                                arrondissement outlines, the request ledger
   data/raw/areas/<name>         downloads cut to this area's bounding box
   data/areas/<name>/interim     intermediate files
   data/areas/<name>/out         what the viewer loads

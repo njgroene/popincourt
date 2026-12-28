@@ -200,7 +200,8 @@ def steps() -> list[dict]:
         s = _json(INTERIM / "fronts_stats.json")
         r, n = s["read"], s["buildings_read"]
         made = (f"{s['photographs']} photographs taken all round ({s['megabytes']} MB, of {s['round_photographs_in_the_catalogue']} in the catalogue; "
-                f"allowance {s['allowance']}); of {s['buildings_before_a_camera']} buildings standing before a camera {s['buildings_with_a_view']} have a clear view and {n} were read: brick or not {r['brick']} "
+                + (f"{s['on_disk_already']} were on disk from other areas; " if s.get("on_disk_already") else "") +
+                f"allowance {s['allowance']}{' new ones' if s.get('on_disk_already') else ''}); of {s['buildings_before_a_camera']} buildings standing before a camera {s['buildings_with_a_view']} have a clear view and {n} were read: brick or not {r['brick']} "
                 f"(brick {s['brick']['yes']}), wash {r['k']}, bays {r['bay']}; the others keep their period's variant by lot")
         lost = sum(s["views_unread"].values())
         return made, OK, (f"{lost} of {s['views']} views showed too little wall (leaves, sky, night)" if lost else "")

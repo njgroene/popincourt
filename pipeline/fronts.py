@@ -26,6 +26,7 @@ shipped: the colours stay the drawn washes of look.ts. The photographs stay unde
 from __future__ import annotations
 
 import json
+import os
 import zlib
 from collections import Counter, defaultdict
 
@@ -33,11 +34,11 @@ import numpy as np
 import shapely
 from shapely.geometry.polygon import orient
 
-from . import area as area_cfg, consent, eras, heights, issues, roofs
-from .common import INTERIM, RAW_AREA
+from . import area as area_cfg, consent, eras, heights, issues, roofs, shared
+from .common import INTERIM, RAW, RAW_AREA
 
 DIR = RAW_AREA / "fronts"
-PHOTOS = DIR / "photos"
+KEPT = "fronts/photos"                   # under data/raw: a photograph is the same file whichever area reads it (shared.py)
 CHOICE = DIR / "choice.json"
 GONE = DIR / "gone.json"                 # photographs the catalogue lists and the host no longer has: not asked for twice
 SHEET = DIR / "sheet"
@@ -47,6 +48,7 @@ TAG = consent.FRONTS_TAG
 # where each instance keeps its 2048-pixel files; the rest of the address follows from the photograph's id
 STORE = {"ign": "https://panoramax-storage-public-fast.s3.gra.perf.cloud.ovh.net", "osm-fr": "https://panoramax.openstreetmap.fr"}
 PER_KM2, PHOTO_MB = 900, 0.45            # photographs allowed per square kilometre; what one weighs, about
+SEAM = 0.1                               # where other areas' photographs are on disk: this share of them again may be fetched new
 MIN_FRONT, NEAR, FAR, SLANT = 5.0, 4.0, 30.0, 0.7        # a front's least length; how far in front of it; how far off square (tan)
 VIEWS, TOP = 2, 4                        # views wanted per building; candidates kept per building
 CAMERA, PXM = 2.2, 8                     # the camera's height above the street; pixels per metre on the wall
@@ -59,15 +61,74 @@ def wanted() -> bool:
     return area_cfg.get("fronts", True) is not False and area_cfg.get("eras", True) is not False
 
 
+def photo_dir():
+    """The folder of the photographs, shared between areas."""
+    return shared.folder(KEPT)
+
+
+def _outline(ground=None):
+    """The area's outline; before it is made, what the config alone gives of it, else `ground` (what the plan knows
+    of the area: the plan must not build the outline, which may need a download)."""
+    from . import rebuild, test_area
+    if test_area.OUT_FILE.exists() and not rebuild.stale():
+        return test_area.polygon()
+    o = test_area.outline_geometry()
+    return o if o is not None else ground if ground is not None else test_area.polygon()
+
+
 def allowance(ground=None) -> int:
-    """The most photographs this area may fetch. `ground` is what the plan knows of the area before its outline is made."""
+    """The most photographs this area may fetch where no other area has fetched any. `ground`: see _outline."""
     f = area_cfg.get("fronts")
     if isinstance(f, dict) and f.get("photos"):
         return int(f["photos"])
-    from . import test_area
-    if ground is not None and not test_area.OUT_FILE.exists():   # the plan must not build the outline: that may need a download
-        return int(round(PER_KM2 * ground.area / 1e6))
-    return int(round(PER_KM2 * test_area.polygon().area / 1e6))
+    return int(round(PER_KM2 * _outline(ground).area / 1e6))
+
+
+def elsewhere(outline):
+    """What other areas have fetched here already: the ground whose fronts they chose photographs for (their
+    outlines), and the photographs of theirs on disk that were taken on this area's ground, {id: file}."""
+    import geopandas as gpd
+    d = photo_dir()
+    have = {e.name[:-4] for e in os.scandir(d) if e.name.endswith(".jpg")}
+    grounds, at = [], {}
+    for f in sorted(RAW.glob("areas/*/fronts/choice.json")):
+        o = area_cfg.ROOT / "data" / "areas" / f.parent.parent.name / "out" / "test_area.geojson"
+        if f == CHOICE or not o.exists():
+            continue
+        chosen = json.loads(f.read_text())["photos"]
+        got = {pid: (p["x"], p["y"]) for pid, p in chosen.items() if pid in have}
+        if len(got) < 0.9 * len(chosen):                 # its photographs are not on this disk: its ground is still to do
+            continue
+        at.update(got)
+        grounds.append(gpd.read_file(o).to_crs(2154).geometry.iloc[0])
+    if not at:
+        return shapely.Polygon(), {}
+    ids = list(at)
+    here = shapely.contains(shapely.buffer(outline, 100.0), shapely.points(np.array([at[i] for i in ids])))
+    return shapely.union_all(grounds), {i: d / f"{i}.jpg" for i, k in zip(ids, here) if k}
+
+
+def to_fetch(ground=None) -> tuple[int, int, int]:
+    """(the most photographs this area may still fetch, how many taken on its ground are on disk from other areas,
+    their bytes). A photograph on disk costs nothing, so the allowance is on the new ones only: PER_KM2 over the
+    ground no other area has photographed, and SEAM of what is on disk again, for the fronts along the seams and
+    those only a photograph taken since can show."""
+    cap = allowance(ground)
+    o = _outline(ground)
+    done, held = elsewhere(o)
+    f = area_cfg.get("fronts")
+    if not held or (isinstance(f, dict) and f.get("photos")):
+        return cap, len(held), sum(p.stat().st_size for p in held.values())
+    new = PER_KM2 * o.difference(done).area / 1e6 + SEAM * len(held)
+    return min(cap, int(round(new))), len(held), sum(p.stat().st_size for p in held.values())
+
+
+def on_disk() -> tuple[int, int]:
+    """Of the photographs chosen for this area: how many are on disk, and their bytes."""
+    d = photo_dir()
+    fs = [d / f"{p}.jpg" for p in json.loads(CHOICE.read_text())["photos"]] if CHOICE.exists() else []
+    fs = [f for f in fs if f.exists()]
+    return len(fs), sum(f.stat().st_size for f in fs)
 
 
 def address(pid: str, instance: str) -> str | None:
@@ -80,7 +141,8 @@ def pending() -> int | None:
     if not CHOICE.exists():
         return None
     gone = set(json.loads(GONE.read_text())) if GONE.exists() else set()
-    return sum(1 for p in json.loads(CHOICE.read_text())["photos"] if p not in gone and not (PHOTOS / f"{p}.jpg").exists())
+    d = photo_dir()
+    return sum(1 for p in json.loads(CHOICE.read_text())["photos"] if p not in gone and not (d / f"{p}.jpg").exists())
 
 
 # ---------------------------------------------------------------------------------------------- which photographs
@@ -111,7 +173,10 @@ def _walls(b, era_of, prof):
 
 
 def choose() -> dict:
-    """Which photographs to fetch, and which front each is for. Nothing is downloaded but the metadata."""
+    """Which photographs to read, and which front each is for. Nothing is downloaded but the metadata.
+
+    Photographs already on disk (another area fetched them) are chosen from first, as far as they serve; new ones
+    are then chosen only for the buildings still short of a view, and never more of them than `to_fetch` allows."""
     if CHOICE.exists():
         return json.loads(CHOICE.read_text())
     from scipy.spatial import cKDTree
@@ -120,7 +185,7 @@ def choose() -> dict:
     items = panoramax.items()
     items = items[(items.field_of_view == 360) & items.source_instance.isin(list(STORE)) & items.azimuth.notna()].reset_index(drop=True)
     walls, built = _walls(b, era_of, prof)
-    cap = allowance()
+    cap, _, _ = to_fetch()
     empty = {"allowance": cap, "fronts": len(walls), "photos": {}, "views": []}
     if not len(items) or not walls:
         DIR.mkdir(parents=True, exist_ok=True)
@@ -187,29 +252,40 @@ def choose() -> dict:
     need = {bid: VIEWS for bid in per}
     gain = lambda pi: sum(s for bid, s, _ in by_photo[pi] if need[bid] > 0)
     import heapq
-    heap = [(-gain(pi), pi) for pi in by_photo]
-    heapq.heapify(heap)
     photos, views = {}, []
-    while heap and len(photos) < cap:
-        g, pi = heapq.heappop(heap)
-        now = gain(pi)
-        if now < 0.3:
-            if -g < 0.3:
-                break
-            continue
-        if now < -g - 1e-9:                              # others were chosen since: its worth has gone down
-            heapq.heappush(heap, (-now, pi))
-            continue
-        r = items.iloc[pi]
-        photos[r.id] = {"instance": r.source_instance, "when": str(r.datetime)[:10], "camera": r.camera_model, "licence": r.licence,
-                        "x": round(float(px[pi]), 2), "y": round(float(py[pi]), 2), "azimuth": round(float(r.azimuth), 1)}
-        for bid, s, wi in by_photo[pi]:
-            if need[bid] > 0:
-                need[bid] -= 1
-                _, a, c, L, _, _, wall = walls[wi]
-                views.append({"bid": bid, "photo": r.id, "a": [round(float(a[0]), 2), round(float(a[1]), 2)],
-                              "c": [round(float(c[0]), 2), round(float(c[1]), 2)], "wall": round(wall, 2), "score": round(s, 3)})
-    out = {"allowance": cap, "fronts": len(walls), "round_photographs_in_the_catalogue": int(len(items)),
+
+    def take(pool, most):
+        heap = [(-gain(pi), pi) for pi in pool]
+        heapq.heapify(heap)
+        taken = 0
+        while heap and taken < most:
+            g, pi = heapq.heappop(heap)
+            now = gain(pi)
+            if now < 0.3:
+                if -g < 0.3:
+                    break
+                continue
+            if now < -g - 1e-9:                          # others were chosen since: its worth has gone down
+                heapq.heappush(heap, (-now, pi))
+                continue
+            r = items.iloc[pi]
+            taken += 1
+            photos[r.id] = {"instance": r.source_instance, "when": str(r.datetime)[:10], "camera": r.camera_model, "licence": r.licence,
+                            "x": round(float(px[pi]), 2), "y": round(float(py[pi]), 2), "azimuth": round(float(r.azimuth), 1)}
+            for bid, s, wi in by_photo[pi]:
+                if need[bid] > 0:
+                    need[bid] -= 1
+                    _, a, c, L, _, _, wall = walls[wi]
+                    views.append({"bid": bid, "photo": r.id, "a": [round(float(a[0]), 2), round(float(a[1]), 2)],
+                                  "c": [round(float(c[0]), 2), round(float(c[1]), 2)], "wall": round(wall, 2), "score": round(s, 3)})
+        return taken, any(gain(pi) >= 0.3 for _, pi in heap)
+
+    kept_ids = {e.name[:-4] for e in os.scandir(photo_dir())}
+    ids = items.id.to_numpy()
+    kept, _ = take([pi for pi in by_photo if ids[pi] in kept_ids], len(by_photo))     # on disk: they cost nothing
+    new, more = take([pi for pi in by_photo if ids[pi] not in kept_ids], cap)
+    out = {"allowance": cap, "on_disk_already": kept, "new": new, "allowance_used_up": bool(more),
+           "fronts": len(walls), "round_photographs_in_the_catalogue": int(len(items)),
            "buildings_before_a_camera": len({walls[wi][0] for wi, _, _ in cand}),
            "buildings_with_a_view": len({v["bid"] for v in views}), "buildings_with_a_front": len({w[0] for w in walls}),
            "photos": photos, "views": views}
@@ -221,17 +297,17 @@ def choose() -> dict:
 def fetch(choice: dict) -> tuple[int, int]:
     """The chosen photographs not yet on disk. Returns (on disk, gone from their host)."""
     from .reference import _fetch
-    PHOTOS.mkdir(parents=True, exist_ok=True)
+    d = photo_dir()
     gone = json.loads(GONE.read_text()) if GONE.exists() else {}
     for pid, p in choice["photos"].items():
-        dest = PHOTOS / f"{pid}.jpg"
+        dest = d / f"{pid}.jpg"
         if dest.exists() or pid in gone:
             continue
         why = _fetch(address(pid, p["instance"]), dest, TAG)
         if why:
             gone[pid] = why
             GONE.write_text(json.dumps(gone, indent=1))
-    return sum((PHOTOS / f"{p}.jpg").exists() for p in choice["photos"]), sum(p in gone for p in choice["photos"])
+    return sum((d / f"{p}.jpg").exists() for p in choice["photos"]), sum(p in gone for p in choice["photos"])
 
 
 # ---------------------------------------------------------------------------------------------- reading a front
@@ -432,6 +508,7 @@ def run() -> dict | None:
     from PIL import Image
     choice = choose()
     have, gone = fetch(choice)
+    PHOTOS = photo_dir()
     era_of = eras.load()
     cache = DIR / "readings.json"                         # one reading per view; kept, so a second run reads nothing twice
     done = json.loads(cache.read_text()) if cache.exists() else {}
@@ -483,7 +560,8 @@ def run() -> dict | None:
              "buildings_before_a_camera": choice.get("buildings_before_a_camera", 0), "buildings_with_a_view": len(with_view),
              "buildings_read": len(result), "photographs": have, "photographs_gone": gone, "allowance": choice["allowance"],
              "round_photographs_in_the_catalogue": choice.get("round_photographs_in_the_catalogue", 0),
-             "megabytes": round(sum(f.stat().st_size for f in PHOTOS.glob("*.jpg")) / 1024 ** 2, 1) if PHOTOS.exists() else 0.0,
+             "megabytes": round(on_disk()[1] / 1024 ** 2, 1), "on_disk_already": choice.get("on_disk_already", 0),
+             "allowance_used_up": choice.get("allowance_used_up", False),
              "views": len(choice["views"]), "views_unread": dict(unread),
              "read": {k: sum(k in f for f in result.values()) for k in ("brick", "k", "bay")},
              "brick": {"yes": sum(f.get("brick") is True for f in result.values()), "no": sum(f.get("brick") is False for f in result.values())}}
@@ -493,6 +571,10 @@ def run() -> dict | None:
     for f, text in ((RESULT, json.dumps(result, separators=(",", ":"))), (STATS, json.dumps(stats, indent=1))):
         if not f.exists() or f.read_text() != text:       # the export is made again when this is newer than its cells
             f.write_text(text)
+    if stats["allowance_used_up"]:
+        issues.found("fronts_allowance", f"the allowance of {choice['allowance']} new photographs was used up with buildings still short of a view",
+                     todo=f"`fronts: {{photos: N}}` in {area_cfg.FILE.name} allows N new ones; then move {CHOICE.relative_to(area_cfg.ROOT)} aside, so that the step chooses again, and plan",
+                     step="fronts")
     without = stats["buildings_with_a_front"] - len(result)
     if without:
         issues.found("fronts_not_read", f"{without} of {stats['buildings_with_a_front']} buildings with an open wall were not read from a photograph: "
