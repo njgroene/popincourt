@@ -644,6 +644,110 @@ def _hand_files() -> list[dict]:
     return out
 
 
+def _skin_rings(q: dict, file: str = "") -> list[list[list[float]]]:
+    """The sections of a `skin` as rings of points in the file's frame (a, c, z): a sculpted body, a limb, a fall
+    of cloth. Each section is `{at: [a, c, z], r: [ra, rc]}`: a rounded outline round `at`, `ra` its half-width
+    along a and `rc` along c (one number: a circle). It lies level, or square to the line through the sections'
+    middles when the skin says `path: free` (an arm, a tail). A section may also carry
+      turn: deg                       its outline turned about its middle
+      power: p                        2 is an ellipse; more is squarer (4: a rounded slab), less is a lozenge
+      folds: [n, depth, phase_deg]    n soft waves round it, each `depth` of the radius deep: a wreath, a flame
+      pleats: [n, depth, phase_deg]   n folds with round ridges and sharp valleys: drapery, a mane. The valleys are
+                                      creases, which the viewer draws as ink lines; `sides` should be a multiple of n
+      bulge: [[deg, amount, width_deg], ...]   the outline pushed out (or in, amount < 0) towards `deg`, anticlockwise
+                                      from the section's a: a knee under a robe, a nose, a hollow back.
+      ridge: [[deg, amount, width_deg], ...]   the same with a sharp top (or, amount < 0, a sharp groove): a shin, a
+                                      brow, a spine, the edge of a fold. An edge is a crease, and the viewer inks it.
+    The mesher runs a smooth surface through the rings (`between` more of them from one section to the next)."""
+    n, free = int(q.get("sides", 14)), q.get("path", "level") == "free"
+    sec = q["sections"]
+    if len(sec) < 2:
+        raise ValueError(f"{file}: a skin has two sections or more")
+    at = np.array([[float(v) for v in s_["at"]] for s_ in sec])
+    th = 2 * np.pi * np.arange(n) / n
+    rings, u_prev = [], None
+    for k, s_ in enumerate(sec):
+        r = s_.get("r", 0.2)
+        ra, rc = (float(r[0]), float(r[1])) if isinstance(r, (list, tuple)) else (float(r), float(r))
+        pw = float(s_.get("power", 2.0))
+        rad = 1.0 / np.maximum((np.abs(np.cos(th)) / max(ra, 1e-4)) ** pw + (np.abs(np.sin(th)) / max(rc, 1e-4)) ** pw, 1e-12) ** (1.0 / pw)
+        for deg, amount, width in s_.get("bulge", []):
+            d = (th - np.radians(float(deg)) + np.pi) % (2 * np.pi) - np.pi
+            rad = rad * (1.0 + float(amount) * np.exp(-(d / np.radians(float(width))) ** 2))
+        for deg, amount, width in s_.get("ridge", []):     # a tent, its top on a point of the outline: an edge the ink draws
+            mid = np.round(np.radians(float(deg)) / (2 * np.pi / n)) * (2 * np.pi / n)
+            d = (th - mid + np.pi) % (2 * np.pi) - np.pi
+            rad = rad * (1.0 + float(amount) * np.clip(1.0 - np.abs(d) / np.radians(float(width)), 0.0, 1.0))
+        if s_.get("folds"):
+            fn, depth, phase = (list(s_["folds"]) + [0.0])[:3]
+            rad = rad * (1.0 + float(depth) * np.cos(float(fn) * th + np.radians(float(phase))))
+        if s_.get("pleats"):                               # round ridges and sharp valleys; a valley falls on a point of the outline
+            fn, depth, phase = (list(s_["pleats"]) + [0.0])[:3]
+            ph = np.round(np.radians(float(phase)) / (2 * np.pi / n)) * (2 * np.pi / n)
+            rad = rad * (1.0 + float(depth) * (2.0 * np.abs(np.sin(float(fn) * (th - ph) / 2.0)) - 1.0))
+        tt = th + np.radians(float(s_.get("turn", 0.0)))
+        if free:
+            t = at[min(k + 1, len(at) - 1)] - at[max(k - 1, 0)]
+            t = t / max(np.linalg.norm(t), 1e-9)
+            ref = u_prev if u_prev is not None else (np.array([1.0, 0.0, 0.0]) if abs(t[0]) < 0.9 else np.array([0.0, 1.0, 0.0]))
+            u = ref - (ref @ t) * t                        # carried from section to section, so the outline does not spin
+            u = u / max(np.linalg.norm(u), 1e-9)
+            v = np.cross(t, u)
+            u_prev = u
+        else:
+            u, v = np.array([1.0, 0.0, 0.0]), np.array([0.0, 1.0, 0.0])
+        ring = at[k] + np.outer(rad * np.cos(tt), u) + np.outer(rad * np.sin(tt), v)
+        rings.append([[float(x) for x in pnt] for pnt in ring])
+    return rings
+
+
+def _sprig(q: dict) -> list[dict]:
+    """A `sprig` as plain parts in the file's frame: a stem (`from`, `to`, `r`) and `leaves` leaves along it, each
+    `leaf: [length, width]`, standing `out_deg` off the stem and turning round it leaf after leaf (or, with
+    `flat: [a, c, z]`, to the left and the right by turns in the plane that faces that way: a palm, a spray laid
+    on a wall). `first` is how far up the stem the leaves begin (0 to 1); the last leaf ends the stem."""
+    p0, p1 = np.array(q["from"], float), np.array(q["to"], float)
+    t = p1 - p0
+    length = max(float(np.linalg.norm(t)), 1e-6)
+    t = t / length
+    r = q.get("r", 0.02)
+    r0, r1 = r if isinstance(r, list) else (r, r * 0.6)
+    mat, n = q.get("material", "stone"), int(q.get("leaves", 8))
+    ll, lw = (float(v) for v in q.get("leaf", [0.3, 0.1]))
+    out_ = np.radians(float(q.get("out_deg", 50.0)))
+    first, thick = float(q.get("first", 0.3)), float(q.get("thick", 0.012))
+    if q.get("flat"):
+        f = np.array(q["flat"], float)
+        u = np.cross(f, t)
+    else:
+        u = np.cross(t, [0.0, 0.0, 1.0]) if abs(t[2]) < 0.95 else np.array([1.0, 0.0, 0.0])
+    u = u / max(float(np.linalg.norm(u)), 1e-9)
+    v = np.cross(t, u)
+    parts = [{"limb": {"from": p0.tolist(), "to": p1.tolist(), "r": [float(r0), float(r1)], "sides": int(q.get("sides", 5)), "material": mat}}]
+    for k in range(n):
+        f_ = first + (1.0 - first) * k / max(n - 1, 1)
+        base = p0 + t * length * f_
+        if k == n - 1:
+            d = t
+        else:
+            ang = (np.pi * k) if q.get("flat") else np.radians(137.5 * k + float(q.get("turn_deg", 0.0)))
+            side = u * np.cos(ang) + v * np.sin(ang)
+            d = t * np.cos(out_) + side * np.sin(out_)
+        size = 1.0 - float(q.get("taper", 0.25)) * f_         # the leaves smaller towards the tip
+        mid, tip = base + d * ll * 0.5 * size, base + d * ll * size
+        w = np.cross(f, d) if q.get("flat") else np.cross(t, d)   # the blade's width: in the spray's plane, or round the stem
+        if np.linalg.norm(w) < 1e-6:
+            w = u
+        ref = np.array([1.0, 0.0, 0.0]) if abs(d[0]) < 0.9 else np.array([0.0, 1.0, 0.0])     # the frame `_skin_rings` gives this leaf
+        lu = ref - (ref @ d) * d
+        lu = lu / np.linalg.norm(lu)
+        turn = float(np.degrees(np.arctan2(w @ np.cross(d, lu), w @ lu)))
+        parts.append({"skin": {"path": "free", "sides": 4, "between": 1, "material": mat, "sections": [
+            {"at": base.tolist(), "r": 0.01, "turn": turn}, {"at": mid.tolist(), "r": [lw * 0.5 * size, thick], "turn": turn},
+            {"at": tip.tolist(), "r": 0.006, "turn": turn}]}})
+    return parts
+
+
 def _resolve(hand: dict, lm: dict) -> list[dict]:
     """The solids of a hand file in world coordinates. Its frame: the origin is the middle of the fitted
     landmark (a monument's axis) unless `origin: [x, y]` (Lambert-93) is given; `axis_deg` turns the frame,
@@ -670,6 +774,14 @@ def _resolve(hand: dict, lm: dict) -> list[dict]:
                 turns = q.get("about_deg", 0.0)
                 for t_ in turns if isinstance(turns, list) else [turns]:
                     solids(q["parts"], rot + float(t_), off, flip)
+                continue
+            if kind == "ring":                            # the parts stood n times round the axis, evenly: dentils, rosettes, the swags of a garland
+                n_ = int(q["n"])
+                for k in range(n_):
+                    solids(q["parts"], rot + float(q.get("start_deg", 0.0)) + 360.0 * k / n_, off, flip)
+                continue
+            if kind == "sprig":                           # a stem with leaves along it: a branch, a palm, an ear of wheat
+                solids(_sprig(q), rot, off, flip)
                 continue
             if kind == "mirror":                          # the parts, and the same again on the other side of the axis (c to -c)
                 solids(q["parts"], rot, off, flip)
@@ -726,6 +838,10 @@ def _resolve(hand: dict, lm: dict) -> list[dict]:
                 r0, r1 = (r if isinstance(r, list) else [r, r])
                 out.append({"type": "limb", "p0": [*R(a0, c0), float(z0)], "p1": [*R(a1, c1), float(z1)], "r": [float(r0), float(r1)], "sides": int(q.get("sides", 6)),
                             "material": mat, "top": float(max(z0 + r0, z1 + r1))})
+            elif kind == "skin":
+                rings = _skin_rings(q, hand["file"])
+                out.append({"type": "skin", "rings": [[[*R(a, c), float(z)] for a, c, z in ring] for ring in rings], "between": int(q.get("between", 2)),
+                            "caps": bool(q.get("caps", True)), "material": mat, "top": float(max(z for ring in rings for _, _, z in ring))})
             elif kind in ("ribbon", "stairs", "railing", "truss"):
                 # these three run along the frame's a axis, or across it (`across: true`: heights against c, `a` gives the width)
                 P = (lambda s_, t_: R(t_, s_)) if q.get("across") else R
@@ -768,7 +884,7 @@ def _resolve(hand: dict, lm: dict) -> list[dict]:
                                 out.append({"type": "limb", "p0": [*P(a[i - 1], c_), float(z[i - 1] + za)], "p1": [*P(ai, c_), float(zi + zb)], "r": [bar, bar], "sides": 4 if big else 3,
                                             "material": mat, "top": float(max(z[i - 1], zi) + h_)})
             else:
-                raise ValueError(f"{hand['file']}: unknown solid {kind!r}; spindle, box, limb, ribbon, stairs, railing, truss, figure, group, mirror or row")
+                raise ValueError(f"{hand['file']}: unknown solid {kind!r}; spindle, box, limb, skin, sprig, ribbon, stairs, railing, truss, figure, group, ring, mirror or row")
 
     solids(hand.get("parts", []), 0.0)
     return out
@@ -1128,6 +1244,8 @@ def anchor(h: dict) -> list[float]:
     """Where a hand solid stands, as one point: the export sorts the solids of a wide model into its cells by it."""
     if h["type"] == "spindle":
         return [float(v) for v in h["centre"]]
+    if h["type"] == "skin":
+        return [float(v) for v in np.mean(np.asarray(h["rings"], float).reshape(-1, 3)[:, :2], axis=0)]
     pts = h["ring"] if h["type"] == "box" else [h["p0"][:2], h["p1"][:2]] if h["type"] == "limb" else [p[:2] for p in h["left"] + h["right"]]
     return [float(v) for v in np.mean(np.asarray(pts, float), axis=0)]
 
@@ -1331,9 +1449,64 @@ def add(m, lm: dict, ground: float, base: float, cls_wall: int, cls_roof: int, t
                         continue
                     tri3(q if nrm @ (q.mean(axis=0) - mid) > 0 else q[::-1], col)
 
+    def skin(h):
+        """A smooth surface through rings of points: a curve through each ring's k-th point, and normals that turn
+        with the surface, so that a body or a fall of cloth is shaded as one form and not as facets."""
+        K = np.asarray(h["rings"], float)                  # (sections, sides, 3)
+        K[..., 2] += ground
+        nb, (S, N, _) = max(int(h.get("between", 2)), 0), K.shape
+        rows = []
+        for i in range(S - 1):                             # Catmull-Rom from one section to the next
+            p0, p1, p2, p3 = K[max(i - 1, 0)], K[i], K[i + 1], K[min(i + 2, S - 1)]
+            for t in np.arange(nb + 1) / (nb + 1.0):
+                rows.append(0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))
+        rows.append(K[-1])
+        P = np.asarray(rows)                               # (M, N, 3)
+        M = len(P)
+        up = np.empty_like(P)
+        up[1:-1], up[0], up[-1] = P[2:] - P[:-2], P[1] - P[0], P[-1] - P[-2]
+        mid = P.mean(axis=1, keepdims=True)
+
+        def normal(along):
+            nrm = np.cross(along, up)
+            nrm *= np.where(np.einsum("ijk,ijk->ij", nrm, P - mid) < 0, -1.0, 1.0)[..., None]
+            ln = np.linalg.norm(nrm, axis=2, keepdims=True)
+            return np.where(ln > 1e-9, nrm / np.maximum(ln, 1e-9), (P - mid) / np.maximum(np.linalg.norm(P - mid, axis=2, keepdims=True), 1e-9))
+
+        # the surface turns smoothly from point to point round a ring, except at a crease (a pleat's valley, a slab's
+        # corner): there each side keeps its own normal, and the viewer's ink finds the line
+        ahead, behind = np.roll(P, -1, axis=1) - P, P - np.roll(P, 1, axis=1)
+        n_a, n_b, n_s = normal(ahead), normal(behind), normal(ahead + behind)
+        crease = np.einsum("ijk,ijk->ij", n_a, n_b) < np.cos(np.radians(SKIN_CREASE))
+        n_a, n_b = np.where(crease[..., None], n_a, n_s), np.where(crease[..., None], n_b, n_s)
+        col = paint(h.get("material", "stone"))
+        # each strip between two points of the rings carries its own points: (row, j) with the normal of its side
+        # ahead, then (row, j + 1) with the normal of its side behind
+        pos = np.concatenate([P, np.roll(P, -1, axis=1)], axis=0).reshape(-1, 3)
+        nrm = np.concatenate([n_a, np.roll(n_b, -1, axis=1)], axis=0).reshape(-1, 3)
+        a = (np.arange(M - 1)[:, None] * N + np.arange(N)[None, :]).ravel()
+        b = a + M * N
+        quads = np.column_stack([a, b, b + N, a, b + N, a + N]).reshape(-1, 3)
+        # every triangle turned to face away from the middle of its own stretch of the skin
+        tn = np.cross(pos[quads[:, 1]] - pos[quads[:, 0]], pos[quads[:, 2]] - pos[quads[:, 0]])
+        out_ = np.einsum("ij,ij->i", tn, pos[quads].mean(axis=1) - np.repeat(mid[:, 0], N, axis=0)[quads[:, 0]]) < 0
+        quads[out_] = quads[out_][:, ::-1]
+        m.add(pos, nrm, col, np.zeros((len(pos), 2)), (1, 1), quads.ravel())
+        if h.get("caps", True):
+            for ring, other in ((P[0], P[1]), (P[-1], P[-2])):
+                c = ring.mean(axis=0)
+                if np.linalg.norm(ring - c, axis=1).max() < 1e-3:
+                    continue
+                away_ = c + (c - other.mean(axis=0))
+                for i in range(N):
+                    t_ = np.array([c, ring[i], ring[(i + 1) % N]])
+                    if np.cross(t_[1] - t_[0], t_[2] - t_[0]) @ (away_ - c) < 0:
+                        t_ = t_[::-1]
+                    tri3(t_, col)
+
     for k, h in enumerate(lm.get("hand", [])):
         if only is None or k in only:
-            {"spindle": spindle, "box": box, "limb": limb, "ribbon": ribbon}[h["type"]](h)
+            {"spindle": spindle, "box": box, "limb": limb, "ribbon": ribbon, "skin": skin}[h["type"]](h)
     if only is not None:
         return
 

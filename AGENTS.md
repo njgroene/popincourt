@@ -158,7 +158,7 @@ platform roofs. Take what the parts are from what is published about the buildin
 header which is which. `config/landmarks/gare_de_l_est.yaml` and `gare_du_nord.yaml` are the examples;
 `mirror` and `row` keep a long symmetrical front short, `walls: fan` and `walls: glazed` are a station's
 walls (`walls: curtain` is a modern hall's, all clear glass). Then look at it in the viewer from the
-forecourt, from the air and from the tracks. No lettering, no likeness of a statue, as everywhere. The
+forecourt, from the air and from the tracks. No lettering, and no likeness of a statue but under the statue rule (below, "Changing the pipeline"), as everywhere. The
 tracks, the ballast, the platforms and the fence round the railway's land are not the file's: the
 `railway` step draws them from OpenStreetMap and closes that land to the walker, so pictures from the
 tracks are taken with `node scripts/shot.mjs`, not on foot. A hall that is open to the tracks is drawn
@@ -277,8 +277,13 @@ A new area often shows a fault in a rule. When you fix one:
 - Test on one area first (the 11th, `paris11`, is the reference), with the scripts of step 7, and
   update the table of steps in `docs/PIPELINE.md` and the README where what the picture shows has
   changed.
-- People, brands and artworks are never modelled as likenesses: statues are plain stand-ins,
-  métro lines go by number, shop names are lettering only.
+- People, brands and artworks are never modelled as likenesses: métro lines go by number, shop names
+  are lettering only, and a statue is a plain stand-in, with one exception, the statue rule: a statue
+  whose sculptor died more than seventy years ago is in the public domain and may be sculpted by hand
+  to resemble it (`skin` in a hand file; `config/landmarks/monument_a_la_republique.yaml` is the
+  example), when the person asks for it. Check the sculptor's year of death and write it in the file's
+  header. A work whose sculptor's rights still run keeps its stand-in, whoever asks; so does every
+  living or recently dead person's portrait. No photogrammetry, no generated mesh, no lettering.
 
 ## What this pipeline cannot do yet
 

@@ -407,12 +407,27 @@ route in the built viewer and prints the height the walker stood at on each leg.
   that reaches there (a building IGN draws on that spot gives way to it). It lists
   solids in metres in the landmark's own frame: `spindle` (radius against height, with a number of
   sides), `box` (a rectangle or outline between two heights, with a flat, pyramid or gable top; for a building also `taper` or `hip`, see the town hall rule below),
-  `limb` (a tapering round bar between two points), `figure` (the plain stand-in the statues step
+  `limb` (a tapering round bar between two points), `skin` (a smooth surface through `sections`, for
+  sculpture: each section is `{at: [a, c, z], r: [ra, rc]}`, a rounded outline round a point, lying level
+  or, with `path: free`, square to the line through the sections, as an arm or a tail wants; a section
+  may be squarer (`power`), turned (`turn`), pushed out towards one side (`bulge: [[deg, amount,
+  width_deg]]`: a knee under a robe, a nose), given a sharp edge or groove there (`ridge`, the same
+  three numbers: a shin, a brow, the crest of a fold), waved (`folds: [n, depth, phase_deg]`: a wreath,
+  a flame) or pleated (`pleats`, the same three: round ridges and sharp valleys, drapery, a mane);
+  `sides` points round each section, `between` more sections on a smooth curve from one to the
+  next; it is shaded as one form, not as facets, but for its edges (a ridge, the valleys of pleats),
+  which the viewer inks: a form with no edge in it reads as a balloon, so build a body of masses that
+  overlap (a shoulder blade on a flank, a lock on a mane) and give cloth its folds; the walker passes
+  through it, so stand it on a box or a spindle), `sprig` (a stem `from` one point `to` another with
+  `leaves` leaves along it, each `leaf: [length, width]`, standing `out_deg` off the stem and turning
+  round it, or with `flat: [a, c, z]` to the left and the right in the plane that faces that way: an
+  olive branch, a palm on a wall, an ear of wheat), `figure` (the plain stand-in the statues step
   draws: `pose` standing, seated, kneeling, bust, equestrian or lion, a `height`, the height `z` of
   its feet, `at`, `face_deg`, and for a standing one `robe` and `arms`) and `group` (some of these
-  repeated, turned about the axis by each angle of `about_deg`), each in a material (stone, roof,
-  bronze, metal, wood, pale, red, gilt, glass, tile, green, yellow, planted). A box whose foot is
-  1.5 m or more off the ground gets an underside (a balcony, a canopy, an eave). `places: [[x, y], ...]` stands the same model at several
+  repeated, turned about the axis by each angle of `about_deg`; `ring` does it `n` times evenly: dentils, the swags of a garland), each in a material (stone, roof,
+  bronze, patina: a statue's bronze gone green, lighter than bronze so that its form shows; metal, wood, pale, red, gilt, glass, tile, green, yellow, planted, and lamp: glass that is lit at night). A box whose foot is
+  1.5 m or more off the ground gets an underside (a balcony, a canopy, an eave). A box whose two `z` are equal is a roof
+  alone, and is drawn on both faces: one walks under it (a market hall, a platform roof). `places: [[x, y], ...]` stands the same model at several
   points, and `name` beside `match` names a monument IGN leaves unnamed. `profile` also takes a point (`profile 653332,6863241`). To write one:
   `python -m pipeline.landmarks profile "<name>"` prints the measured radius at each height of a
   monument, and `python -m pipeline.landmarks draft "<name>"` writes the fit out as a file to edit;
@@ -421,7 +436,11 @@ route in the built viewer and prints the height the walker stood at on each leg.
   could not show a gallery wider than the shaft, or tell stone from bronze. The numbers in a hand
   file are meant to come from the LiDAR returns, not from photographs or drawings. The Monument à
   la République (`config/landmarks/monument_a_la_republique.yaml`) is placed by its file: sizes and
-  positions from the returns, what the parts are from published descriptions, no likeness. Three
+  positions from the returns, what the parts are from published descriptions and how they look from
+  photographs on Wikimedia Commons, listed in its header and looked at as reference only. It is the one model
+  sculpted to resemble its statue, under the statue rule: its sculptor (Léopold Morice) died in 1920,
+  more than seventy years ago, so the work is in the public domain; its figures, drapery and lion are
+  `skin` solids, and a statue whose sculptor's rights still run keeps the plain stand-in. Three
   more are done the same way: Le Triomphe de la République at place de la Nation
   (`le_triomphe_de_la_republique.yaml`, in place of the fit: a chariot, two lions and seven figures on
   an oval base), the two Colonnes du Trône (`colonnes_du_trone.yaml`, one model at two places, every
