@@ -161,7 +161,12 @@ walls (`walls: curtain` is a modern hall's, all clear glass). Then look at it in
 forecourt, from the air and from the tracks. No lettering, no likeness of a statue, as everywhere. The
 tracks, the ballast, the platforms and the fence round the railway's land are not the file's: the
 `railway` step draws them from OpenStreetMap and closes that land to the walker, so pictures from the
-tracks are taken with `node scripts/shot.mjs`, not on foot.
+tracks are taken with `node scripts/shot.mjs`, not on foot. A hall that is open to the tracks is drawn
+open: a solid (a `box` from the ground) only where its concourse is, and behind that its roof on thin
+walls and posts, so that the rails run in under it; a box that reaches the ground shuts the tracks out.
+Under a bridge that has a model the export levels the ground to the track bed by itself; look at each
+railway bridge from its deck and from the tracks after a build, and at every street that lies over the
+tracks: no rails, ballast or fence may show on a deck or a street.
 
 ### 6. Read the report, and pass it on
 

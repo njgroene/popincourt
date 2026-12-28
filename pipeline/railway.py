@@ -17,8 +17,11 @@ from __future__ import annotations
 
 import json
 
+import numpy as np
 import shapely
+from scipy.spatial import cKDTree
 from shapely.geometry import LineString, Polygon
+from shapely.ops import substring
 
 from . import grid, osm
 from .common import INTERIM
@@ -30,6 +33,12 @@ TRACK_SIDE = 2.6      # m either side of a track that is railway land whatever i
 CLOSE = 5.0           # m: gaps between two strips of land narrower than twice this are land too (a platform between two tracks)
 WALL_NEAR = 5.0       # m from the land's edge that a mapped wall is taken for the land's own wall
 MIN_LAND = 60.0       # m2: a smaller piece of land is a mapping crumb
+SMEAR = 8.0           # m beyond a deck that the ground model still carries the deck's hump
+BED_STEP = 3.0        # m between two readings of the bed along a track
+BED_ROUND = 120.0     # m round a reading within which the tracks are taken to lie on one level
+OVER = 1.0            # m over the lower quarter of the tracks round it: a reading that high is not of the bed (a slab, the foot of a slope)
+LID = 2.0             # m over the bed: a track's line whose ground is that high lies under a street, not on its bed
+ON_BED = 0.6          # m over the bed that rails are still laid (the ground model's noise, and the foot of a slope)
 
 
 def _first_number(v) -> float | None:
@@ -105,6 +114,91 @@ def land(out: dict | None = None):
     """The railway land as one shape (empty where the area has no track above ground)."""
     out = load() if out is None else out
     return shapely.union_all([Polygon(p[0], p[1:]).buffer(0) for p in out["land"]] or [Polygon()])
+
+
+class Bed:
+    """The level of the track bed, read from the ground model where the tracks lie open.
+
+    The ground model takes what crosses over a railway for ground: under a bridge it carries a hump as high as the
+    street, and where a street lies on a slab over the tracks it is the street. Neither is the bed, and rails laid
+    on that ground climbed through the bridge's deck and onto the street. The bed is read under the tracks that no
+    bridge covers (nor the SMEAR its hump spreads) and that do not stand OVER above the lower quarter of the tracks
+    within BED_ROUND (a slab no map calls a bridge, the slope the ground model makes of a cutting's wall); anywhere
+    else it is the bed of the nearest such tracks."""
+
+    def __init__(self, d: dict, out: dict, over):
+        from . import lidar
+        pts = np.array([ln.interpolate(s).coords[0][:2] for t in out["tracks"] for ln in [LineString(t)]
+                        for s in np.arange(0.0, ln.length, BED_STEP)] or np.zeros((0, 2)))
+        if len(pts) and not over.is_empty:
+            pts = pts[~shapely.contains_xy(over.buffer(SMEAR + 2.0), pts[:, 0], pts[:, 1])]
+        z = lidar.sample_dtm(d, pts[:, 0], pts[:, 1]) if len(pts) else np.zeros(0)
+        if len(pts) > 8:
+            near = cKDTree(pts).query_ball_point(pts, BED_ROUND)
+            low = np.array([np.percentile(z[i], 25) for i in near])
+            pts, z = pts[z - low < OVER], z[z - low < OVER]
+        self.n, self.z, self.tree = len(pts), z, (cKDTree(pts) if len(pts) else None)
+
+    def __call__(self, x, y) -> np.ndarray:
+        """The bed's altitude at Lambert-93 points."""
+        q = np.column_stack([np.asarray(x, float).ravel(), np.asarray(y, float).ravel()])
+        k = min(12, self.n)
+        dist, i = self.tree.query(q, k=k)
+        dist, i = dist.reshape(len(q), k), i.reshape(len(q), k)
+        w = 1.0 / (dist * dist + 4.0)
+        return ((w * self.z[i]).sum(axis=1) / w.sum(axis=1)).reshape(np.shape(x))
+
+    def under(self, d: dict, zone) -> dict:
+        """The ground model with the bed carried through `zone`: the railway land under a bridge that has a model
+        of its own, where the deck is the model's and the ground is the tracks' again."""
+        if not self.n or zone.is_empty:
+            return d
+        z, res = d["z"].copy(), d["res"]
+        x0, y0, x1, y1 = zone.bounds
+        c0, c1 = max(0, int((x0 - d["x0"]) / res)), min(z.shape[1] - 1, int((x1 - d["x0"]) / res) + 1)
+        r0, r1 = max(0, int((y0 - d["y0"]) / res)), min(z.shape[0] - 1, int((y1 - d["y0"]) / res) + 1)
+        gx, gy = np.meshgrid(d["x0"] + np.arange(c0, c1 + 1) * res, d["y0"] + np.arange(r0, r1 + 1) * res)
+        inside = shapely.contains_xy(zone, gx, gy)
+        if inside.any():
+            part = z[r0:r1 + 1, c0:c1 + 1]
+            part[inside] = self(gx[inside], gy[inside])
+        return {**d, "z": z}
+
+    def where(self, lines, ground, above: float):
+        """The stretches of `lines` where the ground (a function of Lambert-93 points) lies less than `above`
+        over the bed: the tracks in the open, not the ones a street lies over."""
+        if not self.n:
+            return lines
+        out = []
+        for ln in _lines(lines):
+            s = np.linspace(0.0, ln.length, max(2, int(np.ceil(ln.length / 2.0)) + 1))
+            p = shapely.get_coordinates(shapely.line_interpolate_point(ln, s))
+            ok = ground(p[:, 0], p[:, 1]) - self(p[:, 0], p[:, 1]) < above
+            k = 0
+            while k < len(s):
+                if not ok[k]:
+                    k += 1
+                    continue
+                j = k
+                while j + 1 < len(s) and ok[j + 1]:
+                    j += 1
+                if s[j] - s[k] > 0.5:
+                    out.append(substring(ln, s[k], s[j]))
+                k = j + 1
+        return shapely.union_all(out) if out else LineString()
+
+    def holds(self, poly, d: dict) -> bool:
+        """Whether a piece of ground reaches down to the bed anywhere: a piece of mapped railway land that stands
+        LID over it throughout is the top of a slab, and the street's."""
+        from . import lidar
+        if not self.n:
+            return True
+        x0, y0, x1, y1 = poly.bounds
+        gx, gy = np.meshgrid(np.arange(x0, x1 + 3.0, 3.0), np.arange(y0, y1 + 3.0, 3.0))
+        inside = shapely.contains_xy(poly, gx, gy)
+        c = poly.representative_point()
+        x, y = np.append(gx[inside], c.x), np.append(gy[inside], c.y)
+        return bool((lidar.sample_dtm(d, x, y) - self(x, y)).min() < LID)
 
 
 if __name__ == "__main__":

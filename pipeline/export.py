@@ -1398,8 +1398,16 @@ def run(force: bool = False) -> dict:
     cells = grid.cells()
     area = test_area.polygon()
     pts = lidar.points()
+    # the railway's bed (railway.py): the ground model has a hump under every bridge, as high as the street. Under a
+    # bridge that has a model the deck is the model's, so the bed is carried through under it (`sunk`).
+    rw, bed, sunk = railway.load(), None, Polygon()
     if pts is not None:
         d = lidar.dtm()
+        if rw["tracks"]:
+            decks = shapely.union_all([Polygon(pc["ring"]).buffer(0) for lm in spans if lm.get("walk") for pc in lm["walk"]["pieces"]] or [Polygon()])
+            bed = railway.Bed(d, rw, shapely.union_all([Polygon(x["ring"]).buffer(0) for x in bridges.load()] + [decks]))
+            sunk = railway.land(rw).intersection(decks.buffer(railway.SMEAR)) if bed.n else Polygon()
+            d = bed.under(d, sunk)
         z0 = float(lidar.sample_dtm(d, [ox], [oy])[0])
         zfun = _facets(lambda x, y: lidar.sample_dtm(d, x, y) - z0, ox, oy)
         ground_model = "lidar-hd"
@@ -1409,6 +1417,7 @@ def run(force: bool = False) -> dict:
         ground_model = "flat"
     roadway, pavement, ground = ground_classes(b, cut)
     tr = trees.load()
+    tr = tr[~tr.intersects(sunk)] if not sunk.is_empty else tr          # nothing of the street stands on the bed under a bridge
     tr["ix"] = np.floor((tr.geometry.x - ox) / CELL).astype(int)
     tr["iy"] = np.floor((tr.geometry.y - oy) / CELL).astype(int)
     fu = furniture.load()
@@ -1420,6 +1429,7 @@ def run(force: bool = False) -> dict:
     entrances = metro.load()
     wells = shapely.union_all([metro_well(e)[5].buffer(0.15, join_style="mitre") for e in entrances]) if entrances else Polygon()
     roadway, pavement, ground = roadway.difference(wells), pavement.difference(wells), ground.difference(wells)
+    street_plan = roadway                             # the carriageway as the mini map and the checks read it, bridges included
     solids += [metro_well(e)[5].buffer(0.15, join_style="mitre") for e in entrances]  # the stairs are not walkable
     # ground covers, clipped to open ground and applied in priority order; each takes its patch out of
     # the pavement and the plain ground. Sand read from the photographs counts on public ground only.
@@ -1454,13 +1464,19 @@ def run(force: bool = False) -> dict:
     # the railway (railway.py): its land is closed to the walker, who crosses it by the bridges. On the ground it is
     # ballast, with the rails and the platforms on it, and along its edge a fence (a wall where one is mapped). A
     # public street that runs on the land keeps its carriageway and a pavement; a yard road goes with the land.
-    rw = railway.load()
     rail_tracks, rail_closed, rail_fences, rail_walls, rail_platforms, rail_near = Polygon(), Polygon(), Polygon(), Polygon(), [], Polygon()
     RAILWAY.clear()
     if rw["tracks"]:
         standing = shapely.union_all(b.geometry.values)
         lines = shapely.union_all([LineString(t) for t in rw["tracks"]])
         land_all = railway.land(rw)
+        # a track's line whose ground stands well over the bed lies under a street (a slab over the tracks, a bridge
+        # left a plain deck): that ground is the street's, open and without rails
+        on_bed, in_open = lines, lines
+        if bed is not None and bed.n:
+            drawn_ground = lambda x, y: zfun(x, y) + z0
+            on_bed, in_open = bed.where(lines, drawn_ground, railway.ON_BED), bed.where(lines, drawn_ground, railway.LID)
+            land_all = land_all.difference(lines.difference(in_open.buffer(0.5)).buffer(railway.TRACK_SIDE + railway.CLOSE + 1.0, quad_segs=2))
         hw = osm.ways(lambda t: (t.get("highway") in ROAD_WIDTH or t.get("highway") == "pedestrian") and t.get("access") not in ("no", "private")
                       and not railway.below_ground(t))
         hw = hw[hw.intersects(land_all)]
@@ -1470,24 +1486,28 @@ def run(force: bool = False) -> dict:
         carriage = shapely.union_all([g_.buffer(half(t) + 0.5, cap_style="flat") for g_, t in public] or [Polygon()])
         across = shapely.union_all([Polygon(x["ring"]).buffer(0) for x in bridges.load() if not x.get("private")] + [modelled]).buffer(0.3)
         walked = shapely.union_all([open_ground, roadway])
-        strip = lines.buffer(railway.TRACK_SIDE, quad_segs=2)
+        strip = in_open.buffer(railway.TRACK_SIDE, quad_segs=2)
         rail_closed = shapely.union_all([land_all.intersection(walked).difference(keep), strip.intersection(walked).difference(carriage)]).difference(across)
-        rail_closed = shapely.union_all([p for p in _polys(rail_closed.buffer(-0.4, join_style="mitre").buffer(0.4, join_style="mitre")) if p.area > 20.0]
-                                        or [Polygon()]).simplify(0.2).buffer(0)
+        rail_closed = shapely.union_all([p for p in _polys(rail_closed.buffer(-0.4, join_style="mitre").buffer(0.4, join_style="mitre"))
+                                         if p.area > 20.0 and (bed is None or bed.holds(p, d))] or [Polygon()]).simplify(0.2).buffer(0)
         ballast = shapely.union_all([p for p in _polys(rail_closed.intersection(open_ground).difference(taken).buffer(0)) if p.area > 1.0] or [Polygon()])
+        # under a bridge with a model the street is the model's deck: what the street plan draws there (a carriageway,
+        # its kerbs and its paint) would lie on the bed, so the bed is ballast like the rest
+        ballast = shapely.union_all([ballast, sunk.difference(standing)])
         covers["rail"] = ballast
         taken = taken.union(ballast)
-        pavement, ground = pavement.difference(ballast), ground.difference(ballast)
+        roadway, pavement, ground = roadway.difference(sunk), pavement.difference(ballast), ground.difference(ballast)
         # its edge: no fence against a building, along a modelled bridge (which has its own sides) or at the end of the build
         edge = rail_closed.boundary.difference(standing.buffer(0.8)).difference(modelled.buffer(1.2)).difference(grid.build_area().boundary.buffer(1.5))
         edge = shapely.union_all([ln for ln in getattr(shapely.line_merge(edge), "geoms", [shapely.line_merge(edge)]) if ln.length > 1.5] or [LineString()])
         mapped = shapely.union_all([LineString(w) for w in rw["walls"]] or [LineString()]).buffer(2.5)
         rail_walls, rail_fences = edge.intersection(mapped), edge.difference(mapped)
-        rail_tracks = lines.difference(standing)
+        rail_tracks = on_bed.difference(standing)
         rail_platforms = [q for p in rw["platforms"] for q in _polys(Polygon(p).buffer(0).difference(standing).difference(across))]
         rail_near = shapely.union_all([rail_closed, lines]).buffer(10.0, quad_segs=2)
         RAILWAY.update(closed_m2=round(rail_closed.area), ballast_m2=round(ballast.area), fence_m=round(rail_fences.length), wall_m=round(rail_walls.length),
-                       tracks_drawn_m=round(rail_tracks.length), platforms=len(rail_platforms))
+                       tracks_drawn_m=round(rail_tracks.length), platforms=len(rail_platforms),
+                       under_streets_m=round(lines.length - on_bed.length), levelled_m2=round(sunk.area))
     # the street plan draws the railings of the same entrances; keep one set
     fu = fu[~fu.intersects(wells.buffer(0.6))] if not wells.is_empty else fu
     # a bridge that is still a plain deck (bridges.py): the plan's railings there follow the stairs and the arch the
@@ -1569,6 +1589,7 @@ def run(force: bool = False) -> dict:
     life, life_stats = streetlife.place(streetlife.load(), roadway, open_ground.difference(soft).difference(wells.buffer(0.5)),
                                         shapely.union_all(b.geometry.values), blockers, shape[3], trees=tr.geometry.values, shops=sh,
                                         lanes=roadway.union(shapely.union_all([g.buffer(0.05) for g in kerbs.layer("separators").geometry.values])))
+    life = [o for o in life if not sunk.contains(shapely.Point(o["c"][0], o["c"][1]))]
     for o in life:
         o["ix"], o["iy"] = int(np.floor((o["c"][0] - ox) / CELL)), int(np.floor((o["c"][1] - oy) / CELL))
         o["z"] = float(zfun(o["c"][0], o["c"][1])) + (0.0 if o["road"] else KERB)
@@ -1905,7 +1926,7 @@ def run(force: bool = False) -> dict:
            "buildings": [{"id": r.bid, "rings": rings(p.simplify(0.05))} for r in b.itertuples()
                          for p in (_polys(r.geometry.difference(cut)) if r.geometry.intersects(cut) else [r.geometry])]}
     (OUT / "collision.json").write_text(json.dumps(col, separators=(",", ":")))
-    gpd.GeoDataFrame({"cls": ["roadway", "pavement", "ground"]}, geometry=[roadway, pavement, ground],
+    gpd.GeoDataFrame({"cls": ["roadway", "pavement", "ground"]}, geometry=[street_plan, pavement, ground],
                      crs=2154).to_file(OUT / "ground_classes.gpkg", driver="GPKG")
     return index
 

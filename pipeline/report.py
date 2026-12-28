@@ -148,6 +148,9 @@ def steps() -> list[dict]:
         if e:
             made += (f"; drawn: {e['tracks_drawn_m'] / 1000:.1f} km of rails, {e['ballast_m2'] / 10000:.1f} ha of ballast; closed to the walker: {e['closed_m2'] / 10000:.1f} ha, "
                      f"behind {e['fence_m']} m of fence and {e['wall_m']} m of wall")
+            if e.get("levelled_m2") or e.get("under_streets_m"):
+                made += (f"; the bed carried through under the bridges that have a model ({e.get('levelled_m2', 0)} m2), "
+                         f"{e.get('under_streets_m', 0) / 1000:.1f} km of track under streets and buildings not drawn")
         return made, OK, ""
 
     def bridges():

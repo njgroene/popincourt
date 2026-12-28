@@ -131,9 +131,14 @@ water is closed to the walker: a bridge is the only way across.
 on and the platforms. The export lays ballast on that land, two rails and a line of sleepers along
 every track, and a low slab for each platform. The land is closed to the walker, as open water is,
 behind a fence along its edge: one looks at the tracks from the street and crosses them by the
-bridges. There are no trains, signals or overhead wires.
+bridges. Under a bridge the survey's ground is a hump as high as the street, so the export reads the
+level of the bed where the tracks lie open and carries it through under every bridge that has a
+model; where a street lies on a slab over the tracks, no rails are drawn on it. There are no trains,
+signals or overhead wires.
 
 ![The tracks behind the Gare du Nord: ballast, rails, sleepers, platforms](docs/stages/74_station_nord_tracks.png)
+
+![The tracks under the boulevard de la Chapelle: the bed carried through under the bridge's arches, the métro viaduct over its deck](docs/stages/81_railway_under_bridge.png)
 
 ![The edge of railway land from the street: a fence, the platform roofs of the Gare de l'Est behind it](docs/stages/78_railway_fence.png)
 
@@ -323,6 +328,12 @@ clear glass in a pale frame, which a wall can ask for with `walls: curtain`.
 ![The Gare du Nord from above: the front, the train hall and the tracks behind](docs/stages/73_station_nord_above.png)
 
 ![The glass hall of 2001 beside the old front](docs/stages/79_station_nord_glass_hall.png)
+
+The halls are open to the tracks at the back, as they are in fact: a hall is a solid only where its
+concourse is, and behind that a roof on its walls and on posts, so the rails and platforms of the
+`railway` step run in under it.
+
+![The train hall of the Gare du Nord from the tracks: open at the back, the rails running in](docs/stages/80_station_nord_halls_open.png)
 
 [gare_de_l_est.yaml](config/landmarks/gare_de_l_est.yaml): two halls with rounded roofs and a
 half-rose window each, the wings and the arcaded middle block between them, the awning along the

@@ -472,8 +472,19 @@ route in the built viewer and prints the height the walker stood at on each leg.
   carriageway and 3.5 m of pavement either side; a yard road (a service road that lies mostly on the
   land, or one marked private) goes with the land. Along the land's edge stands a fence 2 m high, a
   stone parapet where OpenStreetMap maps a wall within 2.5 m; none against a building or along a
-  modelled bridge, which has its own sides. Not drawn: trains, signals, the overhead wires and their
-  masts, points, buffer stops; the cutting's walls are the ground model's slopes. A bridge that
+  modelled bridge, which has its own sides. **The bed.** The ground model takes whatever crosses over
+  a railway for ground: under a bridge it carries a hump as high as the street, and a street on a
+  slab over the tracks is its ground. Rails laid on that ground climbed through the bridge's deck and
+  onto the street. So the export first reads the level of the bed where the tracks lie open (under
+  no bridge nor within 8 m of one, and not 1 m over the lower quarter of the tracks within 120 m,
+  which is a slab no map calls a bridge or the foot of a slope) and then: under a bridge that has a model, where the deck is
+  the model's, it carries the bed through (the ground there is ballast, and nothing of the street
+  plan is drawn or stood on it); where the ground still stands 2 m over the bed, the track lies under
+  a street and neither closes the ground nor is drawn, and a piece of mapped railway land that
+  nowhere comes down to the bed is the top of a slab and stays open; rails are laid only where the
+  ground is within 0.6 m of the bed. Under a street the rails therefore stop at the foot of the slope the ground model
+  makes of the cutting's wall. Not drawn: trains, signals, the overhead wires and their masts,
+  points, buffer stops; the cutting's walls are the ground model's slopes. A bridge that
   OpenStreetMap marks private and that lies on railway land is no longer reached, and the path check
   says so.
 - **More buildings by hand.** Three in the 11th are done the way the Mairie is, each file's header
