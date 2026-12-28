@@ -30,8 +30,9 @@
 # counted); the number of brackets under the awning and of posts under each platform roof (one every 9 m); the
 # clock before each half rose (its place and size); the size of the pedestals; chimneys are left out.
 # Left out: all lettering, the arms and the reliefs, the statues on the balustrades, the forecourt's railings, the
-# tracks and the trains (the returns show trains standing at eleven platforms), the lanterns between the platform
-# roofs near the hall, everything inside.
+# trains (the returns show trains standing at eleven platforms), the lanterns between the platform roofs near the
+# hall, everything inside. The tracks and the platforms are not in this file: the `railway` step draws them, from
+# OpenStreetMap, and closes the railway's land to the walker.
 #
 # Frame: a = out of the front door (south-south-west, down the boulevard de Strasbourg), c = to the left of someone
 # walking out (east); a = 0 is the front wall of the wings, c = 0 the middle of the front. Heights above the

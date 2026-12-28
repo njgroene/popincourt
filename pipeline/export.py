@@ -28,7 +28,7 @@ import shapely.ops
 from shapely.geometry import LineString, Polygon
 from shapely.geometry.polygon import orient
 
-from . import area as area_cfg, bridges, church, eras, fronts, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, infill, lettering, lidar, metro, osm, roofs, shops, streetlife, test_area, trees
+from . import area as area_cfg, bridges, church, eras, fronts, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, infill, lettering, lidar, metro, osm, railway, roofs, shops, streetlife, test_area, trees
 from .common import CELL, OUT, ROOT, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -192,6 +192,14 @@ def ground_classes(buildings: gpd.GeoDataFrame, cut=None):
     ground = area.difference(roadway).difference(pavement).difference(blocks_raw.buffer(-0.5))
     clean = lambda g: shapely.union_all([p for p in _polys(g.buffer(0)) if p.area > 0.5])
     return clean(roadway), clean(pavement), clean(ground)
+
+
+RAILWAY = {}          # what the export made of the railway, for the index and the report
+
+
+def _each_line(g):
+    """The lines of a shape, one by one (a cut can leave points and collections behind)."""
+    return [q for q in getattr(g, "geoms", [g]) if q.geom_type in ("LineString", "LinearRing") and q.length > 0.3]
 
 
 def _polys(g):
@@ -841,7 +849,7 @@ LAMP = 132    # the glass of a street lamp: drawn as PALE by day, lit at night
 RED_LAMP, SIGN = 176, 204   # a red lamp and an enamel sign that are lit at night: RED and YELLOW by day
 LIGHTS = []   # [x, y, height] of every light, for the viewer's night (lamps.json)
 # COLOR_0 alpha of CLASS_GROUND: what the ground is covered with (255 = plain courtyard ground)
-COVER = {"grass": 40, "bed": 80, "gravel": 120, "water": 160, "play": 200}
+COVER = {"grass": 40, "bed": 80, "gravel": 120, "water": 160, "play": 200, "rail": 224}
 
 
 def add_prism(m: Mesh, x, y, r, z0, z1, sides, col, taper=1.0, turn=0.0):
@@ -875,6 +883,83 @@ def add_slab(m: Mesh, poly, z0, z1, col, bottom=False):
             if bottom:
                 m.add(np.column_stack([verts, np.full(len(verts), z0)]), (0, 0, -1), col, verts * 0.0, (0, 0),
                       np.asarray(tri).reshape(-1, 3)[:, ::-1].ravel())
+
+
+RAIL_GAUGE, RAIL_W, RAIL_H = 1.435, 0.07, 0.17     # between the rails' inner faces; a rail's head; its height over the ballast
+SLEEPER_EVERY, SLEEPER_L, SLEEPER_W = 1.2, 2.4, 0.26  # one sleeper in two is drawn: a line of them reads from a bridge, and costs half
+FENCE_H, FENCE_PANEL, FENCE_BARS = 2.0, 2.5, 5        # a railway fence: a post every panel, two rails, upright bars between
+PARAPET_H, PARAPET_T = 1.5, 0.4                       # where a wall is mapped along the railway's edge
+PLATFORM_H, PLATFORM_PIECE = 0.75, 15.0               # a platform's height over the ballast; it follows the ground in pieces this long
+RAIL_PAVEMENT = 3.5                                   # m of pavement kept either side of a public street that runs on railway land
+
+
+def add_track(m: Mesh, line, zfun, hsh):
+    """A railway track along its centre line: two rails, and sleepers across them, on the ballast."""
+    c = np.asarray(shapely.segmentize(line, 5.0).coords)[:, :2]
+    if len(c) < 2:
+        return
+    d = np.gradient(c, axis=0)
+    d /= np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-9)[:, None]
+    left = np.column_stack([-d[:, 1], d[:, 0]])
+    z = zfun(c[:, 0], c[:, 1]) + KERB
+    steel, quad, flat = (CLASS_TREE, hsh[0], hsh[1], DARK), [0, 1, 2, 0, 2, 3], np.zeros((4, 2))
+    for side in (-1.0, 1.0):
+        mid = c + left * side * (RAIL_GAUGE + RAIL_W) / 2
+        r, l = mid - left * RAIL_W / 2, mid + left * RAIL_W / 2
+        for i in range(len(c) - 1):
+            j = i + 1
+            m.add([(*r[i], z[i] + RAIL_H), (*r[j], z[j] + RAIL_H), (*l[j], z[j] + RAIL_H), (*l[i], z[i] + RAIL_H)], (0, 0, 1), steel, flat, (0, 0), quad)
+            m.add([(*r[i], z[i]), (*r[j], z[j]), (*r[j], z[j] + RAIL_H), (*r[i], z[i] + RAIL_H)], (*(-left[i]), 0), steel, flat, (0, 0), quad)
+            m.add([(*l[j], z[j]), (*l[i], z[i]), (*l[i], z[i] + RAIL_H), (*l[j], z[j] + RAIL_H)], (*left[i], 0), steel, flat, (0, 0), quad)
+    wood = (CLASS_TREE, hsh[0], hsh[1], WOOD)
+    for s in np.arange(SLEEPER_EVERY / 2, line.length, SLEEPER_EVERY):
+        a, b = np.array(line.interpolate(s - 0.2).coords[0][:2]), np.array(line.interpolate(s + 0.2).coords[0][:2])
+        u = (b - a) / max(np.hypot(*(b - a)), 1e-9)
+        v, o = np.array([-u[1], u[0]]), (a + b) / 2
+        q = np.array([o - u * SLEEPER_W / 2 - v * SLEEPER_L / 2, o + u * SLEEPER_W / 2 - v * SLEEPER_L / 2,
+                      o + u * SLEEPER_W / 2 + v * SLEEPER_L / 2, o - u * SLEEPER_W / 2 + v * SLEEPER_L / 2])
+        zq = zfun(q[:, 0], q[:, 1]) + KERB + 0.04
+        m.add(np.column_stack([q, zq]), (0, 0, 1), wood, flat, (0, 0), quad)
+
+
+def add_fence(m: Mesh, line, zfun, hsh, wall=False):
+    """The edge of railway land: a fence of posts, two rails and upright bars, or a stone parapet where a wall is mapped."""
+    n = max(1, int(round(line.length / FENCE_PANEL)))
+    c = np.array([line.interpolate(k / n, normalized=True).coords[0][:2] for k in range(n + 1)])
+    z = zfun(c[:, 0], c[:, 1]) + KERB
+    col = (CLASS_TREE, hsh[0], hsh[1], PALE if wall else METAL)
+    for i in range(n):
+        a, b = c[i], c[i + 1]
+        if np.hypot(*(b - a)) < 0.05:
+            continue
+        seg, lo, zm = LineString([a, b]), float(min(z[i], z[i + 1])), float((z[i] + z[i + 1]) / 2)
+        if wall:
+            add_slab(m, seg.buffer(PARAPET_T / 2, cap_style="flat"), lo - 0.4, float(max(z[i], z[i + 1])) + PARAPET_H, col)
+            continue
+        add_prism(m, a[0], a[1], 0.05, lo - 0.3, zm + FENCE_H + 0.08, 4, col)
+        for z0_, z1_ in ((0.12, 0.18), (FENCE_H - 0.10, FENCE_H - 0.04)):
+            add_slab(m, seg.buffer(0.025, cap_style="flat"), zm + z0_, zm + z1_, col, bottom=True)
+        for k in range(1, FENCE_BARS + 1):
+            q = a + (b - a) * k / (FENCE_BARS + 1)
+            add_prism(m, q[0], q[1], 0.018, zm + 0.18, zm + FENCE_H - 0.10, 4, col)
+    if not wall:
+        add_prism(m, c[-1][0], c[-1][1], 0.05, float(z[-1]) - 0.3, float(z[-1]) + FENCE_H + 0.08, 4, col)
+
+
+def add_platform(m: Mesh, poly, box, zfun, hsh):
+    """A station platform: a low slab beside the track, in pieces that each stand on their own ground."""
+    part = poly.intersection(box)
+    if part.is_empty:
+        return
+    x0, y0, x1, y1 = part.bounds
+    for xa in np.arange(np.floor(x0 / PLATFORM_PIECE) * PLATFORM_PIECE, x1, PLATFORM_PIECE):
+        for ya in np.arange(np.floor(y0 / PLATFORM_PIECE) * PLATFORM_PIECE, y1, PLATFORM_PIECE):
+            for p in _polys(part.intersection(shapely.box(xa, ya, xa + PLATFORM_PIECE, ya + PLATFORM_PIECE))):
+                if p.area < 0.5:
+                    continue
+                v = np.asarray(p.exterior.coords)
+                g = float(np.median(zfun(v[:, 0], v[:, 1]))) + KERB
+                add_slab(m, p, g - 0.4, g + PLATFORM_H, (CLASS_TREE, hsh[0], hsh[1], PALE))
 
 
 def _rect(c, u, v, a, b, off=(0.0, 0.0)):
@@ -1366,6 +1451,43 @@ def run(force: bool = False) -> dict:
         if name == "pitch":
             pitches += _polys(geom)
     pavement, ground = pavement.difference(taken), ground.difference(taken)
+    # the railway (railway.py): its land is closed to the walker, who crosses it by the bridges. On the ground it is
+    # ballast, with the rails and the platforms on it, and along its edge a fence (a wall where one is mapped). A
+    # public street that runs on the land keeps its carriageway and a pavement; a yard road goes with the land.
+    rw = railway.load()
+    rail_tracks, rail_closed, rail_fences, rail_walls, rail_platforms, rail_near = Polygon(), Polygon(), Polygon(), Polygon(), [], Polygon()
+    RAILWAY.clear()
+    if rw["tracks"]:
+        standing = shapely.union_all(b.geometry.values)
+        lines = shapely.union_all([LineString(t) for t in rw["tracks"]])
+        land_all = railway.land(rw)
+        hw = osm.ways(lambda t: (t.get("highway") in ROAD_WIDTH or t.get("highway") == "pedestrian") and t.get("access") not in ("no", "private")
+                      and not railway.below_ground(t))
+        hw = hw[hw.intersects(land_all)]
+        public = [(g_, t) for g_, t in zip(hw.geometry, hw.tags) if t["highway"] != "service" or g_.intersection(land_all).length < 0.5 * g_.length]
+        half = lambda t: (road_width(t) if t["highway"] in ROAD_WIDTH else 6.0) / 2
+        keep = shapely.union_all([g_.buffer(half(t) + RAIL_PAVEMENT, cap_style="flat") for g_, t in public] or [Polygon()])
+        carriage = shapely.union_all([g_.buffer(half(t) + 0.5, cap_style="flat") for g_, t in public] or [Polygon()])
+        across = shapely.union_all([Polygon(x["ring"]).buffer(0) for x in bridges.load() if not x.get("private")] + [modelled]).buffer(0.3)
+        walked = shapely.union_all([open_ground, roadway])
+        strip = lines.buffer(railway.TRACK_SIDE, quad_segs=2)
+        rail_closed = shapely.union_all([land_all.intersection(walked).difference(keep), strip.intersection(walked).difference(carriage)]).difference(across)
+        rail_closed = shapely.union_all([p for p in _polys(rail_closed.buffer(-0.4, join_style="mitre").buffer(0.4, join_style="mitre")) if p.area > 20.0]
+                                        or [Polygon()]).simplify(0.2).buffer(0)
+        ballast = shapely.union_all([p for p in _polys(rail_closed.intersection(open_ground).difference(taken).buffer(0)) if p.area > 1.0] or [Polygon()])
+        covers["rail"] = ballast
+        taken = taken.union(ballast)
+        pavement, ground = pavement.difference(ballast), ground.difference(ballast)
+        # its edge: no fence against a building, along a modelled bridge (which has its own sides) or at the end of the build
+        edge = rail_closed.boundary.difference(standing.buffer(0.8)).difference(modelled.buffer(1.2)).difference(grid.build_area().boundary.buffer(1.5))
+        edge = shapely.union_all([ln for ln in getattr(shapely.line_merge(edge), "geoms", [shapely.line_merge(edge)]) if ln.length > 1.5] or [LineString()])
+        mapped = shapely.union_all([LineString(w) for w in rw["walls"]] or [LineString()]).buffer(2.5)
+        rail_walls, rail_fences = edge.intersection(mapped), edge.difference(mapped)
+        rail_tracks = lines.difference(standing)
+        rail_platforms = [q for p in rw["platforms"] for q in _polys(Polygon(p).buffer(0).difference(standing).difference(across))]
+        rail_near = shapely.union_all([rail_closed, lines]).buffer(10.0, quad_segs=2)
+        RAILWAY.update(closed_m2=round(rail_closed.area), ballast_m2=round(ballast.area), fence_m=round(rail_fences.length), wall_m=round(rail_walls.length),
+                       tracks_drawn_m=round(rail_tracks.length), platforms=len(rail_platforms))
     # the street plan draws the railings of the same entrances; keep one set
     fu = fu[~fu.intersects(wells.buffer(0.6))] if not wells.is_empty else fu
     # a bridge that is still a plain deck (bridges.py): the plan's railings there follow the stairs and the arch the
@@ -1631,6 +1753,17 @@ def run(force: bool = False) -> dict:
             if box.contains(shapely.Point(e["top"])):
                 hsh = zlib.crc32(f"m{k}".encode())
                 add_metro(m, e, float(zfun(*e["top"])) + KERB, (hsh & 255, (hsh >> 8) & 255))
+        if box.intersects(rail_near):
+            rh = zlib.crc32(f"rail{ix},{iy}".encode())
+            rh = (rh & 255, (rh >> 8) & 255)
+            for ln in _each_line(rail_tracks.intersection(box)):
+                add_track(m, ln, zfun, rh)
+            for ln in _each_line(rail_fences.intersection(box)):
+                add_fence(m, ln, zfun, rh)
+            for ln in _each_line(rail_walls.intersection(box)):
+                add_fence(m, ln, zfun, rh, wall=True)
+            for p in rail_platforms:
+                add_platform(m, p, box, zfun, rh)
         add_surface(m, plain_road, box, CLASS_ROAD, 0.0, zfun)
         add_surface(m, tracks, box, CLASS_ROAD, 0.0, zfun, ROAD_TRACK)
         add_surface(m, bands, box, CLASS_ROAD, 0.035, zfun, ROAD_PAINT)
@@ -1700,7 +1833,7 @@ def run(force: bool = False) -> dict:
         "classes": {"wall": 0, "roof": 1, "roadway": 2, "pavement": 3, "ground": 4, "kerb": 5, "tree": 6},
         "class_0": "walls; COLOR_0.a 255 = street or courtyard front (the shader draws windows on it), 100 = party wall",
         "class_2": "carriageway; COLOR_0.a 255 plain, 120 cycle track, 200 white paint (crossing bands)",
-        "class_4": "ground, cover told by COLOR_0.a: 255 plain, 40 grass, 80 planting, 120 gravel or sand, 160 water, 200 play surface",
+        "class_4": "ground, cover told by COLOR_0.a: 255 plain, 40 grass, 80 planting, 120 gravel or sand, 160 water, 200 play surface, 224 railway ballast",
         "class_6": "trees and street furniture, told apart by COLOR_0.a: 0 trunk, 255 foliage, 28 dark rubber, 40 metal, 80 wood, 120 pale, 132 lamp glass (pale by day, lit at night), 160 red glass, 176 red lamp (lit at night), 186 car paint (picked by COLOR_0.g), 200 yellow enamel, 204 enamel sign (lit at night), 212 and 222 lettering",
         "class_encoding": "round(COLOR_0.r * 255 / 40); on walls and roofs what is left over is the building's period, 1 to 8 (eras.py), 0 = none",
         "storeys_encoding": "where a wall has a period: floor(COLOR_0.b * 255 / 16) is its number of upper floors from IGN's count of levels, 0 = not known",
@@ -1715,6 +1848,7 @@ def run(force: bool = False) -> dict:
                    "x0": round(bx0 - ox, 3), "y0": round(by0 - oy, 3), "res": GROUND_RES, "nx": nx, "ny": ny},
         # walked surfaces that are not the ground: inside `ring` the walker stands at the height `profile` gives
         # for the distance along `u` from `o` (metres above the origin's ground, like the heightfield)
+        "railway": dict(RAILWAY),
         "decks": [{"name": lm["name"], "ring": [[round(x - ox, 2), round(y - oy, 2)] for x, y in pc["ring"]],
                    "o": [round(pc["o"][0] - ox, 2), round(pc["o"][1] - oy, 2)], "u": [round(v, 5) for v in pc["u"]],
                    "profile": [[a, round(zz + lm["ground"] - z0 + KERB, 3)] for a, zz in pc["profile"]]} for lm in spans if lm.get("walk") for pc in lm["walk"]["pieces"]],
@@ -1766,6 +1900,8 @@ def run(force: bool = False) -> dict:
                      + [[[round(x - ox, 2), round(y - oy, 2)] for x, y in side] for lm in spans if lm.get("walk") for side in lm["walk"]["walls"]],
            # open water: closed to the walker, who crosses by the bridges cut out of it
            "water": [rings(p.simplify(0.2)) for p in _polys(covers.get("water", Polygon()).difference(modelled)) if p.area > 4.0],
+           # railway land: closed to the walker like the water, and crossed by the bridges cut out of it
+           "closed": [rings(p) for p in _polys(rail_closed) if p.area > 4.0],
            "buildings": [{"id": r.bid, "rings": rings(p.simplify(0.05))} for r in b.itertuples()
                          for p in (_polys(r.geometry.difference(cut)) if r.geometry.intersects(cut) else [r.geometry])]}
     (OUT / "collision.json").write_text(json.dumps(col, separators=(",", ":")))

@@ -7,6 +7,7 @@ interface CollisionFile {
   bounds: Ring[][]; buildings: { id: string; rings: Ring[] }[];
   trees?: [number, number, number, number][]; posts?: [number, number, number][]; solids?: Ring[]; metro?: [number, number, string][];
   water?: Ring[][];   // open water, closed to the walker: outer ring first, then islands and bridge decks
+  closed?: Ring[][];  // railway land, closed the same way: a fence stands along its edge
   timed?: [number, number][];   // [which of solids, row in hours.json]: the tables of a terrace, there only while its place is open
 }
 
@@ -63,6 +64,7 @@ export class Collision {
     const timed = new Map(data.timed ?? []);
     (data.solids ?? []).forEach((ring, k) => { if (timed.has(k)) c.timed.push({ row: timed.get(k)!, ring }); else rings.push(ring); });
     for (const poly of data.water ?? []) rings.push(...poly);
+    for (const poly of data.closed ?? []) rings.push(...poly);
     const base = new Layer(rings);
     c.layers = [base];
     c.segments = base.count;

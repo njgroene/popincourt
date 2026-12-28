@@ -8,10 +8,11 @@ type Ring = [number, number][];
 export interface MapData {
   roadway: Ring[][];
   water?: Ring[][];
+  rail?: { land: Ring[][]; tracks: Ring[] };   // railway land and the tracks on it
   streets: { name: string; pts: Ring }[];
   stations: { name: string; x: number; y: number }[];
 }
-interface Shapes { bounds: Ring[][]; buildings: { rings: Ring[] }[]; trees?: [number, number, number, number][]; solids?: Ring[]; water?: Ring[][]; metro?: [number, number, string][] }
+interface Shapes { bounds: Ring[][]; buildings: { rings: Ring[] }[]; trees?: [number, number, number, number][]; solids?: Ring[]; water?: Ring[][]; closed?: Ring[][]; metro?: [number, number, string][] }
 
 const RADIUS_M = 85;        // metres from the player to the rim of the disc, to begin with
 const RADIUS_MIN = 40, RADIUS_MAX = 700;
@@ -24,7 +25,7 @@ const LOUPE_M = 16;         // metres from its centre to its rim
 const SIZE = 132;           // CSS pixels across the disc
 const GRID = 100;           // metres: cell of the index that finds what is near a place
 const LEAF = 'rgba(132,168,112,0.55)';
-const WATER = '#a9c6d6';
+const WATER = '#a9c6d6', BALLAST = '#d6d0c6';
 const PAPER = '#f4efe4', INK = '#3c455d', WASH = '#e6d9bd', ROAD = '#cfd4da', ACCENT = '#b5482f';
 
 export interface Quarter { name: string; x: number; y: number; yaw: number; ring: Ring }
@@ -315,6 +316,20 @@ export class MiniMap {
 
   /** Paint the map of the box (x0, y0)-(x1, y1) at k pixels per metre, north up, with the place (wx, wy) at
    *  the pixel (ox, oy). Fine things are left out when a pixel is more than a few metres. */
+  /** Railway land as a grey wash, its tracks as thin ink lines (the canvas is in metres here). */
+  private rails(c: CanvasRenderingContext2D, path: (rings: Ring[]) => void) {
+    const r = this.map.rail;
+    if (!r) return;
+    c.fillStyle = BALLAST;
+    for (const poly of r.land) { path(poly); c.fill('evenodd'); }
+    c.save();
+    c.strokeStyle = `${INK}88`; c.lineWidth = 0.7; c.lineJoin = 'round';
+    c.beginPath();
+    for (const t of r.tracks) t.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+    c.stroke();
+    c.restore();
+  }
+
   private paint(c: CanvasRenderingContext2D, wx: number, wy: number, ox: number, oy: number, k: number, x0: number, y0: number, x1: number, y1: number, u: number) {
     c.save();
     c.translate(ox, oy); c.scale(k, -k); c.translate(-wx, -wy);
@@ -324,6 +339,7 @@ export class MiniMap {
     };
     c.fillStyle = WATER;
     for (const poly of this.map.water ?? []) { path(poly); c.fill('evenodd'); }
+    this.rails(c, path);
     c.fillStyle = ROAD;
     for (const poly of this.map.roadway) { path(poly); c.fill('evenodd'); }
     c.fillStyle = WASH; c.strokeStyle = INK; c.lineWidth = Math.min(0.6, (0.9 * u) / k); c.lineJoin = 'round';
@@ -381,6 +397,7 @@ export class MiniMap {
     };
     c.fillStyle = WATER;
     for (const poly of this.map.water ?? []) { path(poly); c.fill('evenodd'); }
+    this.rails(c, path);
     c.fillStyle = ROAD;
     for (const poly of this.map.roadway) { path(poly); c.fill('evenodd'); }
     c.fillStyle = WASH; c.strokeStyle = INK; c.lineWidth = 0.22; c.lineJoin = 'round';
@@ -434,6 +451,7 @@ export class MiniMap {
     for (const i of this.near(this.cellsB, x0, y - REACH_M, x + REACH_M, y1)) { path([this.shapes.buildings[i].rings[0]]); c.fill(); c.stroke(); }
     for (const q of this.shapes.solids ?? []) { path([q]); c.fill(); c.stroke(); } // railings can close a space off
     for (const poly of this.shapes.water ?? []) { path(poly); c.fill('evenodd'); c.stroke(); } // no jumping onto open water
+    for (const poly of this.shapes.closed ?? []) { path(poly); c.fill('evenodd'); c.stroke(); } // nor onto the railway
     const px = c.getImageData(0, 0, w, h).data, ok = new Uint8Array(w * h);
     const open = (i: number) => px[i * 4] > 200;
     const stack: number[] = [];

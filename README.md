@@ -20,7 +20,8 @@ shaders draw it in ink and watercolour on paper.
   its outline: to walk from one arrondissement into the next, build them as one area.
 - **Real streets.** Buildings, roofs, kerbs, crossings, trees, street furniture, métro entrances,
   terraces, parked cars and bicycle stands sit where open data puts them, with shopfronts carrying
-  OpenStreetMap names.
+  OpenStreetMap names. Where a railway runs above ground its tracks and platforms are drawn, behind
+  a fence: the walker crosses them by the bridges.
 - **Landmarks with their own shape.** Churches, the town hall, the big venues and monuments are
   fitted to the LiDAR points over them, and a short hand-written file can refine or add one (fifteen
   have one so far, among them the Colonne de Juillet, the Monument à la République, the town hall of
@@ -125,6 +126,16 @@ meet. On the Canal Saint-Martin that is 0.4 m under the quay in a basin and 4 m 
 water is closed to the walker: a bridge is the only way across.
 
 ![Two lock chambers, each at its measured level: the Récollets locks](docs/stages/35_water_lock.png)
+
+**10b. `railway`.** Where a railway runs above ground, OpenStreetMap has its tracks, the land they lie
+on and the platforms. The export lays ballast on that land, two rails and a line of sleepers along
+every track, and a low slab for each platform. The land is closed to the walker, as open water is,
+behind a fence along its edge: one looks at the tracks from the street and crosses them by the
+bridges. There are no trains, signals or overhead wires.
+
+![The tracks behind the Gare du Nord: ballast, rails, sleepers, platforms](docs/stages/74_station_nord_tracks.png)
+
+![The edge of railway land from the street: a fence, the platform roofs of the Gare de l'Est behind it](docs/stages/78_railway_fence.png)
 
 **11. `bridges`.** A bridge cannot be read off the data the way a house can: the ground stops at the
 abutments, the footprints have no arch, and every bridge is its own design. So this step only finds
@@ -303,24 +314,27 @@ short, and two walls are a station's own: `glazed` (tall round-headed bays of gl
 stepped gable, the great arch and the two smaller ones, the end pavilions, the train hall behind
 with its side halls, the range along the west flank and the glass hall of 2001. The figures on the
 skyline are plain stand-ins where the returns show something standing; the statues lower on the
-front, the clock and the lettering are left out.
+front, the clock and the lettering are left out. The glass hall is the one part drawn with the help
+of photographs (two street views already on disk for the `fronts` step, looked at and not kept):
+clear glass in a pale frame, which a wall can ask for with `walls: curtain`.
 
 ![A station built by hand: the Gare du Nord from its forecourt](docs/stages/72_station_nord_front.png)
 
 ![The Gare du Nord from above: the front, the train hall and the tracks behind](docs/stages/73_station_nord_above.png)
 
-![The Gare du Nord from the tracks: the hall's back and the side halls](docs/stages/74_station_nord_tracks.png)
+![The glass hall of 2001 beside the old front](docs/stages/79_station_nord_glass_hall.png)
 
 [gare_de_l_est.yaml](config/landmarks/gare_de_l_est.yaml): two halls with rounded roofs and a
 half-rose window each, the wings and the arcaded middle block between them, the awning along the
 whole front, the hall across the platforms and fourteen platform roofs on their posts under thirteen
-gantries. There are no tracks, trains or platforms under those roofs: the ground there is plain.
+gantries. The tracks and the platforms under those roofs are not in the file: they come from the
+`railway` step, like every track of the area.
 
 ![The Gare de l'Est: the west hall's front](docs/stages/75_station_est_hall.png)
 
 ![The Gare de l'Est from above](docs/stages/76_station_est_above.png)
 
-![The platform roofs of the Gare de l'Est, from the bridge over the tracks](docs/stages/77_station_est_platforms.png)
+![The platform roofs of the Gare de l'Est over its tracks and platforms](docs/stages/77_station_est_platforms.png)
 
 A model this wide is not put into one cell of the grid, which the viewer would load only from 300 m:
 the export sorts its solids into the cells they stand in, so a platform roof is there when one

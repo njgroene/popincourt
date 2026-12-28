@@ -139,6 +139,17 @@ def steps() -> list[dict]:
         made = f"{len(w)} stretch(es) of water, {min(x['under_bank_m'] for x in w):.1f} to {max(x['under_bank_m'] for x in w):.1f} m under their banks: " + ", ".join(f"{n} {how.get(k, k)}" for k, n in by.items())
         return made, OK, ""
 
+    def railway():
+        s = _json(INTERIM / "railway_stats.json")
+        if not s["tracks_m"]:
+            return "no railway above ground in the area", OK, ""
+        made = f"{s['tracks_m'] / 1000:.1f} km of track above ground on {s['land_m2'] / 10000:.1f} ha of railway land, {s['platforms']} platform(s)"
+        e = (_json(OUT / "cells" / "index.json") if (OUT / "cells" / "index.json").exists() else {}).get("railway") or {}
+        if e:
+            made += (f"; drawn: {e['tracks_drawn_m'] / 1000:.1f} km of rails, {e['ballast_m2'] / 10000:.1f} ha of ballast; closed to the walker: {e['closed_m2'] / 10000:.1f} ha, "
+                     f"behind {e['fence_m']} m of fence and {e['wall_m']} m of wall")
+        return made, OK, ""
+
     def bridges():
         from . import bridges as bridges_
         bridges_.load()                                   # which bridges have a hand file is looked up afresh
@@ -281,7 +292,7 @@ def steps() -> list[dict]:
                "volumes": (volumes, INTERIM / "volumes_alignment.json"), "heights": (heights, INTERIM / "heights_stats.json"),
                "infill": (infill, INTERIM / "infill.gpkg"), "roofs": (roofs, INTERIM / "roofs.json"), "trees": (trees, INTERIM / "trees.gpkg"),
                "furniture": (furniture, INTERIM / "furniture_stats.json"), "groundcover": (groundcover, INTERIM / "groundcover_stats.json"),
-               "water": (water, INTERIM / "water_stats.json"),
+               "water": (water, INTERIM / "water_stats.json"), "railway": (railway, INTERIM / "railway_stats.json"),
                "bridges": (bridges, INTERIM / "bridges_stats.json"), "shops": (shops, INTERIM / "shops_stats.json"), "hours": (hours, INTERIM / "hours_stats.json"), "eras": (eras, INTERIM / "eras_stats.json"), "fronts": (fronts, INTERIM / "fronts_stats.json"), "reference": (reference, area.RAW_AREA / "reference" / "index.json"),
                "streetlife": (streetlife, INTERIM / "streetlife.gpkg"), "statues": (statues, INTERIM / "statues_stats.json"),
                "landmarks": (landmarks, INTERIM / "landmarks_stats.json"), "export": (export, OUT / "cells" / "index.json"),

@@ -43,6 +43,7 @@ STEPS = [
     ("furniture", "load", "street furniture and lamps", None),
     ("groundcover", "load", "lawns, beds, sand, water", None),
     ("water", "load", "water: the level of each stretch, from LiDAR", None),
+    ("railway", "load", "railways above ground: the tracks, the land they lie on, the platforms", None),
     ("bridges", "step", "bridges: where they are, and the hard rule that each has a hand model", None),
     ("shops", "load", "shops and restaurants", None),
     ("hours", "run", "opening hours: a weekly table for each place", None),

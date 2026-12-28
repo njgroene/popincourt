@@ -212,6 +212,7 @@ viewer's frame is metres east and north of the origin.
 | `furniture` | Paris street plan, lighting register | Bollards, benches, bins, kiosks, shelters, lamps | position surveyed; **type guessed from the size of the plan symbol** |
 | `groundcover` | OSM, LiDAR HD, IGN orthophotos | Lawns, beds, sand, water, play surfaces | mapped where OSM has it, otherwise classified |
 | `water` | groundcover + LiDAR HD | The level of each stretch of open water (a basin, a lock chamber) | measured on the water where the survey has returns off it, else on a dry floor (a drained lock, an empty basin), else set between the stretches beside it, else 0.15 m under its bank (a pond, a water mirror) |
+| `railway` | OSM, already on disk (`railway=rail` not in a tunnel and not below ground, `landuse=railway`, `railway=platform`, mapped walls) | The tracks above ground, the land they lie on and the platforms beside them: `railway.json`. The export lays ballast on the land, two rails and sleepers along each track, a low slab for each platform, and closes the land to the walker behind a fence | mapped; the gauge, the sleepers, the fence and a platform's height are by rule |
 | `bridges` | OSM (`man_made=bridge` outlines; roads and paths tagged `bridge` that no outline covers) + hand files in `config/landmarks/` | Each bridge of the area with its name, kind, length and width; which have a hand model, which are left out and why | found by rule; **the hard rule is a hand model for every bridge: the step fails while one has none**, see below |
 | `shops` | OSM | Each place with one of eleven front types and a name (bakeries are a type of their own, drawn in the viewer from a table of twenty designs chosen by the building's period) | position and name mapped; front type by rule |
 | `hours` | OSM (`opening_hours` of the places the shops step keeps; nothing is downloaded) | A weekly table for each place; the export numbers each front, name and terrace with its place and writes `hours.json` (tables, places) and, in `collision.json`, which outlines are terrace tables (`timed`) | **hours mapped for about half the places; the others take the hours of another place of their kind, and are marked `assumed`**; a terrace's place: the nearest café within 15 m, by rule |
@@ -453,10 +454,28 @@ route in the built viewer and prints the height the walker stood at on each leg.
   its parts k times, evenly from one point to the other: a symmetrical front, a line of posts, a
   dozen gables. Two more `walls`: `fan` (the front of a hall: an arcade of doors and over it one great
   half-round window with bars like the spokes of a wheel) and `glazed` (tall round-headed bays of glass
-  in iron bars from the pavement up, one for about every 0.56 of the wall's height). And a model wider
+  in iron bars from the pavement up, one for about every 0.56 of the wall's height); and for a modern
+  hall `curtain`, a wall that is all clear glass in a pale frame. And a model wider
   than a cell is not put whole into the cell of its largest footprint, which the viewer loads only
   from 300 m: the export sorts its solids into the cells they stand in, so a platform roof is there
   when one stands beside it.
+- **The railway.** A station's file models its buildings and roofs; what lies on the ground behind it is
+  the `railway` step's, and needs no hand. It takes from OpenStreetMap every track above ground (not
+  in a tunnel, not on a level or a layer under -1: a layer of -1 alone is how a track in a cutting
+  under a street is often mapped), the land mapped as railway within 30 m of such a track (so a
+  forecourt mapped into it stays open) with 2.6 m either side of every track whatever is mapped, and
+  the platforms that are not the métro's. The export lays ballast on that land, draws each track as
+  two rails 1.435 m apart with a sleeper every 1.2 m (one in two), and each platform as a slab 0.75 m
+  high in pieces of 15 m that follow the ground. **The land is closed to the walker**, like open
+  water (`closed` in `collision.json`; the path check and the mini map know it): one crosses it by
+  the bridges, which are cut out of it. A public street that runs on railway land keeps its
+  carriageway and 3.5 m of pavement either side; a yard road (a service road that lies mostly on the
+  land, or one marked private) goes with the land. Along the land's edge stands a fence 2 m high, a
+  stone parapet where OpenStreetMap maps a wall within 2.5 m; none against a building or along a
+  modelled bridge, which has its own sides. Not drawn: trains, signals, the overhead wires and their
+  masts, points, buffer stops; the cutting's walls are the ground model's slopes. A bridge that
+  OpenStreetMap marks private and that lies on railway land is no longer reached, and the path check
+  says so.
 - **More buildings by hand.** Three in the 11th are done the way the Mairie is, each file's header
   saying what is measured, what a photograph gave and what is a guess. Saint-Joseph des Nations
   (`eglise_saint_joseph_des_nations.yaml`, 81 parts): plan, roofs, tower, spire and buttress lines

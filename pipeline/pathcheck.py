@@ -73,6 +73,8 @@ class Raster:
                 d.polygon(self.px(g.exterior.coords), fill=0, outline=0)
         for poly in col.get("water", []):                       # open water is not walked on; the bridges are cut out of it
             self._block(d, Polygon(poly[0], poly[1:]).buffer(RADIUS, join_style="mitre"))
+        for poly in col.get("closed", []):                      # nor is railway land: a fence stands along its edge
+            self._block(d, Polygon(poly[0], poly[1:]).buffer(RADIUS, join_style="mitre"))
         self.walk = np.array(img, dtype=bool)                   # [row = y, col = x]
         self.label, self.n = ndimage.label(self.walk, structure=np.ones((3, 3)))
         self.size = ndimage.sum(self.walk, self.label, range(1, self.n + 1)) if self.n else np.zeros(0)

@@ -6,10 +6,10 @@ import json
 
 import geopandas as gpd
 import numpy as np
-from shapely.geometry import MultiLineString
+from shapely.geometry import LineString, MultiLineString
 from shapely.ops import linemerge
 
-from . import grid, osm, pathcheck, test_area
+from . import grid, osm, pathcheck, railway, test_area
 from .common import OUT, load_origin
 
 FILE = OUT / "minimap.json"
@@ -34,7 +34,10 @@ def run() -> dict:
                 streets.append({"name": name, "pts": loc(line.coords)})
     f = test_area.facts()
     col = json.loads((OUT / "collision.json").read_text())
+    rw = railway.load()
     out = {"roadway": roadway, "streets": streets, "water": col.get("water", []),
+           "rail": {"land": col.get("closed", []),
+                    "tracks": [loc(LineString(t).simplify(0.8).coords) for t in rw["tracks"]]} if col.get("closed") else None,
            "stations": [{"name": st["name"], "x": round(st["x"] - ox, 1), "y": round(st["y"] - oy, 1)} for st in f["stations"]
                         if st["name"] not in pathcheck.left_out()]}
     FILE.write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False))

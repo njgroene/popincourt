@@ -472,7 +472,7 @@ void main(void) {
 
     // every building and every tree has its own id, so that an ink line falls between neighbours
     // street furniture shares two low ids: its outline against the ground fades with distance like a kerb's
-    // ground covers take ids 8 to 12, so a line can fall between lawn, gravel and paving
+    // ground covers take ids 8 to 13, so a line can fall between lawn, gravel and paving
     float cover = cls > 3.5 && cls < 4.5 && vColor.a < 0.89 ? floor(vColor.a * 255.0 / 40.0 + 0.5) : 0.0;
     // buildings and trees take even ids; an opening in a wall takes its wall's id + 1, which the composite
     // pass treats as fine detail
@@ -971,7 +971,17 @@ void main(void) {
             // A glazed wall (150) is tall round-headed bays of glass in iron bars from the pavement up, between piers.
             vec3 iron = vec3(0.300, 0.330, 0.380), pale = vec3(0.900, 0.880, 0.820), doorC = vec3(0.330, 0.370, 0.450);
             float fine = 1.0 - smoothstep(0.05, 0.20, px);
-            if (code < 149.0) {
+            if (code > 151.0) {
+                // a curtain wall (152): all glass from the pavement to the top, clear and light, in a pale frame of
+                // uprights about 3 m apart and rails about 2.4 m apart; darker behind the doors at its foot
+                vec3 clear = vec3(0.770, 0.850, 0.890), frameC = vec3(0.960, 0.960, 0.945);
+                float cw = U / max(1.0, floor(U / 3.0 + 0.5)), ch = H / max(1.0, floor(H / 2.4 + 0.5));
+                float du = abs(fract(u / cw + 0.5) - 0.5) * cw, dv = abs(fract(v / ch + 0.5) - 0.5) * ch;
+                bool frame = du < 0.075 || dv < 0.06;
+                opening = 1.0; lean = 0.92;
+                openCol = frame ? mix(clear, frameC, max(fine, 0.35)) : (v < ch ? mix(clear, doorC, 0.30) : clear);
+                unlit = frame;
+            } else if (code < 149.0) {
                 float gs = 0.38 * H;                                  // the string course over the arcade
                 float nb = max(1.0, floor(U / 5.2 + 0.5)), w = U / nb;
                 float fu = (fract(u / w) - 0.5) * w;
@@ -1083,7 +1093,8 @@ void main(void) {
                  : cover < 2.5 ? vec3(0.610, 0.740, 0.560)    // planting: shrubs, beds, hedges
                  : cover < 3.5 ? vec3(0.930, 0.885, 0.770)    // gravel and stabilised sand
                  : cover < 4.5 ? vec3(0.640, 0.790, 0.880)    // water
-                 : vec3(0.880, 0.720, 0.620);                 // play surface
+                 : cover < 5.5 ? vec3(0.880, 0.720, 0.620)    // play surface
+                 : vec3(0.745, 0.715, 0.690);                 // the ballast of a railway
             wuv = vWorld.xz * (cover > 0.5 && cover < 2.5 ? 2.2 : 1.0);
         } else if (cls < 5.5) {
             base = vec3(0.840, 0.825, 0.790);                 // kerb stone

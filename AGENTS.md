@@ -157,8 +157,11 @@ gives way to the model. Measure from the returns: the plan, every eave and ridge
 platform roofs. Take what the parts are from what is published about the building, and say in the
 header which is which. `config/landmarks/gare_de_l_est.yaml` and `gare_du_nord.yaml` are the examples;
 `mirror` and `row` keep a long symmetrical front short, `walls: fan` and `walls: glazed` are a station's
-walls. Then look at it in the viewer from the forecourt, from the air and from the tracks. No lettering,
-no likeness of a statue, as everywhere.
+walls (`walls: curtain` is a modern hall's, all clear glass). Then look at it in the viewer from the
+forecourt, from the air and from the tracks. No lettering, no likeness of a statue, as everywhere. The
+tracks, the ballast, the platforms and the fence round the railway's land are not the file's: the
+`railway` step draws them from OpenStreetMap and closes that land to the walker, so pictures from the
+tracks are taken with `node scripts/shot.mjs`, not on foot.
 
 ### 6. Read the report, and pass it on
 

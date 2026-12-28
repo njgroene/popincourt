@@ -42,12 +42,14 @@
 # of three glazed arches between coupled pilasters, the end pavilions one glazed arch each under a pediment; the
 # figures on the skyline are stone statues of cities (drawn as the plain stand-ins the statues step uses, no
 # likeness, no names); the train hall is of iron and glass, its side walls glazed above the side halls; the hall
-# of 2001 is a glass box under glass roofs. No photograph was looked at.
+# of 2001 is a glass box under glass roofs. One thing was taken from photographs: how that hall looks from the street
+# (two street photographs of October 2023 from Panoramax, already on disk for the `fronts` step, looked at and not
+# kept): clear glass in a slender white frame, light against the stone either side of it, two gables to the street.
 #
 # Guesses: the size of each glazed arch (the viewer spaces them to the wall: the middle one is drawn 16 m wide and
 # 24 m to its crown, by hand); the pilasters' width and the heights of their capitals and of the band over them;
 # the two columns under the beam in the middle arch; which roofs are zinc and which glass (the stepped strips
-# along the ridges are drawn glass, the slopes zinc, the 2001 hall all glass); the posts of the glazed walls; the
+# along the ridges are drawn glass, the slopes zinc, the 2001 hall all clear glass); the posts of the glazed walls; the
 # back of the train hall, open to the tracks in fact, drawn shut and dark under a glass gable; the windows and
 # arches of the wings and of the west range (the viewer's rules); the side halls' walls drawn glazed.
 #
@@ -55,7 +57,8 @@
 # are not known to me); all lettering, the clock, the reliefs; the columns inside the halls; the platform roofs
 # beyond the hall that IGN does not map (in the returns they cannot be told from the trains standing beside them;
 # the seven it maps are drawn, at the end of this file) and a part 6 m wide that leaves the flank pavilion to the
-# west (an IGN footprint of its own, outside `site`, still drawn as it was); the tracks and the trains; canopies 3.5 to 4 m high west of the range's far end and east of the
+# west (an IGN footprint of its own, outside `site`, still drawn as it was); the trains (the tracks and the platforms outside the hall are the `railway` step's, from
+# OpenStreetMap; inside the hall, which is drawn shut, there are none); canopies 3.5 to 4 m high west of the range's far end and east of the
 # east hall, and a deck 5.8 m high behind the glass hall; a thin line of returns 6 m high, 4 m off the west
 # range along 48 m (the edge of a glass awning, probably); a crest on the pavilions' ridges (returns to 25.3 m);
 # the lamps on the square.
@@ -266,29 +269,31 @@ parts:
   - ribbon: {across: true, a: [-194.5, -178.0], along: [[-72.0, 10.0], [-65.5, 11.9], [-59.8, 10.5]], dz: [-0.3, 0], material: roof}
   - box: {rect: [-194.5, -72.0, -194.2, -59.8], z: [10.0, 10.0], roof: taper, cap_rect: [-194.5, -65.5, -194.2, -65.5], top: 11.9}
   # ================= the glass hall of 2001, east of the front =================
-  # glass walls to 9.7 m with posts and two rails on the two faces that are seen
-  - box: {rect: [-95.0, 103.0, -13.8, 128.4], z: [0, 9.6], material: glass}
-  - box: {rect: [-64.0, 76.5, -13.8, 103.0], z: [0, 9.6], material: glass}
+  # walls of clear glass in a pale frame, to 9.6 m (`walls: curtain`), with posts and two rails on the two faces that
+  # are seen; the roofs of pale glass. Drawn light, as the hall is: it was first drawn in the dark glass of the old
+  # halls' roofs and read as a shed
+  - box: {rect: [-95.0, 103.0, -13.8, 128.4], z: [0, 9.6], walls: curtain, roof_material: pale}
+  - box: {rect: [-64.0, 76.5, -13.8, 103.0], z: [0, 9.6], walls: curtain, roof_material: pale}
   # behind the nearer roof a flat part, a slot 1 to 2 m wide open round it
-  - box: {rect: [-94.0, 76.5, -65.0, 101.0], z: [0, 9.5], material: glass, roof_material: roof}
-  - row: {from: [-13.7, 84.0], to: [-13.7, 128.3], n: 9, parts: [{box: {rect: [-0.12, -0.15, 0.12, 0.15], z: [0, 9.9], material: metal}}]}
-  - box: {rect: [-13.8, 81.6, -13.6, 128.5], z: [9.5, 9.9], material: metal}
-  - box: {rect: [-13.8, 81.6, -13.6, 128.5], z: [4.6, 4.8], material: metal}
-  - row: {from: [-16.0, 128.5], to: [-94.0, 128.5], n: 14, parts: [{box: {rect: [-0.15, -0.12, 0.15, 0.12], z: [0, 9.9], material: metal}}]}
-  - box: {rect: [-95.0, 128.4, -13.8, 128.6], z: [9.5, 9.9], material: metal}
+  - box: {rect: [-94.0, 76.5, -65.0, 101.0], z: [0, 9.5], walls: curtain, roof_material: roof}
+  - row: {from: [-13.7, 84.0], to: [-13.7, 128.3], n: 9, parts: [{box: {rect: [-0.2, -0.2, 0.2, 0.2], z: [0, 9.9], material: pale}}]}
+  - box: {rect: [-13.8, 81.6, -13.6, 128.5], z: [9.5, 9.9], material: pale}
+  - box: {rect: [-13.8, 81.6, -13.6, 128.5], z: [4.6, 4.8], material: pale}
+  - row: {from: [-16.0, 128.5], to: [-94.0, 128.5], n: 14, parts: [{box: {rect: [-0.2, -0.2, 0.2, 0.2], z: [0, 9.9], material: pale}}]}
+  - box: {rect: [-95.0, 128.4, -13.8, 128.6], z: [9.5, 9.9], material: pale}
   # the nearer roof: two slopes, a raised strip along the middle of the ridge; a low strip against the side hall
-  - ribbon: {across: true, a: [-64.0, -13.8], along: [[76.0, 10.1], [78.5, 10.9], [81.0, 9.9], [92.3, 13.25], [103.9, 9.65]], dz: [-0.25, 0], material: glass}
-  - ribbon: {across: true, a: [-63.7, -24.5], along: [[89.2, 13.05], [92.3, 14.05], [95.4, 13.05]], dz: [-0.85, 0], material: glass}
-  - box: {rect: [-14.1, 81.0, -13.8, 103.9], z: [9.6, 9.6], material: glass, roof: taper, cap_rect: [-14.1, 92.3, -13.8, 92.3], top: 13.25}
-  - box: {rect: [-64.0, 81.0, -63.7, 103.9], z: [9.6, 9.6], material: glass, roof: taper, cap_rect: [-64.0, 92.3, -63.7, 92.3], top: 13.25}
+  - ribbon: {across: true, a: [-64.0, -13.8], along: [[76.0, 10.1], [78.5, 10.9], [81.0, 9.9], [92.3, 13.25], [103.9, 9.65]], dz: [-0.25, 0], material: pale}
+  - ribbon: {across: true, a: [-63.7, -24.5], along: [[89.2, 13.05], [92.3, 14.05], [95.4, 13.05]], dz: [-0.85, 0], material: pale}
+  - box: {rect: [-14.1, 81.0, -13.8, 103.9], z: [9.6, 9.6], material: pale, roof: taper, cap_rect: [-14.1, 92.3, -13.8, 92.3], top: 13.25}
+  - box: {rect: [-64.0, 81.0, -63.7, 103.9], z: [9.6, 9.6], material: pale, roof: taper, cap_rect: [-64.0, 92.3, -63.7, 92.3], top: 13.25}
   # the farther roof, the same and longer
-  - ribbon: {across: true, a: [-95.0, -13.8], along: [[103.9, 9.65], [116.2, 13.2], [128.4, 9.6]], dz: [-0.25, 0], material: glass}
-  - ribbon: {across: true, a: [-85.0, -24.5], along: [[113.3, 12.9], [116.2, 13.75], [119.0, 12.95]], dz: [-0.7, 0], material: glass}
+  - ribbon: {across: true, a: [-95.0, -13.8], along: [[103.9, 9.65], [116.2, 13.2], [128.4, 9.6]], dz: [-0.25, 0], material: pale}
+  - ribbon: {across: true, a: [-85.0, -24.5], along: [[113.3, 12.9], [116.2, 13.75], [119.0, 12.95]], dz: [-0.7, 0], material: pale}
   # a rib across it near its far end, 1.2 m above the glass
-  - ribbon: {across: true, a: [-91.2, -89.7], along: [[104.2, 10.9], [112.8, 13.5]], dz: [-1.0, 0], material: metal}
-  - ribbon: {across: true, a: [-91.2, -89.7], along: [[119.4, 13.5], [127.6, 11.0]], dz: [-1.0, 0], material: metal}
-  - box: {rect: [-14.1, 103.9, -13.8, 128.4], z: [9.6, 9.6], material: glass, roof: taper, cap_rect: [-14.1, 116.2, -13.8, 116.2], top: 13.2}
-  - box: {rect: [-95.0, 103.9, -94.7, 128.4], z: [9.6, 9.6], material: glass, roof: taper, cap_rect: [-95.0, 116.2, -94.7, 116.2], top: 13.2}
+  - ribbon: {across: true, a: [-91.2, -89.7], along: [[104.2, 10.9], [112.8, 13.5]], dz: [-1.0, 0], material: pale}
+  - ribbon: {across: true, a: [-91.2, -89.7], along: [[119.4, 13.5], [127.6, 11.0]], dz: [-1.0, 0], material: pale}
+  - box: {rect: [-14.1, 103.9, -13.8, 128.4], z: [9.6, 9.6], material: pale, roof: taper, cap_rect: [-14.1, 116.2, -13.8, 116.2], top: 13.2}
+  - box: {rect: [-95.0, 103.9, -94.7, 128.4], z: [9.6, 9.6], material: pale, roof: taper, cap_rect: [-95.0, 116.2, -94.7, 116.2], top: 13.2}
   # the low building behind the nearer roof
   - box: {rect: [-104.0, 76.5, -94.0, 94.0], z: [0, 9.0], roof_material: roof}
   # the block behind the nearer roof
