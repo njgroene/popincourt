@@ -26,7 +26,7 @@ it must bring to the person (the download plan, the decision gates, hand models,
    ```
    uv run python -m pipeline.run --area <name> --plan   # what it would download, and stop
    uv run python -m pipeline.run --area <name>     # asks you to agree to that plan, then every step; each skips work already done
-   cd web && AREA=<name> npm run build              # one build holds every exported area; <name> opens first
+   cd web && AREA=<name> npm run build              # a build holds that area alone (AREAS=all: every exported area, with a menu)
    AREA=<name> node scripts/smoke.mjs               # walking, collision, touch
    node scripts/metro.mjs <outdir> <name>           # a ride on the métro, from the button to the other station
    node scripts/markets.mjs <outdir> <name>         # the open-air markets: by the hour, always, a stall in the way, the map
@@ -37,14 +37,16 @@ it must bring to the person (the download plan, the decision gates, hand models,
    node scripts/hours.mjs <outdir> <name>           # opening hours: who is open at three hours, a front lit and dark, a terrace out and in
    ```
 
-   `echo <name> > config/active_area` makes it the default for both the pipeline and the viewer.
+   `config/active_area` names the default for both the pipeline and the viewer: it is the map, `paris3-10-11`
+   (the 3rd, 10th and 11th as one area), which is what a plain `npm run build` holds and `npm run deploy`
+   publishes, and no other. The other configs are its parts (an arrondissement built by itself before it
+   joins) and small test areas.
 
-   The viewer has a menu, top left, listing every area that has been exported (it only appears when
-   there is more than one). Choosing one reloads the page with `?area=<name>`; that address can also be
-   opened directly. The data sits at `dist/data/<name>/` and the list at `dist/data/areas.json`.
-   `AREAS=name,name npm run build` keeps a build to those areas; `npm run deploy` publishes the 10th
-   and the 11th as one map (`paris10-11`), and no other: each area is its own map, closed at its outline, so
-   two areas side by side in one build do not join.
+   `AREAS=name,name npm run build` holds those areas instead, and `AREAS=all` every area that has been
+   exported: the viewer then has a menu, top left, to go from one to another (choosing one reloads the page
+   with `?area=<name>`; that address can also be opened directly). Each area is its own map, closed at its
+   outline, so two areas side by side in one build do not join: to walk from one arrondissement into the
+   next, they are built as one area. The data sits at `dist/data/<name>/` and the list at `dist/data/areas.json`.
 
    Each build has a number (`dist/version.json`). The viewer asks for that file past the browser's
    cache on every start and loads the data with the number in the address; if the number is newer

@@ -223,7 +223,8 @@ time, and do not rebuild `web/dist` while one runs. Then look at the screenshots
 showing them: a street that ends in a wall, a building in the roadway, water one can walk on are
 things the checks can miss.
 
-`npm run dev` serves every exported area for the person to walk through; `?area=<name>` opens one.
+`AREA=<name> npm run dev` serves that area for the person to walk through (`AREAS=all`: every exported
+area, with a menu). Without `AREA` it is the map (`config/active_area`).
 
 ### 8. Hand over the gates
 

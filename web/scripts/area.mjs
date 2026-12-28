@@ -12,10 +12,12 @@ if (!existsSync(cfg)) throw new Error(`no area config ${cfg}`);
 const legacy = /^layout:\s*legacy\b/m.test(readFileSync(cfg, 'utf8'));
 export const DATA = legacy ? resolve(repo, 'data/out') : resolve(repo, `data/areas/${AREA}/out`);
 
-// Every area the pipeline has exported, for the viewer's menu: the build's own area first.
-// AREAS=paris11,charonne keeps the build to those (the published demo holds one).
+// The areas a build holds. One by default: the build's own area, which is the map. AREAS=paris11,charonne
+// holds those instead, with a menu to go from one to the other (the build's own first, if it is among them);
+// AREAS=all holds every area the pipeline has exported. That is for looking at test areas, not for publishing.
 export function areas() {
-  const only = process.env.AREAS ? process.env.AREAS.split(',') : null;
+  const asked = process.env.AREAS || AREA;
+  const only = asked === 'all' ? null : asked.split(',');
   const out = [];
   for (const f of readdirSync(resolve(repo, 'config/areas')).sort()) {
     if (!f.endsWith('.yaml')) continue;

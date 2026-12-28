@@ -2,39 +2,54 @@
 
 # popincourt
 
-A pipeline and viewer for web and mobile browsers that turns any Paris neighbourhood into a walkable,
-illustrated 3D model from one config file. The layout is built faithfully from public geodata, and
-shaders draw it in ink and watercolour on paper.
+An ongoing project to build a digital twin of Paris from open data: the city as a place you can walk
+through in a browser, laid out from public surveys and registers, keeping the hour, the weather, the
+markets and the opening hours of the real one, and drawn in ink and watercolour on paper.
 
-**[Walk around the example in your browser →](https://njgroene.github.io/popincourt/)**
+**[Walk around it in your browser →](https://njgroene.github.io/popincourt/)**
 
 [![Boulevard Voltaire in the 11th arrondissement, as the viewer draws it on a sunny afternoon](docs/screenshot.png)](https://njgroene.github.io/popincourt/)
 
-- **Run by an agent.** Nobody is expected to run the pipeline by hand: [AGENTS.md](AGENTS.md) is the
-  brief a coding agent follows to add a neighbourhood, with what it may decide and what it must ask.
-- **One config per neighbourhood.** Each area takes one file; see [docs/PIPELINE.md](docs/PIPELINE.md)
-  to build another. It relies on City of Paris datasets (Paris only) and I have only run it in the
-  10th and 11th arrondissements so far: three neighbourhoods as examples (Popincourt, round the
-  Richard-Lenoir métro, Charonne and the Canal Saint-Martin), the whole 11th in one go, and the 10th
-  and 11th together as one map, which is what the demo shows. Each area is its own map, closed at
-  its outline: to walk from one arrondissement into the next, build them as one area.
+It is built one arrondissement at a time, by a coding agent following a written brief, and every
+arrondissement joins the same map. The 3rd, 10th and 11th stand so far: 7.7 km² of the city's 105.
+The name is that of the quarter of the 11th where it began, round the Richard-Lenoir métro.
+
+## Where it stands
+
+| | |
+|---|---|
+| **Built** | The 3rd, 10th and 11th arrondissements as one map, walked without a seam: 13,348 buildings along 174 km of streets, 16,507 trees, 9,819 shops, cafés and restaurants, 73 parks and gardens, 9 open-air markets and 34 métro stations on 9 lines, in 400 cells of 150 m that the viewer loads as you walk |
+| **Keeps up with the city** | The time and the sun in Paris, the weather, the open-air markets on their days, each shop and café by its own opening hours, the park gates by theirs, and on every street the traffic the City's sensors count there in a usual week |
+| **Modelled by hand** | 23 landmarks (two railway stations, three town halls, churches, a synagogue, two city gates, a covered market, a museum, the Monument à la République) and 13 bridges; everything else is built by rule from the data |
+| **Next** | The 4th arrondissement, then outwards from there |
+| **Not there yet** | Nothing on a wall is surveyed: a front is a type of its period, chosen with the help of street photographs, not a portrait of the building. Courtyards are never photographed. Traffic is a usual week, not this minute's; there are no traffic lights and no trains running. No interiors. Paris only: the pipeline leans on the City's registers |
+
+## What is in it
+
 - **Real streets.** Buildings, roofs, kerbs, crossings, trees, street furniture, métro entrances,
   terraces, parked cars and bicycle stands sit where open data puts them, with shopfronts carrying
-  OpenStreetMap names. Where a railway runs above ground its tracks and platforms are drawn, behind
-  a fence: the walker crosses them by the bridges.
-- **Landmarks with their own shape.** Churches, the town hall, the big venues and monuments are
-  fitted to the LiDAR points over them, and a short hand-written file can refine or add one (fifteen
-  have one so far, among them the Colonne de Juillet, the Monument à la République, the town hall of
-  the 11th, two churches, the Bataclan, two city gates and two railway stations: see
-  [custom models](#custom-models-landmarks-built-by-hand)). The bulk is measured; the detail on the walls is still drawn by rule.
-- **Statues and Wallace fountains.** Every statue and bust Wikidata places in the area, and every
-  Wallace fountain of the City's register, stands where the register says. Their shapes are plain
-  stand-ins by rule, not likenesses.
+  OpenStreetMap names, blinds over the cafés and the blue street plaques on the corners. Where a
+  railway runs above ground its tracks and platforms are drawn, behind a fence: the walker crosses
+  them by the bridges.
+- **Landmarks with their own shape.** Churches, town halls, the big venues and monuments are
+  fitted to the LiDAR points over them, and a short hand-written file can refine or add one
+  (twenty-three have one so far, among them the Colonne de Juillet, the Gare du Nord and the Gare de
+  l'Est, the Marché des Enfants Rouges, the Musée des Arts et Métiers, three town halls, the Bataclan
+  and two city gates: see [custom models](#custom-models-landmarks-built-by-hand)). Every bridge has
+  one. The bulk is measured; the detail on the walls is still drawn by rule.
+- **Statues and Wallace fountains.** Every statue and bust Wikidata places on the map, and every
+  Wallace fountain of the City's register, stands where the register says, as a plain stand-in. A
+  statue whose sculptor died more than seventy years ago may be sculpted by hand to resemble it: the
+  Monument à la République is the first.
+- **Parks behind their fences.** Every public park and garden has its railing, its hedge and its
+  gates, open by day and shut at night.
+- **Street life and sound.** Cars, vans, buses and cyclists on the lanes and walkers on the
+  pavements, as many as the hour asks for by the City's counts; lamps and headlights at night;
+  traffic, rain and birds to hear.
 - **Drawn, not photographed.** No photo textures or photogrammetry, and photographs are never
   shipped.
 - **Runs in a browser.** PlayCanvas on WebGL2 lets you walk in first person, with touch controls, a
-  mini map you can zoom, open and jump around with, and a menu of the district's quarters to start
-  from.
+  mini map you can zoom, open and jump around with, and a menu of the quarters to start from.
 - **The métro, to get about.** At the stairs of a station you choose a line, then a stop on the map; a
   train pulls out and you come up at that station. See [below](#the-metro).
 - **Markets on their days.** The open-air markets stand on their pitches on the days and at the
@@ -50,13 +65,29 @@ shaders draw it in ink and watercolour on paper.
   Paris right now, with the sun where it really stands, the shadows it throws and the markets of the
   day. The clock can be set to another hour, and rain, snow, autumn or bare trees chosen. See [below](#hour-weather-and-season).
 
+## How it grows
+
+- **Run by an agent.** Nobody is expected to run the pipeline by hand: [AGENTS.md](AGENTS.md) is the
+  brief a coding agent follows to add an arrondissement, with what it may decide and what it must
+  ask. One line starts it: "add the 4th arrondissement to this project, following AGENTS.md".
+- **One arrondissement at a time, one map.** An arrondissement is first built by itself from one
+  config file ([docs/PIPELINE.md](docs/PIPELINE.md)), checked and looked at, then added to the map's
+  config. The map puts its files together from what its parts already hold on disk, so joining costs
+  next to no download. A smaller outline works too (a disc round a métro station is a few minutes'
+  build), which is how a change to the pipeline is tried before it goes over the whole map.
+- **Open data only, and asked for.** IGN (LiDAR, footprints, aerial images), the City of Paris
+  registers, OpenStreetMap, Wikidata and Panoramax, each under its own open licence. Nothing is
+  downloaded before the person has seen a plan of it and agreed, and nothing is fetched twice.
+- **What stays a person's.** Agreeing to a download, the review of how the fronts of each period are
+  drawn, whether a landmark deserves a model by hand, and publishing.
+
 Only the code lives on `main`; the pipeline downloads the data and never commits it. The `gh-pages`
-branch holds the built demo, cells included, as a single commit replaced on each update.
+branch holds the built map, cells included, as a single commit replaced on each update.
 
 ## How it is built
 
-Fifteen pipeline stages build any area, then the viewer adds its look. Popincourt is shown below as an
-example, and the Canal Saint-Martin where a stage needs water (full details in [docs/PIPELINE.md](docs/PIPELINE.md)). Maps are drawn from interim files by
+Fifteen pipeline stages build any area, then the viewer adds its look. They are shown below on the
+quarter the project began with, Popincourt in the 11th, and on the Canal Saint-Martin where a stage needs water (full details in [docs/PIPELINE.md](docs/PIPELINE.md)). Maps are drawn from interim files by
 `uv run python -m pipeline.figures`; all but the outline, the ground and the cell map frame the same
 280 x 210 m patch around the origin (here, boulevard Richard-Lenoir runs up the middle). The pictures
 from the landmarks on come from the viewer (`cd web && node scripts/stages.mjs`).
@@ -773,8 +804,8 @@ reports/    markdown reports and small figures
 
 ## Running
 
-The pipeline is meant to be run by a coding agent: open the repository in one and ask it to add a
-neighbourhood following [AGENTS.md](AGENTS.md). It will ask you for the outline, show you the
+The pipeline is meant to be run by a coding agent: open the repository in one and ask it to add an
+arrondissement, or any neighbourhood of Paris, following [AGENTS.md](AGENTS.md). It will ask you for the outline, show you the
 download plan before fetching anything, and bring you the report and the decisions that are yours.
 The commands below are what it runs.
 
@@ -804,11 +835,11 @@ uv run python -m pipeline.run --area charonne   # the same for another area (con
 uv run python -m pipeline.plan --area charonne --approve   # agree to an area's plan where there is no terminal to ask at
 uv run python -m pipeline.report --area charonne   # what each step made, the faults it found, what needs a look (--md for a table, --html for the page)
 cd web
-npm run dev                        # serves every exported area; the active one opens first (AREA=<name> for another)
+npm run dev                        # serves the map (AREA=<name> for another area, AREAS=all for every exported one with a menu)
 npm run build                      # static bundle in web/dist (cell data copied to dist/data)
 npm run screenshots                # six look screenshots into reports/look (headless Chromium)
 node scripts/smoke.mjs             # scripted check of controls, collision and gestures
-npm run deploy                     # build the 10th and 11th as one map (AREAS=paris10-11), draw the link-share picture, publish web/dist to the gh-pages branch
+npm run deploy                     # build the map (the 3rd, 10th and 11th as one area), draw the link-share picture, publish web/dist to the gh-pages branch
 node scripts/preview.mjs           # the picture a shared link shows (web/dist/preview.jpg); SITE_URL=<address> at build time for a fork
 ```
 
@@ -845,7 +876,7 @@ checks and repairs by itself is listed [there too](docs/PIPELINE.md#faults-found
 Click to look, walk with WASD, run with Shift, and press `H` for the readout, `L` to switch between
 the look pass and grey-box shading, or `M` for the full map. On touch, your left thumb walks (push to
 the rim to run) and right thumb looks; triple tap for the readout, four-finger tap for grey-box. Hold
-the map to aim and release to jump there; the top-left button switches neighbourhood. URL parameters
+the map to aim and release to jump there; the top-left button sets you down in another quarter. URL parameters
 `area`, `x`, `y`, `yaw` and `pitch` pick the area and place the camera (metres east and north of the
 area's origin, degrees).
 
