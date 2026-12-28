@@ -18,9 +18,10 @@ const MIME: Record<string, string> = { '.json': 'application/json', '.glb': 'mod
 
 function cellData(): Plugin {
   let outDir = resolve(__dirname, 'dist');
+  let building = false;
   return {
     name: 'cell-data',
-    configResolved(c) { outDir = resolve(c.root, c.build.outDir); },
+    configResolved(c) { outDir = resolve(c.root, c.build.outDir); building = c.command === 'build'; },
     configureServer(server) {
       server.middlewares.use('/data', (req, res, next) => {
         const url = decodeURIComponent((req.url ?? '').split('?')[0]);
@@ -35,6 +36,7 @@ function cellData(): Plugin {
       });
     },
     closeBundle() {
+      if (!building) return;   // a dev server that closes (the review sheet's) must not write into the build that is being served
       mkdirSync(resolve(outDir, 'data'), { recursive: true });
       writeFileSync(resolve(outDir, 'data/areas.json'), LIST);
       writeFileSync(resolve(outDir, 'version.json'), JSON.stringify({ v: BUILD }));
