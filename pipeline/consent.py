@@ -80,6 +80,14 @@ def refused() -> dict:
     return _state().get("refused", {})
 
 
+def settle(tags) -> None:
+    """Forget a refusal whose files have arrived another way (put together from another area's: assemble.py)."""
+    s = _state()
+    if any(t in s.get("refused", {}) for t in tags):
+        s["refused"] = {k: v for k, v in s["refused"].items() if k not in tags}
+        _save(s)
+
+
 def room(tag: str) -> float:
     """Bytes this source may still take before the run asks again (infinite for a probe's own small limit)."""
     if tag in PROBES:

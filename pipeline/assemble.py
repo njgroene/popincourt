@@ -12,7 +12,8 @@ theirs: the same records, each once. Nothing is requested, and nothing of the ot
         OpenStreetMap's type and id, a photograph's id, a counter and its hour), else when identical
     IGN's footprints: the same, written again in pages as the step reads them
     the reference photographs (audits: [reference]): the sources' spots one after the other, renumbered,
-        their photographs under a second name (a hard link), so the review sheet shows them all
+        their photographs and the catalogue's answer at each spot under a second name (a hard link), so the
+        review sheet shows them all
 
 Where one source already holds every record (its box takes in the others'), the file is that source's own
 under a second name (a hard link), not a copy. A file is put together only when every source has it; one that a source lacks (a bundle only one of them
@@ -214,7 +215,10 @@ def _reference(srcs):
             if any(o["period"] == sp["period"] and (o["x"] - sp["x"]) ** 2 + (o["y"] - sp["y"]) ** 2 < 40.0 ** 2 for o in out["spots"]):
                 continue
             new[sp["n"]] = len(out["spots"])
-            out["spots"].append({**sp, "n": new[sp["n"]]})
+            out["spots"].append({**sp, "n": new[sp["n"]], "from": [s, sp["n"]]})
+            found = there / "search" / f"{sp['n']:02d}.json"          # the catalogue's answer at the spot: the review reads it
+            if found.exists():
+                _link(found, here / "search" / f"{new[sp['n']]:02d}.json")
         name = lambda old, n: f"{new[n]:02d}_{s}_{old.split('_', 1)[1]}"
         for p in j["photos"]:
             if p["spot"] not in new:
@@ -229,6 +233,12 @@ def _reference(srcs):
         out["skipped"] += [{**k, "spot": new[k["spot"]]} if "spot" in k and k["spot"] in new else k for k in j.get("skipped", [])]
     (here / "index.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
     return len(out["photos"])
+
+
+def _half_done(index) -> bool:
+    """An index put together here before the spots' catalogue answers were brought with it: done again."""
+    j = json.loads(index.read_text())
+    return bool(j.get("assembled_from")) and not all((index.parent / "search" / f"{sp['n']:02d}.json").exists() for sp in j["spots"])
 
 
 def run(ext) -> dict:
@@ -277,8 +287,12 @@ def run(ext) -> dict:
                 made[str(got[0].relative_to(here))] = got[1]
     if not (here / "panoramax" / "export_meta.json").exists() and has("panoramax/export_meta.json"):
         made["panoramax/export_rowgroup_*.parquet"] = _catalogue(srcs)
-    if "reference" in area.AUDITS and not (here / "reference" / "index.json").exists() and has("reference/index.json"):
+    index = here / "reference" / "index.json"
+    if "reference" in area.AUDITS and has("reference/index.json") and (not index.exists() or _half_done(index)):
         made["reference/index.json"] = _reference(srcs)
+    if index.exists() and json.loads(index.read_text()).get("assembled_from") and not _half_done(index):
+        from . import consent, reference              # a search the review was refused for a spot whose answer is now here
+        consent.settle([reference.SEARCH_TAG])
     if made:
         record.setdefault("note", "files put together from other areas' downloads on this disk; nothing was requested for them")
         record.setdefault("runs", []).append({"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "from": srcs, "files": made})
