@@ -214,6 +214,13 @@ def build() -> dict:
             item(markets.TAG, "City of Paris open data: open-air markets (Marchés découverts), those of the area", "paris",
                  "where street markets stand, on which days and at what hours", 0 if mf.exists() else 1, 0 if mf.exists() else 0.3 * MB,
                  mf.stat().st_size if mf.exists() else 0)
+        if area.get("busyness", True):                # the City's counts: how busy each street usually is, hour by hour
+            from . import busyness
+            for tag, (_, _, name, what, n, rate, fixed) in busyness.SOURCES.items():
+                f = busyness.DIR / name
+                item(tag, "City of Paris open data: " + {"paris-traffic-arcs": "road sensors, the counted stretches", "paris-traffic-counts": "road sensors, hourly counts",
+                                                           "paris-bike-counts": "bicycle counters, hourly counts"}[tag], "paris", what,
+                     0 if f.exists() else n, 0 if f.exists() else (rate * box_km2 + fixed) * MB, f.stat().st_size if f.exists() else 0)
         from . import fronts
         if "panoramax" in area.AUDITS or fronts.wanted():
             have = _size(RAW_AREA / "panoramax")

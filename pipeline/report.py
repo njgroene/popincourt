@@ -290,6 +290,14 @@ def steps() -> list[dict]:
             f"{m['name'].removeprefix('Marché ')} {m['front_m']} m" + (f" of {m['register_m']}" if m["register_m"] else "") for m in s["drawn"])
         return made, OK, "; ".join(f"{m['name']} not drawn: {m['why']}" for m in s["left_out"])
 
+    def busyness():
+        s = _json(OUT / "busyness_stats.json")
+        if not s["arcs"] and not s["bikes"]:
+            return "no counted street or bicycle counter in the area", OK, ""
+        made = (f"the usual week of {s['arcs']} counted stretch(es), {s['km']} km of street, and {s['bikes']} bicycle counter(s), from {s['weeks']} weeks of the City's counts"
+                + (f"; busiest {s['busiest']['name']}, {s['busiest']['cars_an_hour']} cars an hour" if s.get("busiest") else ""))
+        return made, OK, ""
+
     def quarters():
         q = _json(OUT / "quarters.json")
         return f"{len(q)} quarter(s)", OK, ("" if q else "no quarter lies four fifths inside the area: the menu has no starting points")
@@ -309,7 +317,7 @@ def steps() -> list[dict]:
                "landmarks": (landmarks, INTERIM / "landmarks_stats.json"), "export": (export, OUT / "cells" / "index.json"),
                "pathcheck": (pathcheck, OUT / "pathcheck.json"), "viewpoints": (viewpoints, OUT / "viewpoints.json"),
                "minimap": (minimap, OUT / "minimap.json"), "transit": (transit, OUT / "metro.json"),
-               "markets": (markets, OUT / "markets.json"), "quarters": (quarters, OUT / "quarters.json"), "shade": (shade, OUT / "shade.json"),
+               "markets": (markets, OUT / "markets.json"), "busyness": (busyness, OUT / "busyness_stats.json"), "quarters": (quarters, OUT / "quarters.json"), "shade": (shade, OUT / "shade.json"),
                "review": (review, area.RAW_AREA / "reference" / "review" / "sheet.json")}
     for mod, _, what, audit in STEPS:
         last = ran.get(mod, {})
