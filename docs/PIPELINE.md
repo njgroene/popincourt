@@ -212,7 +212,7 @@ viewer's frame is metres east and north of the origin.
 | `furniture` | Paris street plan, lighting register | Bollards, benches, bins, kiosks, shelters, lamps | position surveyed; **type guessed from the size of the plan symbol** |
 | `groundcover` | OSM, LiDAR HD, IGN orthophotos | Lawns, beds, sand, water, play surfaces | mapped where OSM has it, otherwise classified |
 | `water` | groundcover + LiDAR HD | The level of each stretch of open water (a basin, a lock chamber) | measured on the water where the survey has returns off it, else on a dry floor (a drained lock, an empty basin), else set between the stretches beside it, else 0.15 m under its bank (a pond, a water mirror) |
-| `railway` | OSM, already on disk (`railway=rail` not in a tunnel and not below ground, `landuse=railway`, `railway=platform`, mapped walls) | The tracks above ground, the land they lie on and the platforms beside them: `railway.json`. The export lays ballast on the land, two rails and sleepers along each track, a low slab for each platform, and closes the land to the walker behind a fence | mapped; the gauge, the sleepers, the fence and a platform's height are by rule |
+| `railway` | OSM, already on disk (`railway=rail` not in a tunnel and not below ground, `landuse=railway`, `railway=platform`, mapped walls) | The tracks above ground, the land they lie on and the platforms beside them: `railway.json`. Within 200 m of it the export draws the ground on two levels (`terrain.py`): the streets on a sheet of their own, level to the edge, and the tracks on their bed, with ballast, two rails and sleepers along each track and a low slab for each platform; a retaining wall with a parapet where the two meet, a dark mouth where a track runs in under a street; the bed closed to the walker | mapped; the gauge, the sleepers, the fence and a platform's height are by rule |
 | `bridges` | OSM (`man_made=bridge` outlines; roads and paths tagged `bridge` that no outline covers) + hand files in `config/landmarks/` | Each bridge of the area with its name, kind, length and width; which have a hand model, which are left out and why | found by rule; **the hard rule is a hand model for every bridge: the step fails while one has none**, see below |
 | `shops` | OSM | Each place with one of eleven front types and a name (bakeries are a type of their own, drawn in the viewer from a table of twenty designs chosen by the building's period) | position and name mapped; front type by rule |
 | `hours` | OSM (`opening_hours` of the places the shops step keeps; nothing is downloaded) | A weekly table for each place; the export numbers each front, name and terrace with its place and writes `hours.json` (tables, places) and, in `collision.json`, which outlines are terrace tables (`timed`) | **hours mapped for about half the places; the others take the hours of another place of their kind, and are marked `assumed`**; a terrace's place: the nearest café within 15 m, by rule |
@@ -464,29 +464,51 @@ route in the built viewer and prints the height the walker stood at on each leg.
   in a tunnel, not on a level or a layer under -1: a layer of -1 alone is how a track in a cutting
   under a street is often mapped), the land mapped as railway within 30 m of such a track (so a
   forecourt mapped into it stays open) with 2.6 m either side of every track whatever is mapped, and
-  the platforms that are not the métro's. The export lays ballast on that land, draws each track as
-  two rails 1.435 m apart with a sleeper every 1.2 m (one in two), and each platform as a slab 0.75 m
-  high in pieces of 15 m that follow the ground. **The land is closed to the walker**, like open
-  water (`closed` in `collision.json`; the path check and the mini map know it): one crosses it by
-  the bridges, which are cut out of it. A public street that runs on railway land keeps its
-  carriageway and 3.5 m of pavement either side; a yard road (a service road that lies mostly on the
-  land, or one marked private) goes with the land. Along the land's edge stands a fence 2 m high, a
-  stone parapet where OpenStreetMap maps a wall within 2.5 m; none against a building or along a
-  modelled bridge, which has its own sides. **The bed.** The ground model takes whatever crosses over
-  a railway for ground: under a bridge it carries a hump as high as the street, and a street on a
-  slab over the tracks is its ground. Rails laid on that ground climbed through the bridge's deck and
-  onto the street. So the export first reads the level of the bed where the tracks lie open (under
-  no bridge nor within 8 m of one, and not 1 m over the lower quarter of the tracks within 120 m,
-  which is a slab no map calls a bridge or the foot of a slope) and then: under a bridge that has a model, where the deck is
-  the model's, it carries the bed through (the ground there is ballast, and nothing of the street
-  plan is drawn or stood on it); where the ground still stands 2 m over the bed, the track lies under
-  a street and neither closes the ground nor is drawn, and a piece of mapped railway land that
-  nowhere comes down to the bed is the top of a slab and stays open; rails are laid only where the
-  ground is within 0.6 m of the bed. Under a street the rails therefore stop at the foot of the slope the ground model
-  makes of the cutting's wall. Not drawn: trains, signals, the overhead wires and their masts,
-  points, buffer stops; the cutting's walls are the ground model's slopes. A bridge that
-  OpenStreetMap marks private and that lies on railway land is no longer reached, and the path check
-  says so.
+  the platforms that are not the métro's. **Two levels** (`pipeline/terrain.py`). One smooth ground
+  model cannot hold a wall: beside a cutting it blended the street with the tracks 6 to 10 m below,
+  so the street sagged and wobbled by metres, the cutting's wall was a slope, and a deck over the
+  tracks was a hump with rails climbing through it. A walker does not forgive that, and it is not
+  what the survey says: the returns on a street's own axis are smooth. So within 200 m of railway
+  land the ground is designed, not copied, and where the two disagree what plays well wins. *The
+  street sheet:* every street takes its level from the ground returns within 2.5 m of its axis
+  (their median every 2 m, smoothed along the street, and carried straight across a deck, a viaduct
+  overhead or an opening in a slab; a service road is not a street here, for a ramp down to a car
+  park is nobody's street level, nor is the outline of a square); on railway land and 12 m round it, and 15 m round any stretch
+  that the ground model draws more than 0.3 m away from its street's returns, the ground is drawn
+  again as the smooth surface through those levels, which meets the untouched ground 10 m further
+  out. Railway land is spanned as if there were no cutting, so a street runs level to the very edge
+  of it. *The bed sheet:* the level of the tracks, read where they lie open (under no bridge nor
+  within 8 m of one, and not 1 m over the lower quarter of the tracks within 120 m, which is a slab
+  no map calls a bridge or the foot of a slope). *The zone* where the bed is the ground: the railway
+  land that the survey shows nearer the bed than the street (so the wall stands half-way up the
+  slope the ground model made of it), all of it where the two are within 1.5 m of each other, and
+  under each bridge that has a model with 8 m either side of its deck. The map's railway land is
+  not the whole cutting (it is kept to 30 m from a track): where the survey shows the ground beyond
+  it down at the bed as well, the zone grows there, 12 m at a time and four times at most, the street
+  sheet being drawn again over what was added, so that the wall stands at the foot of the street and
+  not out in the yard. Never in the zone: a public street with its 3.5 m of pavement, a public
+  square, a bridge left a plain deck, a slab, and a pocket under 150 m2. The export
+  lays the zone with ballast on the bed sheet, each track as two rails 1.435 m apart with a sleeper
+  every 1.2 m (one in two), each platform as a slab 0.75 m high in pieces of 15 m, and everything
+  else on the street sheet; a building, a tree or a post stands on whichever it is in. Where the two
+  sheets meet stands a **retaining wall**: its face wherever they differ by 0.15 m, on top a stone
+  parapet 1.05 m high where the drop is over 1 m (low enough to look over: the railway is there to be
+  looked at) with a pier every 12 m where it is over 2 m, and a fence 2 m high where there is no
+  drop; no parapet against a building or along a modelled bridge, which has its own sides. Where a
+  track leaves the zone under a street more than 3.2 m above it, the wall has a dark **mouth** 5 m
+  wide. **The zone is closed to the walker**, like open water (`closed` in `collision.json`; the path
+  check and the mini map know it): one crosses it by the bridges that have a model, which are cut out
+  of it, and the viewer's heightfield is the street sheet throughout, so nobody sinks at the edge.
+  Railway land that stays at street level is the street's, and open, when public streets cover a
+  fifth of it (a slab under a junction); otherwise it is the railway's (a deck over the tracks that
+  no public street runs on, a yard) and closed behind a fence, so a bridge that OpenStreetMap marks
+  private is not reached. A yard road (a service road that lies mostly on the land, or one marked
+  private) goes with the land. Not drawn: trains, signals, the overhead wires and their masts,
+  points, buffer stops, and whatever lies under a slab. **What this gives up**, on purpose: the top
+  of a railway's own deck and the ground of a yard at street level are drawn at the streets' level,
+  not their own; the wall stands where the survey's slope is, a metre or two from the real one, and
+  its piers and parapet are a rule's, not the place's; an opening in a slab keeps the rounded shape
+  the survey gives it. An area with no railway above ground is not touched.
 - **More buildings by hand.** Three in the 11th are done the way the Mairie is, each file's header
   saying what is measured, what a photograph gave and what is a guess. Saint-Joseph des Nations
   (`eglise_saint_joseph_des_nations.yaml`, 81 parts): plan, roofs, tower, spire and buttress lines

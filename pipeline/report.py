@@ -139,6 +139,10 @@ def steps() -> list[dict]:
         made = f"{len(w)} stretch(es) of water, {min(x['under_bank_m'] for x in w):.1f} to {max(x['under_bank_m'] for x in w):.1f} m under their banks: " + ", ".join(f"{n} {how.get(k, k)}" for k, n in by.items())
         return made, OK, ""
 
+    def terrain_round():
+        from . import terrain
+        return round(terrain.ROUND)
+
     def railway():
         s = _json(INTERIM / "railway_stats.json")
         if not s["tracks_m"]:
@@ -148,9 +152,15 @@ def steps() -> list[dict]:
         if e:
             made += (f"; drawn: {e['tracks_drawn_m'] / 1000:.1f} km of rails, {e['ballast_m2'] / 10000:.1f} ha of ballast; closed to the walker: {e['closed_m2'] / 10000:.1f} ha, "
                      f"behind {e['fence_m']} m of fence and {e['wall_m']} m of wall")
-            if e.get("levelled_m2") or e.get("under_streets_m"):
-                made += (f"; the bed carried through under the bridges that have a model ({e.get('levelled_m2', 0)} m2), "
-                         f"{e.get('under_streets_m', 0) / 1000:.1f} km of track under streets and buildings not drawn")
+            if e.get("retaining_m") is not None:
+                g = e.get("ground") or {}
+                made += (f"; two levels: the track bed on {e.get('zone_m2', 0) / 10000:.1f} ha, {e['retaining_m']} m of retaining wall with a parapet "
+                         f"({e.get('retaining_mean_m', 0)} m high on average, {e.get('retaining_max_m', 0)} m at most), {e.get('mouths', 0)} mouth(s) where tracks run in under a street, "
+                         f"{e.get('under_streets_m', 0) / 1000:.1f} km of track under streets and buildings not drawn, {e.get('shut_m2', 0)} m2 of decks and yards at street level closed")
+                if g:
+                    made += (f"; streets within {terrain_round()} m of the railway drawn from the returns on their own axis ({g.get('streets_m', 0) / 1000:.1f} km): "
+                             f"the ground model was off by more than 0.3 m on {g.get('off_m2', 0)} m2 of them, {g.get('worst_m', 0)} m at worst, "
+                             f"and {g.get('redrawn_m2', 0) / 10000:.1f} ha of ground were drawn again; {g.get('beyond_land_m2', 0)} m2 of the cutting lie beyond the land the map gives the railway")
         return made, OK, ""
 
     def bridges():

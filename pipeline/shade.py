@@ -108,9 +108,9 @@ def run() -> dict:
 
     gx, gy = np.meshgrid(x0 + (np.arange(nx) + 0.5) * RES, y1 - (np.arange(ny) + 0.5) * RES)
     if lidar.points() is not None:
-        d = lidar.dtm()
-        datum = float(lidar.sample_dtm(d, [ox], [oy])[0])   # the viewer's zero: the ground at the origin, as in export
-        ground = lidar.sample_dtm(d, gx.ravel(), gy.ravel()).reshape(ny, nx)
+        from . import terrain
+        datum = float(lidar.sample_dtm(lidar.dtm(), [ox], [oy])[0])   # the viewer's zero: the ground at the origin, as in export
+        ground = terrain.level(gx.ravel(), gy.ravel()).reshape(ny, nx)   # the drawn ground: the streets' sheet, the track bed in its zone
     else:
         datum = float(b.ground_z.mean())
         ground = np.full((ny, nx), datum)

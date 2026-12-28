@@ -28,7 +28,7 @@ import shapely.ops
 from shapely.geometry import LineString, Polygon
 from shapely.geometry.polygon import orient
 
-from . import area as area_cfg, bridges, church, eras, fronts, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, infill, lettering, lidar, metro, osm, railway, roofs, shops, streetlife, test_area, trees
+from . import area as area_cfg, bridges, church, eras, fronts, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, infill, lettering, lidar, metro, osm, railway, roofs, shops, streetlife, terrain, test_area, trees
 from .common import CELL, OUT, ROOT, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -890,6 +890,11 @@ SLEEPER_EVERY, SLEEPER_L, SLEEPER_W = 1.2, 2.4, 0.26  # one sleeper in two is dr
 FENCE_H, FENCE_PANEL, FENCE_BARS = 2.0, 2.5, 5        # a railway fence: a post every panel, two rails, upright bars between
 PARAPET_H, PARAPET_T = 1.5, 0.4                       # where a wall is mapped along the railway's edge
 PLATFORM_H, PLATFORM_PIECE = 0.75, 15.0               # a platform's height over the ballast; it follows the ground in pieces this long
+RIM_H = 1.05                                          # the parapet on a retaining wall: low enough to look over at the tracks
+FACE_FROM, PARAPET_FROM = 0.15, 1.0                   # m between street and bed from which the wall's face is drawn, and from which it gets a parapet (a fence under that)
+MOUTH_FROM, MOUTH_W, MOUTH_H = 3.2, 5.0, 5.4          # a track that runs in under a street that high gets a dark mouth this wide and (at most) this high
+PIER_EVERY, PIER_FROM, PIER_W = 12.0, 2.0, 0.8        # a pier along a retaining wall that high
+OPEN_SHARE = 0.2                                      # railway land at street level is open when public streets cover this share of it (a slab under a junction)
 RAIL_PAVEMENT = 3.5                                   # m of pavement kept either side of a public street that runs on railway land
 
 
@@ -922,8 +927,9 @@ def add_track(m: Mesh, line, zfun, hsh):
         m.add(np.column_stack([q, zq]), (0, 0, 1), wood, flat, (0, 0), quad)
 
 
-def add_fence(m: Mesh, line, zfun, hsh, wall=False):
-    """The edge of railway land: a fence of posts, two rails and upright bars, or a stone parapet where a wall is mapped."""
+def add_fence(m: Mesh, line, zfun, hsh, wall=False, high=PARAPET_H):
+    """The edge of railway land: a fence of posts, two rails and upright bars, or a stone parapet (`high` over the
+    ground) where a wall is mapped or the ground drops to the tracks."""
     n = max(1, int(round(line.length / FENCE_PANEL)))
     c = np.array([line.interpolate(k / n, normalized=True).coords[0][:2] for k in range(n + 1)])
     z = zfun(c[:, 0], c[:, 1]) + KERB
@@ -934,7 +940,7 @@ def add_fence(m: Mesh, line, zfun, hsh, wall=False):
             continue
         seg, lo, zm = LineString([a, b]), float(min(z[i], z[i + 1])), float((z[i] + z[i + 1]) / 2)
         if wall:
-            add_slab(m, seg.buffer(PARAPET_T / 2, cap_style="flat"), lo - 0.4, float(max(z[i], z[i + 1])) + PARAPET_H, col)
+            add_slab(m, seg.buffer(PARAPET_T / 2, cap_style="flat"), lo - 0.4, float(max(z[i], z[i + 1])) + high, col)
             continue
         add_prism(m, a[0], a[1], 0.05, lo - 0.3, zm + FENCE_H + 0.08, 4, col)
         for z0_, z1_ in ((0.12, 0.18), (FENCE_H - 0.10, FENCE_H - 0.04)):
@@ -944,6 +950,49 @@ def add_fence(m: Mesh, line, zfun, hsh, wall=False):
             add_prism(m, q[0], q[1], 0.018, zm + 0.18, zm + FENCE_H - 0.10, 4, col)
     if not wall:
         add_prism(m, c[-1][0], c[-1][1], 0.05, float(z[-1]) - 0.3, float(z[-1]) + FENCE_H + 0.08, 4, col)
+
+
+def add_retaining(m: Mesh, line, zlow, zhigh, x0, y0, hsh):
+    """The face of a retaining wall along `line`, between the two grounds that meet there (functions of Lambert-93
+    points): cut where the line crosses the ground's triangles, so that it meets both exactly. Seen from both sides."""
+    c = np.asarray(line.coords)[:, :2]
+    col = (CLASS_TREE, hsh[0], hsh[1], PALE)
+    for a, b in zip(c[:-1], c[1:]):
+        L = float(np.hypot(*(b - a)))
+        if L < 0.02:
+            continue
+        p = a + (b - a) * np.array(_facet_cuts(a, b, x0, y0))[:, None]
+        za, zb = zlow(p[:, 0], p[:, 1]) + KERB, zhigh(p[:, 0], p[:, 1]) + KERB
+        lo, hi = np.minimum(za, zb) - 0.25, np.maximum(za, zb)
+        n = ((b[1] - a[1]) / L, -(b[0] - a[0]) / L, 0.0)
+        for k in range(len(p) - 1):
+            if max(hi[k] - lo[k], hi[k + 1] - lo[k + 1]) < 0.25 + FACE_FROM:
+                continue
+            q = [(p[k][0], p[k][1], lo[k]), (p[k + 1][0], p[k + 1][1], lo[k + 1]), (p[k + 1][0], p[k + 1][1], hi[k + 1]), (p[k][0], p[k][1], hi[k])]
+            m.add(q, n, col, np.zeros((4, 2)), (0, 0), [0, 1, 2, 0, 2, 3])
+            m.add(q, (-n[0], -n[1], 0.0), col, np.zeros((4, 2)), (0, 0), [0, 2, 1, 0, 3, 2])
+
+
+def add_mouth(m: Mesh, line, zlow, zhigh, inside, hsh):
+    """Where a track runs in under a street: a dark mouth on the wall's face, a hand's breadth out on the bed's side."""
+    c = np.asarray(line.coords)[:, :2]
+    col = (CLASS_TREE, hsh[0], hsh[1], DARK)
+    for a, b in zip(c[:-1], c[1:]):
+        L = float(np.hypot(*(b - a)))
+        if L < 0.3:
+            continue
+        n = np.array([(b[1] - a[1]) / L, -(b[0] - a[0]) / L])
+        if not inside.contains(shapely.Point(*((a + b) / 2 + n * 0.5))):
+            n = -n
+        a2, b2 = a + n * 0.07, b + n * 0.07
+        xs, ys = np.array([a[0], b[0]]), np.array([a[1], b[1]])
+        z = float(zlow(xs, ys).max()) + KERB
+        top = z + min(MOUTH_H, float((zhigh(xs, ys) - zlow(xs, ys)).min()) - 0.7)
+        if top - z < 2.2:
+            continue
+        q = [(a2[0], a2[1], z), (b2[0], b2[1], z), (b2[0], b2[1], top), (a2[0], a2[1], top)]
+        m.add(q, (n[0], n[1], 0.0), col, np.zeros((4, 2)), (0, 0), [0, 1, 2, 0, 2, 3])
+        m.add(q, (n[0], n[1], 0.0), col, np.zeros((4, 2)), (0, 0), [0, 2, 1, 0, 3, 2])
 
 
 def add_platform(m: Mesh, poly, box, zfun, hsh):
@@ -1219,6 +1268,41 @@ def _facets(smooth, ox, oy):
     return z
 
 
+def _on_corners(fn, geom, ox, oy):
+    """`fn` read once at the corners of the ground's squares over `geom`, for _facets, which asks for nothing else."""
+    x0, y0, x1, y1 = geom.bounds
+    i0, j0 = int(np.floor((x0 - ox) / SUB)) - 1, int(np.floor((y0 - oy) / SUB)) - 1
+    ni, nj = int(np.ceil((x1 - ox) / SUB)) + 2 - i0, int(np.ceil((y1 - oy) / SUB)) + 2 - j0
+    gx, gy = np.meshgrid(ox + (i0 + np.arange(ni)) * SUB, oy + (j0 + np.arange(nj)) * SUB)
+    z = np.asarray(fn(gx, gy), float)
+
+    def at(X, Y):
+        i = np.clip(np.rint((np.asarray(X, float) - ox) / SUB).astype(int) - i0, 0, ni - 1)
+        j = np.clip(np.rint((np.asarray(Y, float) - oy) / SUB).astype(int) - j0, 0, nj - 1)
+        return z[j, i]
+    return at
+
+
+def _where(lines, test, step=2.0):
+    """The stretches of `lines` where `test` (of Lambert-93 points) holds, read every `step` m."""
+    out = []
+    for ln in _each_line(lines):
+        n = max(2, int(np.ceil(ln.length / step)) + 1)
+        s = np.linspace(0.0, ln.length, n)
+        p = shapely.get_coordinates(shapely.line_interpolate_point(ln, s))
+        ok, k = np.asarray(test(p[:, 0], p[:, 1]), bool), 0
+        while k < n:
+            j = k
+            while ok[k] and j + 1 < n and ok[j + 1]:
+                j += 1
+            if ok[k]:
+                a, b = ((s[k] + s[k - 1]) / 2 if k else 0.0), ((s[j] + s[j + 1]) / 2 if j + 1 < n else ln.length)
+                if b - a > 0.05:
+                    out.append(shapely.ops.substring(ln, a, b))
+            k = j + 1
+    return shapely.union_all(out) if out else LineString()
+
+
 def _facet_cuts(a, b, x0, y0):
     """Where the segment a-b crosses the edges of the ground triangles (a grid anchored at x0, y0): fractions of its length."""
     ts = [0.0, 1.0]
@@ -1398,29 +1482,30 @@ def run(force: bool = False) -> dict:
     cells = grid.cells()
     area = test_area.polygon()
     pts = lidar.points()
-    # the railway's bed (railway.py): the ground model has a hump under every bridge, as high as the street. Under a
-    # bridge that has a model the deck is the model's, so the bed is carried through under it (`sunk`).
-    rw, bed, sunk = railway.load(), None, Polygon()
+    # the ground (terrain.py): one sheet at the streets' level (`zstreet`) and, inside the railway's zone, the track
+    # bed (`zbed`); `zfun` is the drawn ground at a point, whichever it stands on
+    rw, tg = railway.load(), terrain.ground()
+    zone = tg["zone"]
     if pts is not None:
-        d = lidar.dtm()
-        if rw["tracks"]:
-            decks = shapely.union_all([Polygon(pc["ring"]).buffer(0) for lm in spans if lm.get("walk") for pc in lm["walk"]["pieces"]] or [Polygon()])
-            bed = railway.Bed(d, rw, shapely.union_all([Polygon(x["ring"]).buffer(0) for x in bridges.load()] + [decks]))
-            sunk = railway.land(rw).intersection(decks.buffer(railway.SMEAR)) if bed.n else Polygon()
-            d = bed.under(d, sunk)
-        z0 = float(lidar.sample_dtm(d, [ox], [oy])[0])
-        zfun = _facets(lambda x, y: lidar.sample_dtm(d, x, y) - z0, ox, oy)
+        z0 = float(lidar.sample_dtm(tg["raw"], [ox], [oy])[0])
+        zstreet = _facets(lambda x, y: lidar.sample_dtm(tg["street"], x, y) - z0, ox, oy)
+        zbed = zfun = zstreet
+        if not zone.is_empty:
+            zbed = _facets(_on_corners(lambda x, y: tg["bed"](x, y) - z0, zone, ox, oy), ox, oy)
+            shapely.prepare(zone)
+            zfun = lambda x, y: np.where(shapely.contains_xy(zone, x, y), zbed(x, y), zstreet(x, y))
         ground_model = "lidar-hd"
     else:
         z0 = float(b.ground_z.mean())
-        zfun = lambda x, y: np.zeros(np.shape(x))
+        zstreet = zbed = zfun = lambda x, y: np.zeros(np.shape(x))
         ground_model = "flat"
     roadway, pavement, ground = ground_classes(b, cut)
     tr = trees.load()
-    tr = tr[~tr.intersects(sunk)] if not sunk.is_empty else tr          # nothing of the street stands on the bed under a bridge
+    tr = tr[~tr.intersects(zone)] if not zone.is_empty else tr          # nothing of the street stands on the bed
     tr["ix"] = np.floor((tr.geometry.x - ox) / CELL).astype(int)
     tr["iy"] = np.floor((tr.geometry.y - oy) / CELL).astype(int)
     fu = furniture.load()
+    fu = fu[~fu.geometry.representative_point().within(zone)].copy() if not zone.is_empty else fu
     fc = fu.geometry.representative_point()
     fu["ix"] = np.floor((fc.x - ox) / CELL).astype(int)
     fu["iy"] = np.floor((fc.y - oy) / CELL).astype(int)
@@ -1461,53 +1546,71 @@ def run(force: bool = False) -> dict:
         if name == "pitch":
             pitches += _polys(geom)
     pavement, ground = pavement.difference(taken), ground.difference(taken)
-    # the railway (railway.py): its land is closed to the walker, who crosses it by the bridges. On the ground it is
-    # ballast, with the rails and the platforms on it, and along its edge a fence (a wall where one is mapped). A
-    # public street that runs on the land keeps its carriageway and a pavement; a yard road goes with the land.
+    # the railway (railway.py, terrain.py). Inside its zone the ground is the track bed: ballast, with the rails and
+    # the platforms on it. Where the bed meets the streets' level stands a retaining wall, with a parapet one can
+    # look over, and where a track runs in under a street the wall has a dark mouth. The zone is closed to the
+    # walker, who crosses it by the bridges; so is railway land at street level that no public street runs on (a
+    # deck over the tracks, a yard), behind a fence. A slab that carries a junction is the street's, and open.
     rail_tracks, rail_closed, rail_fences, rail_walls, rail_platforms, rail_near = Polygon(), Polygon(), Polygon(), Polygon(), [], Polygon()
+    rail_faces, rail_parapets, rail_mouths, rail_piers = LineString(), LineString(), LineString(), []
+    zrim = zmax = zstreet
     RAILWAY.clear()
     if rw["tracks"]:
         standing = shapely.union_all(b.geometry.values)
         lines = shapely.union_all([LineString(t) for t in rw["tracks"]])
         land_all = railway.land(rw)
-        # a track's line whose ground stands well over the bed lies under a street (a slab over the tracks, a bridge
-        # left a plain deck): that ground is the street's, open and without rails
-        on_bed, in_open = lines, lines
-        if bed is not None and bed.n:
-            drawn_ground = lambda x, y: zfun(x, y) + z0
-            on_bed, in_open = bed.where(lines, drawn_ground, railway.ON_BED), bed.where(lines, drawn_ground, railway.LID)
-            land_all = land_all.difference(lines.difference(in_open.buffer(0.5)).buffer(railway.TRACK_SIDE + railway.CLOSE + 1.0, quad_segs=2))
-        hw = osm.ways(lambda t: (t.get("highway") in ROAD_WIDTH or t.get("highway") == "pedestrian") and t.get("access") not in ("no", "private")
-                      and not railway.below_ground(t))
-        hw = hw[hw.intersects(land_all)]
-        public = [(g_, t) for g_, t in zip(hw.geometry, hw.tags) if t["highway"] != "service" or g_.intersection(land_all).length < 0.5 * g_.length]
-        half = lambda t: (road_width(t) if t["highway"] in ROAD_WIDTH else 6.0) / 2
-        keep = shapely.union_all([g_.buffer(half(t) + RAIL_PAVEMENT, cap_style="flat") for g_, t in public] or [Polygon()])
-        carriage = shapely.union_all([g_.buffer(half(t) + 0.5, cap_style="flat") for g_, t in public] or [Polygon()])
-        across = shapely.union_all([Polygon(x["ring"]).buffer(0) for x in bridges.load() if not x.get("private")] + [modelled]).buffer(0.3)
-        walked = shapely.union_all([open_ground, roadway])
-        strip = in_open.buffer(railway.TRACK_SIDE, quad_segs=2)
-        rail_closed = shapely.union_all([land_all.intersection(walked).difference(keep), strip.intersection(walked).difference(carriage)]).difference(across)
+        # the public's ground on the land: its streets, and a bridge left a plain deck that is not private
+        common = shapely.union_all([tg["streets"]] + [Polygon(x["ring"]).buffer(0.5) for x in bridges.load() if (x["outline"] or x["over"]) and not x.get("private")])
+        shut = []
+        for p in _polys(land_all.difference(zone)):
+            if p.intersection(common).area < OPEN_SHARE * p.area:
+                shut += [q for q in _polys(p.difference(common).buffer(-2.0).buffer(2.0)) if q.area > 60.0]
+        rail_closed = shapely.union_all([zone] + shut).difference(modelled)      # a bridge that has a model is walked across
         rail_closed = shapely.union_all([p for p in _polys(rail_closed.buffer(-0.4, join_style="mitre").buffer(0.4, join_style="mitre"))
-                                         if p.area > 20.0 and (bed is None or bed.holds(p, d))] or [Polygon()]).simplify(0.2).buffer(0)
-        ballast = shapely.union_all([p for p in _polys(rail_closed.intersection(open_ground).difference(taken).buffer(0)) if p.area > 1.0] or [Polygon()])
-        # under a bridge with a model the street is the model's deck: what the street plan draws there (a carriageway,
-        # its kerbs and its paint) would lie on the bed, so the bed is ballast like the rest
-        ballast = shapely.union_all([ballast, sunk.difference(standing)])
+                                         if p.area > 20.0] or [Polygon()]).simplify(0.2).buffer(0)
+        ballast = zone.difference(standing)
+        covers = {k: g_.difference(zone) for k, g_ in covers.items()}
         covers["rail"] = ballast
-        taken = taken.union(ballast)
-        roadway, pavement, ground = roadway.difference(sunk), pavement.difference(ballast), ground.difference(ballast)
-        # its edge: no fence against a building, along a modelled bridge (which has its own sides) or at the end of the build
-        edge = rail_closed.boundary.difference(standing.buffer(0.8)).difference(modelled.buffer(1.2)).difference(grid.build_area().boundary.buffer(1.5))
-        edge = shapely.union_all([ln for ln in getattr(shapely.line_merge(edge), "geoms", [shapely.line_merge(edge)]) if ln.length > 1.5] or [LineString()])
+        taken = taken.union(zone)
+        roadway, pavement, ground = roadway.difference(zone), pavement.difference(zone), ground.difference(zone)
+        # the zone's edge: the wall's face wherever the two levels differ; on top of it a parapet where the drop is
+        # more than a step, and piers along it where it is high. Not at the end of the build
+        build_edge = grid.build_area().boundary.buffer(1.5)
+        rail_faces = zone.boundary.difference(build_edge)
+        rim = zone.boundary.buffer(1.0, quad_segs=2)
+        shapely.prepare(rim)
+        zmax = lambda x, y: np.maximum(zstreet(x, y), zbed(x, y))
+        zrim = lambda x, y: np.where(shapely.contains_xy(rim, x, y), zmax(x, y), zstreet(x, y))
+        drop = lambda x, y: np.abs(zstreet(x, y) - zbed(x, y))
+        # no parapet or fence against a building, nor along a modelled bridge (which has its own sides)
+        clear = lambda g_: g_.difference(standing.buffer(0.8)).difference(modelled.buffer(1.2))
+        merged = lambda g_: shapely.union_all([ln for ln in getattr(shapely.line_merge(g_), "geoms", [shapely.line_merge(g_)])
+                                               if ln.geom_type == "LineString" and ln.length > 1.5] or [LineString()])
+        rail_parapets = merged(clear(_where(rail_faces, lambda x, y: drop(x, y) > PARAPET_FROM)))
+        for ln in _each_line(_where(rail_parapets, lambda x, y: drop(x, y) > PIER_FROM)):
+            for s_ in np.arange(PIER_EVERY / 2, ln.length, PIER_EVERY):
+                q, q2 = ln.interpolate(s_), ln.interpolate(min(s_ + 0.5, ln.length))
+                rail_piers.append((q.x, q.y, float(np.degrees(np.arctan2(q2.y - q.y, q2.x - q.x)))))
+        edge = merged(clear(rail_closed.boundary.difference(build_edge)).difference(rail_parapets.buffer(0.8)))
         mapped = shapely.union_all([LineString(w) for w in rw["walls"]] or [LineString()]).buffer(2.5)
         rail_walls, rail_fences = edge.intersection(mapped), edge.difference(mapped)
-        rail_tracks = on_bed.difference(standing)
-        rail_platforms = [q for p in rw["platforms"] for q in _polys(Polygon(p).buffer(0).difference(standing).difference(across))]
-        rail_near = shapely.union_all([rail_closed, lines]).buffer(10.0, quad_segs=2)
+        rail_tracks = lines.intersection(zone).difference(standing)
+        rail_platforms = [q for p in rw["platforms"] for q in _polys(Polygon(p).buffer(0).intersection(zone).difference(standing))]
+        # a drawn track that leaves the zone under a street: its mouth in the wall
+        cross = lines.intersection(rail_faces)
+        roofed = standing.buffer(0.5)
+        cross = [q.centroid for q in getattr(cross, "geoms", [cross]) if not q.is_empty and not roofed.contains(q.centroid)]
+        if cross:
+            mouths = rail_faces.intersection(shapely.union_all([q.buffer(MOUTH_W / 2, quad_segs=2) for q in cross]))
+            rail_mouths = _where(mouths, lambda x, y: zstreet(x, y) - zbed(x, y) > MOUTH_FROM, 1.0)
+        rail_near = shapely.union_all([rail_closed, zone, lines]).buffer(10.0, quad_segs=2)
+        hs_ = np.concatenate([drop(*shapely.get_coordinates(shapely.line_interpolate_point(ln, np.arange(0.0, ln.length, 2.0))).T)
+                              for ln in _each_line(rail_parapets)] or [np.zeros(1)])
         RAILWAY.update(closed_m2=round(rail_closed.area), ballast_m2=round(ballast.area), fence_m=round(rail_fences.length), wall_m=round(rail_walls.length),
                        tracks_drawn_m=round(rail_tracks.length), platforms=len(rail_platforms),
-                       under_streets_m=round(lines.length - on_bed.length), levelled_m2=round(sunk.area))
+                       under_streets_m=round(lines.length - lines.intersection(zone).length), zone_m2=round(zone.area),
+                       shut_m2=round(sum(q.area for q in shut)), retaining_m=round(rail_parapets.length), retaining_mean_m=round(float(hs_.mean()), 1),
+                       retaining_max_m=round(float(hs_.max()), 1), piers=len(rail_piers), mouths=len(_each_line(rail_mouths)), ground=tg["stats"])
     # the street plan draws the railings of the same entrances; keep one set
     fu = fu[~fu.intersects(wells.buffer(0.6))] if not wells.is_empty else fu
     # a bridge that is still a plain deck (bridges.py): the plan's railings there follow the stairs and the arch the
@@ -1589,7 +1692,7 @@ def run(force: bool = False) -> dict:
     life, life_stats = streetlife.place(streetlife.load(), roadway, open_ground.difference(soft).difference(wells.buffer(0.5)),
                                         shapely.union_all(b.geometry.values), blockers, shape[3], trees=tr.geometry.values, shops=sh,
                                         lanes=roadway.union(shapely.union_all([g.buffer(0.05) for g in kerbs.layer("separators").geometry.values])))
-    life = [o for o in life if not sunk.contains(shapely.Point(o["c"][0], o["c"][1]))]
+    life = [o for o in life if not zone.contains(shapely.Point(o["c"][0], o["c"][1]))]
     for o in life:
         o["ix"], o["iy"] = int(np.floor((o["c"][0] - ox) / CELL)), int(np.floor((o["c"][1] - oy) / CELL))
         o["z"] = float(zfun(o["c"][0], o["c"][1])) + (0.0 if o["road"] else KERB)
@@ -1778,25 +1881,35 @@ def run(force: bool = False) -> dict:
             rh = zlib.crc32(f"rail{ix},{iy}".encode())
             rh = (rh & 255, (rh >> 8) & 255)
             for ln in _each_line(rail_tracks.intersection(box)):
-                add_track(m, ln, zfun, rh)
+                add_track(m, ln, zbed, rh)
             for ln in _each_line(rail_fences.intersection(box)):
-                add_fence(m, ln, zfun, rh)
+                add_fence(m, ln, zrim, rh)
             for ln in _each_line(rail_walls.intersection(box)):
-                add_fence(m, ln, zfun, rh, wall=True)
+                add_fence(m, ln, zrim, rh, wall=True)
+            for ln in _each_line(rail_parapets.intersection(box)):
+                add_fence(m, ln, zmax, rh, wall=True, high=RIM_H)
+            for ln in _each_line(rail_faces.intersection(box)):
+                add_retaining(m, ln, zbed, zstreet, ox, oy, rh)
+            for ln in _each_line(rail_mouths.intersection(box)):
+                add_mouth(m, ln, zbed, zstreet, zone, rh)
+            for px, py, turn in rail_piers:
+                if box.contains(shapely.Point(px, py)):
+                    pier = shapely.affinity.rotate(shapely.box(px - PIER_W / 2, py - PIER_W / 2, px + PIER_W / 2, py + PIER_W / 2), turn, origin=(px, py))
+                    add_slab(m, pier, float(zbed(px, py)) - 0.25, float(zmax(px, py)) + KERB + RIM_H + 0.15, (CLASS_TREE, rh[0], rh[1], PALE))
             for p in rail_platforms:
-                add_platform(m, p, box, zfun, rh)
-        add_surface(m, plain_road, box, CLASS_ROAD, 0.0, zfun)
-        add_surface(m, tracks, box, CLASS_ROAD, 0.0, zfun, ROAD_TRACK)
-        add_surface(m, bands, box, CLASS_ROAD, 0.035, zfun, ROAD_PAINT)
-        add_surface(m, pavement, box, CLASS_PAVEMENT, KERB, zfun)
-        add_surface(m, ground, box, CLASS_GROUND, KERB, zfun)
+                add_platform(m, p, box, zbed, rh)
+        add_surface(m, plain_road, box, CLASS_ROAD, 0.0, zstreet)
+        add_surface(m, tracks, box, CLASS_ROAD, 0.0, zstreet, ROAD_TRACK)
+        add_surface(m, bands, box, CLASS_ROAD, 0.035, zstreet, ROAD_PAINT)
+        add_surface(m, pavement, box, CLASS_PAVEMENT, KERB, zstreet)
+        add_surface(m, ground, box, CLASS_GROUND, KERB, zstreet)
         for name, geom in covers.items():
             if name == "water":
                 geom = geom.difference(levelled)          # what has no measured level stays painted on the ground
-            add_surface(m, geom, box, CLASS_GROUND, KERB - (0.1 if name == "water" else 0.0), zfun, COVER[name])
+            add_surface(m, geom, box, CLASS_GROUND, KERB - (0.1 if name == "water" else 0.0), zbed if name == "rail" else zstreet, COVER[name])
         for geom, lvl, _ in stretches:
             add_surface(m, geom, box, CLASS_GROUND, 0.0, lambda x, y, lvl=lvl: np.full(np.shape(x), lvl), COVER["water"])
-            add_quay(m, geom, box, lvl, zfun, levelled)
+            add_quay(m, geom, box, lvl, zstreet, levelled)
         for k, (leaf, lo, hi) in enumerate(gates):
             if box.contains(leaf.representative_point()):
                 add_slab(m, leaf, lo - 0.3, hi, (CLASS_TREE, k, 77, WOOD))
@@ -1811,7 +1924,7 @@ def run(force: bool = False) -> dict:
                 zp = float(zfun(c[0, 0], c[0, 1])) + KERB
                 for a2, b2 in zip(c[:-1], c[1:]):
                     add_slab(m, LineString([a2, b2]).buffer(0.06, cap_style="square"), zp - 0.05, zp + 0.12, (CLASS_TREE, k, 77, WOOD))
-        add_kerbs(m, roadway, box, zfun)
+        add_kerbs(m, roadway, box, zstreet)
         name = grid.cell_name(ix, iy)
         if m.n == 0:
             continue
@@ -1842,7 +1955,8 @@ def run(force: bool = False) -> dict:
     bx0, by0, bx1, by1 = grid.build_area().bounds
     nx, ny = int(np.ceil((bx1 - bx0) / GROUND_RES)) + 1, int(np.ceil((by1 - by0) / GROUND_RES)) + 1
     gx, gy = np.meshgrid(bx0 + np.arange(nx) * GROUND_RES, by0 + np.arange(ny) * GROUND_RES)
-    hf = np.clip(np.rint((zfun(gx.ravel(), gy.ravel()) + KERB) * 100), -32768, 32767).astype("<i2")
+    # the walker never stands on the track bed: the heightfield is the streets' sheet throughout, level to the parapet
+    hf = np.clip(np.rint((zstreet(gx.ravel(), gy.ravel()) + KERB) * 100), -32768, 32767).astype("<i2")
     (CELLS_DIR / "ground.bin").write_bytes(hf.tobytes())
 
     here = shapely.Point(ox, oy)

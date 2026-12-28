@@ -128,19 +128,27 @@ water is closed to the walker: a bridge is the only way across.
 ![Two lock chambers, each at its measured level: the Récollets locks](docs/stages/35_water_lock.png)
 
 **10b. `railway`.** Where a railway runs above ground, OpenStreetMap has its tracks, the land they lie
-on and the platforms. The export lays ballast on that land, two rails and a line of sleepers along
-every track, and a low slab for each platform. The land is closed to the walker, as open water is,
-behind a fence along its edge: one looks at the tracks from the street and crosses them by the
-bridges. Under a bridge the survey's ground is a hump as high as the street, so the export reads the
-level of the bed where the tracks lie open and carries it through under every bridge that has a
-model; where a street lies on a slab over the tracks, no rails are drawn on it. There are no trains,
-signals or overhead wires.
+on and the platforms. Here the pipeline stops copying the survey and designs the ground, because one
+smooth ground model cannot hold a wall: beside a cutting it made the street sag towards the tracks
+and turned a bridge into a hump. Within 200 m of the railway the ground is drawn on two levels. Every
+street takes its level from the survey's returns on its own axis and runs level to the edge of the
+cutting; the tracks lie on a bed of their own, ballast with two rails and a line of sleepers along
+every track and a low slab for each platform. Where the two levels meet stands a retaining wall with
+piers and a parapet low enough to look over, and where the tracks run in under a street the wall has
+a dark mouth. The bed is closed to the walker, as open water is: one looks down at the tracks from
+the street and crosses them by the bridges. An approximation that plays well is preferred here to
+the letter of the data, and [the reference](docs/PIPELINE.md) says what was given up. There are no
+trains, signals or overhead wires.
+
+![The cutting behind the Gare de l'Est from the track bed: retaining walls with piers, the streets level above them, two bridges](docs/stages/82_railway_cutting.png)
+
+![The same cutting from the street: level ground up to a parapet, the far wall and a bridge beyond](docs/stages/83_railway_parapet.png)
+
+![Where the tracks run in under a junction: mouths in the wall](docs/stages/84_railway_mouths.png)
 
 ![The tracks behind the Gare du Nord: ballast, rails, sleepers, platforms](docs/stages/74_station_nord_tracks.png)
 
-![The tracks under the boulevard de la Chapelle: the bed carried through under the bridge's arches, the métro viaduct over its deck](docs/stages/81_railway_under_bridge.png)
-
-![The edge of railway land from the street: a fence, the platform roofs of the Gare de l'Est behind it](docs/stages/78_railway_fence.png)
+![The tracks under the boulevard de la Chapelle: the bed runs on under the bridge's arches, the métro viaduct over its deck](docs/stages/81_railway_under_bridge.png)
 
 **11. `bridges`.** A bridge cannot be read off the data the way a house can: the ground stops at the
 abutments, the footprints have no arch, and every bridge is its own design. So this step only finds

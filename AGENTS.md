@@ -164,9 +164,12 @@ tracks, the ballast, the platforms and the fence round the railway's land are no
 tracks are taken with `node scripts/shot.mjs`, not on foot. A hall that is open to the tracks is drawn
 open: a solid (a `box` from the ground) only where its concourse is, and behind that its roof on thin
 walls and posts, so that the rails run in under it; a box that reaches the ground shuts the tracks out.
-Under a bridge that has a model the export levels the ground to the track bed by itself; look at each
-railway bridge from its deck and from the tracks after a build, and at every street that lies over the
-tracks: no rails, ballast or fence may show on a deck or a street.
+Near a railway the export draws the ground on two levels by itself: the streets' and the track bed's, with a
+retaining wall and a parapet between them (`pipeline/terrain.py`; [docs/PIPELINE.md](docs/PIPELINE.md), "The
+railway"). After a build walk each street beside the tracks (it must run level, with the tracks to be seen over
+the parapet), look at each railway bridge from its deck and from the tracks, and at every street that lies over
+the tracks: no rails, ballast or fence may show on a deck or a street, no street may dip towards the cutting, and
+nowhere may the walker get down to the bed.
 
 ### 6. Read the report, and pass it on
 
@@ -251,6 +254,10 @@ another skin of the same period. Floors come from IGN's count of levels, not fro
 
 A new area often shows a fault in a rule. When you fix one:
 
+- This is a place to walk in before it is a copy of a survey. Where the data and a ground that plays
+  well disagree (a street that sags towards a cutting, a hump for a bridge, a way down onto the
+  tracks), design the ground and say in `docs/PIPELINE.md` what was given up; `pipeline/terrain.py` is
+  the example. The limits on sources, photographs and likenesses are not loosened by this.
 - Check the PlayCanvas version in `web/package.json` and its documentation before writing engine
   code; do not write its API from memory.
 - A step before `export` writes its interim files only when their content changed (see the end of

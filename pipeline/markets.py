@@ -141,10 +141,11 @@ class _Street:
         shapely.prepare(self.walkable)
         index = json.loads((OUT / "cells" / "index.json").read_text())
         if index.get("ground_model") == "lidar-hd":
+            from . import terrain
             from .export import _facets
-            d = lidar.dtm()
-            z0 = float(lidar.sample_dtm(d, [ox], [oy])[0])
-            self.z = _facets(lambda x, y: lidar.sample_dtm(d, x, y) - z0, ox, oy)
+            tg = terrain.ground()                            # the streets' sheet, as the export draws it
+            z0 = float(lidar.sample_dtm(tg["raw"], [ox], [oy])[0])
+            self.z = _facets(lambda x, y: lidar.sample_dtm(tg["street"], x, y) - z0, ox, oy)
         else:
             self.z = lambda x, y: np.zeros(np.shape(x))
 
