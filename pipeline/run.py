@@ -9,6 +9,9 @@
     python -m pipeline.run --rebuild           clear the area's derived files first (downloads stay) and build again
     python -m pipeline.report                  what each step made and what needs a look (printed after every run too)
 
+An area with `parts:` in its config is a map made of other areas' cells: it runs the few steps of MAP_STEPS only
+(compose.py). Its parts are built first, each by itself, with this same command.
+
 A run looks after itself where it can. It notices an outline that changed since the area was built and builds
 again (rebuild.py); each step records the faults it finds and what it did about them (issues.py); and when
 it ends it prints the report and writes it as a page to open (report.py).
@@ -53,6 +56,7 @@ STEPS = [
     ("landmarks", "load", "landmark models fitted to LiDAR (churches, town hall, venues, monuments)", None),
     ("fronts", "run", "each front read from street photographs: brick or stone, the wall's tone, bays, floors", None),
     ("export", "run", "cells, collision, start point", None),
+    ("compose", "run", "the map put together from its parts: each cell from the arrondissement that owns it", None),
     ("pathcheck", "run", "walkability check", None),
     ("viewpoints", "run", "review viewpoints", None),
     ("minimap", "run", "mini map", None),
@@ -64,6 +68,17 @@ STEPS = [
     ("shade", "run", "roof heights and trees from above, for the sun's shadows", None),
     ("review", "run", "the fronts as drawn beside the reference photographs, and a decision on each period", "reference"),
 ]
+
+# A map made of parts (`parts:` in its config, compose.py) measures and draws nothing itself: of the steps above it
+# runs those that place it, the one that puts it together, and those that look at the whole map.
+MAP_STEPS = {"district", "osm", "test_area", "compose", "pathcheck", "viewpoints", "minimap", "transit", "busyness", "life", "quarters", "review"}
+
+
+def mine(mod: str) -> bool:
+    """Whether the active area runs this step: a map of parts runs MAP_STEPS, any other area all but `compose`."""
+    from . import area
+    return mod in MAP_STEPS if area.PARTS else mod != "compose"
+
 
 if __name__ == "__main__":
     args = sys.argv[1:]
@@ -96,7 +111,7 @@ if __name__ == "__main__":
         record_file.write_text(json.dumps(record, indent=1, ensure_ascii=False))
 
     for mod, fn, what, audit in STEPS:
-        if only and mod not in only:
+        if (only and mod not in only) or not mine(mod):
             continue
         if audit and audit not in area.AUDITS and mod not in only:
             continue

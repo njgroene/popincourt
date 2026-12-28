@@ -1,0 +1,16 @@
+# The map: the arrondissements built so far, as one place to walk in. It measures and draws nothing itself;
+# each of its cells is taken from the arrondissement that owns it (pipeline/compose.py). To grow it: build
+# the new arrondissement by itself (its own config, with `grid: city`), then add it to `arrondissements`
+# and to `parts` here and run the pipeline for this area.
+title: Paris
+arrondissements: [3, 10, 11]
+outline:
+  kind: district
+  limits_km2: [0.5, 106.0]
+origin: {station: République}
+grid: city                     # the one origin and the one grid of the whole city (config/city.json)
+parts: [paris3, paris10, paris11]
+start: {x: -16.91, y: -17.99, yaw: -133.2}   # on the pavement of place de la République
+osm:
+  bundles: [water]             # the Canal Saint-Martin and its locks are mapped as relations
+audits: [reference]            # the review sheet of the fronts, for the whole map (pipeline/review.py)

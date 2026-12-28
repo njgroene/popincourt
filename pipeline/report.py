@@ -50,7 +50,7 @@ def steps() -> list[dict]:
     import numpy as np
     from . import area, consent, issues, osm
     from .common import INTERIM, OUT, RAW_AREA, load_origin
-    from .run import STEPS
+    from .run import STEPS, mine
     ran = _json(INTERIM / "run.json") or {}
     rows = []
 
@@ -263,6 +263,16 @@ def steps() -> list[dict]:
                      f"0.3 m on {g.get('off_m2', 0)} m2 of them, {g.get('worst_m', 0)} m at worst, and {g.get('redrawn_m2', 0) / 10000:.1f} ha of ground were drawn again")
         return made, OK, ""
 
+    def compose():
+        c = _json(INTERIM / "compose.json")
+        s = c["seams"]
+        made = (f"{c['cells']} cells, {c['triangles']:,} triangles, {_mb(c['bytes'])}, each taken from the arrondissement that owns it: "
+                + ", ".join(f"{n} {p['cells_taken']} of the {p['cells_made']} it made" for n, p in c["parts"].items())
+                + f"; {c['new_or_changed']} new or changed since the map was last put together; {c['markets']} market(s); "
+                f"{s['edges']} cell edges where two arrondissements meet, their grounds {s['mean_m'] * 100:.1f} cm apart on average and {s['max_m'] * 100:.0f} cm at most")
+        note = "each part has its own report: " + ", ".join(f"python -m pipeline.report --area {n}" for n in c["parts"])
+        return made, OK, note
+
     def pathcheck():
         p = _json(OUT / "pathcheck.json")
         inf = [k for k, v in p["walk_m"].items() if v is None or v == float("inf")]
@@ -337,11 +347,14 @@ def steps() -> list[dict]:
                "bridges": (bridges, INTERIM / "bridges_stats.json"), "shops": (shops, INTERIM / "shops_stats.json"), "hours": (hours, INTERIM / "hours_stats.json"), "eras": (eras, INTERIM / "eras_stats.json"), "fronts": (fronts, INTERIM / "fronts_stats.json"), "reference": (reference, area.RAW_AREA / "reference" / "index.json"),
                "streetlife": (streetlife, INTERIM / "streetlife.gpkg"), "statues": (statues, INTERIM / "statues_stats.json"),
                "landmarks": (landmarks, INTERIM / "landmarks_stats.json"), "export": (export, OUT / "cells" / "index.json"),
+               "compose": (compose, INTERIM / "compose.json"),
                "pathcheck": (pathcheck, OUT / "pathcheck.json"), "viewpoints": (viewpoints, OUT / "viewpoints.json"),
                "minimap": (minimap, OUT / "minimap.json"), "transit": (transit, OUT / "metro.json"),
                "markets": (markets, OUT / "markets.json"), "busyness": (busyness, OUT / "busyness_stats.json"), "life": (life, OUT / "life" / "stats.json"), "quarters": (quarters, OUT / "quarters.json"), "shade": (shade, OUT / "shade.json"),
                "review": (review, area.RAW_AREA / "reference" / "review" / "sheet.json")}
     for mod, _, what, audit in STEPS:
+        if not mine(mod):                                 # a map of parts has the rows of its own steps; each part has its own report
+            continue
         last = ran.get(mod, {})
         if last.get("status") == "failed":
             row(mod, what, FAILED, last.get("error", ""))
