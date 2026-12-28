@@ -1,0 +1,145 @@
+# Cathédrale Sainte-Croix de Paris des Arméniens, 13 rue du Perche: the chapel of the Capuchins of the Marais
+# (1623-1624, rebuilt in 1715), from 1791 the parish church Saint-Jean-Saint-François, enlarged by
+# Étienne-Hippolyte Godde in 1828-1832, with a porch by Victor Baltard of 1855; today the Armenian Catholic
+# cathedral. One nave with a low gallery along rue Charlot, a front towards rue du Perche across a small
+# forecourt, a bell turret at the far end. A hand model in place of the fit, which gave it one ridge and
+# nothing of the front, the gallery or the turret.
+#
+# Measured from the LiDAR returns (IGN, read with plan_at.py in this frame, 0.25 m cells, and sections of the
+# raw returns): the nave, 34.4 m long behind its front wall and 12.2 m wide between wall faces (c = +-6.1), its
+# eaves at 14.0 m overhanging to +-6.6 m, its ridge at 19.55 m, hipped towards the front from a = -5.2 and
+# ending in a gable at the back; the front wall, 0.5 m thick, 14.1 m at its corners and 15.7 m in the middle;
+# the gallery on rue Charlot, its wall face 1.6 m out from the nave's (c = 7.7), a lean-to roof from 10.0 m
+# against the nave to 8.6 m at eaves that overhang to c = 8.5; one dormer on each slope of the roof 17.4 m
+# behind the front, 16.5 m at its top; the porch, 8.1 m wide (c = -4.55 to 3.55, half a metre off the nave's
+# axis, hard against the house next door) and 3.2 m deep, 5.1 m at its edges and 6.3 m at the ridge of its
+# roof; the turret, centred 0.85 m behind the back gable and 0.3 m off the axis: a ring 1.3 m in radius at
+# 20 m, another at 22 m, the top of the dome at 24 m and the cross to 25.8 m.
+# IGN's outline lies about a metre south-east of where the returns put the walls; the model follows the returns.
+#
+# From published descriptions (French Wikipedia, "Cathédrale Sainte-Croix de Paris des Arméniens"): the
+# history above; that Baltard's porch is set against the front, with a pediment, festoons and pilasters and
+# two medallions; that the turret is seen from rue Charlot. From photographs looked at as reference and not
+# used otherwise (Wikimedia Commons): "Cathédrale Sainte-Croix, Paris - Front View.jpg" (Poulpy, 2011, CC BY-SA
+# 3.0): the front over the porch, a tall window with a clock set in it between walls painted in bands, a
+# string course, a low pediment with a painted medallion and a cross on a block; "P1270727 Paris III eglise
+# St-Croix portail rwk.jpg" (Mbzt, 2014, CC BY-SA 4.0): the porch, a round arch between two fluted pilasters
+# under a pediment, a small column at each jamb, a carved panel either side; "P1270723 Paris III rue Charlot
+# cathedrale St-Croix bw rwk.jpg" (Mbzt, 2014, CC BY-SA 4.0): the turret, a round shaft hung with slate, an
+# open lantern with the bell, a ribbed dome and an iron cross; the gallery's small square windows and the
+# nave's tall round-headed ones above its roof. And one street photograph of 25 July 2025 from Panoramax,
+# already on disk for the `fronts` step (b468c20b, CC BY-SA 4.0): the forecourt at the corner, behind a railing.
+# Sizes on the front are scaled off the first photograph between the measured heights of the porch (6.3 m) and
+# of the pediment (15.7 m): the window 2.7 m wide from 8.35 to 13.05 m, the clock at 11.25 m, the string course
+# at 8 m, the arch 2.6 m wide; they are good to about 0.4 m.
+#
+# Stand-ins and guesses: the bands are nine plain strips a side in the `tile` colour (the real wall is painted
+# white and grey-blue, with a flower on every other band and a band of lozenges under the string course); the
+# medallions and carved panels are plain pale discs and panels; the window's low arched head is drawn square;
+# the clock has no numerals; the porch is a solid with its arch and doors drawn on it (the real one is a
+# vaulted passage behind an iron gate); the dome's ribs and the lantern's arches are left out, and the
+# turret's shaft is drawn from 14.5 m, above the roof of the house it rises behind; the windows are the
+# viewer's (`walls: bays` above the gallery, `walls: front` on it); the nave's south-east wall, against the
+# neighbouring houses, is drawn like the other. Left out: the railing and low wall of the forecourt, the iron
+# ties of the gallery wall, a chimney near the turret.
+#
+# Frame: a = out of the front door (north-east, to the forecourt and rue du Perche), c = to the left of
+# someone walking out (north-west, to rue Charlot); a = 0 is the front wall, c = 0 the nave's ridge. Heights
+# above the forecourt (36.17 m).
+match: Cathédrale Sainte-Croix de Paris des Arméniens
+replace: true
+origin: [653089.37, 6862521.57]
+axis_deg: 53.03
+ground: 36.17
+parts:
+  # ---------------- the nave: plain below, its windows above the roof of the gallery, a roof hipped towards the
+  # front and closed by a stone gable at the back, a cornice under the eaves, a dormer on each slope
+  - box: {rect: [-34.4, -6.1, -0.45, 6.1], z: [0, 9.4]}
+  - box: {rect: [-34.4, -6.1, -0.45, 6.1], z: [9.4, 14.0], walls: bays}
+  - box: {rect: [-34.4, -6.6, -0.45, 6.6], z: [14.0, 14.0], material: roof, roof: taper, cap: [[-34.4, 0], [-5.2, 0], [-5.2, 0], [-34.4, 0]], top: 19.55}
+  - box: {rect: [-34.6, -6.1, -34.4, 6.1], z: [0, 14.0]}
+  - box: {rect: [-34.6, -6.6, -34.4, 6.6], z: [14.0, 14.0], roof: taper, cap: [[-34.6, 0], [-34.4, 0], [-34.4, 0], [-34.6, 0]], top: 19.6}
+  - mirror:
+      parts:
+        - box: {rect: [-34.6, 6.1, -0.45, 6.45], z: [13.65, 14.0]}
+        - box: {rect: [-17.95, 4.4, -16.75, 5.9], z: [14.6, 16.1], roof: gable, top: 16.5, roof_material: roof}
+        - box: {rect: [-17.75, 5.9, -16.95, 5.94], z: [14.9, 15.9], material: glass}
+  # ---------------- the gallery along rue Charlot: a low range under a lean-to roof with deep eaves
+  - box: {rect: [-34.4, 6.1, -0.3, 7.7], z: [0, 8.6], walls: front}
+  - box: {rect: [-34.4, 7.7, -0.3, 8.1], z: [8.3, 8.6]}
+  - box: {rect: [-34.4, 6.1, -0.3, 8.5], z: [8.6, 8.6], material: roof, roof: taper, cap: [[-34.4, 6.1], [-0.3, 6.1], [-0.3, 6.1], [-34.4, 6.1]], top: 10.0}
+  # ---------------- the front: a gable wall with a low pediment, its cornices, a plain disc where the painted
+  # medallion is, a plain cross on a block
+  - box: {rect: [-0.45, -6.5, 0, 6.5], z: [0, 14.1]}
+  - box: {rect: [-0.45, -6.5, 0, 6.5], z: [14.1, 14.1], roof: taper, cap: [[-0.45, 0], [0, 0], [0, 0], [-0.45, 0]], top: 15.7}
+  - box: {rect: [0, -6.6, 0.2, 6.6], z: [13.85, 14.1]}
+  - limb: {from: [0.08, -6.65, 14.2], to: [0.08, 0, 15.82], r: 0.15, sides: 4}
+  - limb: {from: [0.08, 6.65, 14.2], to: [0.08, 0, 15.82], r: 0.15, sides: 4}
+  - limb: {from: [0, 0, 14.8], to: [0.06, 0, 14.8], r: 0.42, sides: 14, material: pale}
+  - box: {rect: [-0.42, -0.22, -0.02, 0.22], z: [15.6, 16.0]}
+  - box: {rect: [-0.29, -0.07, -0.15, 0.07], z: [16.0, 16.9]}
+  - box: {rect: [-0.29, -0.3, -0.15, 0.3], z: [16.5, 16.63]}
+  # the string course over the porch, the tall window in its stone frame, its bars, the clock set in it
+  - box: {rect: [0, -6.5, 0.12, 6.5], z: [7.8, 8.0]}
+  - box: {rect: [0, -1.85, 0.14, 1.85], z: [8.0, 13.6]}
+  - box: {rect: [0.14, -1.35, 0.18, 1.35], z: [8.35, 13.05], material: glass}
+  - box: {rect: [0.18, -0.71, 0.2, -0.65], z: [8.35, 13.05], material: metal}
+  - box: {rect: [0.18, -0.03, 0.2, 0.03], z: [8.35, 13.05], material: metal}
+  - box: {rect: [0.18, 0.65, 0.2, 0.71], z: [8.35, 13.05], material: metal}
+  - box: {rect: [0.18, -1.35, 0.2, 1.35], z: [9.27, 9.33], material: metal}
+  - box: {rect: [0.18, -1.35, 0.2, 1.35], z: [10.22, 10.28], material: metal}
+  - box: {rect: [0.18, -1.35, 0.2, 1.35], z: [12.22, 12.28], material: metal}
+  - limb: {from: [0.2, 0, 11.25], to: [0.26, 0, 11.25], r: 0.56, sides: 14, material: bronze}
+  - limb: {from: [0.26, 0, 11.25], to: [0.29, 0, 11.25], r: 0.47, sides: 14, material: pale}
+  - limb: {from: [0.3, 0, 11.25], to: [0.3, 0.03, 11.62], r: 0.02, sides: 4, material: bronze}
+  - limb: {from: [0.3, 0, 11.25], to: [0.3, -0.24, 11.1], r: 0.02, sides: 4, material: bronze}
+  # the wall's bands of colour either side of the window
+  - mirror:
+      parts:
+        - box: {rect: [0, 1.95, 0.03, 6.45], z: [8.3, 8.6], material: tile}
+        - box: {rect: [0, 1.95, 0.03, 6.45], z: [8.9, 9.2], material: tile}
+        - box: {rect: [0, 1.95, 0.03, 6.45], z: [9.5, 9.8], material: tile}
+        - box: {rect: [0, 1.95, 0.03, 6.45], z: [10.1, 10.4], material: tile}
+        - box: {rect: [0, 1.95, 0.03, 6.45], z: [10.7, 11.0], material: tile}
+        - box: {rect: [0, 1.95, 0.03, 6.45], z: [11.3, 11.6], material: tile}
+        - box: {rect: [0, 1.95, 0.03, 6.45], z: [11.9, 12.2], material: tile}
+        - box: {rect: [0, 1.95, 0.03, 6.45], z: [12.5, 12.8], material: tile}
+        - box: {rect: [0, 1.95, 0.03, 6.45], z: [13.1, 13.4], material: tile}
+  # ---------------- the porch against the front: a stone block, a pediment over its middle on two pilasters, a
+  # round arch and the doors in it, a small column at each jamb, a plain panel either side and a plain disc in
+  # the pediment where the carvings are
+  - box: {rect: [0, -4.55, 3.2, 3.55], z: [0, 5.1]}
+  - box: {rect: [0, -4.65, 3.32, 3.65], z: [4.85, 5.1]}
+  - box: {rect: [0, -4.55, 3.05, 3.55], z: [5.1, 5.1], material: roof, roof: taper, cap: [[0, -0.5], [3.05, -0.5], [3.05, -0.5], [0, -0.5]], top: 6.3}
+  - box: {rect: [3.0, -3.05, 3.25, 2.05], z: [5.1, 5.1], roof: pyramid, top: 6.35}
+  - limb: {from: [3.3, -3.15, 5.16], to: [3.3, -0.5, 6.44], r: 0.12, sides: 4}
+  - limb: {from: [3.3, 2.15, 5.16], to: [3.3, -0.5, 6.44], r: 0.12, sides: 4}
+  - limb: {from: [3.25, -0.5, 5.55], to: [3.3, -0.5, 5.55], r: 0.3, sides: 12, material: pale}
+  - box: {rect: [3.2, -3.0, 3.34, -2.3], z: [0, 4.85]}
+  - box: {rect: [3.2, 1.3, 3.34, 2.0], z: [0, 4.85]}
+  - box: {rect: [3.2, -2.3, 3.27, 1.3], z: [0, 2.65]}
+  - limb: {from: [3.2, -0.5, 2.65], to: [3.27, -0.5, 2.65], r: 1.8, sides: 16}
+  - box: {rect: [3.27, -1.8, 3.3, 0.8], z: [0, 2.65], material: bronze}
+  - limb: {from: [3.27, -0.5, 2.65], to: [3.3, -0.5, 2.65], r: 1.3, sides: 16, material: bronze}
+  - box: {rect: [3.3, -1.5, 3.33, 0.5], z: [0, 3.1], material: wood}
+  - limb: {from: [3.32, -1.98, 0], to: [3.32, -1.98, 2.55], r: 0.15, sides: 8}
+  - limb: {from: [3.32, 0.98, 0], to: [3.32, 0.98, 2.55], r: 0.15, sides: 8}
+  - box: {rect: [3.2, -2.2, 3.4, -1.76], z: [2.55, 2.75]}
+  - box: {rect: [3.2, 0.76, 3.4, 1.2], z: [2.55, 2.75]}
+  - box: {rect: [3.2, -4.25, 3.25, -3.3], z: [2.9, 4.3], material: pale}
+  - box: {rect: [3.2, 2.3, 3.25, 3.25], z: [2.9, 4.3], material: pale}
+  # ---------------- the bell turret behind the far gable: a round shaft hung with slate, an open lantern on eight
+  # posts with the bell in it, a dome, an iron cross
+  - spindle: {at: [-35.25, 0.3], sides: 12, material: roof, profile: [[14.5, 1.15], [19.9, 1.05], [19.9, 1.3], [20.25, 1.3], [20.25, 0.0]]}
+  - limb: {from: [-34.40, 0.65, 20.25], to: [-34.40, 0.65, 22.0], r: 0.09, sides: 5, material: metal}
+  - limb: {from: [-34.90, 1.15, 20.25], to: [-34.90, 1.15, 22.0], r: 0.09, sides: 5, material: metal}
+  - limb: {from: [-35.60, 1.15, 20.25], to: [-35.60, 1.15, 22.0], r: 0.09, sides: 5, material: metal}
+  - limb: {from: [-36.10, 0.65, 20.25], to: [-36.10, 0.65, 22.0], r: 0.09, sides: 5, material: metal}
+  - limb: {from: [-36.10, -0.05, 20.25], to: [-36.10, -0.05, 22.0], r: 0.09, sides: 5, material: metal}
+  - limb: {from: [-35.60, -0.55, 20.25], to: [-35.60, -0.55, 22.0], r: 0.09, sides: 5, material: metal}
+  - limb: {from: [-34.90, -0.55, 20.25], to: [-34.90, -0.55, 22.0], r: 0.09, sides: 5, material: metal}
+  - limb: {from: [-34.40, -0.05, 20.25], to: [-34.40, -0.05, 22.0], r: 0.09, sides: 5, material: metal}
+  - spindle: {at: [-35.25, 0.3], sides: 10, material: bronze, profile: [[20.6, 0.42], [20.85, 0.36], [21.4, 0.24], [21.6, 0.14], [21.7, 0.0]]}
+  - spindle: {at: [-35.25, 0.3], sides: 12, material: roof, profile: [[22.0, 0.95], [22.0, 1.35], [22.35, 1.35], [22.35, 1.15], [22.9, 1.05], [23.4, 0.8], [23.8, 0.45], [24.0, 0.12], [24.5, 0.06], [24.5, 0.0]]}
+  - limb: {from: [-35.25, 0.3, 24.5], to: [-35.25, 0.3, 25.8], r: 0.035, sides: 4, material: metal}
+  - limb: {from: [-35.25, -0.05, 25.35], to: [-35.25, 0.65, 25.35], r: 0.03, sides: 4, material: metal}

@@ -1,0 +1,476 @@
+# The Conservatoire national des arts et métiers and its Musée des Arts et Métiers, Paris 3e: the former priory of
+# Saint-Martin-des-Champs between rue Saint-Martin (west), rue Réaumur (south), rue Vaucanson (east) and rue du
+# Vertbois (north). What stands of the priory: the choir of the church (about 1135-1155, a seven-sided apse, a double
+# ambulatory, chapels in one waving wall, a deep axial chapel), its nave of one vessel (1230s to after 1250), the
+# refectory (1230s, given without proof to Pierre de Montreuil; the Conservatoire's library since 1852), the round
+# Tour du Vertbois of the priory's wall, the cloister ranges rebuilt 1702-1720 (Pierre Bullet), the dormitory range
+# of 1742 and the great staircase of 1786 (François Soufflot le Romain). The Conservatoire has had the site since
+# the Revolution. Léon Vaudoyer, its architect from 1838, made the refectory a library, gave the church a new west
+# front and a new nave roof (works of 1852-1857) and enlarged the priory's buildings with Gabriel-Auguste Ancelet,
+# who followed him in 1873 and enlarged them further. Which of the 19th-century ranges is whose, and the years of
+# the gate (its statues are tagged 1851), of the entrance pavilion and of the street range, were not found in what
+# was read. Monument historique (1862, 1993).
+#
+# The frame: `a` runs out of the gate towards rue Saint-Martin (the origin is the gate's street face, on its axis),
+# `c` to the left of someone walking out of it: the church at +c, rue du Vertbois at -c. Heights above the court.
+#
+# MEASURED in the LiDAR returns (IGN LiDAR HD, 0.25 m cells; model_check: within 1 m on 88 % of 15 600 m2):
+#   every outline, eave, ridge and top. Gate pavilion 9.6 x 10.3 m, cornice 10.3, ridge 11.8; low range cornice 7.3,
+#   mansard 10.3, ridge 11.1, 9.3 m deep; the two street blocks 13.2 m deep, 4 m forward of the low range, cornice
+#   11.7, ridge 17.6, their chimneys one by one; Tour du Vertbois 4 m across, apex 24.3; refectory 45 x 12.1 m (42.80
+#   x 11.70 m published), eaves 14.8, ridge 22.3; the range opposite, eaves 14.5, ridge 21.9; entrance pavilion 15.1
+#   m wide, cornice 15.0, ridge 21.4, lantern 26.3, its steps 5.6 m long from 0.3 to 2.9 m and 9 m wide; stair hall
+#   24.0; arcades 7.0; back range 12.4 m deep, cornice 14.1, ridge 20.1, dormers 7.5 m apart; nave 19.7 x 45.8 m,
+#   parapet 19.0, ridge 30.9, crosses 33.8, eight buttresses 4.35 m apart on the south side; west turrets 27.9 and
+#   26.8; choir eaves 18.1, ridge 25.0; ambulatory 8.4 to 12.8; axial chapel 13.1; tower 8.7 m square, eaves 15.0,
+#   top 18.4; the cloister's ranges, the north wing (it stands 1.9 degrees off square; ridge 20.1, crossing pavilion
+#   24.2), the range on rue Vaucanson (eaves 15.0, ridge 17.8), the flat-roofed building in the east court (12.2)
+#   and the low buildings on rue du Vertbois. The east court and rue Vaucanson lie 2 m below the cour d'honneur:
+#   walls there go down to the ground the pipeline draws.
+# FROM PUBLISHED DESCRIPTIONS: dates, architects and what each part is, from the French Wikipedia articles "Prieuré
+#   Saint-Martin-des-Champs", "Musée des Arts et Métiers" and "Léon Vaudoyer" (CC BY-SA; read through a page reader
+#   that gave mostly a summary, only a few lines word for word), and from the task's description of the fronts.
+#   Photographs looked at as reference only, none sampled: Panoramax street photographs on disk (IGN, Etalab 2.0,
+#   23 September 2025):
+#   6189e677-6dea-45f9-8477-58f86e879d32 (the gate: a round arch between two figures on pedestals, a panel, a
+#   pediment; the low range), d76d8170-b71c-4139-89b4-2deb17fba82d and e2417eaf-ddcc-4674-918e-749901e1cff0 (the two
+#   street blocks: arched windows, pedimented dormers), 54d3261a-b112-4c9f-acc5-22820f138e65 (the church's west
+#   front: door, great window, round window in the gable, two turrets with spires), f805a400-4423-4930-a08c-
+#   8942909bfbad (the nave's south side), 5abce45e-6982-4344-a9a1-d05f6d56b13b (tower and choir),
+#   2353816b-a009-48a4-a7a3-c02067b1924d (the apse), a885d8b5-e751-4e4f-91f2-0d0e6306b7d6 (Tour du Vertbois),
+#   1142ab14-0587-4614-8417-b7ff9fb83978 (the pavilion on the corner of rue Réaumur). The Wikimedia Commons page of
+#   "P1020032 Paris III CNAM entrée rue Saint-Martin reductwk.JPG" (Mbzt, CC BY 3.0) was read for what the gate
+#   carries (its tags: an arch, caryatids, allegories of art and of science, statues of 1851, a pediment); the
+#   picture itself was not opened.
+# STAND-INS AND GUESSES: the two figures of the gate are plain robed figures; the panel over the arch is blank; the
+#   clock has no numerals. The bands of colour on the
+#   nave's roof stand for a pattern of glazed tiles that was described, not seen: from the street the roof looks
+#   grey. The tiles of the refectory's roof are from the task's description. Door, windows and crosses of the west
+#   front are placed by eye from the photograph; the buttresses of the refectory and the arcades' five piers are
+#   spaced by rule (bay 5.4 m, pier 3.3 m); the door of the pavilion and its fan are guessed. The chapels of the
+#   ambulatory are one many-sided wall, not lobe by lobe. What stands on the east gables of the two court ranges
+#   (drawn as a bell-cote and a lantern) is guessed from its height alone.
+# NOT FOUND OUT: where the court's statues stand (a monument to Boussingault by Dalou, 1895, is said to be in the
+#   Conservatoire's court; Commons has statues of Denis Papin and of Nicolas Leblanc without a place): nothing of
+#   the size of a statue shows in the returns of the cour d'honneur, so none is drawn. The roofing of each range
+#   (zinc or slate: all `roof`); the fronts on rue Vaucanson, in the east
+#   court and on the cloister, of which there is no photograph on disk; what the two small square pavilions in the
+#   cour d'honneur are (5.5 m square, 3.0 m to the eaves, 5.4 m to the point); what fills the cloister's garth
+#   (a room 4.2 m high); the age of the flat-roofed building in the east court (taken for 20th century).
+#
+# OPEN TO THE WALKER: the cour d'honneur, through the gate's archway (no solid between its piers: the barrel is a
+#   ribbon above head height), the arcades either side of the pavilion, the steps (a `stairs`) up to the door; the
+#   forecourt of the church between its two lodges; the ground round the apse; the yards on rue du Vertbois. No
+#   railing is drawn anywhere. CLOSED BY THEIR BUILDINGS: the north court (between the court's north range and
+#   the north wing), the cloister, the east court.
+name: Musée des Arts et Métiers
+place: [652655.0, 6863187.16]
+axis_deg: 156.5
+ground: 34.18
+clear: 0
+stone: cream
+site: [[6, -85.5], [6, 113], [-35, 114], [-105, 108], [-128, 72], [-128, -89], [-80, -87.5], [-60, -85.5]]
+parts:
+  # ================= the range on rue Saint-Martin =================
+  # ---------------- the gate pavilion: two piers, the arch between them open from the street to the court
+  # (a barrel 4.8 m wide, crown at 7.4 m), entablature, a pediment at each end of a low roof
+  - mirror:
+      parts:
+        - box: {rect: [-10.8, 2.4, -0.5, 4.8], z: [0, 10.3]}
+        # the pedestal and the figure that stand against each pier (plain stand-ins)
+        - box: {rect: [-0.5, 2.75, 0.15, 4.25], z: [0, 3.0]}
+        - figure: {pose: standing, robe: true, height: 3.0, at: [-0.15, 3.5], z: 3.0, arms: [bent, down], material: stone}
+        - box: {rect: [-0.5, 2.6, 0.2, 4.4], z: [6.4, 6.8]}
+  - ribbon: {across: true, a: [-10.8, -0.5], up_to: 10.3, dz: [0, 0.1], along: [[-2.4, 5.0], [-2.22, 5.92], [-1.7, 6.7], [-0.92, 7.22], [0, 7.4], [0.92, 7.22], [1.7, 6.7], [2.22, 5.92], [2.4, 5.0]]}
+  - box: {rect: [-10.9, -4.9, -0.4, 4.9], z: [9.85, 10.3]}
+  - box: {rect: [-10.8, -4.8, -0.5, 4.8], z: [10.3, 10.3], roof: gable, top: 11.8, roof_material: roof}
+  - box: {rect: [-0.5, -2.7, -0.42, 2.7], z: [8.2, 9.4], material: pale}
+  # ---------------- the low range either side of it: one tall storey, a mansard with round dormers; the two
+  # bays next to the gate stand 1.8 m back from the range's face
+  - mirror:
+      parts:
+        - box: {rect: [-9.3, 9.7, -0.05, 36.6], z: [0, 7.3], walls: front, roof: taper, cap_rect: [-8.6, 9.7, -0.75, 36.6], top: 10.3, roof_material: roof}
+        - box: {rect: [-8.6, 9.7, -0.75, 36.6], z: [10.3, 10.3], material: roof, roof: taper, cap_rect: [-4.4, 9.7, -4.4, 36.6], top: 11.1}
+        - box: {rect: [-9.3, 4.8, -1.85, 9.7], z: [0, 7.3], walls: front, roof: taper, cap_rect: [-8.6, 4.8, -2.6, 9.7], top: 10.3, roof_material: roof}
+        - box: {rect: [-8.6, 4.8, -2.6, 9.7], z: [10.3, 10.3], material: roof, roof: taper, cap_rect: [-5.6, 4.8, -5.6, 9.7], top: 10.9}
+        - row:
+            from: [0, 12.2]
+            to: [0, 34.2]
+            n: 6
+            parts:
+              - box: {rect: [-0.85, -0.7, -0.1, 0.7], z: [7.3, 9.5]}
+              - limb: {from: [-0.1, 0, 8.6], to: [-0.05, 0, 8.6], r: 0.48, sides: 10, material: glass}
+        - row:
+            from: [-9.2, 12.2]
+            to: [-9.2, 34.2]
+            n: 6
+            parts:
+              - box: {rect: [-0.05, -0.7, 0.75, 0.7], z: [7.3, 9.5]}
+              - limb: {from: [-0.1, 0, 8.6], to: [-0.05, 0, 8.6], r: 0.48, sides: 10, material: glass}
+  # ---------------- the block south of the low range: two storeys, a mansard, a tall chimney wall at each
+  # end, dormers with a pediment to the street
+  - box:
+      ring: [[-9.3, 36.6], [3.9, 36.6], [3.9, 80.0], [-5.6, 80.0], [-5.6, 76.4], [-9.3, 76.4]]
+      z: [0, 11.7]
+      walls: civic
+      roof: taper
+      cap: [[-8.0, 38.3], [2.6, 38.3], [2.6, 78.3], [-4.0, 78.3], [-4.0, 74.8], [-8.0, 74.8]]
+      top: 15.5
+      roof_material: roof
+  - box: {rect: [-8.0, 38.3, 2.6, 74.8], z: [15.5, 15.5], material: roof, roof: taper, cap_rect: [-2.75, 41.0, -2.75, 73.0], top: 17.6}
+  - box: {rect: [-4.0, 74.8, 2.6, 78.3], z: [15.5, 15.5], material: roof, roof: taper, cap_rect: [-0.7, 74.8, -0.7, 77.0], top: 17.2}
+  - box: {rect: [-9.4, 36.5, 4.0, 76.4], z: [11.3, 11.7]}
+  - box: {rect: [-6.3, 39.0, 0.9, 40.2], z: [15.0, 19.4]}
+  - box: {rect: [-6.3, 76.0, 0.9, 77.4], z: [15.0, 19.4]}
+  # the chimneys: a pair at each cross wall
+  - row:
+      from: [0, 42.7]
+      to: [0, 56.7]
+      n: 3
+      parts:
+        - box: {rect: [-6.2, -0.55, -4.6, 0.55], z: [16.0, 18.8]}
+        - box: {rect: [-1.6, -0.55, 0.8, 0.55], z: [16.0, 18.8]}
+  - row:
+      from: [0, 66.7]
+      to: [0, 73.7]
+      n: 2
+      parts:
+        - box: {rect: [-6.2, -0.55, -4.6, 0.55], z: [16.0, 18.8]}
+        - box: {rect: [-1.6, -0.55, 0.8, 0.55], z: [16.0, 18.8]}
+  - box: {rect: [-6.2, 62.8, -4.8, 63.8], z: [16.0, 19.2]}
+  - box: {rect: [-0.8, 59.2, 0.8, 60.2], z: [16.0, 18.8]}
+  - row:
+      from: [0, 44.0]
+      to: [0, 72.5]
+      n: 7
+      parts:
+        - box: {rect: [2.2, -0.8, 3.9, 0.8], z: [11.7, 13.9], roof: gable, top: 14.6}
+        - box: {rect: [-9.3, -0.8, -7.7, 0.8], z: [11.7, 13.9], roof: gable, top: 14.6}
+  # ---------------- the block north of it, the same; and behind the tower, the pavilion on the corner
+  - box: {rect: [-9.3, -71.0, 3.9, -36.7], z: [0, 11.7], walls: civic, roof: taper, cap_rect: [-8.0, -71.0, 2.6, -38.4], top: 15.5, roof_material: roof}
+  - box: {rect: [-8.0, -71.0, 2.6, -38.4], z: [15.5, 15.5], material: roof, roof: taper, cap_rect: [-2.6, -69.0, -2.6, -41.1], top: 17.6}
+  - box: {rect: [-9.4, -71.0, 4.0, -36.6], z: [11.3, 11.7]}
+  - box: {rect: [-6.3, -40.6, 0.9, -39.4], z: [15.0, 19.3]}
+  - box: {rect: [-8.0, -71.2, 3.0, -70.2], z: [11.7, 17.0]}
+  - row:
+      from: [0, -57.4]
+      to: [0, -43.2]
+      n: 3
+      parts:
+        - box: {rect: [-6.6, -0.6, -4.0, 0.6], z: [16.0, 18.8]}
+        - box: {rect: [-1.6, -0.6, 1.2, 0.6], z: [16.0, 18.8]}
+  - box: {rect: [-1.6, -65.1, 1.2, -63.9], z: [16.0, 18.8]}
+  - row:
+      from: [0, -66.0]
+      to: [0, -44.0]
+      n: 6
+      parts:
+        - box: {rect: [2.2, -0.8, 3.9, 0.8], z: [11.7, 13.9], roof: gable, top: 14.6}
+        - box: {rect: [-9.3, -0.8, -7.7, 0.8], z: [11.7, 13.9], roof: gable, top: 14.6}
+  - box: {rect: [-8.6, -81.0, -2.0, -71.0], z: [0, 15.2], walls: civic, roof: taper, cap_rect: [-6.5, -78.8, -3.6, -73.6], top: 19.9, roof_material: roof}
+  # ---------------- the Tour du Vertbois on the corner of rue du Vertbois: a round tower of the priory's
+  # wall under a cone of slate, and the stretch of wall beside it
+  - spindle: {at: [3.26, -72.5], sides: 14, profile: [[0, 2.0], [16.4, 2.0], [16.6, 2.2], [17.2, 2.2]]}
+  - spindle: {at: [3.26, -72.5], sides: 14, material: roof, profile: [[17.2, 2.3], [19.5, 1.38], [20.5, 1.07], [21.5, 0.7], [22.5, 0.43], [23.6, 0.1], [24.3, 0.0]]}
+  - box: {rect: [1.4, -80.6, 2.2, -75.6], z: [0, 5.0]}
+
+  # ================= the cour d'honneur =================
+  # ---------------- the refectory of the priory (13th century), on the court's south side: a hall of eight
+  # bays under a steep roof of tiles, a buttress at each bay line, a bell-cote on its east gable
+  - box: {ring: [[-14.0, 24.75], [-14.0, 36.85], [-59.0, 36.0], [-59.0, 23.9]], z: [0, 14.8], walls: bays, roof: gable, top: 22.3, roof_material: tile}
+  - row:
+      from: [-14.6, 24.15]
+      to: [-57.8, 23.3]
+      n: 9
+      parts:
+        - box: {rect: [-0.45, -0.6, 0.45, 0.6], z: [0, 12.4], roof: taper, cap: [[-0.45, 0.6], [0.45, 0.6], [0.45, 0.6], [-0.45, 0.6]], top: 13.6}
+  - row:
+      from: [-36.4, 37.0]
+      to: [-58.0, 36.6]
+      n: 5
+      parts:
+        - box: {rect: [-0.45, -0.6, 0.45, 0.6], z: [0, 12.4], roof: taper, cap: [[-0.45, -0.6], [0.45, -0.6], [0.45, -0.6], [-0.45, -0.6]], top: 13.6}
+  - box: {rect: [-59.1, 28.7, -57.5, 31.3], z: [20.0, 24.6], roof: pyramid, top: 25.6}
+  # ---------------- the range that answers it on the north side (19th century), a little longer
+  - box: {ring: [[-14.0, -37.9], [-14.0, -25.3], [-59.0, -23.5], [-59.0, -36.1]], z: [0, 14.5], walls: civic, roof: gable, top: 21.9, roof_material: roof}
+  - box: {rect: [-59.6, -31.0, -57.5, -28.5], z: [20.0, 24.0], roof: pyramid, top: 24.7}
+  # ---------------- where each meets the back range: a pavilion under a hipped roof with a flat top
+  - mirror:
+      parts:
+        - box: {rect: [-66.6, 21.5, -59.0, 34.0], z: [0, 18.0], walls: civic, roof: taper, cap_rect: [-66.6, 25.3, -59.0, 30.4], top: 21.8, roof_material: roof}
+  # ---------------- low links to the street range
+  - box: {rect: [-14.0, -38.0, -9.5, -25.4], z: [0, 6.9], roof_material: roof}
+  - box: {rect: [-14.0, 34.4, -9.5, 37.6], z: [0, 7.4], roof_material: roof}
+  # ---------------- the entrance pavilion at the back of the court: the front part, under a roof that curves
+  # in to its ridge, its gable to the court; the door at the top of a flight of steps
+  - box: {rect: [-66.8, -7.5, -45.4, 7.6], z: [0, 15.0], walls: blind, roof: taper, cap_rect: [-66.8, -4.75, -45.4, 4.85], top: 18.8, roof_material: roof}
+  - box: {rect: [-66.8, -4.75, -45.4, 4.85], z: [18.8, 18.8], material: roof, roof: taper, cap_rect: [-66.8, 0.05, -45.4, 0.05], top: 21.4}
+  - ribbon: {across: true, a: [-45.95, -45.35], curve: true, every: 0.6, dz: [-6.8, 0.3], along: [[-7.5, 15.0], [-6.0, 17.3], [-4.75, 18.8], [-2.5, 20.5], [0.05, 21.5], [2.6, 20.5], [4.85, 18.8], [6.1, 17.3], [7.6, 15.0]]}
+  - box: {rect: [-45.6, -7.7, -45.2, 7.8], z: [14.5, 15.0]}
+  # the clock in the gable (no numerals)
+  - limb: {from: [-45.35, 0.05, 18.0], to: [-45.27, 0.05, 18.0], r: 1.15, sides: 16, material: bronze}
+  - limb: {from: [-45.29, 0.05, 18.0], to: [-45.22, 0.05, 18.0], r: 0.98, sides: 16, material: pale}
+  - limb: {from: [-45.2, 0.05, 18.0], to: [-45.2, 0.4, 18.25], r: 0.04, sides: 4, material: bronze}
+  - limb: {from: [-45.2, 0.05, 18.0], to: [-45.2, -0.33, 18.65], r: 0.035, sides: 4, material: bronze}
+  # the lantern on the ridge behind the gable
+  - box: {rect: [-49.0, -1.05, -46.8, 1.15], z: [20.4, 21.6]}
+  - box: {rect: [-48.8, -0.85, -47.0, 0.95], z: [21.6, 24.0], material: pale}
+  - box: {rect: [-49.1, -1.15, -46.7, 1.25], z: [24.0, 24.3], material: roof, roof: pyramid, top: 25.7}
+  - spindle: {at: [-47.9, 0.05], sides: 6, material: roof, profile: [[25.5, 0.12], [26.3, 0.0]]}
+  # the door: a tall round-headed arch from the landing (2.9 m) to 11 m, its leaves, glass over them
+  - box: {rect: [-45.4, -2.6, -45.15, 2.7], z: [2.9, 8.4]}
+  - limb: {from: [-45.4, 0.05, 8.4], to: [-45.15, 0.05, 8.4], r: 2.65, sides: 16}
+  - box: {rect: [-45.15, -1.85, -45.05, 1.95], z: [2.9, 6.6], material: wood}
+  - box: {rect: [-45.15, -1.85, -45.07, 1.95], z: [6.6, 8.4], material: glass}
+  - limb: {from: [-45.15, 0.05, 8.4], to: [-45.07, 0.05, 8.4], r: 1.9, sides: 16, material: glass}
+  # the steps: 2.6 m up in 5.6 m, 9 m wide, a low wall either side
+  - stairs: {from: [-39.6, 0.3], to: [-45.2, 2.9], c: [-4.45, 4.55], down_to: 0}
+  - mirror:
+      parts:
+        - box: {rect: [-45.4, 4.5, -40.6, 5.2], z: [0, 3.4]}
+        - box: {rect: [-40.6, 4.4, -39.6, 5.3], z: [0, 2.0]}
+  # ---------------- two small square pavilions under pyramid roofs stand in the court before the arcades
+  # (measured; what they are could not be found out)
+  - mirror:
+      parts:
+        - box: {rect: [-56.5, 11.9, -51.0, 17.4], z: [0, 3.0], roof: pyramid, top: 5.4, roof_material: roof}
+  # ---------------- behind it the stair hall, a square pavilion higher than the back range
+  - box: {rect: [-78.3, -5.4, -66.5, 6.2], z: [0, 21.5], walls: blind, roof: taper, cap_rect: [-73.2, -1.6, -71.8, 2.8], top: 24.0, roof_material: roof}
+  - box: {rect: [-80.1, -5.4, -78.3, 6.2], z: [0, 17.0], walls: civic}
+  # ---------------- the arcades either side of the pavilion, before the back range: five piers, four round
+  # arches, a flat roof at 7 m; open, one walks under them
+  - mirror:
+      parts:
+        - box: {rect: [-66.8, 7.6, -61.6, 21.5], z: [5.6, 7.0], roof_material: roof}
+        - row:
+            from: [-61.95, 7.95]
+            to: [-61.95, 21.15]
+            n: 5
+            parts:
+              - box: {rect: [-0.35, -0.35, 0.35, 0.35], z: [0, 5.6]}
+        - row:
+            from: [-61.95, 9.6]
+            to: [-61.95, 19.5]
+            n: 4
+            parts:
+              - ribbon: {across: true, a: [-0.3, 0.3], up_to: 5.6, dz: [0, 0.1], along: [[-1.3, 3.6], [-1.13, 4.25], [-0.65, 4.73], [0, 4.9], [0.65, 4.73], [1.13, 4.25], [1.3, 3.6]]}
+
+  # ================= the back range (18th century): 131 m from the north wing to the church =================
+  # north of the stair hall: an attic storey behind the cornice, then the roof
+  - box: {rect: [-78.7, -57.5, -66.25, -5.6], z: [0, 14.1], walls: civic}
+  - box: {rect: [-78.2, -57.5, -66.8, -5.6], z: [14.1, 17.15], material: roof}
+  - box: {rect: [-76.8, -57.5, -68.15, -5.6], z: [17.15, 17.15], material: roof, roof: taper, cap_rect: [-76.0, -57.5, -68.95, -5.6], top: 18.8}
+  - box: {rect: [-76.0, -57.5, -68.95, -5.6], z: [18.8, 18.8], material: roof, roof: taper, cap_rect: [-72.5, -57.5, -72.5, -5.6], top: 20.15}
+  # south of it: a steep mansard from the cornice
+  - box: {rect: [-78.25, 6.0, -66.0, 73.8], z: [0, 14.2], walls: civic}
+  - box: {rect: [-77.35, 6.0, -66.85, 73.2], z: [14.2, 14.2], material: roof, roof: taper, cap_rect: [-75.95, 6.0, -68.15, 71.8], top: 18.7}
+  - box: {rect: [-75.95, 6.0, -68.15, 71.8], z: [18.7, 18.7], material: roof, roof: taper, cap_rect: [-72.05, 6.0, -72.05, 69.5], top: 20.1}
+  # its dormers, 7.5 m apart, and a chimney
+  - row:
+      from: [0, 9.4]
+      to: [0, 61.9]
+      n: 8
+      parts:
+        - box: {rect: [-78.0, -0.85, -76.3, 0.85], z: [14.2, 17.2], roof_material: roof}
+  - row:
+      from: [0, 39.3]
+      to: [0, 61.8]
+      n: 4
+      parts:
+        - box: {rect: [-67.8, -0.85, -66.2, 0.85], z: [14.2, 17.1], roof_material: roof}
+  - box: {rect: [-67.8, 8.15, -66.2, 9.85], z: [14.2, 17.1], roof_material: roof}
+  - box: {rect: [-67.8, 15.65, -66.2, 17.35], z: [14.2, 17.1], roof_material: roof}
+  - box: {rect: [-67.8, 67.1, -66.2, 68.8], z: [14.2, 17.1], roof_material: roof}
+  - box: {rect: [-77.6, 63.8, -76.4, 65.8], z: [14.2, 20.0]}
+  # where the roofs of the refectory and of the range opposite run into it
+  - mirror:
+      parts:
+        - box: {rect: [-70.3, 27.9, -66.3, 31.7], z: [19.0, 19.0], material: roof, roof: taper, cap_rect: [-69.2, 29.8, -66.3, 29.8], top: 22.0}
+  - box: {rect: [-74.3, -62.2, -68.6, -57.5], z: [14.0, 18.6], material: roof, roof: taper, cap_rect: [-72.6, -62.2, -72.6, -57.5], top: 20.1}
+
+  # ================= the church of Saint-Martin-des-Champs =================
+  # ---------------- the nave (13th century): one vessel 19.7 m wide under a steep roof of glazed tiles,
+  # eight thin buttresses on the south side, a ledge at 16 m along the north wall
+  - box: {ring: [[-24.60, 81.05], [-24.60, 100.15], [-70.40, 98.60], [-70.40, 79.55]], z: [0, 19.0], walls: bays}
+  - box: {ring: [[-24.60, 80.45], [-24.60, 81.05], [-70.40, 79.55], [-70.40, 78.95]], z: [0, 16.0]}
+  - box: {ring: [[-24.60, 81.10], [-24.60, 99.70], [-70.40, 98.15], [-70.40, 79.60]], z: [18.3, 18.3], roof: gable, top: 30.9, roof_material: tile}
+  # bands of colour in the tiles (two a slope)
+  - box: {ring: [[-24.60, 97.64], [-70.40, 96.11], [-70.40, 96.06], [-24.60, 97.59]], z: [21.2, 21.2], material: yellow, roof: taper, cap: [[-24.60, 96.90], [-70.40, 95.38], [-70.40, 95.38], [-24.60, 96.90]], top: 22.2}
+  - box: {ring: [[-24.60, 94.83], [-70.40, 93.31], [-70.40, 93.26], [-24.60, 94.78]], z: [25.0, 25.0], material: green, roof: taper, cap: [[-24.60, 94.10], [-70.40, 92.57], [-70.40, 92.57], [-24.60, 94.10]], top: 26.0}
+  - box: {ring: [[-24.60, 83.16], [-70.40, 81.64], [-70.40, 81.69], [-24.60, 83.21]], z: [21.2, 21.2], material: yellow, roof: taper, cap: [[-24.60, 83.90], [-70.40, 82.37], [-70.40, 82.37], [-24.60, 83.90]], top: 22.2}
+  - box: {ring: [[-24.60, 85.97], [-70.40, 84.44], [-70.40, 84.49], [-24.60, 86.02]], z: [25.0, 25.0], material: green, roof: taper, cap: [[-24.60, 86.70], [-70.40, 85.18], [-70.40, 85.18], [-24.60, 86.70]], top: 26.0}
+  - row:
+      from: [-30.0, 100.58]
+      to: [-60.5, 99.53]
+      n: 8
+      parts:
+        - box: {rect: [-0.3, -0.6, 0.3, 0.6], z: [0, 15.0], roof: taper, cap: [[-0.3, -0.6], [0.3, -0.6], [0.3, -0.6], [-0.3, -0.6]], top: 16.0}
+  # a cross on each gable
+  - spindle: {at: [-24.6, 90.4], sides: 4, profile: [[30.7, 0.3], [31.4, 0.14], [33.8, 0.1], [33.8, 0.0]]}
+  - limb: {from: [-24.6, 89.8, 33.0], to: [-24.6, 91.0, 33.0], r: 0.1, sides: 4}
+  - spindle: {at: [-70.4, 88.87], sides: 4, profile: [[30.7, 0.3], [31.4, 0.14], [33.7, 0.1], [33.7, 0.0]]}
+  - limb: {from: [-70.4, 88.27, 32.9], to: [-70.4, 89.47, 32.9], r: 0.1, sides: 4}
+  # ---------------- the west front (19th century): a turret with a spire at each corner, the door, a great
+  # window, a round window in the gable
+  - spindle: {at: [-23.6, 101.3], sides: 8, profile: [[0, 1.9], [21.4, 1.9], [21.5, 2.3], [21.9, 2.3]]}
+  - spindle: {at: [-23.6, 101.3], sides: 8, material: roof, profile: [[21.9, 2.4], [27.6, 0.12], [27.9, 0.0]]}
+  - spindle: {at: [-23.5, 80.0], sides: 8, profile: [[0, 1.9], [21.4, 1.9], [21.5, 2.3], [21.9, 2.3]]}
+  - spindle: {at: [-23.5, 80.0], sides: 8, material: roof, profile: [[21.9, 2.4], [26.5, 0.12], [26.8, 0.0]]}
+  - box: {rect: [-24.6, 88.15, -24.3, 92.65], z: [0, 4.6]}
+  - limb: {from: [-24.6, 90.4, 4.6], to: [-24.3, 90.4, 4.6], r: 2.25, sides: 14}
+  - box: {rect: [-24.3, 88.85, -24.2, 91.95], z: [0, 4.6], material: red}
+  - limb: {from: [-24.3, 90.4, 4.6], to: [-24.22, 90.4, 4.6], r: 1.55, sides: 14, material: pale}
+  - box: {rect: [-24.6, 87.6, -24.5, 93.2], z: [9.0, 15.5], material: glass}
+  - limb: {from: [-24.6, 90.4, 15.5], to: [-24.5, 90.4, 15.5], r: 2.8, sides: 14, material: glass}
+  - box: {rect: [-24.6, 82.2, -24.4, 98.9], z: [7.9, 8.3]}
+  - limb: {from: [-24.6, 90.4, 23.6], to: [-24.45, 90.4, 23.6], r: 2.1, sides: 16}
+  - limb: {from: [-24.47, 90.4, 23.6], to: [-24.4, 90.4, 23.6], r: 1.7, sides: 16, material: glass}
+  # a round window in the east gable, over the choir
+  - limb: {from: [-70.55, 88.87, 27.2], to: [-70.4, 88.87, 27.2], r: 1.3, sides: 14, material: glass}
+  # ---------------- the choir (12th century): the high vessel and its seven-sided apse
+  - box:
+      ring: [[-70.0, 96.7], [-76.5, 96.6], [-79.5, 95.6], [-82.2, 93.0], [-83.6, 90.2], [-83.6, 87.2], [-82.2, 84.4], [-79.5, 81.8], [-76.5, 80.8], [-70.0, 80.7]]
+      z: [0, 18.1]
+      walls: bays
+      roof: taper
+      cap: [[-70.0, 88.7], [-76.5, 88.7], [-76.5, 88.7], [-76.5, 88.7], [-76.5, 88.7], [-76.5, 88.7], [-76.5, 88.7], [-76.5, 88.7], [-76.5, 88.7], [-70.0, 88.7]]
+      top: 25.0
+      roof_material: roof
+  # the double ambulatory and its ring of chapels under one roof that leans on the choir
+  - box:
+      ring: [[-70.0, 74.4], [-80.0, 74.0], [-85.0, 75.3], [-89.0, 78.5], [-92.5, 82.8], [-92.5, 96.0], [-89.0, 98.9], [-85.0, 101.6], [-80.0, 103.2], [-70.0, 102.6]]
+      z: [0, 8.4]
+      walls: bays
+      roof: taper
+      cap: [[-70.0, 80.7], [-76.5, 80.8], [-79.5, 81.8], [-82.2, 84.4], [-83.6, 87.2], [-83.6, 90.2], [-82.2, 93.0], [-79.5, 95.6], [-76.5, 96.6], [-70.0, 96.7]]
+      top: 12.8
+      roof_material: roof
+  # the chapel on the axis, a trefoil
+  - box:
+      ring: [[-86.0, 83.0], [-93.0, 82.8], [-97.5, 83.2], [-100.0, 86.0], [-100.9, 89.4], [-100.0, 92.8], [-97.5, 95.8], [-93.0, 96.2], [-86.0, 96.0]]
+      z: [0, 8.2]
+      walls: bays
+      roof: taper
+      cap: [[-86.0, 89.4], [-93.5, 89.4], [-93.5, 89.4], [-93.5, 89.4], [-93.5, 89.4], [-93.5, 89.4], [-93.5, 89.4], [-93.5, 89.4], [-86.0, 89.4]]
+      top: 13.1
+      roof_material: roof
+  # ---------------- the tower on the south side, at the meeting of nave and choir (it lost its belfry in 1808)
+  - box: {rect: [-72.3, 98.8, -63.5, 107.5], z: [0, 15.0], walls: tower, roof: taper, cap_rect: [-68.6, 102.3, -67.0, 104.0], top: 18.4, roof_material: roof}
+
+  # ================= the cloister and what stands round it =================
+  # ---------------- its west range and the links to the street block
+  - box: {rect: [-29.5, 42.0, -23.5, 73.8], z: [0, 12.0], walls: civic, roof: taper, cap_rect: [-23.5, 42.0, -23.5, 73.8], top: 16.0, roof_material: roof}
+  - box: {rect: [-23.5, 42.0, -17.9, 73.8], z: [0, 13.3], walls: front, roof_material: roof}
+  - box: {rect: [-23.5, 42.0, -21.2, 73.8], z: [13.3, 13.3], material: roof, roof: taper, cap_rect: [-23.5, 42.0, -23.5, 73.8], top: 16.0}
+  - box: {rect: [-24.6, 43.5, -21.4, 44.5], z: [13.3, 17.0]}
+  - box: {rect: [-24.6, 46.8, -21.4, 47.8], z: [13.3, 17.0]}
+  - box: {rect: [-24.6, 54.2, -21.4, 55.2], z: [13.3, 17.2]}
+  - box: {rect: [-24.6, 61.8, -21.4, 62.8], z: [13.3, 17.2]}
+  - box: {rect: [-24.6, 68.0, -21.4, 69.0], z: [13.3, 17.0]}
+  - box: {rect: [-24.6, 72.5, -21.4, 73.5], z: [13.3, 17.0]}
+  - box: {rect: [-29.4, 37.6, -17.9, 42.0], z: [0, 10.4], roof_material: roof}
+  - box: {rect: [-29.4, 73.8, -17.9, 77.6], z: [0, 12.0], roof_material: roof}
+  - box: {rect: [-21.0, 76.4, -5.6, 79.8], z: [0, 10.4], roof_material: roof}
+  # ---------------- the galleries on its west and east sides, the room that fills the garth
+  - box: {rect: [-34.9, 38.7, -29.4, 72.0], z: [0, 6.9], roof_material: roof}
+  - box: {rect: [-66.5, 37.5, -60.6, 70.6], z: [0, 7.2], roof_material: roof}
+  - box: {rect: [-58.8, 51.6, -36.3, 65.0], z: [0, 4.2], roof_material: roof}
+  # ---------------- the building between the cloister and the refectory
+  - box: {rect: [-62.0, 38.7, -34.5, 49.4], z: [0, 10.8], walls: front, roof_material: roof}
+  - box: {rect: [-40.6, 38.7, -33.4, 47.6], z: [10.8, 14.1], roof_material: roof}
+  - box: {rect: [-35.5, 38.7, -33.2, 42.4], z: [14.1, 15.7], roof_material: roof}
+  - box: {rect: [-38.5, 47.6, -33.6, 48.5], z: [10.8, 13.6], roof_material: roof}
+  - box: {rect: [-50.0, 41.6, -45.0, 45.0], z: [10.8, 12.6], material: glass}
+  # ---------------- the hall between the cloister and the nave, its west end many-sided
+  - box: {rect: [-58.5, 67.6, -39.0, 79.8], z: [0, 11.0], walls: bays, roof: gable, top: 13.7, roof_material: roof}
+  - box:
+      ring: [[-39.0, 67.2], [-39.0, 79.8], [-37.0, 78.5], [-35.3, 76.0], [-34.8, 73.5], [-35.3, 71.0], [-37.0, 68.5]]
+      z: [0, 11.0]
+      walls: bays
+      roof: taper
+      cap: [[-39.0, 73.5], [-39.0, 73.5], [-39.0, 73.5], [-39.0, 73.5], [-39.0, 73.5], [-39.0, 73.5], [-39.0, 73.5]]
+      top: 13.6
+      roof_material: roof
+  - box: {rect: [-66.5, 70.6, -58.5, 77.0], z: [0, 11.3], roof_material: roof}
+  - box: {rect: [-66.5, 77.0, -59.5, 79.3], z: [0, 7.2], roof_material: roof}
+
+  # ================= by the forecourt of the church =================
+  # ---------------- the pavilion on the corner of rue Réaumur, the low range and the gabled wing behind it
+  - box: {rect: [-5.6, 101.6, 4.3, 108.6], z: [0, 13.5], walls: civic, roof: taper, cap_rect: [-4.6, 103.6, 3.2, 106.8], top: 16.0, roof_material: roof}
+  - box: {rect: [-4.6, 103.6, 3.2, 106.8], z: [16.0, 16.0], material: roof, roof: taper, cap_rect: [-4.0, 105.2, 2.3, 105.2], top: 19.5}
+  - box: {rect: [-2.4, 101.7, 0.4, 103.4], z: [13.5, 15.7], roof_material: roof}
+  - box: {rect: [-2.4, 106.9, 0.4, 108.5], z: [13.5, 15.7], roof_material: roof}
+  - box: {rect: [-6.1, 103.6, -5.5, 104.4], z: [11.0, 15.5]}
+  - box: {rect: [-6.1, 105.7, -5.5, 106.5], z: [11.0, 15.5]}
+  - box: {rect: [-21.3, 102.3, -5.6, 108.3], z: [0, 10.3], walls: front, roof: taper, cap_rect: [-21.3, 105.3, -5.6, 105.3], top: 11.0, roof_material: roof}
+  - box: {rect: [-22.3, 103.8, -21.3, 108.3], z: [0, 10.3], roof_material: roof}
+  - box: {rect: [-29.8, 103.8, -22.3, 112.4], z: [0, 12.0], walls: front, roof: gable, top: 16.3, roof_material: roof}
+  - box: {rect: [-26.5, 104.0, -24.7, 105.4], z: [13.0, 18.2]}
+  # a shed against the nave
+  - box: {rect: [-34.4, 100.1, -29.9, 104.6], z: [0, 5.4], roof_material: roof}
+  # ---------------- the two lodges of the forecourt's gate
+  - box: {rect: [-3.7, 80.6, 2.0, 85.6], z: [0, 4.4], roof: taper, cap_rect: [-0.85, 80.6, -0.85, 85.6], top: 5.3, roof_material: roof}
+  - box: {rect: [-3.7, 96.6, 2.0, 101.6], z: [0, 4.4], roof: taper, cap_rect: [-0.85, 96.6, -0.85, 101.6], top: 5.3, roof_material: roof}
+  - box: {rect: [-8.2, 80.6, -5.2, 87.4], z: [0, 2.8], roof_material: roof}
+
+  # ================= round the east court =================
+  # ---------------- the wing from the back range to rue Vaucanson on the south side, its pavilion at the end
+  - box: {rect: [-113.5, 58.6, -78.5, 68.9], z: [0, 14.2], walls: civic}
+  - box: {rect: [-113.5, 59.6, -77.0, 68.0], z: [14.2, 14.2], material: roof, roof: taper, cap_rect: [-113.5, 63.9, -77.0, 63.9], top: 20.1}
+  - box: {rect: [-121.2, 57.6, -113.5, 68.6], z: [0, 15.0], walls: civic}
+  - box: {rect: [-120.9, 58.9, -113.9, 66.7], z: [15.0, 15.0], material: roof, roof: taper, cap_rect: [-120.6, 59.3, -114.2, 66.3], top: 20.0}
+  - box: {rect: [-120.6, 59.3, -114.2, 66.3], z: [20.0, 20.0], material: roof, roof: taper, cap_rect: [-117.5, 61.5, -117.5, 64.2], top: 21.1}
+  - box: {rect: [-113.0, 54.4, -104.8, 61.0], z: [0, 18.5], walls: front, roof_material: roof}
+  - box: {rect: [-122.2, 54.5, -113.0, 57.6], z: [0, 11.0], roof_material: roof}
+  # ---------------- the range on rue Vaucanson: a middle pavilion with a pediment to the street and one to
+  # the court, a lesser one near each end
+  - box: {rect: [-124.9, -48.0, -112.9, 54.5], z: [0, 15.0], walls: civic, roof: taper, cap_rect: [-118.8, -48.0, -118.8, 51.5], top: 17.8, roof_material: roof}
+  - box: {rect: [-126.5, -6.0, -111.4, 8.0], z: [0, 16.5], walls: civic, roof: gable, top: 17.8, roof_material: roof}
+  - box: {rect: [-125.3, 46.5, -112.5, 53.5], z: [0, 15.2], walls: civic, roof: gable, top: 16.8, roof_material: roof}
+  - box: {rect: [-125.3, -51.5, -112.5, -44.5], z: [0, 15.2], walls: civic, roof: gable, top: 16.8, roof_material: roof}
+  - box: {rect: [-125.2, -39.5, -119.2, -32.5], z: [0, 17.0], walls: civic, roof_material: roof}
+  - box: {rect: [-124.9, -55.5, -112.9, -51.5], z: [0, 15.6], walls: civic, roof_material: roof}
+  # ---------------- the pavilion where it meets the north wing, and the range that goes on to rue du Vertbois
+  - box: {rect: [-122.8, -65.5, -113.5, -55.5], z: [0, 15.0], walls: civic, roof: taper, cap_rect: [-121.7, -64.6, -114.3, -56.1], top: 20.0, roof_material: roof}
+  - box: {rect: [-121.7, -64.6, -114.3, -56.1], z: [20.0, 20.0], material: roof, roof: taper, cap_rect: [-118.0, -62.5, -118.0, -58.5], top: 21.2}
+  - box: {rect: [-122.2, -87.6, -113.5, -65.5], z: [0, 15.8], walls: front, roof: taper, cap_rect: [-118.0, -87.6, -118.0, -65.5], top: 19.1, roof_material: roof}
+  - box: {rect: [-113.5, -88.5, -105.3, -68.0], z: [0, 12.9], walls: front, roof_material: roof}
+  - box: {rect: [-113.5, -71.0, -105.3, -68.0], z: [12.9, 15.2], roof: taper, cap_rect: [-113.5, -68.0, -105.3, -68.0], top: 16.0, roof_material: roof}
+  # ---------------- the long flat-roofed building in the middle of the court (20th century)
+  - box: {rect: [-104.6, -43.2, -86.9, 43.2], z: [0, 12.2], walls: front, roof_material: roof}
+
+  # ================= the north wing, from rue Saint-Martin to rue Vaucanson, and rue du Vertbois =================
+  # east of the back range: a low slope and a wall on the north side, a steep slope to the court
+  - box: {ring: [[-78.50, -68.78], [-78.50, -57.13], [-113.50, -55.97], [-113.50, -67.62]], z: [0, 14.2], walls: civic}
+  - box: {ring: [[-68.60, -69.11], [-68.60, -65.21], [-113.50, -63.72], [-113.50, -67.62]], z: [14.2, 16.2], walls: civic, roof: taper, cap: [[-68.60, -65.21], [-68.60, -65.21], [-113.50, -63.72], [-113.50, -63.72]], top: 17.4, roof_material: roof}
+  - box: {ring: [[-68.60, -65.21], [-68.60, -62.21], [-113.50, -60.72], [-113.50, -63.72]], z: [17.4, 17.4], material: roof, roof: taper, cap: [[-68.60, -62.21], [-68.60, -62.21], [-113.50, -60.72], [-113.50, -60.72]], top: 20.2}
+  - box: {ring: [[-74.50, -62.02], [-74.50, -57.27], [-113.50, -55.97], [-113.50, -60.72]], z: [14.2, 14.2], material: roof, roof: taper, cap: [[-74.50, -62.02], [-74.50, -62.02], [-113.50, -60.72], [-113.50, -60.72]], top: 20.2}
+  # west of it: a parapet, and a roof with a flat top; three chimney walls across it
+  - box: {ring: [[-17.0, -67.95], [-17.0, -59.55], [-56.70, -57.57], [-56.70, -65.97]], z: [0, 17.2], walls: civic}
+  - box: {ring: [[-17.0, -67.05], [-17.0, -60.45], [-56.70, -58.47], [-56.70, -65.06]], z: [17.2, 17.2], material: roof, roof: taper, cap: [[-17.0, -65.35], [-17.0, -62.15], [-56.70, -60.17], [-56.70, -63.37]], top: 20.05}
+  - row:
+      from: [-27.0, -63.25]
+      to: [-46.4, -62.28]
+      n: 3
+      parts:
+        - box: {rect: [-0.45, -3.3, 0.45, 3.3], z: [17.5, 21.1]}
+  # the pavilion where it crosses the back range
+  - box: {rect: [-68.6, -65.7, -56.7, -56.8], z: [0, 14.0], walls: civic, roof: taper, cap_rect: [-68.0, -65.4, -57.3, -57.1], top: 20.9, roof_material: roof}
+  - box: {rect: [-68.0, -65.4, -57.3, -57.1], z: [20.9, 20.9], material: roof, roof: taper, cap_rect: [-65.5, -61.3, -60.0, -61.3], top: 24.2}
+  # its end on the street block: a pavilion under a hipped roof with a flat top
+  - box: {rect: [-16.6, -68.5, -8.6, -57.5], z: [0, 15.8], walls: civic, roof: taper, cap_rect: [-13.6, -65.2, -11.8, -60.8], top: 19.0, roof_material: roof}
+  # ---------------- along rue du Vertbois: a flat-roofed block, a range with its low part, sheds
+  - box: {rect: [-75.0, -83.6, -58.0, -65.5], z: [0, 17.9], walls: front, roof_material: roof}
+  - box: {rect: [-67.5, -70.5, -58.0, -66.5], z: [17.9, 18.9], roof_material: roof}
+  - box: {rect: [-25.5, -82.6, -17.0, -67.0], z: [0, 14.5], walls: front, roof: taper, cap_rect: [-20.8, -82.6, -20.8, -67.0], top: 16.9, roof_material: roof}
+  - box: {rect: [-31.0, -73.0, -25.5, -67.0], z: [0, 13.2], walls: front, roof: taper, cap_rect: [-25.5, -73.0, -25.5, -67.0], top: 15.4, roof_material: roof}
+  - box: {rect: [-30.0, -82.6, -25.5, -73.0], z: [0, 11.0], roof_material: roof}
+  - box: {rect: [-16.0, -82.8, -9.5, -69.5], z: [0, 4.6], roof: taper, cap_rect: [-12.7, -82.8, -12.7, -69.5], top: 5.9, roof_material: roof}
+  - box: {rect: [-57.8, -84.0, -40.5, -72.6], z: [0, 4.2], roof_material: roof}
+  - box: {rect: [-57.0, -69.0, -31.0, -66.9], z: [0, 4.5], roof_material: roof}
+  - box: {rect: [-53.0, -70.8, -40.5, -69.0], z: [0, 6.7], roof_material: roof}
+  - box: {rect: [-80.5, -84.6, -76.0, -73.6], z: [0, 4.9], roof_material: roof}
+  - box: {rect: [-87.0, -84.6, -80.5, -73.6], z: [0, 4.0], roof_material: roof}
+  - box: {rect: [-92.5, -84.6, -87.0, -73.6], z: [0, 3.3], roof_material: roof}
+  - box: {rect: [-98.5, -84.6, -92.5, -73.6], z: [0, 2.5], roof_material: roof}
+  - box: {rect: [-109.5, -53.6, -88.0, -51.0], z: [0, 3.0], roof_material: roof}

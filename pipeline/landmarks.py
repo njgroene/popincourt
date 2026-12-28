@@ -99,9 +99,10 @@ STATUE_CLEAR = 12.0         # m: a register statue this close to a landmark mode
 HAND_WANTED = {"Mairie"}    # the rule: an area's town hall gets a hand model; a fit has its bulk and nothing of its front
 STATION = "Gare"            # the nature of a railway station's model: the same rule holds for it (stations(), below)
 # None: a wall or roof colour; a number: the prop colour code in COLOR_0 alpha
-MATERIALS = {"stone": None, "roof": None, "bronze": 28, "metal": 40, "glass": 64, "tile": 71, "wood": 80, "green": 103, "yellow": 111,
-             "pale": 120, "planted": 146, "red": 160, "gilt": 200}
+MATERIALS = {"stone": None, "roof": None, "bronze": 28, "metal": 40, "patina": 52, "glass": 64, "tile": 71, "wood": 80, "green": 103, "yellow": 111,
+             "pale": 120, "lamp": 133, "planted": 146, "red": 160, "gilt": 200}      # lamp: glass that is lit at night
 STONES = ["cream", "ochre", "white", "grey", "rose"]     # `stone:` in a hand file: the washes of look.ts (wallColour), in its order
+SKIN_CREASE = 32.0          # degrees: where a skin's outline turns by more than this from one side to the next, it is a crease
 UNDER = 1.5                 # m: a hand box whose foot is this far off the ground gets an underside
 PLANTED = 2.0               # a flat roof is a garden when this many times more returns on it are classed vegetation than anything else
 
@@ -879,6 +880,21 @@ def _place_bridge(hand: dict, out: list[dict]) -> bool:
     return True
 
 
+def _site_bids(hand: dict, x: float, y: float) -> list[str]:
+    """The footprints a hand file's `site` takes. A landmark made of several buildings (a station: its front, its
+    halls, its platform roofs; a town hall with the strips IGN draws along its walls): `site` is its ground in the
+    file's frame, one ring or several, and every footprint that lies mostly on it gives way to the model."""
+    if not hand.get("site"):
+        return []
+    t = np.radians(float(hand.get("axis_deg", 0.0)))
+    e, n = np.array([np.cos(t), np.sin(t)]), np.array([-np.sin(t), np.cos(t)])
+    rings = hand["site"] if isinstance(hand["site"][0][0], (list, tuple)) else [hand["site"]]
+    site = shapely.union_all([Polygon([np.array([x, y]) + e * a + n * c for a, c in ring]).buffer(0) for ring in rings])
+    built = gpd.GeoDataFrame(__import__("pandas").concat([heights.load()[infill.COLS], infill.load()], ignore_index=True), geometry="geometry", crs=2154)
+    near = built[built.intersects(site)]
+    return [str(v) for v in near[near.geometry.buffer(0).intersection(site).area > 0.5 * near.geometry.area].bid]
+
+
 def _place(hand: dict, out: list[dict], id_: str, nature: str = "Monument") -> bool:
     """Stand a set of solids where it says: on the ground measured round the spot. False when the spot is
     outside the area."""
@@ -892,16 +908,7 @@ def _place(hand: dict, out: list[dict], id_: str, nature: str = "Monument") -> b
         # IGN may draw a monument's pedestal as a building: whatever stands on the axis gives way to the model
         built = gpd.GeoDataFrame(__import__("pandas").concat([heights.load()[infill.COLS], infill.load()], ignore_index=True), geometry="geometry", crs=2154)
         bids = [str(v) for v in built[built.intersects(Point(x, y).buffer(clear))].bid]
-    if hand.get("site"):
-        # a landmark made of several buildings (a station: its front, its halls, its platform roofs): `site` is its
-        # ground in the file's frame, and every footprint that lies mostly on it gives way to the model
-        t = np.radians(float(hand.get("axis_deg", 0.0)))
-        e, n = np.array([np.cos(t), np.sin(t)]), np.array([-np.sin(t), np.cos(t)])
-        rings = hand["site"] if isinstance(hand["site"][0][0], (list, tuple)) else [hand["site"]]     # one ring, or several
-        site = shapely.union_all([Polygon([np.array([x, y]) + e * a + n * c for a, c in ring]).buffer(0) for ring in rings])
-        built = gpd.GeoDataFrame(__import__("pandas").concat([heights.load()[infill.COLS], infill.load()], ignore_index=True), geometry="geometry", crs=2154)
-        near = built[built.intersects(site)]
-        bids += [str(v) for v in near[near.geometry.buffer(0).intersection(site).area > 0.5 * near.geometry.area].bid if str(v) not in bids]
+    bids += [v for v in _site_bids(hand, x, y) if v not in bids]
     if hand.get("ground") is not None:                    # the altitude the file's heights are measured from
         g = float(hand["ground"])
     lm = {"id": id_, "name": hand.get("name", hand["file"]), "nature": nature, "detail": "", "kind": "monument", "ground": g, "parts": [], "bids": bids}
@@ -939,6 +946,8 @@ def _apply_hand(out: list[dict]) -> tuple[list[str], dict]:
                     lm["ground"] = float(hand["ground"])
                 if hand.get("replace", True):
                     lm["fitted"], lm["parts"] = lm["parts"], []
+                if hand.get("site") and hand.get("origin"):       # what else of IGN's stands on its ground
+                    lm["bids"] = list(lm["bids"]) + [v for v in _site_bids(hand, *(float(v) for v in hand["origin"])) if v not in lm["bids"]]
                 used.append(hand["file"])
     # statues and Wallace fountains from the registers (statues.py), except where a landmark already stands:
     # its model has its own figures
@@ -1073,7 +1082,8 @@ def _solid_outline(h: dict) -> Polygon:
 def footprint(lm: dict) -> Polygon:
     """The ground the landmark stands on: its fitted parts and the hand solids that reach the ground."""
     polys = [_poly(p["ring"]).buffer(0) for p in lm["parts"]]
-    polys += [g for g in (_solid_outline(h) for h in lm.get("hand", []) if h["type"] in ("box", "spindle") and (h["z"][0] if h["type"] == "box" else h["profile"][0][0]) <= 0.6) if not g.is_empty]
+    # a hand ring may touch or cross itself (a wall drawn on the skew of its neighbour): made valid before the union
+    polys += [g for g in (_solid_outline(h).buffer(0) for h in lm.get("hand", []) if h["type"] in ("box", "spindle") and (h["z"][0] if h["type"] == "box" else h["profile"][0][0]) <= 0.6) if not g.is_empty]
     return shapely.union_all(polys).buffer(0.05).buffer(-0.05)
 
 
@@ -1218,6 +1228,7 @@ def add(m, lm: dict, ground: float, base: float, cls_wall: int, cls_roof: int, t
 
     def box(h):
         poly = orient(Polygon(h["ring"]).buffer(0), 1.0)
+        since = len(m.pos)
         v = np.asarray(poly.exterior.coords)[:-1]
         z0, z1 = h["z"]
         mat = h.get("material", "stone")
@@ -1267,6 +1278,13 @@ def add(m, lm: dict, ground: float, base: float, cls_wall: int, cls_roof: int, t
             verts, tri = triangulate(poly)
             if len(tri):
                 m.add(np.column_stack([verts, np.full(len(verts), ground + z1)]), (0, 0, 1), lid, np.zeros((len(verts), 2)), (0, 0), tri)
+        if z1 - z0 < 1e-6 and z0 >= UNDER:                # a roof on its own is seen from under it: the same faces, turned over
+            base = m.n - sum(len(q) for q in m.pos[since:])
+            lit = 1.0 if h.get("roof_material", mat) == "glass" else -1.0     # glass lets the day through: lit below as it is above
+            for k in range(since, len(m.pos)):
+                pos_, idx_ = m.pos[k], m.idx[k] - base
+                m.add(pos_, lit * m.nrm[k], m.col[k], m.uv0[k], m.uv1[k], idx_.reshape(-1, 3)[:, ::-1].ravel())
+                base += len(pos_)
 
     def limb(h):
         p0, p1, (r0, r1), n = np.array(h["p0"], float), np.array(h["p1"], float), h["r"], int(h["sides"])

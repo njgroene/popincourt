@@ -1,0 +1,235 @@
+# Synagogue Nazareth, 15 rue Notre-Dame-de-Nazareth (architect Alexandre Thierry, 1852): a low building on the
+# street with three doors, a small court under glass behind it, then the gable of the prayer hall with its
+# round window and its clock, the long hall under one ridge roof, and at the far end a house on rue du Vertbois:
+# the lot runs through from street to street. A hand model in place of the fit, which gave the whole lot one roof.
+#
+# Measured from the LiDAR returns (IGN, read with plan_at.py in this frame, 0.25 m cells, and from the raw
+# returns): the hall, its ridge at 19.2 m and its eaves at 16.0 m, 6.4 m either side of the axis, 34.75 m long
+# behind the gable; its two low sides, flat at 12.7 m out to the party walls; the gable, 12 m wide, its coping
+# from 16.65 m at the corners to 20.6 m in the middle, 0.7 m thick; the clock's housing astride the ridge, 3 m
+# wide at its foot and 2.2 m at its flat top at 21.5 m, 2.2 m deep, with returns up to 22.7 m over its middle;
+# the block of the far end (a -39.45 to -35.75, 9.9 m wide, eaves 16.8 m, ridge 18.0 m) and the low parts
+# beside it (11.5 m, a step at 13.0 m); the house on rue du Vertbois (14.8 m at its street eaves, a ridge at
+# 17.7 m 3.6 m behind them on the east part, 17.3 m on the west part, a chimney wall at 18.7 m, the street
+# wall askew); the two pavilions against the gable (3 m deep, 4.5 m wide, 10.7 m at the eaves, 11.7 m where
+# their roofs meet the gable); the court between them and the street building: returns from a glass roof
+# between 4.2 and 5.1 m, rising to a ridge at 6.1 m in the middle, and a quarter of the returns from the ground
+# under it; the street building: its wall 7.0 m high, the part over the middle door 8.1 to 8.3 m high, 5.9 m
+# long and 1.2 m deep, a roof falling from 6.8 m at the street to 6.0 m at the court, no deeper than its wall
+# east of the middle bay; the street wall's line, askew to the hall by 17 degrees, 9.6 m in front of the gable
+# on the hall's axis. No skylight shows in the hall's roof: of some 4,000 returns on it none falls through.
+# The party walls: on the +c side IGN's outline (7.9 m from the axis at the front, 7.1 m at the back), which
+# lies 0.2 to 0.5 m outside where the returns put the neighbours' walls; on the -c side 7.5 m, as the returns
+# have it. The two street walls end on the corners of IGN's outline, so that no gap opens beside a neighbour.
+#
+# From published descriptions (French Wikipedia, "Synagogue Nazareth"; Mérimée PA00086234): the architect and
+# the date; the street front one storey high with three doors, the middle one the larger, under a crenellated
+# top; behind it the gable of the prayer hall with a clock whose hours are signs, and a rose under it; twelve
+# windows; the galleries inside (not drawn: the inside is not walked). From photographs looked at as reference
+# and not used otherwise (Wikimedia Commons): "Façade synagogue nazareth, rue notre-dame de nazareth (paris
+# 3e).jpg" and "... (paris 3e) - 2.jpg" (Lepocheux, 2020, CC BY-SA 4.0): the street wall, the middle bay
+# standing forward under a cresting of round-topped merlons, a round arch in three orders on two small columns,
+# dark doors and a glazed fanlight; each side bay a round-arched frame with a door up two steps, two small
+# round-headed windows over it and a round one above, a plinth and a string course; two small windows beside
+# the door of the left bay only. "Bâtiment principal synagogue nazareth, rue notre-dame de nazareth (paris
+# 3e).jpg" (Lepocheux, 2020, CC BY-SA 4.0): the gable, rendered white, a great blind arch as a moulding, the
+# round window in a broad ring, the clock in a round frame between two consoles in a housing with a flat top,
+# two round-topped tablets on it, a small pavilion with a hipped roof at the gable's foot. "Syna Nazareth.JPG"
+# (FLLL, 2008, CC BY-SA 4.0 or GFDL) and the postcard "Paris, Temple Israélite, rue N.-D. de Nazareth
+# (32754).jpg" (about 1900, public domain): wall and gable together. No street photograph on disk shows
+# this front. Sizes on the gable are scaled off the third photograph with a camera fixed on three measured
+# heights (the street wall's top, the gable's corner, the housing's top): the round window's middle at 13.4 m,
+# its glass 3 m across in a ring 4.3 m across, the arch 6.2 m across inside its band and 7.8 m outside, the
+# clock's middle at 19.1 m, its face 1.75 m across; they are good to about half a metre. Sizes on the street
+# wall are scaled off the first photographs between the ground and the measured top of the wall (the great
+# door 2.3 m wide, its arch springing at 3.8 m, the side doors 1.1 m wide): good to about 0.4 m.
+#
+# Stand-ins and guesses: the round window is plain glass with twelve mullions like spokes and a ring of bars
+# (the real one has twelve round lights about a star: no symbol is drawn); the clock is a plain face with two
+# hands; the tablets are two plain round-topped panels, with no lettering; the carved order of the great
+# door's arch is a plain pale band and the lettering on that arch is left out; the merlons are plain; the
+# blind arch on the gable is a band in the stone's colour on the white wall (the real one is a moulding of the
+# same render); the consoles are plain blocks, the door's columns plain shafts; the pavilions are plain (the
+# real ones have a cornice and a blind arch); the court is a solid block under its glass. The hall's six
+# windows a side are placed by guess from "twelve windows": no photograph shows the hall's sides, and its
+# walls under the eaves are set 5.8 m from the axis, between the gable's 6.0 m and what the returns allow.
+# I found no photograph of the far end nor of the house on rue du Vertbois: their roofs are measured, their
+# walls are the viewer's (`walls: front` on the house). Whether the hall's roof is slate or zinc I could not
+# find out.
+#
+# Frame: a = out of the gable towards rue Notre-Dame-de-Nazareth (north-north-east), c = to the left of someone
+# walking out (west-north-west); a = 0 is 0.3 m in front of the gable's face, c = 0 the hall's ridge. Heights
+# above the pavement of rue Notre-Dame-de-Nazareth (34.49 m). The street wall and all that is on it are
+# written in a frame turned 17.17 degrees (`group`) and moved to the wall's middle (`row` of one): there the
+# first number is the distance out of the wall's face and the second the distance along it.
+match: Synagogue Nazareth
+replace: true
+origin: [653053.85, 6863193.84]
+axis_deg: 60.27
+ground: 34.49
+parts:
+  # ---------------- the prayer hall: the body with its two low sides to the party walls, the clerestory and its
+  # six round-headed windows a side, the ridge roof, the stone gable at the far end
+  - box: {ring: [[-35.75, -7.5], [-0.3, -7.5], [-0.3, 7.91], [-35.75, 7.31]], z: [0, 12.7]}
+  - box: {rect: [-35.75, -5.8, -1.0, 5.8], z: [12.7, 16.0]}
+  - box: {rect: [-35.75, -6.4, -1.0, 6.4], z: [16.0, 16.0], material: roof, roof: taper, cap: [[-35.75, 0], [-1.0, 0], [-1.0, 0], [-35.75, 0]], top: 19.2}
+  - box: {rect: [-35.95, -5.8, -35.75, 5.8], z: [12.7, 16.0]}
+  - box: {rect: [-35.95, -6.4, -35.75, 6.4], z: [16.0, 16.0], roof: taper, cap: [[-35.95, 0], [-35.75, 0], [-35.75, 0], [-35.95, 0]], top: 19.25}
+  - mirror:
+      parts:
+        - box: {rect: [-35.75, 5.8, -1.0, 6.1], z: [15.7, 16.0]}
+        - row:
+            from: [-32.8, 0]
+            to: [-4.2, 0]
+            n: 6
+            parts:
+              - box: {rect: [-0.55, 5.8, 0.55, 5.84], z: [13.3, 14.9], material: glass}
+              - limb: {from: [0, 5.8, 14.9], to: [0, 5.84, 14.9], r: 0.55, sides: 12, material: glass}
+  # ---------------- behind the hall: the block of the far end under its own low roof, a low part either side of
+  # it, and the house on rue du Vertbois (its street wall askew, a steep roof to the street, a chimney wall)
+  - box: {rect: [-39.45, -4.9, -35.75, 5.0], z: [0, 16.8]}
+  - box: {rect: [-39.45, -4.9, -35.75, 5.0], z: [16.8, 16.8], material: roof, roof: taper, cap: [[-39.45, 0], [-35.75, 0], [-35.75, 0], [-39.45, 0]], top: 18.0}
+  - box: {rect: [-38.5, -7.5, -35.75, -4.9], z: [0, 11.6]}
+  - box: {rect: [-39.5, -7.5, -38.5, -4.9], z: [0, 16.7]}
+  - box: {ring: [[-39.5, 5.0], [-35.75, 5.0], [-35.75, 7.31], [-39.5, 7.24]], z: [0, 11.5]}
+  - box: {rect: [-39.5, 5.0, -36.5, 6.0], z: [0, 13.0]}
+  - box: {ring: [[-39.5, -7.5], [-39.5, 7.24], [-49.32, 7.08], [-46.25, -7.81]], z: [0, 14.4], walls: front}
+  - box: {ring: [[-41.6, -2.1], [-41.6, 7.21], [-49.32, 7.08], [-47.43, -2.1]], z: [14.4, 14.8]}
+  - box: {ring: [[-41.6, -2.1], [-41.6, 7.21], [-49.32, 7.08], [-47.43, -2.1]], z: [14.8, 14.8], material: roof, roof: taper, cap: [[-44.2, -2.1], [-44.2, 7.16], [-44.2, 7.16], [-44.2, -2.1]], top: 17.7}
+  - box: {ring: [[-39.5, -7.5], [-39.5, -2.1], [-47.43, -2.1], [-46.25, -7.81]], z: [14.4, 14.8]}
+  - box: {ring: [[-39.5, -7.5], [-39.5, -2.1], [-47.43, -2.1], [-46.25, -7.81]], z: [14.8, 14.8], material: roof, roof: taper, cap: [[-39.5, -7.5], [-39.5, -2.1], [-45.43, -2.1], [-44.25, -7.81]], top: 17.3}
+  - box: {rect: [-45.6, -3.1, -41.9, -2.0], z: [14.6, 18.7]}
+  # ---------------- the gable towards the street, rendered white: its raking cornice, the housing of the clock
+  # astride the ridge, the clock (a plain face), two plain round-topped panels on a block where the tablets stand
+  - box: {rect: [-1.0, -6.0, -0.3, 6.0], z: [0, 16.65], material: pale}
+  - box: {rect: [-1.0, -6.0, -0.3, 6.0], z: [16.65, 16.65], material: pale, roof: taper, cap: [[-1.0, 0], [-0.3, 0], [-0.3, 0], [-1.0, 0]], top: 20.6}
+  - box: {rect: [-2.45, -1.5, -0.25, 1.5], z: [18.0, 19.6], material: pale}
+  - box: {rect: [-2.45, -1.5, -0.25, 1.5], z: [19.6, 19.6], material: pale, roof: taper, cap_rect: [-2.45, -1.1, -0.25, 1.1], top: 21.5}
+  - box: {rect: [-1.80, -0.6, -0.35, 0.6], z: [21.5, 21.8]}
+  - limb: {from: [-0.30, 0, 19.1], to: [-0.12, 0, 19.1], r: 1.08, sides: 24}
+  - limb: {from: [-0.12, 0, 19.1], to: [-0.08, 0, 19.1], r: 0.88, sides: 24, material: pale}
+  - limb: {from: [-0.05, 0, 19.1], to: [-0.05, 0.05, 19.72], r: 0.03, sides: 4, material: bronze}
+  - limb: {from: [-0.05, 0, 19.1], to: [-0.05, -0.4, 18.86], r: 0.03, sides: 4, material: bronze}
+  - mirror:
+      parts:
+        - limb: {from: [-0.20, 6.3, 16.5], to: [-0.20, 1.55, 19.62], r: 0.17, sides: 4}
+        - limb: {from: [-0.26, 6.0, 16.15], to: [-0.26, 1.9, 18.85], r: 0.07, sides: 4}
+        - box: {rect: [-1.0, 5.9, -0.08, 6.35], z: [16.2, 16.65]}
+        - box: {rect: [-0.30, 1.2, -0.02, 1.55], z: [18.7, 19.75]}
+        - box: {rect: [-0.70, 0.03, -0.52, 0.4], z: [21.8, 22.35]}
+        - limb: {from: [-0.70, 0.215, 22.35], to: [-0.52, 0.215, 22.35], r: 0.185, sides: 12}
+  # the great blind arch on the gable (a moulding: a band of stone on the white wall) and the round window in it,
+  # in a broad stone ring: plain glass, twelve mullions like spokes and a ring of bars
+  - limb: {from: [-0.30, 0, 13.4], to: [-0.25, 0, 13.4], r: 3.9, sides: 32}
+  - box: {rect: [-0.30, -3.9, -0.25, 3.9], z: [12.4, 13.4]}
+  - box: {rect: [-0.30, -6.0, -0.22, 6.0], z: [0, 12.4], material: pale}
+  - limb: {from: [-0.25, 0, 13.4], to: [-0.20, 0, 13.4], r: 3.1, sides: 32, material: pale}
+  - box: {rect: [-0.30, -3.1, -0.20, 3.1], z: [12.4, 13.4], material: pale}
+  - mirror:
+      parts:
+        - box: {rect: [-0.30, 3.0, -0.16, 4.0], z: [12.22, 12.42]}
+  - limb: {from: [-0.20, 0, 13.4], to: [-0.15, 0, 13.4], r: 2.15, sides: 28}
+  - limb: {from: [-0.15, 0, 13.4], to: [-0.12, 0, 13.4], r: 1.5, sides: 24, material: glass}
+  - limb: {from: [-0.10, 0.70, 13.59], to: [-0.10, 1.45, 13.79], r: 0.045, sides: 4}
+  - limb: {from: [-0.10, 0.70, 13.59], to: [-0.10, 0.51, 13.91], r: 0.045, sides: 4}
+  - limb: {from: [-0.10, 0.51, 13.91], to: [-0.10, 1.06, 14.46], r: 0.045, sides: 4}
+  - limb: {from: [-0.10, 0.51, 13.91], to: [-0.10, 0.19, 14.10], r: 0.045, sides: 4}
+  - limb: {from: [-0.10, 0.19, 14.10], to: [-0.10, 0.39, 14.85], r: 0.045, sides: 4}
+  - limb: {from: [-0.10, 0.19, 14.10], to: [-0.10, -0.19, 14.10], r: 0.045, sides: 4}
+  - limb: {from: [-0.10, -0.19, 14.10], to: [-0.10, -0.39, 14.85], r: 0.045, sides: 4}
+  - limb: {from: [-0.10, -0.19, 14.10], to: [-0.10, -0.51, 13.91], r: 0.045, sides: 4}
+  - limb: {from: [-0.10, -0.51, 13.91], to: [-0.10, -1.06, 14.46], r: 0.045, sides: 4}
+  - limb: {from: [-0.10, -0.51, 13.91], to: [-0.10, -0.70, 13.59], r: 0.045, sides: 4}
+  - limb: {from: [-0.10, -0.70, 13.59], to: [-0.10, -1.45, 13.79], r: 0.045, sides: 4}
+  - limb: {from: [-0.10, -0.70, 13.59], to: [-0.10, -0.70, 13.21], r: 0.045, sides: 4}
+  - limb: {from: [-0.10, -0.70, 13.21], to: [-0.10, -1.45, 13.01], r: 0.045, sides: 4}
+  - limb: {from: [-0.10, -0.70, 13.21], to: [-0.10, -0.51, 12.89], r: 0.045, sides: 4}
+  - limb: {from: [-0.10, -0.51, 12.89], to: [-0.10, -1.06, 12.34], r: 0.045, sides: 4}
+  - limb: {from: [-0.10, -0.51, 12.89], to: [-0.10, -0.19, 12.70], r: 0.045, sides: 4}
+  - limb: {from: [-0.10, -0.19, 12.70], to: [-0.10, -0.39, 11.95], r: 0.045, sides: 4}
+  - limb: {from: [-0.10, -0.19, 12.70], to: [-0.10, 0.19, 12.70], r: 0.045, sides: 4}
+  - limb: {from: [-0.10, 0.19, 12.70], to: [-0.10, 0.39, 11.95], r: 0.045, sides: 4}
+  - limb: {from: [-0.10, 0.19, 12.70], to: [-0.10, 0.51, 12.89], r: 0.045, sides: 4}
+  - limb: {from: [-0.10, 0.51, 12.89], to: [-0.10, 1.06, 12.34], r: 0.045, sides: 4}
+  - limb: {from: [-0.10, 0.51, 12.89], to: [-0.10, 0.70, 13.21], r: 0.045, sides: 4}
+  - limb: {from: [-0.10, 0.70, 13.21], to: [-0.10, 1.45, 13.01], r: 0.045, sides: 4}
+  - limb: {from: [-0.10, 0.70, 13.21], to: [-0.10, 0.70, 13.59], r: 0.045, sides: 4}
+  # ---------------- in front of the gable: the two stair pavilions against it, and between them and the street
+  # building the court under its glass roof (a solid: it is not walked)
+  - box: {ring: [[-0.3, -7.5], [6.5, -7.5], [6.5, 8.03], [-0.3, 7.91]], z: [0, 4.3]}
+  - box: {ring: [[6.5, 2.0], [8.25, 2.0], [6.40, 8.0], [6.5, 8.0]], z: [0, 4.3]}
+  - box: {rect: [0.2, -2.4, 6.2, 2.8], z: [4.3, 4.3], material: glass, roof: taper, cap_rect: [3.0, -0.1, 3.5, 0.5], top: 6.1}
+  - box: {rect: [-0.3, -7.5, 6.5, -2.4], z: [4.3, 4.3], material: glass, roof: taper, cap: [[-0.3, -7.5], [6.5, -7.5], [6.5, -7.5], [-0.3, -7.5]], top: 5.0}
+  - box: {ring: [[-0.3, 2.8], [7.90, 2.8], [6.31, 7.95], [-0.3, 7.95]], z: [4.3, 4.3], material: glass, roof: taper, cap: [[-0.3, 7.95], [6.31, 7.95], [6.31, 7.95], [-0.3, 7.95]], top: 5.1}
+  - box: {rect: [-0.3, 3.5, 2.75, 7.95], z: [0, 10.4]}
+  - box: {rect: [-0.3, 3.38, 2.9, 7.95], z: [10.4, 10.7]}
+  - box: {rect: [-0.3, 3.38, 2.9, 7.95], z: [10.7, 10.7], material: roof, roof: taper, cap: [[-0.3, 5.3], [0.4, 5.3], [0.4, 5.9], [-0.3, 5.9]], top: 11.7}
+  - box: {rect: [-0.3, -7.5, 2.75, -3.1], z: [0, 10.4]}
+  - box: {rect: [-0.3, -7.5, 2.9, -2.98], z: [10.4, 10.7]}
+  - box: {rect: [-0.3, -7.5, 2.9, -2.98], z: [10.7, 10.7], material: roof, roof: taper, cap: [[-0.3, -5.5], [0.4, -5.5], [0.4, -4.9], [-0.3, -4.9]], top: 11.7}
+  # ---------------- the building on the street, one storey high and askew to the hall: its body under a roof
+  # that falls towards the court (east of the middle bay it is no deeper than its wall), then, in a frame
+  # turned to the street wall, the wall itself
+  - box: {ring: [[6.5, -7.5], [11.69, -7.82], [8.65, 2.0], [6.5, 2.0]], z: [0, 6.0], material: roof, roof: taper, cap: [[11.69, -7.82], [11.69, -7.82], [8.65, 2.0], [8.65, 2.0]], top: 6.8}
+  - group:
+      about_deg: 17.17
+      parts:
+        - row:
+            from: [9.14, -2.71]
+            to: [9.14, -2.71]
+            n: 1
+            parts:
+              # the wall, its cornice, the middle bay standing forward and higher under a cresting of round-topped merlons
+              - box: {rect: [-0.8, -8.30, 0, 8.30], z: [0, 6.6]}
+              - box: {rect: [-0.8, -8.30, 0.18, 8.30], z: [6.6, 7.0]}
+              - box: {rect: [-0.95, -2.85, 0.35, 2.85], z: [0, 7.3]}
+              - box: {rect: [-0.95, -3.0, 0.5, 3.0], z: [7.3, 7.7]}
+              - row:
+                  from: [0.2, -2.55]
+                  to: [0.2, 2.55]
+                  n: 7
+                  parts:
+                    - box: {rect: [-0.2, -0.3, 0.2, 0.3], z: [7.7, 7.92]}
+                    - limb: {from: [-0.2, 0, 7.92], to: [0.2, 0, 7.92], r: 0.3, sides: 12}
+              # the great door: a round arch in three orders (the carved one a plain pale band), dark leaves, a glazed fanlight
+              - box: {rect: [0.35, -2.3, 0.5, 2.3], z: [0, 3.8]}
+              - limb: {from: [0.35, 0, 3.8], to: [0.43, 0, 3.8], r: 2.2, sides: 28}
+              - limb: {from: [0.43, 0, 3.8], to: [0.47, 0, 3.8], r: 1.95, sides: 28, material: pale}
+              - limb: {from: [0.47, 0, 3.8], to: [0.53, 0, 3.8], r: 1.5, sides: 24}
+              - box: {rect: [0.5, -1.5, 0.53, 1.5], z: [0, 3.8]}
+              - limb: {from: [0.53, 0, 3.8], to: [0.56, 0, 3.8], r: 1.15, sides: 24, material: bronze}
+              - box: {rect: [0.53, -1.15, 0.56, 1.15], z: [0, 3.8], material: bronze}
+              - limb: {from: [0.56, 0, 3.8], to: [0.58, 0, 3.8], r: 1.02, sides: 24, material: glass}
+              - box: {rect: [0.56, -1.08, 0.6, 1.08], z: [0, 3.45], material: metal}
+              - box: {rect: [0.56, -1.12, 0.62, 1.12], z: [3.45, 3.6], material: bronze}
+              - box: {rect: [0.6, -0.03, 0.62, 0.03], z: [0, 3.45], material: bronze}
+              - limb: {from: [0.59, 0, 3.6], to: [0.59, 0, 4.8], r: 0.025, sides: 4, material: bronze}
+              - limb: {from: [0.59, 0, 3.6], to: [0.59, 0.7, 4.52], r: 0.025, sides: 4, material: bronze}
+              - limb: {from: [0.59, 0, 3.6], to: [0.59, -0.7, 4.52], r: 0.025, sides: 4, material: bronze}
+              - mirror:
+                  parts:
+                    - box: {rect: [0.35, 1.2, 0.64, 2.3], z: [3.6, 3.85]}
+                    - limb: {from: [0.66, 1.75, 1.1], to: [0.66, 1.75, 3.6], r: 0.14, sides: 8}
+                    - box: {rect: [0.5, 1.45, 0.82, 2.05], z: [0, 1.1]}
+                    - box: {rect: [0.35, 2.3, 0.47, 2.85], z: [0, 1.1]}
+                    # each side bay: a plinth, a string course, a round-arched frame with a door, two small
+                    # round-headed windows over it and a round one above, two steps
+                    - box: {rect: [0, 2.85, 0.12, 4.82], z: [0, 1.1]}
+                    - box: {rect: [0, 6.32, 0.12, 8.30], z: [0, 1.1]}
+                    - box: {rect: [0, 2.85, 0.07, 4.42], z: [3.95, 4.15]}
+                    - box: {rect: [0, 6.72, 0.07, 8.30], z: [3.95, 4.15]}
+                    - limb: {from: [0, 5.57, 4.55], to: [0.1, 5.57, 4.55], r: 1.15, sides: 20}
+                    - box: {rect: [0, 4.42, 0.1, 6.72], z: [1.1, 4.55]}
+                    - box: {rect: [0.1, 5.02, 0.14, 6.12], z: [0.34, 3.3], material: bronze}
+                    - box: {rect: [0.14, 5.10, 0.16, 5.50], z: [1.5, 2.9], material: glass}
+                    - box: {rect: [0.14, 5.64, 0.16, 6.04], z: [1.5, 2.9], material: glass}
+                    - box: {rect: [0.1, 5.11, 0.14, 5.49], z: [3.45, 4.0], material: glass}
+                    - limb: {from: [0.1, 5.30, 4.0], to: [0.14, 5.30, 4.0], r: 0.19, sides: 10, material: glass}
+                    - box: {rect: [0.1, 5.65, 0.14, 6.03], z: [3.45, 4.0], material: glass}
+                    - limb: {from: [0.1, 5.84, 4.0], to: [0.14, 5.84, 4.0], r: 0.19, sides: 10, material: glass}
+                    - limb: {from: [0.1, 5.57, 4.85], to: [0.14, 5.57, 4.85], r: 0.27, sides: 14, material: glass}
+                    - box: {rect: [0, 4.89, 0.42, 6.25], z: [0, 0.17]}
+                    - box: {rect: [0, 4.97, 0.22, 6.17], z: [0.17, 0.34]}
+              # the two small windows beside the door of the bay on the left of someone facing the wall
+              - box: {rect: [0, -7.19, 0.03, -6.89], z: [1.75, 2.85], material: bronze}
+              - box: {rect: [0, -4.25, 0.03, -3.95], z: [1.75, 2.85], material: bronze}

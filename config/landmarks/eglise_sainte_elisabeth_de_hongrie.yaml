@@ -1,0 +1,300 @@
+# Église Sainte-Élisabeth-de-Hongrie, 195 rue du Temple: the church of a convent of Franciscan nuns, begun in
+# 1628 by the master mason Louis Noblet (the first stone laid by Marie de Médicis on 14 May 1628), stopped in
+# 1631, taken up again in 1643 by Michel Villedo and consecrated on 14 July 1646: a nave of four bays with a
+# flat end and an aisle of four chapels on its right. Étienne-Hippolyte Godde enlarged it under the Restoration: the
+# choir, the half-round ambulatory behind it, two large chapels on the left (the south aisle). A chapel on the axis behind the ambulatory was
+# pulled down in 1858 for the rue de Turbigo. The bell turret, lost in the Revolution, was built again between
+# 1923 and 1947 "on the first one's lines". IGN names the church and maps it as one footprint; this file is
+# drawn in place of the model fitted to it.
+#
+# Measured from the LiDAR returns, every size and height below:
+#   - the plan: 51.2 m from the front to the back of the ambulatory, 25 m across; the nave walls 12.4 m apart;
+#     the north aisle's wall 12.8 m from the axis (12.4 m in the first bay), the south one's about 11.9 m (it
+#     is the wall of the parish buildings, and the returns do not show it);
+#   - the nave: a cornice 0.8 m wide at 18.0 m; a roof of two slopes, 61 degrees to 23.5 m at 2.4 m from the
+#     axis, then 37 degrees to the ridge at 25.3 m; the ridge runs from the front block to 33 m behind the
+#     front, where the roof is hipped down to the end wall at 37.3 m;
+#   - five bays, by the buttresses that stand over the aisle roofs 8.4, 14.9, 21.4, 30.1 and 36.5 m behind the
+#     front: each 0.8 m thick (the last 2.3 m), 1.5 m out from the wall, its top level at 14.8 m and raking
+#     up to the cornice against the wall;
+#   - the aisles: a gutter 1.2 m wide at 11.3 m against the nave, then a lean-to down to 8.05 m at the north
+#     wall and 8.55 m at the south one; a lantern light 1.4 by 2.5 m, 10.8 m high, on the south aisle's roof in
+#     each of four bays; the south aisle's first bay taller, under a roof falling from 12.4 to 11.3 m;
+#   - the ambulatory: half a disc 13.15 m in radius about a point 37.9 m behind the front, its cornice at
+#     11.0 m, under half a cone that rises to 17.9 m against the nave's end wall;
+#   - the bell turret, on the ridge 31.7 m behind the front: a base 3.8 m across to 26.9 m, open from there to
+#     a cornice at 31 m, a cap narrowing to 1.7 m at 34 m, a small lantern, the last return at 35.3 m;
+#   - the front: a block 3.2 m deep. The lower storey 10.9 m high, 15 m wide in the middle and standing 0.6 m
+#     forward of two wings (the north one to 12.5 m from the axis, the south one to 11.5 m, where the next
+#     house begins); the upper storey over the middle 15 m only, its cornice at 20 m; over it not a triangle
+#     but a curve: a segment of a circle 9.9 m in radius rising to 23.4 m, which is the roof of the whole
+#     block; behind it a block to 23.2 m on each shoulder and a cross on a pedestal to 26.6 m; over each
+#     wing, 1 m behind its face, a wall whose top sags from 14.8 to 13.4 m and an end block to 14.7 m;
+#   - the ground rises 0.3 m to the door within 0.6 m of the wall.
+#   Laid over the returns the model's top is within 1 m of them on 9 tenths of the ground it covers.
+#
+# From what is published (Wikipedia, the French article on the church, read as text in December 2026): the
+# dates and names above; a front "de style classique, d'inspiration jésuite" (two storeys of pilasters); a
+# Pietà in the tympanum over the door; four statues, two below (saint Louis, sainte Eugénie) and two above
+# (sainte Élisabeth, saint François d'Assise). That the lower order is Doric and the upper one Ionic is from
+# the brief for this file.
+# From street photographs looked at as reference (Panoramax, already on disk for the `fronts` step, all three
+# OpenStreetMap France, CC-BY-SA 4.0, 7 June 2025, from the rue de Turbigo:
+# f1832cbe-fdc6-4340-b6a9-445e5bf45d27 and 539fffbc-d7a9-4847-ae75-0365c676ee62, the ambulatory and the bell
+# turret; dc5d271b-0cc0-4912-ace8-66dfd86d9326, the north side through the trees): the ambulatory's wall of
+# pilasters with a tall round-headed window in each bay, a frieze and a cornice; the turret's slated base,
+# its ring of posts round the bell, its bell-shaped cap, lantern and cross; a round-headed window high in
+# the nave wall and the curved back of a buttress beside it.
+#
+# Not found out, and said plainly: no photograph of the front on the rue du Temple is on disk and no picture
+# from Wikimedia Commons was looked at, so nothing on the front beyond its measured bulk is seen. Set out by
+# rule inside that bulk: four pilasters to each storey of the middle part and one at the end of each wing,
+# their bases, capitals (a plain block below, a block between two scrolls above), the triglyphs, the door
+# with its small pediment, the window over it, the four niches, the three steps. The curved pediment is
+# measured, though the brief expected a pointed one. What the walls and blocks over the wings are (the returns
+# show no scroll rising from a wing to the upper storey) and what the two blocks behind the pediment are was
+# not found out: they are drawn as plain masonry of the measured size.
+# Other stand-ins and guesses: the four saints are the plain figure and the Pietà a plain panel; no lettering;
+# the turret's posts are eight (not counted), its bell and the cross above the last return are guesses; the
+# ambulatory is drawn with twelve bays (three were seen) and the aisle windows, one to a bay, are the
+# viewer's round-headed ones (`walls: bays`); the buttresses' curved backs are straight; the render of the
+# ambulatory is drawn as the same stone as the rest. The south aisle's wall is hidden by the parish
+# buildings (IGN's own footprint, left as it is), and the ambulatory is cut where it meets them.
+#
+# Frame: a = out of the front door (east-south-east, to the rue du Temple), c = to the left of someone
+# walking out (north-north-east, to the passage Sainte-Élisabeth); a = 0 is the face of the front's middle
+# part, c = 0 the nave's ridge. Heights above the pavement before the door (33.62 m); the ground is 0.9 m
+# higher behind the ambulatory, on the rue de Turbigo, so the walls start 0.3 m below. The whole church is
+# solid: its inside is not walked. The pavement before it, the passage along its north side and the garden
+# behind the ambulatory stay open.
+match: Église Sainte-Élisabeth-de-Hongrie
+replace: true
+origin: [653110.23, 6863077.13]
+axis_deg: -27.05
+ground: 33.62
+stone: cream
+parts:
+  # ---------------- the nave: one vessel of five bays under a slate roof, hipped over the choir end
+  - box: {rect: [-37.8, -6.2, -3.2, 6.2], z: [-0.3, 18.0]}
+  - box: {rect: [-37.3, -5.4, -3.2, 5.4], z: [18.0, 18.0], material: roof, roof: taper, cap: [[-34.3, -2.4], [-3.2, -2.4], [-3.2, 2.4], [-34.3, 2.4]], top: 23.5}
+  - box: {rect: [-34.3, -2.4, -3.2, 2.4], z: [23.5, 23.5], material: roof, roof: taper, cap: [[-33.0, 0], [-3.2, 0], [-3.2, 0], [-33.0, 0]], top: 25.3}
+  - box: {rect: [-3.3, -5.4, -3.15, 5.4], z: [18.0, 18.0], roof: taper, cap: [[-3.3, -2.4], [-3.15, -2.4], [-3.15, 2.4], [-3.3, 2.4]], top: 23.55}
+  - box: {rect: [-3.3, -2.4, -3.15, 2.4], z: [23.55, 23.55], roof: taper, cap: [[-3.3, 0], [-3.15, 0], [-3.15, 0], [-3.3, 0]], top: 25.35}
+  # its cornice, and a round-headed window high in each bay
+  - mirror:
+      parts:
+        - box: {rect: [-37.9, 6.2, -3.2, 6.38], z: [17.45, 18.0]}
+        - box: {rect: [-7.45, 6.15, -4.25, 6.27], z: [11.8, 17.4], walls: bays}
+        - box: {rect: [-13.25, 6.15, -10.05, 6.27], z: [11.8, 17.4], walls: bays}
+        - box: {rect: [-19.75, 6.15, -16.55, 6.27], z: [11.8, 17.4], walls: bays}
+        - box: {rect: [-27.35, 6.15, -24.15, 6.27], z: [11.8, 17.4], walls: bays}
+        - box: {rect: [-34.80, 6.15, -31.60, 6.27], z: [11.8, 17.4], walls: bays}
+        # the buttresses over the aisle roofs: a wall 1.6 m out to 14.8 m, raking up to the cornice against the vessel
+        - box: {rect: [-8.80, 6.2, -8.00, 7.65], z: [0, 14.8]}
+        - box: {rect: [-8.80, 6.2, -8.00, 6.9], z: [14.8, 14.8], roof: taper, cap: [[-8.80, 6.2], [-8.00, 6.2], [-8.00, 6.2], [-8.80, 6.2]], top: 18.0}
+        - box: {rect: [-15.30, 6.2, -14.50, 7.65], z: [0, 14.8]}
+        - box: {rect: [-15.30, 6.2, -14.50, 6.9], z: [14.8, 14.8], roof: taper, cap: [[-15.30, 6.2], [-14.50, 6.2], [-14.50, 6.2], [-15.30, 6.2]], top: 18.0}
+        - box: {rect: [-21.80, 6.2, -21.00, 7.65], z: [0, 14.8]}
+        - box: {rect: [-21.80, 6.2, -21.00, 6.9], z: [14.8, 14.8], roof: taper, cap: [[-21.80, 6.2], [-21.00, 6.2], [-21.00, 6.2], [-21.80, 6.2]], top: 18.0}
+        - box: {rect: [-30.55, 6.2, -29.65, 7.65], z: [0, 14.8]}
+        - box: {rect: [-30.55, 6.2, -29.65, 6.9], z: [14.8, 14.8], roof: taper, cap: [[-30.55, 6.2], [-29.65, 6.2], [-29.65, 6.2], [-30.55, 6.2]], top: 18.0}
+        - box: {rect: [-37.70, 6.2, -35.40, 7.65], z: [0, 14.8]}
+        - box: {rect: [-37.70, 6.2, -35.40, 6.9], z: [14.8, 14.8], roof: taper, cap: [[-37.70, 6.2], [-35.40, 6.2], [-35.40, 6.2], [-37.70, 6.2]], top: 18.0}
+  # ---------------- the north aisle (the chapels of 1628-1646): a lean-to against the nave, a window in each bay,
+  # a flat buttress at each pier, on the passage Sainte-Élisabeth
+  - box: {rect: [-36.6, 6.2, -3.0, 7.4], z: [-0.3, 11.25], roof_material: roof}
+  - box: {rect: [-36.6, 7.4, -7.0, 12.8], z: [-0.3, 8.05], roof: taper, cap: [[-36.6, 7.4], [-7.0, 7.4], [-7.0, 7.4], [-36.6, 7.4]], top: 11.2, roof_material: roof}
+  - box: {rect: [-7.0, 7.4, -3.0, 12.4], z: [-0.3, 8.25], roof: taper, cap: [[-7.0, 7.4], [-3.0, 7.4], [-3.0, 7.4], [-7.0, 7.4]], top: 11.2, roof_material: roof}
+  - box: {rect: [-7.55, 12.36, -4.15, 12.48], z: [0, 8.0], walls: bays}
+  - box: {rect: [-13.35, 12.76, -9.95, 12.88], z: [0, 8.0], walls: bays}
+  - box: {rect: [-19.85, 12.76, -16.45, 12.88], z: [0, 8.0], walls: bays}
+  - box: {rect: [-27.45, 12.76, -24.05, 12.88], z: [0, 8.0], walls: bays}
+  - box: {rect: [-34.90, 12.76, -31.50, 12.88], z: [0, 8.0], walls: bays}
+  - box: {rect: [-9.02, 12.8, -8.18, 12.98], z: [-0.3, 7.6]}
+  - box: {rect: [-15.52, 12.8, -14.68, 12.98], z: [-0.3, 7.6]}
+  - box: {rect: [-22.02, 12.8, -21.18, 12.98], z: [-0.3, 7.6]}
+  - box: {rect: [-30.82, 12.8, -29.98, 12.98], z: [-0.3, 7.6]}
+  - box: {rect: [-36.52, 12.8, -35.68, 12.98], z: [-0.3, 7.6]}
+  - box: {rect: [-7.0, 11.9, -3.0, 12.4], z: [8.0, 9.0]}
+  # ---------------- the south aisle (Godde, under the Restoration): a taller first bay under a roof that falls to the east, then a
+  # lean-to with a lantern light over each chapel; its wall is the parish buildings' wall and is not seen
+  - box: {rect: [-9.0, -11.9, -3.0, -6.2], z: [-0.3, 11.3], roof: taper, cap: [[-3.0, -11.9], [-3.0, -11.9], [-3.0, -6.2], [-3.0, -6.2]], top: 12.4, roof_material: roof}
+  - box: {rect: [-36.6, -7.5, -9.0, -6.2], z: [-0.3, 11.35], roof_material: roof}
+  - box: {rect: [-10.55, -11.9, -9.0, -7.5], z: [-0.3, 8.8], roof_material: roof}
+  - box: {rect: [-36.6, -11.9, -10.55, -7.5], z: [-0.3, 8.55], roof: taper, cap: [[-36.6, -7.5], [-10.55, -7.5], [-10.55, -7.5], [-36.6, -7.5]], top: 11.1, roof_material: roof}
+  - box: {rect: [-13.00, -10.8, -11.60, -8.3], z: [8.6, 10.5], material: glass, roof: taper, cap: [[-12.30, -10.8], [-12.30, -10.8], [-12.30, -8.3], [-12.30, -8.3]], top: 10.8, roof_material: metal}
+  - box: {rect: [-19.20, -10.8, -17.80, -8.3], z: [8.6, 10.5], material: glass, roof: taper, cap: [[-18.50, -10.8], [-18.50, -10.8], [-18.50, -8.3], [-18.50, -8.3]], top: 10.8, roof_material: metal}
+  - box: {rect: [-27.00, -10.8, -25.60, -8.3], z: [8.6, 10.5], material: glass, roof: taper, cap: [[-26.30, -10.8], [-26.30, -10.8], [-26.30, -8.3], [-26.30, -8.3]], top: 10.8, roof_material: metal}
+  - box: {rect: [-34.00, -10.8, -32.60, -8.3], z: [8.6, 10.5], material: glass, roof: taper, cap: [[-33.30, -10.8], [-33.30, -10.8], [-33.30, -8.3], [-33.30, -8.3]], top: 10.8, roof_material: metal}
+  # ---------------- the choir's ambulatory (Godde, under the Restoration): a half-round aisle 13.3 m in radius under half a cone of
+  # slate; pilasters, a round-headed window in each bay between them, a plain frieze, a cornice
+  - box:
+      ring: [[-36.6, 12.85], [-37.9, 12.85], [-41.3, 12.4], [-44.48, 11.09], [-47.2, 9.0], [-49.29, 6.27], [-50.6, 3.1], [-51.05, -0.3], [-50.6, -3.7], [-49.29, -6.87], [-47.2, -9.6], [-44.48, -11.69], [-41.3, -12.6], [-37.9, -12.6], [-36.6, -12.6]]
+      z: [-0.3, 10.3]
+  - box:
+      ring: [[-36.6, 13.05], [-37.9, 13.05], [-41.36, 12.6], [-44.58, 11.26], [-47.34, 9.14], [-49.46, 6.37], [-50.8, 3.16], [-51.25, -0.3], [-50.8, -3.76], [-49.46, -6.97], [-47.34, -9.74], [-44.58, -11.86], [-41.36, -12.6], [-37.9, -12.6], [-36.6, -12.6]]
+      z: [10.3, 11.0]
+  - box: {ring: [[-36.6, 12.85], [-37.9, 12.85], [-37.9, 6.0], [-36.6, 6.0]], z: [11.0, 11.0], material: roof, roof: taper, cap: [[-36.6, 6.0], [-37.9, 6.0], [-37.9, 6.0], [-36.6, 6.0]], top: 14.6}
+  - box: {ring: [[-36.6, -6.0], [-37.9, -6.0], [-37.9, -12.6], [-36.6, -12.6]], z: [11.0, 11.0], material: roof, roof: taper, cap: [[-36.6, -6.0], [-37.9, -6.0], [-37.9, -6.0], [-36.6, -6.0]], top: 14.6}
+  - box: {ring: [[-37.9, 12.85], [-41.3, 12.4], [-37.9, -0.3]], z: [11.0, 11.0], material: roof, roof: taper, cap: [[-37.9, -0.3], [-37.9, -0.3], [-37.9, -0.3]], top: 17.9}
+  - box: {ring: [[-41.3, 12.4], [-44.48, 11.09], [-37.9, -0.3]], z: [11.0, 11.0], material: roof, roof: taper, cap: [[-37.9, -0.3], [-37.9, -0.3], [-37.9, -0.3]], top: 17.9}
+  - box: {ring: [[-44.48, 11.09], [-47.2, 9.0], [-37.9, -0.3]], z: [11.0, 11.0], material: roof, roof: taper, cap: [[-37.9, -0.3], [-37.9, -0.3], [-37.9, -0.3]], top: 17.9}
+  - box: {ring: [[-47.2, 9.0], [-49.29, 6.27], [-37.9, -0.3]], z: [11.0, 11.0], material: roof, roof: taper, cap: [[-37.9, -0.3], [-37.9, -0.3], [-37.9, -0.3]], top: 17.9}
+  - box: {ring: [[-49.29, 6.27], [-50.6, 3.1], [-37.9, -0.3]], z: [11.0, 11.0], material: roof, roof: taper, cap: [[-37.9, -0.3], [-37.9, -0.3], [-37.9, -0.3]], top: 17.9}
+  - box: {ring: [[-50.6, 3.1], [-51.05, -0.3], [-37.9, -0.3]], z: [11.0, 11.0], material: roof, roof: taper, cap: [[-37.9, -0.3], [-37.9, -0.3], [-37.9, -0.3]], top: 17.9}
+  - box: {ring: [[-51.05, -0.3], [-50.6, -3.7], [-37.9, -0.3]], z: [11.0, 11.0], material: roof, roof: taper, cap: [[-37.9, -0.3], [-37.9, -0.3], [-37.9, -0.3]], top: 17.9}
+  - box: {ring: [[-50.6, -3.7], [-49.29, -6.87], [-37.9, -0.3]], z: [11.0, 11.0], material: roof, roof: taper, cap: [[-37.9, -0.3], [-37.9, -0.3], [-37.9, -0.3]], top: 17.9}
+  - box: {ring: [[-49.29, -6.87], [-47.2, -9.6], [-37.9, -0.3]], z: [11.0, 11.0], material: roof, roof: taper, cap: [[-37.9, -0.3], [-37.9, -0.3], [-37.9, -0.3]], top: 17.9}
+  - box: {ring: [[-47.2, -9.6], [-44.48, -11.69], [-37.9, -0.3]], z: [11.0, 11.0], material: roof, roof: taper, cap: [[-37.9, -0.3], [-37.9, -0.3], [-37.9, -0.3]], top: 17.9}
+  - box: {ring: [[-44.48, -11.69], [-41.3, -12.6], [-37.9, -0.3]], z: [11.0, 11.0], material: roof, roof: taper, cap: [[-37.9, -0.3], [-37.9, -0.3], [-37.9, -0.3]], top: 17.9}
+  - box: {ring: [[-41.3, -12.6], [-37.9, -12.6], [-37.9, -0.3]], z: [11.0, 11.0], material: roof, roof: taper, cap: [[-37.9, -0.3], [-37.9, -0.3], [-37.9, -0.3]], top: 17.9}
+  - box: {ring: [[-38.64, 12.7], [-40.55, 12.45], [-40.57, 12.57], [-38.65, 12.82]], z: [1.6, 9.2], walls: bays}
+  - box: {ring: [[-41.98, 12.07], [-43.76, 11.33], [-43.81, 11.44], [-42.02, 12.18]], z: [1.6, 9.2], walls: bays}
+  - box: {ring: [[-45.04, 10.59], [-46.57, 9.42], [-46.65, 9.51], [-45.11, 10.69]], z: [1.6, 9.2], walls: bays}
+  - box: {ring: [[-47.62, 8.37], [-48.79, 6.84], [-48.89, 6.91], [-47.71, 8.45]], z: [1.6, 9.2], walls: bays}
+  - box: {ring: [[-49.53, 5.56], [-50.27, 3.78], [-50.38, 3.82], [-49.64, 5.61]], z: [1.6, 9.2], walls: bays}
+  - box: {ring: [[-50.65, 2.35], [-50.9, 0.44], [-51.02, 0.45], [-50.77, 2.37]], z: [1.6, 9.2], walls: bays}
+  - box: {ring: [[-50.9, -1.04], [-50.65, -2.95], [-50.77, -2.97], [-51.02, -1.05]], z: [1.6, 9.2], walls: bays}
+  - box: {ring: [[-50.27, -4.38], [-49.53, -6.16], [-49.64, -6.21], [-50.38, -4.42]], z: [1.6, 9.2], walls: bays}
+  - box: {ring: [[-48.79, -7.44], [-47.62, -8.97], [-47.71, -9.05], [-48.89, -7.51]], z: [1.6, 9.2], walls: bays}
+  - box: {ring: [[-38.32, 12.75], [-37.48, 12.75], [-37.48, 13.01], [-38.32, 13.01]], z: [-0.3, 9.4]}
+  - box: {ring: [[-41.68, 12.2], [-40.87, 12.41], [-40.94, 12.67], [-41.75, 12.45]], z: [-0.3, 9.4]}
+  - box: {ring: [[-44.79, 10.79], [-44.06, 11.21], [-44.19, 11.44], [-44.92, 11.02]], z: [-0.3, 9.4]}
+  - box: {ring: [[-47.42, 8.63], [-46.83, 9.22], [-47.01, 9.41], [-47.61, 8.81]], z: [-0.3, 9.4]}
+  - box: {ring: [[-49.41, 5.86], [-48.99, 6.59], [-49.22, 6.72], [-49.64, 5.99]], z: [-0.3, 9.4]}
+  - box: {ring: [[-50.61, 2.67], [-50.4, 3.48], [-50.65, 3.55], [-50.87, 2.74]], z: [-0.3, 9.4]}
+  - box: {ring: [[-50.95, -0.72], [-50.95, 0.12], [-51.21, 0.12], [-51.21, -0.72]], z: [-0.3, 9.4]}
+  - box: {ring: [[-50.4, -4.08], [-50.61, -3.27], [-50.87, -3.34], [-50.65, -4.15]], z: [-0.3, 9.4]}
+  - box: {ring: [[-48.99, -7.19], [-49.41, -6.46], [-49.64, -6.59], [-49.22, -7.32]], z: [-0.3, 9.4]}
+  - box: {ring: [[-46.83, -9.82], [-47.42, -9.23], [-47.61, -9.41], [-47.01, -10.01]], z: [-0.3, 9.4]}
+  - box:
+      ring: [[-36.6, 12.97], [-37.9, 12.97], [-41.33, 12.52], [-44.53, 11.19], [-47.28, 9.08], [-49.39, 6.33], [-50.72, 3.13], [-51.17, -0.3], [-50.72, -3.73], [-49.39, -6.93], [-47.28, -9.68], [-44.53, -11.79], [-41.33, -12.6], [-37.9, -12.6], [-36.6, -12.6]]
+      z: [9.4, 10.3]
+  # ---------------- the bell turret on the ridge over the choir (1923-1947, on the lines of the first one): a slated
+  # base, eight posts round the bell, a cornice, a bell-shaped cap, a small lantern, a cross
+  - spindle: {at: [-31.7, -0.1], sides: 8, material: roof, profile: [[23.0, 1.85], [26.4, 1.65], [26.6, 1.9], [26.9, 1.9]]}
+  - limb: {from: [-30.31, 0.47, 26.9], to: [-30.31, 0.47, 30.6], r: 0.14, sides: 6, material: pale}
+  - limb: {from: [-31.13, 1.29, 26.9], to: [-31.13, 1.29, 30.6], r: 0.14, sides: 6, material: pale}
+  - limb: {from: [-32.27, 1.29, 26.9], to: [-32.27, 1.29, 30.6], r: 0.14, sides: 6, material: pale}
+  - limb: {from: [-33.09, 0.47, 26.9], to: [-33.09, 0.47, 30.6], r: 0.14, sides: 6, material: pale}
+  - limb: {from: [-33.09, -0.67, 26.9], to: [-33.09, -0.67, 30.6], r: 0.14, sides: 6, material: pale}
+  - limb: {from: [-32.27, -1.49, 26.9], to: [-32.27, -1.49, 30.6], r: 0.14, sides: 6, material: pale}
+  - limb: {from: [-31.13, -1.49, 26.9], to: [-31.13, -1.49, 30.6], r: 0.14, sides: 6, material: pale}
+  - limb: {from: [-30.31, -0.67, 26.9], to: [-30.31, -0.67, 30.6], r: 0.14, sides: 6, material: pale}
+  - spindle: {at: [-31.7, -0.1], sides: 8, material: pale, profile: [[30.6, 1.7], [30.8, 1.95], [31.1, 1.95]]}
+  - spindle: {at: [-31.7, -0.1], sides: 8, material: roof, profile: [[31.1, 1.8], [31.5, 1.45], [32.2, 1.3], [32.8, 1.0], [33.5, 0.88], [34.0, 0.85]]}
+  - spindle: {at: [-31.7, -0.1], sides: 8, material: pale, profile: [[34.0, 0.5], [34.7, 0.5]]}
+  - spindle: {at: [-31.7, -0.1], sides: 8, material: roof, profile: [[34.7, 0.6], [35.0, 0.35], [35.3, 0.08], [35.5, 0.0]]}
+  - limb: {from: [-31.7, -0.1, 35.3], to: [-31.7, -0.1, 36.3], r: 0.04, sides: 4, material: metal}
+  - limb: {from: [-31.7, -0.38, 35.95], to: [-31.7, 0.18000000000000002, 35.95], r: 0.035, sides: 4, material: metal}
+  - spindle: {at: [-31.7, -0.1], sides: 8, material: bronze, profile: [[28.3, 0.55], [28.5, 0.42], [29.2, 0.3], [29.4, 0.12]]}
+  - limb: {from: [-31.7, -0.1, 29.4], to: [-31.7, -0.1, 30.6], r: 0.05, sides: 4, material: metal}
+  # ---------------- the front on the rue du Temple. Its bulk is measured: the lower storey 10.9 m high, 15 m wide
+  # in the middle and standing 0.5 m forward of its two wings; the upper storey over the middle only, to 20 m;
+  # the curved pediment to 23.4 m. The order on it is set out by rule (see the header).
+  - box: {rect: [-3.2, -7.5, -0.15, 7.5], z: [-0.3, 10.9]}
+  - box: {rect: [-3.0, 7.5, -0.75, 12.5], z: [-0.3, 10.9]}
+  - box: {rect: [-3.0, -11.5, -0.75, -7.5], z: [-0.3, 10.9]}
+  - box: {rect: [-3.2, -7.5, -0.3, 7.5], z: [10.9, 20.0]}
+  - box: {rect: [-3.2, -7.5, -2.5, 7.5], z: [20.0, 20.5]}
+  # the plinth, and three steps to the door
+  - box: {rect: [-0.15, -7.5, 0.0, 7.5], z: [-0.3, 1.0]}
+  - box: {rect: [-0.75, 7.5, -0.62, 12.5], z: [-0.3, 1.0]}
+  - box: {rect: [-0.75, -11.5, -0.62, -7.5], z: [-0.3, 1.0]}
+  - box: {rect: [-0.15, -2.9, 0.8, 2.9], z: [-0.3, -0.05]}
+  - box: {rect: [-0.15, -2.9, 0.55, 2.9], z: [-0.05, 0.1]}
+  - box: {rect: [-0.15, -2.9, 0.3, 2.9], z: [0.1, 0.25]}
+  # the lower order: four Doric pilasters on the middle part and one on each wing, an entablature with
+  # triglyphs, a cornice, a blocking course
+  - mirror:
+      parts:
+        - box: {rect: [-0.15, 2.79, 0.14, 3.91], z: [-0.3, 1.25]}
+        - box: {rect: [-0.15, 2.90, 0.06, 3.80], z: [1.25, 7.9]}
+        - box: {rect: [-0.15, 2.83, 0.12, 3.87], z: [7.9, 8.3]}
+        - box: {rect: [-0.15, 6.29, 0.14, 7.41], z: [-0.3, 1.25]}
+        - box: {rect: [-0.15, 6.40, 0.06, 7.30], z: [1.25, 7.9]}
+        - box: {rect: [-0.15, 6.33, 0.12, 7.37], z: [7.9, 8.3]}
+        # a niche between each pair: a sill on a bracket, a round head, and in it a saint, a plain stand-in
+        - box: {rect: [-0.15, 4.45, -0.05, 5.75], z: [2.3, 5.6], material: pale}
+        - limb: {from: [-0.15, 5.1, 5.6], to: [-0.05, 5.1, 5.6], r: 0.65, sides: 14, material: pale}
+        - box: {rect: [-0.15, 4.35, 0.2, 5.85], z: [2.0, 2.3]}
+        - figure: {pose: standing, at: [0.05, 5.1], z: 2.3, height: 2.1, robe: true, arms: [bent, down], material: stone}
+        - box: {rect: [-0.15, 4.45, -0.05, 5.75], z: [12.9, 16.0], material: pale}
+        - limb: {from: [-0.3, 5.1, 16.0], to: [-0.2, 5.1, 16.0], r: 0.65, sides: 14, material: pale}
+        - box: {rect: [-0.3, 4.35, 0.05, 5.85], z: [12.6, 12.9]}
+        - figure: {pose: standing, at: [-0.1, 5.1], z: 12.9, height: 2.1, robe: true, arms: [down, bent], material: stone}
+        # the upper order: Ionic pilasters, each capital a block between two scrolls
+        - box: {rect: [-0.3, 2.81, -0.02, 3.89], z: [10.9, 11.9]}
+        - box: {rect: [-0.3, 2.93, -0.1, 3.77], z: [11.9, 17.5]}
+        - box: {rect: [-0.3, 2.85, -0.04, 3.85], z: [17.5, 17.85]}
+        - limb: {from: [-0.3, 2.85, 17.62], to: [-0.02, 2.85, 17.62], r: 0.17, sides: 10}
+        - limb: {from: [-0.3, 3.85, 17.62], to: [-0.02, 3.85, 17.62], r: 0.17, sides: 10}
+        - box: {rect: [-0.3, 6.31, -0.02, 7.39], z: [10.9, 11.9]}
+        - box: {rect: [-0.3, 6.43, -0.1, 7.27], z: [11.9, 17.5]}
+        - box: {rect: [-0.3, 6.35, -0.04, 7.35], z: [17.5, 17.85]}
+        - limb: {from: [-0.3, 6.35, 17.62], to: [-0.02, 6.35, 17.62], r: 0.17, sides: 10}
+        - limb: {from: [-0.3, 7.35, 17.62], to: [-0.02, 7.35, 17.62], r: 0.17, sides: 10}
+  - box: {rect: [-0.15, -7.5, 0.06, 7.5], z: [8.3, 9.9]}
+  - row: {from: [0, -6.85], to: [0, 6.85], n: 13, parts: [{box: {rect: [0.06, -0.19, 0.11, 0.19], z: [9.0, 9.9]}}]}
+  - box: {rect: [-0.15, -7.7, 0.42, 7.7], z: [9.9, 10.3]}
+  - box: {rect: [-0.15, -7.5, 0.06, 7.5], z: [10.3, 10.9]}
+  - box: {rect: [-0.75, 11.5, -0.58, 12.5], z: [-0.3, 8.3]}
+  - box: {rect: [-0.75, -11.5, -0.58, -10.5], z: [-0.3, 8.3]}
+  - box: {rect: [-0.75, 7.5, -0.58, 12.5], z: [8.3, 9.9]}
+  - box: {rect: [-0.75, -11.5, -0.58, -7.5], z: [8.3, 9.9]}
+  - box: {rect: [-0.75, 7.5, -0.51, 12.5], z: [9.9, 10.3]}
+  - box: {rect: [-0.75, -11.5, -0.51, -7.5], z: [9.9, 10.3]}
+  # the door: two leaves between a pair of small pilasters, an entablature, a pediment whose relief is a plain panel
+  - box: {rect: [-0.15, -1.4, -0.08, 1.4], z: [0.25, 4.9], material: wood}
+  - box: {rect: [-0.15, -0.03, -0.05, 0.03], z: [0.25, 4.9], material: wood}
+  - box: {rect: [-0.15, -2.05, 0.22, -1.4], z: [0.25, 4.9]}
+  - box: {rect: [-0.15, 1.4, 0.22, 2.05], z: [0.25, 4.9]}
+  - box: {rect: [-0.15, -2.2, 0.26, 2.2], z: [4.9, 5.55]}
+  - box: {rect: [-0.15, -2.4, 0.4, 2.4], z: [5.55, 5.75]}
+  - box: {rect: [-0.15, -2.4, 0.34, 2.4], z: [5.75, 5.75], roof: taper, cap: [[-0.15, 0], [0.34, 0], [0.34, 0], [-0.15, 0]], top: 7.15}
+  - limb: {from: [0.4, -2.4, 5.8], to: [0.4, 0, 7.25], r: 0.09, sides: 4}
+  - limb: {from: [0.4, 2.4, 5.8], to: [0.4, 0, 7.25], r: 0.09, sides: 4}
+  - box: {rect: [0.3, -0.75, 0.37, 0.75], z: [5.85, 6.45], material: pale}
+  # the upper storey: a tall round-headed window in the middle, the entablature, the curved pediment
+  - box: {rect: [-0.3, -1.3, -0.24, 1.3], z: [12.6, 16.2], material: glass}
+  - limb: {from: [-0.3, 0, 16.2], to: [-0.24, 0, 16.2], r: 1.3, sides: 18, material: glass}
+  - limb: {from: [-0.3, 0, 16.2], to: [-0.27, 0, 16.2], r: 1.6, sides: 18}
+  - box: {rect: [-0.3, -1.6, -0.2, -1.3], z: [12.3, 16.2]}
+  - box: {rect: [-0.3, 1.3, -0.2, 1.6], z: [12.3, 16.2]}
+  - box: {rect: [-0.3, -1.8, -0.05, 1.8], z: [12.3, 12.6]}
+  - limb: {from: [-0.22, 0, 12.6], to: [-0.22, 0, 17.5], r: 0.045, sides: 4}
+  - limb: {from: [-0.22, -1.3, 16.2], to: [-0.22, 1.3, 16.2], r: 0.045, sides: 4}
+  - box: {rect: [-0.3, -7.5, -0.1, 7.5], z: [17.85, 19.2]}
+  - box: {rect: [-0.3, -7.7, 0.3, 7.7], z: [19.2, 19.6]}
+  - box: {rect: [-2.5, -7.50, -0.3, -6.56], z: [20.0, 19.96], roof: taper, cap: [[-2.5, -6.56], [-0.3, -6.56], [-0.3, -6.56], [-2.5, -6.56]], top: 20.91, roof_material: metal}
+  - box: {rect: [-2.5, -6.56, -0.3, -5.62], z: [20.0, 20.91], roof: taper, cap: [[-2.5, -5.62], [-0.3, -5.62], [-0.3, -5.62], [-2.5, -5.62]], top: 21.65, roof_material: metal}
+  - box: {rect: [-2.5, -5.62, -0.3, -4.69], z: [20.0, 21.65], roof: taper, cap: [[-2.5, -4.69], [-0.3, -4.69], [-0.3, -4.69], [-2.5, -4.69]], top: 22.22, roof_material: metal}
+  - box: {rect: [-2.5, -4.69, -0.3, -3.75], z: [20.0, 22.22], roof: taper, cap: [[-2.5, -3.75], [-0.3, -3.75], [-0.3, -3.75], [-2.5, -3.75]], top: 22.66, roof_material: metal}
+  - box: {rect: [-2.5, -3.75, -0.3, -2.81], z: [20.0, 22.66], roof: taper, cap: [[-2.5, -2.81], [-0.3, -2.81], [-0.3, -2.81], [-2.5, -2.81]], top: 22.99, roof_material: metal}
+  - box: {rect: [-2.5, -2.81, -0.3, -1.88], z: [20.0, 22.99], roof: taper, cap: [[-2.5, -1.88], [-0.3, -1.88], [-0.3, -1.88], [-2.5, -1.88]], top: 23.22, roof_material: metal}
+  - box: {rect: [-2.5, -1.88, -0.3, -0.94], z: [20.0, 23.22], roof: taper, cap: [[-2.5, -0.94], [-0.3, -0.94], [-0.3, -0.94], [-2.5, -0.94]], top: 23.36, roof_material: metal}
+  - box: {rect: [-2.5, -0.94, -0.3, 0.00], z: [20.0, 23.36], roof: taper, cap: [[-2.5, 0.00], [-0.3, 0.00], [-0.3, 0.00], [-2.5, 0.00]], top: 23.40, roof_material: metal}
+  - box: {rect: [-2.5, 0.00, -0.3, 0.94], z: [20.0, 23.36], roof: taper, cap: [[-2.5, 0.00], [-0.3, 0.00], [-0.3, 0.00], [-2.5, 0.00]], top: 23.40, roof_material: metal}
+  - box: {rect: [-2.5, 0.94, -0.3, 1.88], z: [20.0, 23.22], roof: taper, cap: [[-2.5, 0.94], [-0.3, 0.94], [-0.3, 0.94], [-2.5, 0.94]], top: 23.36, roof_material: metal}
+  - box: {rect: [-2.5, 1.88, -0.3, 2.81], z: [20.0, 22.99], roof: taper, cap: [[-2.5, 1.88], [-0.3, 1.88], [-0.3, 1.88], [-2.5, 1.88]], top: 23.22, roof_material: metal}
+  - box: {rect: [-2.5, 2.81, -0.3, 3.75], z: [20.0, 22.66], roof: taper, cap: [[-2.5, 2.81], [-0.3, 2.81], [-0.3, 2.81], [-2.5, 2.81]], top: 22.99, roof_material: metal}
+  - box: {rect: [-2.5, 3.75, -0.3, 4.69], z: [20.0, 22.22], roof: taper, cap: [[-2.5, 3.75], [-0.3, 3.75], [-0.3, 3.75], [-2.5, 3.75]], top: 22.66, roof_material: metal}
+  - box: {rect: [-2.5, 4.69, -0.3, 5.62], z: [20.0, 21.65], roof: taper, cap: [[-2.5, 4.69], [-0.3, 4.69], [-0.3, 4.69], [-2.5, 4.69]], top: 22.22, roof_material: metal}
+  - box: {rect: [-2.5, 5.62, -0.3, 6.56], z: [20.0, 20.91], roof: taper, cap: [[-2.5, 5.62], [-0.3, 5.62], [-0.3, 5.62], [-2.5, 5.62]], top: 21.65, roof_material: metal}
+  - box: {rect: [-2.5, 6.56, -0.3, 7.50], z: [20.0, 19.96], roof: taper, cap: [[-2.5, 6.56], [-0.3, 6.56], [-0.3, 6.56], [-2.5, 6.56]], top: 20.91, roof_material: metal}
+  - ribbon: {across: true, along: [[-7.5, 19.96], [-5.62, 21.65], [-3.75, 22.66], [-1.88, 23.22], [0.0, 23.4], [1.88, 23.22], [3.75, 22.66], [5.62, 21.65], [7.5, 19.96]], curve: true, a: [-0.3, 0.25], dz: [-0.3, 0.05]}
+  - box: {rect: [-0.3, -1.5, -0.22, 1.5], z: [20.4, 21.6], material: pale}
+  # behind the pediment: a block at each shoulder, the pedestal of the cross, the cross
+  - mirror:
+      parts:
+        - box: {rect: [-2.6, 4.95, -1.0, 6.6], z: [20.0, 23.2]}
+  - box: {rect: [-1.9, -0.45, -1.1, 0.45], z: [22.8, 25.2]}
+  - limb: {from: [-1.5, 0, 25.2], to: [-1.5, 0, 26.6], r: 0.1, sides: 4}
+  - limb: {from: [-1.5, -0.45, 26.1], to: [-1.5, 0.45, 26.1], r: 0.09, sides: 4}
+  # over each wing, 1 m behind its face: a wall whose top sags from 14.8 m to 13.4 m, and at its end a block to 14.7 m
+  - box: {rect: [-2.5, 7.5, -1.0, 10.0], z: [10.9, 13.2]}
+  - ribbon: {across: true, along: [[7.5, 14.8], [8.1, 13.9], [9.0, 13.4], [10.0, 13.7]], curve: true, a: [-2.5, -1.0], dz: [-0.7, 0.0]}
+  - box: {rect: [-2.5, 10.0, -1.0, 12.45], z: [10.9, 14.7]}
+  - box: {rect: [-2.5, -10.0, -1.0, -7.5], z: [10.9, 13.2]}
+  - ribbon: {across: true, along: [[-10.0, 13.7], [-9.0, 13.4], [-8.1, 13.9], [-7.5, 14.8]], curve: true, a: [-2.5, -1.0], dz: [-0.7, 0.0]}
+  - box: {rect: [-2.6, -11.9, -1.0, -10.0], z: [10.9, 14.7]}

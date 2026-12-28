@@ -459,7 +459,9 @@ route in the built viewer and prints the height the walker stood at on each leg.
   `python -m pipeline.landmarks stations` lists them; `plan "<station name>" <axis_deg> <reach>` draws
   the heights over one (it also takes a point `x,y`). A station's file carries `station: <the
   OpenStreetMap name>`, a `place`, a `ground`, and a `site`: a ring in the file's frame round all the
-  station's ground, or a list of rings; every building footprint that lies mostly on it gives way to the model. Three
+  station's ground, or a list of rings; every building footprint that lies mostly on it gives way to the model (a
+  file that names one of IGN's landmarks with `match:` and an `origin` may carry a `site` too, for the strips
+  and outbuildings IGN maps as footprints of their own along its walls: a town hall's are the example). Three
   things serve such files. `mirror: {parts: [...]}` draws its parts and the same again on the other
   side of the frame's axis (c to -c), and `row: {from: [a, c], to: [a, c], n: k, parts: [...]}` stands
   its parts k times, evenly from one point to the other: a symmetrical front, a line of posts, a

@@ -1,0 +1,159 @@
+# Église Saint-Denys du Saint-Sacrement, 68 bis rue de Turenne (Étienne-Hippolyte Godde, 1826-1835): a
+# neoclassical basilica, a nave between two aisles with no transept, its choir inside a square end, a portico
+# of four Ionic columns on the street and a small zinc bell turret over the far end. A hand model in place of
+# the fit, which gave it one ridge, a tower drawn as a turned shape and nothing of the front.
+#
+# Measured from the LiDAR returns (IGN, read with plan_at.py in this frame, 0.25 m cells, and the raw returns
+# for what a roof hides): the plan, a rectangle 65.0 m long (a = -31.6 to 33.4) and 26.8 m wide (c = +-13.4);
+# the nave, 13.2 m wide, its walls to 17.5 m and its roof to a ridge at 20.8 m, hipped at both ends with the
+# slope of its sides (the ridge runs from a = -25.4 to 27.2); the aisles, their wall to a cornice at 10.9 m,
+# a parapet 0.6 m thick behind it to 12.4 m, and a lean-to roof from 11.2 m at the parapet to 13.9 m against
+# the nave, which runs from a = -27.7 to 29.3; the last 4 m of each aisle at either end under a flat roof at
+# 11.7 m behind a parapet of 12.4 m across the front and 12.3 m across the back; the portico, 13.3 m wide and
+# 3.9 m deep in front of the wall (to a = 37.3), its roof from 12.3 m at the eaves to a ridge at 15.5 m; its
+# floor 0.65 m above the pavement as far as a = 36.4, and four steps down from there to a = 37.5; that the
+# floor runs on behind the line of the front wall (returns at 0.65 m as far in as a = 32.2, where the roof
+# hides the rest); the bell turret, 5.5 m square on the nave's axis from a = -29.85 to -24.35, 27.5 m at its
+# edge and 28.5 m at the point of its roof; the railing of the forecourt, a line of returns 1 to 2.3 m high at
+# a = 42.5 from c = -13.5 to 19, with a return on the south side at c = 16.5.
+# IGN draws the porch as two footprints of its own (the recess behind the columns, 10 m wide and 6.3 m deep
+# from a = 27.1 to 33.4, and the portico in front of the wall): the recess's size is theirs.
+#
+# From published descriptions (French Wikipedia, "Église Saint-Denys-du-Saint-Sacrement"): a prostyle portico
+# of four Ionic columns under a triangular pediment carved in relief (Feuchère); a niche either side of the
+# entrance with a statue (Legendre-Héral, 1849); reliefs over the door (1865); a nave with no transept. From
+# photographs looked at as reference and not used otherwise: Wikimedia Commons, "P1010285 Paris III Eglise
+# Saint-Denys-du-Saint-Sacrement-façade reductwk.JPG" (the front: the four columns with smooth shafts, two more
+# behind the middle pair in the line of the wall, the door at the back of the recess under a half-round panel
+# with a clock, a panel either side of it, the nave's plain end wall and cornice behind the pediment, the stone
+# cross; Mbzt, 2011, CC BY-SA 3.0) and "F1202 Paris III impasse Saint-Claude rwk.jpg" (Mbzt, 2017, CC BY-SA
+# 4.0; the back from the north: the turret clad in zinc, one round-headed louvred opening a face, a cornice, a low
+# roof, a ball and an iron cross; round-headed windows in the walls); and four street photographs of 25 July
+# 2025 from Panoramax, already on disk for the `fronts` step (1b31cdac, 586c772d, ae56c001, 0b5a0bc9, CC BY-SA
+# 4.0): the rusticated base of the two wings and of the side on rue Saint-Claude with a string course over it,
+# the niche and its statue in the middle of each wing, the railing round the forecourt, the steps. Heights of
+# the front's parts are scaled off the Commons photograph between the measured floor (0.65 m) and ridge
+# (15.5 m): capitals to 10.0 m, architrave and frieze to 11.4 m, cornice to 12.3 m; the columns stand 3.5 m
+# apart; these are good to about 0.3 m. The base's height (4.3 m), the niches and the door are judged by eye.
+#
+# Stand-ins and guesses: the statues are the plain standing figure, the reliefs of the pediment and of the
+# porch plain pale panels, the clock a plain face with no numerals; the capitals are a block for the volutes
+# on a round shaft; the rusticated base is a plain band; the windows of the aisles and of the back are the
+# viewer's (`walls: bays`, one round-headed window to a bay: the real back has two tiers); the nave's walls
+# above the aisle roofs are drawn blind (not seen in any photograph looked at); the turret's foot inside the
+# roof; the gates of the railing, left as gaps; the height of the turret's cross.
+# The porch is drawn with its floor and steps as solids, as the Mairie du 10e's are: the walker stops at the
+# foot of the steps. The viewer has no walked surface above the ground for a building; the columns stand
+# from the ground, so taking out the two parts marked below lets the walker in among them, at the price of
+# the four steps.
+#
+# `site` names the ground of the whole church: IGN's two porch footprints (VB750018449_0, VB750018448_0) are
+# not among those the landmark is fitted from, and must give way with it or they stand in the porch as two
+# houses. A `match` file's `site` is not read by pipeline/landmarks.py today.
+#
+# Frame: a = out of the front (west, to rue de Turenne), c = to the left of someone walking out (south);
+# a = 33.4 is the front wall, c = 0 the nave's ridge. Heights above the ground round the church (35.29 m).
+match: Église Saint-Denys du Saint-Sacrement
+replace: true
+origin: [653427.93, 6862401.75]
+axis_deg: 178.26
+ground: 35.29
+site: [[-31.8, -13.7], [38.0, -13.7], [38.0, 13.7], [-31.8, 13.7]]
+parts:
+  # ---------------- the nave: one tall vessel, its roof hipped at both ends, a cornice round its top
+  - box: {rect: [-31.6, -6.6, 27.1, 6.6], z: [0, 17.5]}
+  - box: {rect: [-31.8, -6.8, 33.6, 6.8], z: [17.15, 17.5]}
+  - box: {rect: [-31.6, -6.6, 33.4, 6.6], z: [17.5, 17.5], material: roof, roof: taper, cap: [[-25.4, 0], [27.2, 0], [27.2, 0], [-25.4, 0]], top: 20.8}
+  # its front end, hollowed for the porch: a wall either side of the recess and the wall over it
+  - box: {rect: [27.1, -5.0, 33.4, 5.0], z: [10.0, 17.5]}
+  - mirror:
+      parts:
+        - box: {rect: [27.1, 5.0, 33.4, 6.6], z: [0, 17.5]}
+        # ---------------- the aisles: wall, cornice, the parapet behind it, the lean-to roof, a flat roof at each end
+        - box: {rect: [-31.6, 6.6, 33.4, 13.4], z: [0, 10.9], walls: bays}
+        - box: {rect: [-31.8, 13.4, 33.65, 13.65], z: [10.45, 10.9]}
+        - box: {rect: [-31.8, 6.6, -31.6, 13.65], z: [10.45, 10.9]}
+        - box: {rect: [-31.3, 12.25, 32.9, 12.85], z: [10.9, 12.4]}
+        - box: {rect: [-31.3, 6.6, -30.7, 12.85], z: [10.9, 12.3]}
+        - box: {rect: [-27.7, 6.6, 29.3, 12.25], z: [11.2, 11.2], material: roof, roof: taper, cap: [[-27.7, 6.6], [29.3, 6.6], [29.3, 6.6], [-27.7, 6.6]], top: 13.9}
+        - box: {rect: [-27.9, 6.6, -27.7, 12.25], z: [10.9, 13.0]}
+        - box: {rect: [29.3, 6.6, 29.5, 12.25], z: [10.9, 13.0]}
+        - box: {rect: [-30.7, 6.6, -27.9, 12.25], z: [10.9, 11.7], roof_material: roof}
+        - box: {rect: [29.5, 6.6, 31.6, 12.25], z: [10.9, 11.7], roof_material: roof}
+        # the base of the side wall and the string course over it
+        - box: {rect: [-31.7, 13.4, 33.4, 13.52], z: [0, 4.3]}
+        - box: {rect: [-31.75, 13.4, 33.4, 13.6], z: [4.3, 4.55]}
+        # ---------------- the wing of the front: base, string course, cornice, the parapet, the niche and its statue
+        - box: {rect: [31.6, 6.6, 32.9, 12.85], z: [10.9, 12.4]}
+        - box: {rect: [33.4, 6.6, 33.52, 13.52], z: [0, 4.3]}
+        - box: {rect: [33.4, 6.6, 33.6, 13.6], z: [4.3, 4.55]}
+        - box: {rect: [33.4, 6.6, 33.65, 13.65], z: [10.45, 10.9]}
+        - box: {rect: [33.4, 9.05, 33.5, 10.95], z: [5.1, 8.9]}
+        - box: {rect: [33.5, 9.25, 33.54, 10.75], z: [5.3, 8.7], material: bronze}
+        - box: {rect: [33.4, 9.45, 33.95, 10.55], z: [4.55, 5.75]}
+        - figure: {pose: standing, at: [33.72, 10.0], z: 5.75, height: 2.5, robe: true, arms: [bent, down], material: pale}
+        # ---------------- the portico: two columns of the front row, one behind in the line of the wall, the
+        # pilaster that ends the wing
+        - spindle: {at: [35.9, 1.76], sides: 12, profile: [[0, 0.76], [0.95, 0.76], [0.95, 0.58], [9.4, 0.49], [9.4, 0.6], [9.65, 0.6]]}
+        - box: {rect: [35.32, 1.02, 36.48, 2.5], z: [9.65, 10.0]}
+        - spindle: {at: [35.9, 5.27], sides: 12, profile: [[0, 0.76], [0.95, 0.76], [0.95, 0.58], [9.4, 0.49], [9.4, 0.6], [9.65, 0.6]]}
+        - box: {rect: [35.32, 4.53, 36.48, 6.01], z: [9.65, 10.0]}
+        - spindle: {at: [32.8, 1.76], sides: 12, profile: [[0, 0.76], [0.95, 0.76], [0.95, 0.58], [9.4, 0.49], [9.4, 0.6], [9.65, 0.6]]}
+        - box: {rect: [32.22, 1.02, 33.38, 2.5], z: [9.65, 10.0]}
+        - box: {rect: [33.4, 4.7, 33.7, 5.85], z: [0, 10.0]}
+        # the raking cornice of the pediment on this side
+        - limb: {from: [37.12, 6.6, 12.45], to: [37.12, 0, 15.55], r: 0.22, sides: 4}
+        # a panel either side of the door, at the back of the recess
+        - box: {rect: [27.1, 2.7, 27.18, 4.2], z: [5.6, 8.3], material: pale}
+  # the entablature on the columns, its cornice, the ceiling of the recess
+  - box: {rect: [33.4, -5.85, 36.5, 5.85], z: [10.0, 11.4]}
+  - box: {rect: [33.4, -6.6, 37.25, 6.6], z: [11.4, 12.3]}
+  # the pediment: a stone face that leans back a hand's breadth, a plain panel where the relief is, the roof
+  # behind, the stone cross on its point
+  - box: {rect: [36.5, -6.45, 37.0, 6.45], z: [12.3, 12.3], roof: pyramid, top: 15.35}
+  - box: {rect: [36.95, -4.2, 37.08, 4.2], z: [12.6, 12.6], material: pale, roof: pyramid, top: 14.4}
+  - box: {rect: [33.4, -6.6, 36.6, 6.6], z: [12.3, 12.3], material: roof, roof: taper, cap: [[33.4, 0], [36.6, 0], [36.6, 0], [33.4, 0]], top: 15.5}
+  - box: {rect: [36.8, -0.32, 37.2, 0.32], z: [15.3, 15.75]}
+  - box: {rect: [36.87, -0.15, 37.13, 0.15], z: [15.75, 17.85]}
+  - box: {rect: [36.87, -0.7, 37.13, 0.7], z: [16.9, 17.2]}
+  # the floor of the porch and its four steps (take these two out to let the walker in among the columns)
+  - box:
+      ring: [[27.1, -5.0], [33.4, -5.0], [33.4, -6.65], [36.4, -6.65], [36.4, 6.65], [33.4, 6.65], [33.4, 5.0], [27.1, 5.0]]
+      z: [0, 0.65]
+  - stairs: {from: [36.4, 0.65], to: [37.5, 0], c: [-6.65, 6.65], down_to: 0}
+  # the door at the back of the recess: frame, leaves, lintel, the half-round panel over it and its clock
+  - box: {rect: [27.1, -1.8, 27.3, 1.8], z: [0.65, 6.2]}
+  - box: {rect: [27.3, -1.3, 27.38, 1.3], z: [0.65, 5.7], material: wood}
+  - box: {rect: [27.1, -2.4, 27.42, 2.4], z: [6.2, 6.7]}
+  - limb: {from: [27.1, 0, 6.7], to: [27.25, 0, 6.7], r: 1.8, sides: 16, material: pale}
+  - limb: {from: [27.25, 0, 7.55], to: [27.3, 0, 7.55], r: 0.6, sides: 14, material: bronze}
+  - limb: {from: [27.3, 0, 7.55], to: [27.33, 0, 7.55], r: 0.5, sides: 14, material: pale}
+  - limb: {from: [27.34, 0, 7.55], to: [27.34, 0.02, 7.95], r: 0.02, sides: 4, material: bronze}
+  - limb: {from: [27.34, 0, 7.55], to: [27.34, -0.26, 7.68], r: 0.02, sides: 4, material: bronze}
+  # ---------------- the bell turret over the far end: zinc on every face, a louvred opening in each, a
+  # cornice, a low roof, a ball and an iron cross
+  - box: {rect: [-29.85, -2.75, -24.35, 2.75], z: [17.5, 17.5], material: roof, roof: taper, cap_rect: [-29.7, -2.6, -24.5, 2.6], top: 21.4}
+  - box: {rect: [-29.6, -2.5, -24.6, 2.5], z: [21.4, 21.4], material: roof, roof: taper, cap_rect: [-29.6, -2.5, -24.6, 2.5], top: 26.8}
+  - box: {rect: [-29.85, -2.75, -24.35, 2.75], z: [26.8, 26.8], material: roof, roof: taper, cap_rect: [-29.85, -2.75, -24.35, 2.75], top: 27.5}
+  - box: {rect: [-29.85, -2.75, -24.35, 2.75], z: [26.8, 26.8], material: roof}
+  - box: {rect: [-29.85, -2.75, -24.35, 2.75], z: [27.5, 27.5], material: roof, roof: pyramid, top: 28.5}
+  - group:
+      about_deg: 0
+      parts:
+        - box: {rect: [-24.6, -0.95, -24.52, 0.95], z: [22.3, 25.0], material: bronze}
+        - limb: {from: [-24.6, 0, 25.0], to: [-24.52, 0, 25.0], r: 0.95, sides: 14, material: bronze}
+        - box: {rect: [-29.68, -0.95, -29.6, 0.95], z: [22.3, 25.0], material: bronze}
+        - limb: {from: [-29.6, 0, 25.0], to: [-29.68, 0, 25.0], r: 0.95, sides: 14, material: bronze}
+        - box: {rect: [-28.05, 2.5, -26.15, 2.58], z: [22.3, 25.0], material: bronze}
+        - limb: {from: [-27.1, 2.5, 25.0], to: [-27.1, 2.58, 25.0], r: 0.95, sides: 14, material: bronze}
+        - box: {rect: [-28.05, -2.58, -26.15, -2.5], z: [22.3, 25.0], material: bronze}
+        - limb: {from: [-27.1, -2.5, 25.0], to: [-27.1, -2.58, 25.0], r: 0.95, sides: 14, material: bronze}
+  - spindle: {at: [-27.1, 0], sides: 8, material: metal, profile: [[28.4, 0.0], [28.5, 0.2], [28.75, 0.28], [29.0, 0.2], [29.1, 0.0]]}
+  - limb: {from: [-27.1, 0, 29.05], to: [-27.1, 0, 30.9], r: 0.04, sides: 4, material: metal}
+  - limb: {from: [-27.1, -0.45, 30.35], to: [-27.1, 0.45, 30.35], r: 0.035, sides: 4, material: metal}
+  # ---------------- the railing round the forecourt, a gate's width left open before the portico and at the
+  # north corner
+  - railing: {across: true, along: [[-12.0, 0.1], [-2.0, 0.1]], a: 42.5, height: 2.1, every: 2.5, material: metal}
+  - railing: {across: true, along: [[2.0, 0.1], [16.5, 0.1]], a: 42.5, height: 2.1, every: 2.5, material: metal}
+  - railing: {along: [[33.6, 0.1], [42.5, 0.1]], c: 16.5, height: 2.1, every: 2.5, material: metal}
+  - railing: {along: [[33.6, 0.1], [40.5, 0.1]], c: -13.5, height: 2.1, every: 2.3, material: metal}
