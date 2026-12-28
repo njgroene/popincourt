@@ -225,7 +225,7 @@ async function main() {
     (window as never as Record<string, unknown>).__flyDuration = FLY_DURATION;
   }
 
-  let streamTimer = 0, frameMs = 16.7, frames = 0, settledFrames = 0;
+  let streamTimer = 0, frameMs = 16.7, frames = 0, settledFrames = 0, vx = 0, vy = 0;
   const stats = { draws: 0, tris: 0 };
   (window as never as Record<string, unknown>).__mapAt = (x: number, y: number) => minimap.screenOf(x, y);                        // for the métro test
   (window as never as Record<string, unknown>).__turn = (deg: number) => { controls.yaw = (deg * Math.PI) / 180; };   // for the walking test
@@ -237,9 +237,19 @@ async function main() {
     const speed = WALK + (RUN - WALK) * i.pace;
     // yaw 0 faces north (+y); forward = (-sin yaw, cos yaw), right = (cos yaw, sin yaw)
     const s = Math.sin(controls.yaw), c = Math.cos(controls.yaw);
-    const dx = (-s * i.forward + c * i.strafe) * speed * dt;
-    const dy = (c * i.forward + s * i.strafe) * speed * dt;
-    if (dx || dy) [px, py] = collision.move(px, py, dx, dy, RADIUS);
+    // the walker has a little weight: the pace is taken up in a tenth of a second and let go in two, so a step
+    // does not start or stop dead, and a run winds down
+    const wx = (-s * i.forward + c * i.strafe) * speed, wy = (c * i.forward + s * i.strafe) * speed;
+    const ease = Math.min(1, dt * (wx || wy ? 14 : 7));
+    vx += (wx - vx) * ease; vy += (wy - vy) * ease;
+    if (!wx && !wy && Math.hypot(vx, vy) < 0.05) vx = vy = 0;
+    const dx = vx * dt, dy = vy * dt;
+    if (dx || dy) {
+      const [qx, qy] = collision.move(px, py, dx, dy, RADIUS);
+      // against a wall the pace along it is kept and the pace into it is lost: one slides, and does not push on
+      if (dt > 0) { vx = (qx - px) / dt; vy = (qy - py) / dt; }
+      [px, py] = [qx, qy];
+    }
     if (fly) {
       if (flyManual === null && settledFrames > 20) flyClock = (flyClock + dt) % (FLY_DURATION + 1.5);
       const t = flyManual ?? flyClock;
