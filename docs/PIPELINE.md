@@ -39,8 +39,9 @@ it must bring to the person (the download plan, the decision gates, hand models,
    The viewer has a menu, top left, listing every area that has been exported (it only appears when
    there is more than one). Choosing one reloads the page with `?area=<name>`; that address can also be
    opened directly. The data sits at `dist/data/<name>/` and the list at `dist/data/areas.json`.
-   `AREAS=name,name npm run build` keeps a build to those areas; `npm run deploy` publishes the 11th
-   alone.
+   `AREAS=name,name npm run build` keeps a build to those areas; `npm run deploy` publishes the 10th
+   and the 11th as one map (`paris10-11`), and no other: each area is its own map, closed at its outline, so
+   two areas side by side in one build do not join.
 
    Each build has a number (`dist/version.json`). The viewer asks for that file past the browser's
    cache on every start and loads the data with the number in the address; if the number is newer

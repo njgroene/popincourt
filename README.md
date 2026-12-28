@@ -14,8 +14,10 @@ shaders draw it in ink and watercolour on paper.
   brief a coding agent follows to add a neighbourhood, with what it may decide and what it must ask.
 - **One config per neighbourhood.** Each area takes one file; see [docs/PIPELINE.md](docs/PIPELINE.md)
   to build another. It relies on City of Paris datasets (Paris only) and I have only run it in the
-  11th arrondissement so far: two neighbourhoods as examples (Popincourt, round the Richard-Lenoir
-  métro, and Charonne) and then the whole arrondissement in one go.
+  10th and 11th arrondissements so far: three neighbourhoods as examples (Popincourt, round the
+  Richard-Lenoir métro, Charonne and the Canal Saint-Martin), the whole 11th in one go, and the 10th
+  and 11th together as one map, which is what the demo shows. Each area is its own map, closed at
+  its outline: to walk from one arrondissement into the next, build them as one area.
 - **Real streets.** Buildings, roofs, kerbs, crossings, trees, street furniture, métro entrances,
   terraces, parked cars and bicycle stands sit where open data puts them, with shopfronts carrying
   OpenStreetMap names.
@@ -773,7 +775,7 @@ npm run dev                        # serves every exported area; the active one 
 npm run build                      # static bundle in web/dist (cell data copied to dist/data)
 npm run screenshots                # six look screenshots into reports/look (headless Chromium)
 node scripts/smoke.mjs             # scripted check of controls, collision and gestures
-npm run deploy                     # build the 11th alone (AREAS=paris11), draw the link-share picture, publish web/dist to the gh-pages branch
+npm run deploy                     # build the 10th and 11th as one map (AREAS=paris10-11), draw the link-share picture, publish web/dist to the gh-pages branch
 node scripts/preview.mjs           # the picture a shared link shows (web/dist/preview.jpg); SITE_URL=<address> at build time for a fork
 ```
 

@@ -1,7 +1,7 @@
 // The picture a link to the site shows when it is shared (Open Graph / Twitter card): web/dist/preview.jpg,
 // 1200 x 630. It is a view from the viewer itself with the name set over it, nothing else. It is drawn into
 // the build, after it, and is not kept in the repository (`npm run deploy` runs this between build and publish). Usage: node scripts/preview.mjs [name:x:y:yaw:pitch[:eye[:fov]]]
-// AREA picks the area (default paris11), SKY the sky (default day), OUT another file to write.
+// AREA picks the area (default paris10-11), SKY the sky (default day), OUT another file to write.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,11 +9,11 @@ import { chromium } from 'playwright';
 import { preview } from 'vite';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const area = process.env.AREA || 'paris11';
-const [, x, y, yaw, pitch, eye, fov] = (process.argv[2] || 'church:-425:1275:191:-6:30:60').split(':');   // Saint-Joseph des Nations over the roofs
+const area = process.env.AREA || 'paris10-11';
+const [, x, y, yaw, pitch, eye, fov] = (process.argv[2] || 'church:749:216:191:-6:30:60').split(':');   // Saint-Joseph des Nations over the roofs
 const out = resolve(root, process.env.OUT || 'dist/preview.jpg');
 const TITLE = process.env.TITLE || 'Popincourt';
-const LINE = process.env.LINE || 'Walk the 11th arrondissement of Paris, drawn in ink and watercolour from open data';
+const LINE = process.env.LINE || 'Walk the 10th and 11th arrondissements of Paris, drawn in ink and watercolour from open data';
 mkdirSync(dirname(out), { recursive: true });
 
 const server = await preview({ root, preview: { port: 4183, strictPort: true }, logLevel: 'error' });
