@@ -130,9 +130,9 @@ water is closed to the walker: a bridge is the only way across.
 **10b. `railway`.** Where a railway runs above ground, OpenStreetMap has its tracks, the land they lie
 on and the platforms. Here the pipeline stops copying the survey and designs the ground, because one
 smooth ground model cannot hold a wall: beside a cutting it made the street sag towards the tracks
-and turned a bridge into a hump. Within 200 m of the railway the ground is drawn on two levels. Every
-street takes its level from the survey's returns on its own axis and runs level to the edge of the
-cutting; the tracks lie on a bed of their own, ballast with two rails and a line of sleepers along
+and turned a bridge into a hump. Every street of the map takes its level from the survey's returns on
+its own axis (so a pavement no longer tilts towards a raised garden or a quay either), and near the
+railway the ground is drawn on two levels: the streets run level to the edge of the cutting; the tracks lie on a bed of their own, ballast with two rails and a line of sleepers along
 every track and a low slab for each platform. Where the two levels meet stands a retaining wall with
 piers and a parapet low enough to look over, and where the tracks run in under a street the wall has
 a dark mouth. The bed is closed to the walker, as open water is: one looks down at the tracks from

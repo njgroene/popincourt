@@ -1,26 +1,29 @@
-"""The ground near a railway, designed from the survey rather than copied from it.
+"""The ground the export draws, designed from the survey rather than copied from it.
 
-The ground model (lidar.py) is one smooth sheet. Where two levels meet it cannot hold a wall: beside a cutting it
-blends the street with the tracks 6 to 10 m below, so the street sags and wobbles, the cutting's wall is a slope
-and a deck over the tracks is a hump. A walker does not forgive that, and a truer survey would not help: the
-returns on the street's own axis are smooth already. So within ROUND of railway land the ground is drawn as two
-sheets, and what plays well wins over what the smoothing measured:
+The ground model (lidar.py) is one smooth sheet. Where two levels meet it cannot hold a wall: beside a railway
+cutting it blends the street with the tracks 6 to 10 m below, beside a raised garden, a slab or a quay it tilts
+the pavement, so the street sags and wobbles and a deck over the tracks is a hump. A walker does not forgive that,
+and a truer survey would not help: the returns on the street's own axis are smooth already. So the ground is drawn
+as two sheets, and what plays well wins over what the smoothing measured:
 
-  - the street sheet (`sheet`): every street is a ribbon that takes its level from the ground returns on its own
-    axis (the median within AXIS_R, smoothed along the street, carried straight across what gives no returns or
-    the bed's: a deck, a viaduct overhead, an opening in a slab). Where the ground model is not to be trusted (on
-    railway land and BAND round it, and SPREAD round any stretch of street it draws more than OFF away from its
-    ribbon) it is drawn again as the smooth surface that passes through the ribbons and meets the trusted ground
-    round it. Railway land is spanned as if there were no cutting, so a street runs level to the very edge of it;
+  - the street sheet (`streets`, `sheet`), over the whole map: every street is a ribbon that takes its level from
+    the ground returns on its own axis (the median within AXIS_R, smoothed along the street; no reading where the
+    returns lie on TWO_LEVELS or one is STRAY from its neighbours). A reading the survey does not give is carried
+    straight across: within ROUND of railway land however long the gap (a deck, a viaduct overhead, an opening in
+    a slab), elsewhere across GAP at most, so that water, bridges and covered ways keep the ground model. Where
+    the ground model is not to be trusted (on railway land and BAND round it, and SPREAD round any stretch of
+    street it draws more than OFF away from its ribbon) it is drawn again as the smooth surface that passes
+    through the ribbons and meets the trusted ground round it. Railway land is spanned as if there were no
+    cutting, so a street runs level to the very edge of it;
   - the bed sheet (railway.Bed): the level of the tracks.
 
 `zone` says where the bed sheet is the ground: the railway land that the survey shows nearer the bed than the
 street (half-way up the smoothed slope is the wall's place), all of it where the two are within FLAT of each
 other, under every bridge that has a model, and what the survey shows of the cutting beyond the land the map
 gives the railway (it grows by BAND at a time, the sheet being drawn again over it). Not a public street or
-square, not a bridge left a plain deck, not a slab: those stay on the street sheet. The export lays the railway on the bed sheet inside the zone and everything else
-on the street sheet, and stands a retaining wall where the two meet. An area with no railway above ground is
-not touched.
+square, not a bridge left a plain deck, not a slab: those stay on the street sheet. The export lays the railway on
+the bed sheet inside the zone and everything else on the street sheet, and stands a retaining wall where the two
+meet. An area with no railway above ground has the street sheet alone.
 """
 from __future__ import annotations
 
@@ -34,7 +37,7 @@ from shapely.geometry import Polygon
 
 from . import lidar, railway
 
-ROUND = 200.0      # m round railway land within which streets are drawn as ribbons
+ROUND = 200.0      # m round railway land within which a street is carried across any gap in its returns
 BAND = 12.0        # m outside railway land, and round a deck, where the ground model is not trusted
 OFF = 0.3          # m: a street drawn this far from the returns on its axis is drawn again
 SPREAD = 15.0      # m either side of such a stretch that is drawn again with it
@@ -47,6 +50,9 @@ ON_BED = 1.0       # m over the bed: a street's reading on railway land that low
 FLAT = 1.5         # m between street and bed under which railway land is all the bed's: there is no wall to place
 EDGE = 2.5         # m: the zone's edge is rounded to this, and a strip of it narrower than twice this is dropped
 MIN_ZONE = 150.0   # m2: a smaller pocket at the bed's level is not drawn (a pit in a pavement)
+TWO_LEVELS = 1.5   # m between the high and the low returns round a reading over which it is not taken
+STRAY = 1.0        # m: a reading this far from the middle one of the readings 10 m either side of it is not the street's
+GAP = 6.0          # m: away from the railway a street is carried across no more than this without a return of its own
 GROW = 4           # times the zone may grow by BAND beyond the land the map gives the railway, where the survey shows the cutting wider
 
 
@@ -60,10 +66,13 @@ def _window(d: dict, geom):
     return (slice(r0, r1 + 1), slice(c0, c1 + 1)), gx, gy
 
 
-def ribbons(d: dict, zone, ways, ground: np.ndarray, not_street=None):
+def ribbons(d: dict, zone, ways, ground: np.ndarray, not_street=None, span=None):
     """The streets of `zone` as ribbons: readings (x, y, level, half-width) every AXIS_STEP along each axis.
     `ways` are (line, half-width) in Lambert-93, `ground` the survey's ground returns (n, 3); `not_street(x, y,
-    level)` says which readings are of something else than the street (the bed seen through an opening)."""
+    level)` says which readings are of something else than the street (the bed seen through an opening). A
+    reading the survey does not give is carried straight across from its neighbours; inside `span` (round the
+    railway) it counts however long the gap, elsewhere only across GAP: over water, under a building or on a
+    bridge the street has no ground of its own to draw."""
     x0, y0, x1, y1 = zone.bounds
     g = ground[(ground[:, 0] > x0 - 5) & (ground[:, 0] < x1 + 5) & (ground[:, 1] > y0 - 5) & (ground[:, 1] < y1 + 5)]
     if not len(g):
@@ -77,46 +86,84 @@ def ribbons(d: dict, zone, ways, ground: np.ndarray, not_street=None):
             s = np.linspace(0.0, ln.length, int(np.ceil(ln.length / AXIS_STEP)) + 1)
             p = shapely.get_coordinates(shapely.line_interpolate_point(ln, s))
             near = tree.query_ball_point(p, min(AXIS_R, max(half, 1.0)))
-            raw = np.array([np.median(g[i, 2]) if len(i) >= AXIS_MIN else np.nan for i in near])
+            # no reading where the returns round the axis lie on two levels (the edge of a stair well, of a pit)
+            raw = np.array([np.median(g[i, 2]) if len(i) >= AXIS_MIN and np.subtract(*np.percentile(g[i, 2], (90, 10))) < TWO_LEVELS else np.nan for i in near])
             ok = np.isfinite(raw)
             if not_street is not None and ok.any():
                 ok[ok] = ~not_street(p[ok, 0], p[ok, 1], raw[ok])
             if ok.sum() < 3:
                 continue
             raw = np.interp(s, s[ok], raw[ok])               # straight across a deck, and under what stands over the street
+            # a reading STRAY from the street either side of it is of something else (a stair well down to a station,
+            # a planter): it is carried across like a gap
+            stray = ok & (np.abs(raw - ndimage.median_filter(raw, 11, mode="nearest")) > STRAY)
+            if stray.any() and (ok & ~stray).sum() >= 3:
+                ok &= ~stray
+                raw = np.interp(s, s[ok], raw[ok])
             level = ndimage.gaussian_filter1d(ndimage.median_filter(raw, 5, mode="nearest"), 2.0, mode="nearest")
-            out.append(np.column_stack([p, level, np.full(len(s), min(half, RIBBON))]))
+            # how far each reading is from one the survey gave
+            given = s[ok]
+            j = np.clip(np.searchsorted(given, s), 1, len(given) - 1)
+            far = np.minimum(np.abs(s - given[j - 1]), np.abs(given[j] - s))
+            keep = far <= GAP / 2
+            if span is not None:
+                keep |= shapely.contains_xy(span, p[:, 0], p[:, 1])
+            if keep.any():
+                out.append(np.column_stack([p, level, np.full(len(s), min(half, RIBBON))])[keep])
     return np.vstack(out) if out else np.zeros((0, 4))
 
 
-def sheet(d: dict, out: dict, ways, ground: np.ndarray, bed=None, wide=None):
-    """The street sheet: the ground model drawn again where it is not to be trusted (see the module's text).
-    `wide`: the land with what the survey shows of the cutting beyond it. Returns the sheet with what was done:
-    {'streets_m', 'off_m2', 'redrawn_m2', 'worst_m'}."""
+def streets(d: dict, out: dict, ways, ground: np.ndarray, bed=None) -> dict:
+    """The streets' ribbons laid on the ground model's grid: {'ribbon': the cells a ribbon covers, 'level': its
+    level there, 'n': the readings}."""
     land = railway.land(out)
-    if land.is_empty:
-        return d, {}
-    wide = land if wide is None else wide
-    zone = land.buffer(ROUND, quad_segs=3)
+    zone = shapely.box(d["x0"], d["y0"], d["x0"] + d["z"].shape[1] * d["res"], d["y0"] + d["z"].shape[0] * d["res"])
     # a reading on railway land at the bed's level is not a street's: a yard road, or the bed seen through an opening
     low = (lambda x, y, z: shapely.contains_xy(land, x, y) & (z - bed(x, y) < ON_BED)) if bed is not None and bed.n else None
-    rb = ribbons(d, zone, ways, ground, low)
-    win, gx, gy = _window(d, zone)
-    z, res = d["z"][win].astype(np.float64), d["res"]
-    inside = shapely.contains_xy(zone, gx, gy)
-    ribbon, level = np.zeros(z.shape, bool), np.zeros(z.shape)
+    rb = ribbons(d, zone, ways, ground, low, None if land.is_empty else land.buffer(ROUND, quad_segs=3))
+    res, shape = d["res"], d["z"].shape
+    ribbon, level = np.zeros(shape, bool), np.zeros(shape, np.float64)
     if len(rb):
-        dist, i = cKDTree(rb[:, :2]).query(np.column_stack([gx.ravel(), gy.ravel()]), distance_upper_bound=RIBBON + res)
+        # only the cells round a reading are asked which ribbon they lie on
+        near = np.zeros(shape, bool)
+        c, r = np.rint((rb[:, 0] - d["x0"]) / res).astype(int), np.rint((rb[:, 1] - d["y0"]) / res).astype(int)
+        ok = (c >= 0) & (c < shape[1]) & (r >= 0) & (r < shape[0])
+        near[r[ok], c[ok]] = True
+        near = ndimage.binary_dilation(near, iterations=int(np.ceil(RIBBON / res)) + 1)
+        rr, cc = np.nonzero(near)
+        dist, i = cKDTree(rb[:, :2]).query(np.column_stack([d["x0"] + cc * res, d["y0"] + rr * res]), distance_upper_bound=RIBBON + res)
         hit = np.isfinite(dist) & (dist <= np.maximum(rb[np.minimum(i, len(rb) - 1), 3], res * 0.75))
-        ribbon = hit.reshape(z.shape) & inside
-        level = np.where(hit, rb[np.minimum(i, len(rb) - 1), 2], 0.0).reshape(z.shape)
+        ribbon[rr[hit], cc[hit]] = True
+        level[rr[hit], cc[hit]] = rb[i[hit], 2]
+    return {"ribbon": ribbon, "level": level, "n": len(rb)}
+
+
+def sheet(d: dict, out: dict, rib: dict, wide=None):
+    """The street sheet: the ground model drawn again where it is not to be trusted (see the module's text).
+    `rib`: the streets' ribbons (`streets`); `wide`: the railway land with what the survey shows of the cutting
+    beyond it. Returns the sheet with what was done: {'streets_m', 'off_m2', 'redrawn_m2', 'worst_m'}."""
+    land = railway.land(out)
+    wide = land if wide is None else wide
+    z, res = d["z"].astype(np.float64), d["res"]
+    ribbon, level = rib["ribbon"], rib["level"]
     off = ribbon & (np.abs(z - level) > OFF)
-    core = shapely.contains_xy(wide.buffer(BAND, quad_segs=3), gx, gy)
+    core = np.zeros(z.shape, bool)
+    if not wide.is_empty:
+        band = wide.buffer(BAND, quad_segs=3)
+        win, gx, gy = _window(d, band)
+        core[win] = shapely.contains_xy(band, gx, gy)
     if off.any():
         core |= ndimage.distance_transform_edt(~off) * res <= SPREAD
-    core &= inside
+    stats = {"streets_m": int(rib["n"] * AXIS_STEP), "off_m2": int(off.sum() * res * res), "redrawn_m2": int(core.sum() * res * res),
+             "worst_m": round(float(np.abs(z - level)[off].max()), 1) if off.any() else 0.0}
+    if not core.any():
+        return d, stats
     reach = ndimage.distance_transform_edt(~core) * res
-    redo = (reach <= BLEND) & inside
+    redo = reach <= BLEND
+    # the work is done on the rows and columns that hold it
+    rows_, cols_ = np.flatnonzero(redo.any(axis=1)), np.flatnonzero(redo.any(axis=0))
+    win = (slice(max(0, rows_[0] - 1), rows_[-1] + 2), slice(max(0, cols_[0] - 1), cols_[-1] + 2))
+    z, reach, redo, ribbon, level = z[win], reach[win], redo[win], ribbon[win], level[win]
     fixed, unknown = redo & ribbon, redo & ~ribbon
     znew = z.copy()
     znew[fixed] = level[fixed]
@@ -139,11 +186,9 @@ def sheet(d: dict, out: dict, ways, ground: np.ndarray, bed=None, wide=None):
             np.add.at(rhs, me[edge], zn[edge])
         A = sparse.csr_matrix((np.concatenate(vals + [deg]), (np.concatenate(rows + [np.arange(n)]), np.concatenate(cols + [np.arange(n)]))), shape=(n, n))
         znew[unknown] = spsolve(A.tocsc(), rhs)
-    w = np.clip(1.0 - reach / BLEND, 0.0, 1.0) * inside
+    w = np.clip(1.0 - reach / BLEND, 0.0, 1.0)
     full = d["z"].copy()
     full[win] = (z + w * (znew - z)).astype(full.dtype)
-    stats = {"streets_m": int(len(rb) * AXIS_STEP), "off_m2": int(off.sum() * res * res), "redrawn_m2": int(core.sum() * res * res),
-             "worst_m": round(float(np.abs(z - level)[off].max()), 1) if off.any() else 0.0}
     return {**d, "z": full}, stats
 
 
@@ -199,20 +244,26 @@ def ground() -> dict:
     out = railway.load()
     d = lidar.dtm() if lidar.points() is not None else None
     g = {"raw": d, "street": d, "bed": None, "zone": Polygon(), "streets": Polygon(), "stats": {}}
+    land = railway.land(out) if out["tracks"] else Polygon()
+    hw = osm.ways(lambda t: (t.get("highway") in ROAD_WIDTH or t.get("highway") == "pedestrian") and t.get("highway") != "cycleway"
+                  and not railway.below_ground(t))
+    half = lambda t: (road_width(t) if t["highway"] in ROAD_WIDTH else 6.0) / 2
+    # a street's ribbon: not a service road (a ramp down to a car park is no street's level), not the outline of a
+    # square, not a covered passage or a tunnel
+    axes = [(g_, half(t)) for g_, t in zip(hw.geometry, hw.tags) if t["highway"] != "service" and t.get("area") != "yes"
+            and t.get("tunnel") in (None, "no") and t.get("covered") in (None, "no")]
+    returns = lidar.points()["ground"] if d is not None else None
+    bed, under, plain = None, Polygon(), Polygon()
     if out["tracks"]:
-        land = railway.land(out)
         spans = [lm for lm in landmarks.load() if lm["kind"] == "bridge"]
         models = shapely.union_all([Polygon(pc["ring"]).buffer(0) for lm in spans if lm.get("walk") for pc in lm["walk"]["pieces"]] or [Polygon()])
         rings = bridges.load()
         plain = shapely.union_all([Polygon(x["ring"]).buffer(0) for x in rings
                                    if (x["outline"] or x["over"]) and not any(lm["id"] == f"bridge:{x['id']}" for lm in spans)] or [Polygon()])
-        hw = osm.ways(lambda t: (t.get("highway") in ROAD_WIDTH or t.get("highway") == "pedestrian") and t.get("highway") != "cycleway"
-                      and not railway.below_ground(t))
-        hw = hw[hw.intersects(land.buffer(ROUND))]
-        half = lambda t: (road_width(t) if t["highway"] in ROAD_WIDTH else 6.0) / 2
+        near = hw[hw.intersects(land.buffer(ROUND))]
         # a public street keeps its carriageway and a pavement, a square all its ground; a yard road (a service road
         # that lies mostly on the land, or one marked private) goes with the land
-        public = [(g_, t) for g_, t in zip(hw.geometry, hw.tags) if t.get("access") not in ("no", "private")
+        public = [(g_, t) for g_, t in zip(near.geometry, near.tags) if t.get("access") not in ("no", "private")
                   and (t["highway"] != "service" or (g_.intersects(land) and g_.intersection(land).length < 0.5 * g_.length))]
         g["streets"] = shapely.union_all([(Polygon(g_.coords).buffer(0) if t.get("area") == "yes" and g_.is_ring and len(g_.coords) >= 4 else g_)
                                           .buffer(half(t) + RAIL_PAVEMENT, cap_style="flat") for g_, t in public] or [Polygon()])
@@ -220,23 +271,23 @@ def ground() -> dict:
         if d is None:                                        # no survey: the land is flat, and all of it the railway's
             g["zone"] = land.difference(plain.difference(under)).difference(g["streets"].difference(under)).buffer(0)
         else:
-            bed = railway.Bed(d, out, shapely.union_all([Polygon(x["ring"]).buffer(0) for x in rings] + [models]))
-            if bed.n:
-                # a street's ribbon: not a service road (a ramp down to a car park is no street's level), not the
-                # outline of a square
-                axes = [(g_, half(t)) for g_, t in zip(hw.geometry, hw.tags) if t["highway"] != "service" and t.get("area") != "yes"]
-                returns = lidar.points()["ground"]
-                street, stats = sheet(d, out, axes, returns, bed)
-                z = zone(d, street, bed, out, under, plain, g["streets"])
-                for _ in range(GROW):                        # the cutting is where the ground is down, the map's land or not
-                    wide = shapely.union_all([land, z])
-                    street, stats = sheet(d, out, axes, returns, bed, wide)
-                    z2 = zone(d, street, bed, out, under, plain, g["streets"], wide.buffer(BAND, quad_segs=3))
-                    grown, z = z2.area - z.area, z2
-                    if grown < 50.0:
-                        break
-                stats["beyond_land_m2"] = int(z.difference(land).area)
-                g.update(street=street, bed=bed, stats=stats, zone=z)
+            b_ = railway.Bed(d, out, shapely.union_all([Polygon(x["ring"]).buffer(0) for x in rings] + [models]))
+            bed = b_ if b_.n else None
+    if d is not None:
+        rib = streets(d, out, axes, returns, bed)
+        street, stats = sheet(d, out, rib)
+        if bed is not None:
+            z = zone(d, street, bed, out, under, plain, g["streets"])
+            for _ in range(GROW):                            # the cutting is where the ground is down, the map's land or not
+                wide = shapely.union_all([land, z])
+                street, stats = sheet(d, out, rib, wide)
+                z2 = zone(d, street, bed, out, under, plain, g["streets"], wide.buffer(BAND, quad_segs=3))
+                grown, z = z2.area - z.area, z2
+                if grown < 50.0:
+                    break
+            stats["beyond_land_m2"] = int(z.difference(land).area)
+            g.update(bed=bed, zone=z)
+        g.update(street=street, stats=stats)
     _GROUND["g"] = g
     return g
 

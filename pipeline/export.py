@@ -1984,6 +1984,7 @@ def run(force: bool = False) -> dict:
         # walked surfaces that are not the ground: inside `ring` the walker stands at the height `profile` gives
         # for the distance along `u` from `o` (metres above the origin's ground, like the heightfield)
         "railway": dict(RAILWAY),
+        "streets_sheet": dict(tg["stats"]),               # the streets drawn from the returns on their own axis (terrain.py)
         "decks": [{"name": lm["name"], "ring": [[round(x - ox, 2), round(y - oy, 2)] for x, y in pc["ring"]],
                    "o": [round(pc["o"][0] - ox, 2), round(pc["o"][1] - oy, 2)], "u": [round(v, 5) for v in pc["u"]],
                    "profile": [[a, round(zz + lm["ground"] - z0 + KERB, 3)] for a, zz in pc["profile"]]} for lm in spans if lm.get("walk") for pc in lm["walk"]["pieces"]],

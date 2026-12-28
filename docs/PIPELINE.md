@@ -212,7 +212,7 @@ viewer's frame is metres east and north of the origin.
 | `furniture` | Paris street plan, lighting register | Bollards, benches, bins, kiosks, shelters, lamps | position surveyed; **type guessed from the size of the plan symbol** |
 | `groundcover` | OSM, LiDAR HD, IGN orthophotos | Lawns, beds, sand, water, play surfaces | mapped where OSM has it, otherwise classified |
 | `water` | groundcover + LiDAR HD | The level of each stretch of open water (a basin, a lock chamber) | measured on the water where the survey has returns off it, else on a dry floor (a drained lock, an empty basin), else set between the stretches beside it, else 0.15 m under its bank (a pond, a water mirror) |
-| `railway` | OSM, already on disk (`railway=rail` not in a tunnel and not below ground, `landuse=railway`, `railway=platform`, mapped walls) | The tracks above ground, the land they lie on and the platforms beside them: `railway.json`. Within 200 m of it the export draws the ground on two levels (`terrain.py`): the streets on a sheet of their own, level to the edge, and the tracks on their bed, with ballast, two rails and sleepers along each track and a low slab for each platform; a retaining wall with a parapet where the two meet, a dark mouth where a track runs in under a street; the bed closed to the walker | mapped; the gauge, the sleepers, the fence and a platform's height are by rule |
+| `railway` | OSM, already on disk (`railway=rail` not in a tunnel and not below ground, `landuse=railway`, `railway=platform`, mapped walls) | The tracks above ground, the land they lie on and the platforms beside them: `railway.json`. Near it the export draws the ground on two levels (`terrain.py`): the streets on their sheet, level to the edge, and the tracks on their bed, with ballast, two rails and sleepers along each track and a low slab for each platform; a retaining wall with a parapet where the two meet, a dark mouth where a track runs in under a street; the bed closed to the walker | mapped; the gauge, the sleepers, the fence and a platform's height are by rule |
 | `bridges` | OSM (`man_made=bridge` outlines; roads and paths tagged `bridge` that no outline covers) + hand files in `config/landmarks/` | Each bridge of the area with its name, kind, length and width; which have a hand model, which are left out and why | found by rule; **the hard rule is a hand model for every bridge: the step fails while one has none**, see below |
 | `shops` | OSM | Each place with one of eleven front types and a name (bakeries are a type of their own, drawn in the viewer from a table of twenty designs chosen by the building's period) | position and name mapped; front type by rule |
 | `hours` | OSM (`opening_hours` of the places the shops step keeps; nothing is downloaded) | A weekly table for each place; the export numbers each front, name and terrace with its place and writes `hours.json` (tables, places) and, in `collision.json`, which outlines are terrace tables (`timed`) | **hours mapped for about half the places; the others take the hours of another place of their kind, and are marked `assumed`**; a terrace's place: the nearest café within 15 m, by rule |
@@ -220,7 +220,7 @@ viewer's frame is metres east and north of the origin.
 | `statues` | Wikidata (public sculptures with a position: three small SPARQL questions per area) + Paris drinking-fountain register (Wallace fountains) + optional corrections in `config/statues.yaml` | A stand-in for each statue, bust and Wallace fountain: a pedestal and a plain figure in one of a few poses | **position and what it is: from the registers; every size, most poses and the way it faces: by rule** |
 | `landmarks` | IGN BD TOPO (named places, bell towers) + OSM (which railway stations stand in the area) + LiDAR HD + hand files in `config/landmarks/` + the statues of the step before | A model for each church, town hall, museum, big venue and free-standing monument; a railway station where a hand file models it; the statues stood on the ground | which buildings: surveyed; walls and roof shape: measured; what is on the walls: by rule; a hand file overrides the fit |
 | `fronts` | Panoramax: the catalogue's metadata for the area (the weekly GeoParquet export, read remotely by bounding box), then photographs taken all round at 2048 px from the instance each is kept on | For each building it could read: red brick or not (periods 1895 to 1939), which of the period's four washes, which of its four bay widths (`fronts.json`); the share of brick among the read fronts, which the unread ones of those periods then follow | **which photographs: by rule, with no download (4 to 30 m before a front, near square, nothing built in the way, leafless months and few tree crowns first, two views a building, never more than the allowance); the reading: plain image arithmetic on the front set square by the footprint and the roof profile. A front not read keeps its variant by lot. No photograph, crop or sampled colour is shipped** |
-| `export` | all of the above, plus `kerbs` (Paris street plan: pavements, reservations, islands, separators, crossings, cycle tracks) and `metro` (OSM) | The cells (GLB, 150 m grid), collision, heightfield, start point | see below |
+| `export` | all of the above, plus `kerbs` (Paris street plan: pavements, reservations, islands, separators, crossings, cycle tracks) and `metro` (OSM) | The cells (GLB, 150 m grid), collision, heightfield, start point. The ground is the street sheet (`terrain.py`, under "The railway"): every street of the map at the level of the returns on its own axis, and the ground model drawn again round the stretches it had more than 0.3 m off | see below |
 | `pathcheck` | the shipped collision | Can the targets be walked to from where the player starts, without crossing a building or open water; is every bridge crossed; is any street cut off or closed off; `walk.png`, the map of it | checked, and repaired where it can be (below) |
 | `viewpoints`, `minimap` | OSM | Six review views; the map, with open water | by rule |
 | `transit` | OSM (stations, stop positions, tracks with the line's number, stairs), the path check | `metro.json`: the lines calling at each station, the stations of each line in order, and for each station a place to come up, at the head of one of its stairs | lines and order surveyed; the place to come up by rule (the walkable spot 2.5 m past the head of the nearest stairs) |
@@ -468,15 +468,22 @@ route in the built viewer and prints the height the walker stood at on each leg.
   model cannot hold a wall: beside a cutting it blended the street with the tracks 6 to 10 m below,
   so the street sagged and wobbled by metres, the cutting's wall was a slope, and a deck over the
   tracks was a hump with rails climbing through it. A walker does not forgive that, and it is not
-  what the survey says: the returns on a street's own axis are smooth. So within 200 m of railway
-  land the ground is designed, not copied, and where the two disagree what plays well wins. *The
-  street sheet:* every street takes its level from the ground returns within 2.5 m of its axis
-  (their median every 2 m, smoothed along the street, and carried straight across a deck, a viaduct
-  overhead or an opening in a slab; a service road is not a street here, for a ramp down to a car
-  park is nobody's street level, nor is the outline of a square); on railway land and 12 m round it, and 15 m round any stretch
-  that the ground model draws more than 0.3 m away from its street's returns, the ground is drawn
-  again as the smooth surface through those levels, which meets the untouched ground 10 m further
-  out. Railway land is spanned as if there were no cutting, so a street runs level to the very edge
+  what the survey says: the returns on a street's own axis are smooth. So the ground is designed,
+  not copied, and where the two disagree what plays well wins. *The street sheet,* over the whole
+  map: every street takes its level from the ground returns within 2.5 m of its axis (their median
+  every 2 m, smoothed along the street; a service road is not a street here, for a ramp down to a car
+  park is nobody's street level, nor is the outline of a square, a tunnel or a covered passage). No
+  reading is taken where the returns round the axis lie on two levels 1.5 m apart (the edge of a
+  stair well down to a station) nor one that stands 1 m off the middle one of the readings 10 m
+  either side of it. A reading the survey does not give is carried straight across from its
+  neighbours: within 200 m of railway land however long the gap (a deck, a viaduct overhead, an
+  opening in a slab), elsewhere across 6 m at most, so that over water, on a bridge and under a
+  building the ground model is kept. On railway land and 12 m round it, and 15 m round any stretch
+  that the ground model draws more than 0.3 m away from its street's returns (a street beside a
+  raised garden, on a slab, along a quay), the ground is drawn again as the smooth surface through
+  those levels, which meets the untouched ground 10 m further out. What this gives up away from the
+  streets: within that reach a court or a garden takes the level the streets round it give it, not
+  its own. Railway land is spanned as if there were no cutting, so a street runs level to the very edge
   of it. *The bed sheet:* the level of the tracks, read where they lie open (under no bridge nor
   within 8 m of one, and not 1 m over the lower quarter of the tracks within 120 m, which is a slab
   no map calls a bridge or the foot of a slope). *The zone* where the bed is the ground: the railway
