@@ -12,7 +12,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const out = resolve(process.argv[2] ?? 'life-shots'), area = process.argv[3] ?? 'paris11';
 mkdirSync(out, { recursive: true });
 const phone = !!process.env.PHONE;
-const buildings = JSON.parse(readFileSync(resolve(root, 'dist/data', area, 'collision.json'), 'utf8')).buildings.map((b) => {
+const buildings = JSON.parse(readFileSync(resolve(root, `${process.env.DIST || 'dist'}/data`, area, 'collision.json'), 'utf8')).buildings.map((b) => {
   const r = b.rings[0];
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const [x, y] of r) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
@@ -21,12 +21,12 @@ const buildings = JSON.parse(readFileSync(resolve(root, 'dist/data', area, 'coll
 const inRing = (r, x, y) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > y) !== (r[j][1] > y) && x < ((r[j][0] - r[i][0]) * (y - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
 const indoors = (p) => buildings.some((b) => p.x > b.x0 && p.x < b.x1 && p.y > b.y0 && p.y < b.y1 && inRing(b.rings[0], p.x, p.y) && !b.rings.slice(1).some((h) => inRing(h, p.x, p.y)));
 // the check stands beside the busiest long lane of the area: a quiet start would show nothing
-const net = JSON.parse(readFileSync(resolve(root, 'dist/data', area, 'life/net.json'), 'utf8'));
+const net = JSON.parse(readFileSync(resolve(root, `${process.env.DIST || 'dist'}/data`, area, 'life/net.json'), 'utf8'));
 const busy = net.lanes.map((l) => { const p = l[8], n = p.length; return { q: l[3], x0: p[0] / 10, y0: p[1] / 10, x1: p[n - 2] / 10, y1: p[n - 1] / 10 }; })
   .map((l) => ({ ...l, len: Math.hypot(l.x1 - l.x0, l.y1 - l.y0) })).filter((l) => l.len > 80).sort((a, b) => b.q - a.q)[0];
 const hx = (busy.x1 - busy.x0) / busy.len, hy = (busy.y1 - busy.y0) / busy.len;
 const here = { x: (busy.x0 + hx * 30 + hy * 7).toFixed(1), y: (busy.y0 + hy * 30 - hx * 7).toFixed(1), yaw: ((Math.atan2(-hx, hy) * 180) / Math.PI + 12).toFixed(1), pitch: -4 };
-const server = await preview({ root, preview: { port: 4190, strictPort: true }, logLevel: 'error' });
+const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port: 4190, strictPort: true }, logLevel: 'error' });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 const checks = [];
 const check = (what, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${detail ? `: ${detail}` : ''}`); };

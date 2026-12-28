@@ -41,7 +41,7 @@ import shapely
 from shapely.geometry import Point, Polygon
 
 from . import area, bridges, grid, groundcover, issues, lidar, test_area
-from .common import OUT, RAW_AREA, TO_WGS, download, load_origin
+from .common import OUT, RAW_AREA, TO_WGS, download, ground_altitude, load_origin
 from .furniture import API
 
 DATASET = "marches-decouverts"
@@ -144,7 +144,7 @@ class _Street:
             from . import terrain
             from .export import _facets
             tg = terrain.ground()                            # the streets' sheet, as the export draws it
-            z0 = float(lidar.sample_dtm(tg["raw"], [ox], [oy])[0])
+            z0 = ground_altitude() or float(lidar.sample_dtm(tg["raw"], [ox], [oy])[0])
             self.z = _facets(lambda x, y: lidar.sample_dtm(tg["street"], x, y) - z0, ox, oy)
         else:
             self.z = lambda x, y: np.zeros(np.shape(x))

@@ -15,7 +15,8 @@ Where things go:
                                 files where those cover its ground: assemble.py)
   data/areas/<name>/interim     intermediate files
   data/areas/<name>/out         what the viewer loads
-  config/areas/<name>.origin.json   the local origin, written by the test_area step
+  config/areas/<name>.origin.json   the area's own origin, written by the test_area step
+  config/city.json              the one origin of every area with `grid: city`, and the grid that goes with it
 The first area, popincourt, was built before areas existed and keeps its files where they were
 (`layout: legacy` in its config): data/raw, data/interim, data/out, config/origin.json.
 """
@@ -69,3 +70,11 @@ if not ARRONDISSEMENTS:
 _lm = CFG.get("landmarks", []) or []
 LANDMARKS: list[str] = [_lm] if isinstance(_lm, str) else list(_lm)   # "auto": every landmark IGN names gets a fitted model (landmarks.py)
 AUDITS: list[str] = list(CFG.get("audits", []) or [])
+# `grid: city`: the area is built on the one origin and the one grid of the whole city (config/city.json), so that
+# a cell has the same name and the same square whichever area made it, and a map can take each cell from the area
+# that owns it. `parts: [a, b]`: the area is such a map, made of those areas' cells (compose.py).
+CITY: bool = CFG.get("grid") == "city"
+FRAME = CONFIG / "city.json"
+PARTS: list[str] = list(CFG.get("parts", []) or [])
+if PARTS and not CITY:
+    raise SystemExit(f"{FILE}: a map made of `parts` stands on the city's grid: add `grid: city`")

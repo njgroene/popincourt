@@ -12,7 +12,7 @@ import { preview } from 'vite';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const out = resolve(process.argv[2] ?? 'metro-shots'), area = process.argv[3] ?? 'paris11';
 mkdirSync(out, { recursive: true });
-const net = JSON.parse(readFileSync(resolve(root, 'dist/data', area, 'metro.json'), 'utf8'));
+const net = JSON.parse(readFileSync(resolve(root, `${process.env.DIST || 'dist'}/data`, area, 'metro.json'), 'utf8'));
 const slug = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const kind = process.env.PHONE ?? '', phone = kind !== '';
 const screen = { 1: [390, 844], land: [844, 390], small: [320, 568] }[kind] ?? [1280, 720];
@@ -20,7 +20,7 @@ const screen = { 1: [390, 844], land: [844, 390], small: [320, 568] }[kind] ?? [
 const from = net.stations.find((s) => s.lines.length > 1) ?? net.stations[0];
 const line = net.lines.find((l) => from.lines.includes(l.ref) && l.stations.length > 2) ?? net.lines.find((l) => from.lines.includes(l.ref));
 const to = net.stations.find((s) => s.name === line.stations.filter((n) => n !== from.name).at(-1));
-const server = await preview({ root, preview: { port: 4184, strictPort: true }, logLevel: 'error' });
+const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port: 4184, strictPort: true }, logLevel: 'error' });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 const checks = [];
 const check = (what, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${detail ? `: ${detail}` : ''}`); };
@@ -151,9 +151,9 @@ try {
   // a stop the line has in another area of the build: listed under the map, and the page opens there
   const mine = new Set(net.stations.map((x) => slug(x.name)));
   let far = null;
-  for (const other of readdirSync(resolve(root, 'dist/data'))) {
-    if (other === area || !existsSync(resolve(root, 'dist/data', other, 'metro.json'))) continue;
-    for (const st of JSON.parse(readFileSync(resolve(root, 'dist/data', other, 'metro.json'), 'utf8')).stations) {
+  for (const other of readdirSync(resolve(root, `${process.env.DIST || 'dist'}/data`))) {
+    if (other === area || !existsSync(resolve(root, `${process.env.DIST || 'dist'}/data`, other, 'metro.json'))) continue;
+    for (const st of JSON.parse(readFileSync(resolve(root, `${process.env.DIST || 'dist'}/data`, other, 'metro.json'), 'utf8')).stations) {
       const start = net.stations.find((x) => x.lines.some((l) => st.lines.includes(l)));
       if (start && !mine.has(slug(st.name)) && !far) far = { other, st, start, ref: start.lines.find((l) => st.lines.includes(l)) };
     }
@@ -176,7 +176,7 @@ try {
     // page may open in another area than the first one found here, and the station is looked up where it opened
     await page.waitForURL((u) => u.searchParams.get('area') !== area && u.searchParams.get('station') === slug(far.st.name), { timeout: 15000, waitUntil: 'commit' });
     far.other = new URL(page.url()).searchParams.get('area');
-    far.st = JSON.parse(readFileSync(resolve(root, 'dist/data', far.other, 'metro.json'), 'utf8')).stations.find((x) => slug(x.name) === slug(far.st.name)) ?? far.st;
+    far.st = JSON.parse(readFileSync(resolve(root, `${process.env.DIST || 'dist'}/data`, far.other, 'metro.json'), 'utf8')).stations.find((x) => slug(x.name) === slug(far.st.name)) ?? far.st;
     await page.waitForFunction(() => window.__state?.ready === true, null, { timeout: 90000 });
     s = await state();
     check(`line ${far.ref} from ${far.start.name} to ${far.st.name}, in the area ${far.other}`, near(s, far.st), where(s, far.st));

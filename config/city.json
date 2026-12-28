@@ -1,0 +1,12 @@
+{
+  "crs": "EPSG:2154",
+  "x": 653322.771,
+  "y": 6863253.9,
+  "ground_altitude_ign69": 37.101,
+  "cell": 150.0,
+  "wgs84": {
+    "lon": 2.3637014,
+    "lat": 48.8676215
+  },
+  "note": "The one origin of every area built with `grid: city`: the m\u00e9tro station R\u00e9publique (OpenStreetMap node 3197007911) and the ground there. Local x and y, heights, and the names of the 150 m cells are all counted from it, in every arrondissement. Do not change it: every cell built so far would have to be made again."
+}

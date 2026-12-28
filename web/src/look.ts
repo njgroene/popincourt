@@ -32,6 +32,7 @@ varying vec2 vUv1;
 varying float vShop;        // the place a front, a name or a terrace table goes by (its row in hours.json); 0 = none
 uniform sampler2D uHours;   // who is open now: one texel per place, 256 to a line
 uniform float uHoursRows;   // how many lines; 0 = no hours are kept, every place is open
+uniform float uRow0;        // a place is numbered inside its cell: what this cell's numbers are counted from (index.json: rows)
 void main(void) {
     vec4 world = matrix_model * vec4(aPosition, 1.0);
     vWorld = world.xyz;
@@ -49,9 +50,10 @@ void main(void) {
     if (cls < 0.5 && code > 180.0 && code < 250.0) {
         float lo = floor(uv1.x / 512.0), hi = floor(uv1.y / 262144.0);
         row = lo + 2048.0 * hi;
+        if (row > 0.5) row += uRow0;
         uv1 -= vec2(512.0 * lo, 262144.0 * hi);
     } else if (cls > 5.5 && uv1.x > 0.5 && uv1.y > 6.5 && uv1.y < 8.5) {
-        row = uv1.x;
+        row = uv1.x + uRow0;
         // the tables of a terrace are taken in while the place is shut
         if (uv1.y < 7.5 && uHoursRows > 0.5
             && textureLod(uHours, vec2((mod(row, 256.0) + 0.5) / 256.0, (floor(row / 256.0) + 0.5) / uHoursRows), 0.0).r < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -1580,6 +1582,7 @@ export class Look {
     this.meshMaterial.setParameter('uFar', FAR);
     this.meshMaterial.setParameter('uHours', this.paper);       // until hours.ts gives the table: no hours kept
     this.meshMaterial.setParameter('uHoursRows', 0);
+    this.meshMaterial.setParameter('uRow0', 0);                 // each cell sets its own (world.ts)
     this.meshMaterial.setParameter('uFront', [-1, 0]);          // shopfronts by the rule
     this.meshMaterial.update();
 

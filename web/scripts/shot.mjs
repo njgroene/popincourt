@@ -9,7 +9,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const [out, area, ...views] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const PORT = Number(process.env.PORT || 4182);
-const server = await preview({ root, preview: { port: PORT, strictPort: true }, logLevel: 'error' });
+const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port: PORT, strictPort: true }, logLevel: 'error' });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 try {
   const [vw, vh, dpr] = (process.env.VIEW || '1000x640x1').split('x').map(Number);   // VIEW=390x844x3: a phone held upright

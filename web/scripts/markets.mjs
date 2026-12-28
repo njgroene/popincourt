@@ -12,7 +12,7 @@ import { preview } from 'vite';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const out = resolve(process.argv[2] ?? 'market-shots'), area = process.argv[3] ?? 'paris11';
 mkdirSync(out, { recursive: true });
-const all = JSON.parse(readFileSync(resolve(root, 'dist/data', area, 'markets.json'), 'utf8')).markets;
+const all = JSON.parse(readFileSync(resolve(root, `${process.env.DIST || 'dist'}/data`, area, 'markets.json'), 'utf8')).markets;
 if (!all.length) { console.log(`no market in ${area}: nothing to test`); process.exit(0); }
 const kind = process.env.PHONE ?? '', phone = kind !== '';
 const screen = { 1: [390, 844], land: [844, 390], small: [320, 568] }[kind] ?? [1280, 720];
@@ -39,7 +39,7 @@ const inRing = (ring, x, y) => {
 };
 const inStall = (x, y) => market.solids.some((r) => inRing(r, x, y));
 
-const server = await preview({ root, preview: { port: 4185, strictPort: true }, logLevel: 'error' });
+const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port: 4185, strictPort: true }, logLevel: 'error' });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 const checks = [];
 const check = (what, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${detail ? `: ${detail}` : ''}`); };

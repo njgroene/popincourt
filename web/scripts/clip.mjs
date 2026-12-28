@@ -13,7 +13,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const [out, area, view, seconds = '8'] = process.argv.slice(2);
 const [x, y, yaw, pitch, eye, fov] = view.split(':');
 const PORT = Number(process.env.PORT || 4189), dir = mkdtempSync(join(tmpdir(), 'clip-'));
-const server = await preview({ root, preview: { port: PORT, strictPort: true }, logLevel: 'error' });
+const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port: PORT, strictPort: true }, logLevel: 'error' });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 try {
   const q = new URLSearchParams({ area, x, y, yaw, pitch, shot: 1 });

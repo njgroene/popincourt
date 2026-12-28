@@ -13,16 +13,16 @@ mkdirSync(out, { recursive: true });
 const phone = !!process.env.PHONE;
 // the square of 30 m with the most trees: where the birds should sing
 const grove = new Map();
-for (const [x, y] of JSON.parse(readFileSync(resolve(root, 'dist/data', area, 'collision.json'), 'utf8')).trees ?? []) { const k = `${Math.floor(x / 30)},${Math.floor(y / 30)}`; grove.set(k, [...(grove.get(k) ?? []), [x, y]]); }
+for (const [x, y] of JSON.parse(readFileSync(resolve(root, `${process.env.DIST || 'dist'}/data`, area, 'collision.json'), 'utf8')).trees ?? []) { const k = `${Math.floor(x / 30)},${Math.floor(y / 30)}`; grove.set(k, [...(grove.get(k) ?? []), [x, y]]); }
 const most = [...grove.values()].sort((a, b) => b.length - a.length)[0];
 const trees = most ? [(most[0][0] + 1.2).toFixed(1), (most[0][1] + 1.2).toFixed(1)] : null;
 // the check stands beside the busiest long lane of the area: a quiet start would show nothing
-const net = JSON.parse(readFileSync(resolve(root, 'dist/data', area, 'life/net.json'), 'utf8'));
+const net = JSON.parse(readFileSync(resolve(root, `${process.env.DIST || 'dist'}/data`, area, 'life/net.json'), 'utf8'));
 const busy = net.lanes.map((l) => { const p = l[8], n = p.length; return { q: l[3], x0: p[0] / 10, y0: p[1] / 10, x1: p[n - 2] / 10, y1: p[n - 1] / 10 }; })
   .map((l) => ({ ...l, len: Math.hypot(l.x1 - l.x0, l.y1 - l.y0) })).filter((l) => l.len > 80).sort((a, b) => b.q - a.q)[0];
 const hx = (busy.x1 - busy.x0) / busy.len, hy = (busy.y1 - busy.y0) / busy.len;
 const here = { x: (busy.x0 + hx * 30 + hy * 7).toFixed(1), y: (busy.y0 + hy * 30 - hx * 7).toFixed(1), yaw: ((Math.atan2(-hx, hy) * 180) / Math.PI + 12).toFixed(1), pitch: -4 };
-const server = await preview({ root, preview: { port: 4191, strictPort: true }, logLevel: 'error' });
+const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port: 4191, strictPort: true }, logLevel: 'error' });
 const browser = await chromium.launch({ args: ['--autoplay-policy=user-gesture-required', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 const checks = [];
 const check = (what, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${detail ? `: ${detail}` : ''}`); };

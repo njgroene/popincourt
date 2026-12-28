@@ -9,7 +9,7 @@ import { preview } from 'vite';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const [area, ...pts] = process.argv.slice(2);
 const route = pts.map((p) => p.split(':').map(Number));
-const server = await preview({ root, preview: { port: 4183, strictPort: true }, logLevel: 'error' });
+const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port: 4183, strictPort: true }, logLevel: 'error' });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 const legs = [];
 try {

@@ -11,7 +11,7 @@ import { preview } from 'vite';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const out = resolve(process.argv[2] ?? 'parks-shots'), area = process.argv[3] ?? 'paris11';
 mkdirSync(out, { recursive: true });
-const file = (f) => resolve(root, 'dist/data', area, f);
+const file = (f) => resolve(root, `${process.env.DIST || 'dist'}/data`, area, f);
 if (!existsSync(file('parks.json'))) { console.log(`ok   ${area} has no parks.json: nothing to test`); process.exit(0); }
 const data = (f) => JSON.parse(readFileSync(file(f), 'utf8'));
 const parks = data('parks.json').parks, collision = data('collision.json');
@@ -50,7 +50,7 @@ for (const p of timed) for (let i = 0; i + 1 < p.ring.length && fences.length < 
   if (clear(...from) && clear(...to) && inRing(p.ring, ...to) && !inRing(p.ring, ...from)) fences.push({ park: p, from, yaw: yawTo(inn[0], inn[1]) });
 }
 
-const server = await preview({ root, preview: { port: 4187, strictPort: true }, logLevel: 'error' });
+const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port: 4187, strictPort: true }, logLevel: 'error' });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 const checks = [];
 const check = (what, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${detail ? `: ${detail}` : ''}`); };

@@ -66,7 +66,7 @@ const VIEWS = [
   { file: '70_eras_evening.png', area: 'paris11', x: -162.4, y: 127.6, yaw: -43, pitch: 20, fov: 75, look: 1, sky: 'day', when: 'tue-2030' },   // the same three fronts at half past eight
 ];
 const REPORT = [{ file: '42_report.png', area: 'canal' }, { file: '43_report_walk.png', area: 'canal', part: 'figure' }];
-const server = await preview({ root, preview: { port: 4181, strictPort: true }, logLevel: 'error' });
+const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port: 4181, strictPort: true }, logLevel: 'error' });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 try {
   const context = await browser.newContext({ viewport: { width: 1100, height: 700 }, deviceScaleFactor: 1 });

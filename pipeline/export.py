@@ -14,8 +14,11 @@ A facade run is a chain of consecutive footprint edges that turn by less than 20
 from __future__ import annotations
 
 import json
+import multiprocessing
+import os
 import struct
 import subprocess
+import time
 import zlib
 
 import geopandas as gpd
@@ -28,10 +31,13 @@ import shapely.ops
 from shapely.geometry import LineString, Polygon, Point as Point
 from shapely.geometry.polygon import orient
 
-from . import area as area_cfg, bridges, church, district, eras, fronts, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, parks as parks_step, infill, lettering, lidar, metro, osm, railway, roofs, shops, streetlife, terrain, test_area, trees
-from .common import CELL, OUT, ROOT, load_origin
+from . import area as area_cfg, bridges, gather, church, district, eras, fronts, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, parks as parks_step, infill, lettering, lidar, metro, osm, railway, roofs, shops, streetlife, terrain, test_area, trees
+from .common import CELL, OUT, ROOT, ground_altitude, load_origin
 
 CELLS_DIR = OUT / "cells"
+SIDES = OUT / "sides"       # beside each cell's mesh, what else the viewer is told of that cell (gather.py)
+NOWHERE = 10 ** 6           # the cell of what stands in no cell of this area
+CLASS_6 = "trees and street furniture, told apart by COLOR_0.a: 0 trunk, 255 foliage, 28 dark rubber, 40 metal, 80 wood, 120 pale, 132 lamp glass (pale by day, lit at night), 160 red glass, 176 red lamp (lit at night), 186 car paint (picked by COLOR_0.g), 200 yellow enamel, 204 enamel sign (lit at night), 212 and 222 lettering"
 CLASS_WALL, CLASS_ROOF, CLASS_ROAD, CLASS_PAVEMENT, CLASS_GROUND, CLASS_KERB, CLASS_TREE = 0, 1, 2, 3, 4, 5, 6
 TRUNK_SIDES = 6
 KERB = 0.12
@@ -94,12 +100,14 @@ def passages():
 START_REACH, START_INSET, START_CLEAR = 40.0, 2.0, 2.5   # how far the start may step aside to a pavement, how far in from its edge, how far from anything standing on it
 
 
-def start_point(ox, oy, pavement=None, avoid=None) -> dict:
+def start_point(ox, oy, pavement=None, avoid=None, here=None) -> dict:
     """Where the player first stands. With `start: {street, cross, inset_m}` in the area config: on
     `street`, `inset_m` in from where its OSM centre line meets `cross` (so on the pavement, not in the
     carriageway), looking along it. With `start: {x, y, yaw}`: there, in local metres. Otherwise, or if
     the corner is not found: beside the named street nearest the origin, on the nearest pavement clear of
-    `avoid` (trees, posts, stairs, anything else that stands there), looking along the street."""
+    `avoid` (trees, posts, stairs, anything else that stands there), looking along the street. `here` is the
+    area's own origin where the frame's is another (an area on the city's grid starts by its own station)."""
+    hx, hy = here or (ox, oy)
     st = area_cfg.get("start") or {}
     if "x" in st:
         return {"x": float(st["x"]), "y": float(st["y"]), "yaw": float(st.get("yaw", 0.0)), "note": "set in the area config"}
@@ -120,11 +128,11 @@ def start_point(ox, oy, pavement=None, avoid=None) -> dict:
             p, q = best.interpolate(inset), best.interpolate(inset + 5)
             note = f"corner of {st['street']} and {st['cross']}, looking into {st['street']}"
     if best is None:
-        o = shapely.Point(ox, oy)
+        o = shapely.Point(hx, hy)
         w = osm.ways(lambda t: "name" in t and t.get("highway") in walk)
         w = w[w.distance(o) < 150]
         if not len(w):
-            return {"x": 0.0, "y": 0.0, "yaw": 0.0, "note": "the origin (no named street within 150 m)"}
+            return {"x": round(hx - ox, 2), "y": round(hy - oy, 2), "yaw": 0.0, "note": "the origin (no named street within 150 m)"}
         r = w.iloc[int(np.argmin(w.distance(o).values))]
         s = r.geometry.project(o)
         s = min(max(s, 0.0), max(r.geometry.length - 5.0, 0.0))
@@ -1797,10 +1805,42 @@ def meshopt(src, dst):
 
 # ---------------------------------------------------------------- driver
 
+# what the export counts and lists while it draws: a cell's share of each goes into its side file
+TALLY = {"storeys": STOREYS, "fronts": READ_FRONTS, "shops": SHOP_PLACED, "signs": SIGNS, "blinds": BLINDS, "plaques": PLAQUES, "foot": FOOT, "roof": ROOF_DETAIL}
+LISTS = {"lights": LIGHTS, "fronts": FRONTS, "steep": STEEP, "blind": BLIND_AT, "plaque": PLAQUE_AT}
+_ONE = None
+
+
+def _one(key):
+    return _ONE(key)
+
+
+def _each(one, keys: list) -> list:
+    """`one` of every cell, in the order of `keys`. The cells are made side by side, each in a copy of this process
+    that has the whole area ready in it (EXPORT_WORKERS=1: one after the other, in this one)."""
+    n = int(os.environ.get("EXPORT_WORKERS", 0)) or max(1, min(len(keys), (os.cpu_count() or 2) - 2))
+    if n <= 1 or len(keys) < 2:
+        return [one(k) for k in keys]
+    global _ONE
+    _ONE = one
+    try:
+        with multiprocessing.get_context("fork").Pool(n) as pool:
+            return pool.map(_one, keys, chunksize=1)
+    finally:
+        _ONE = None
+
+
+def _keep(f, text: str) -> None:
+    """Write a file only when what it holds has changed: what is made from it then stands."""
+    if not f.exists() or f.read_text() != text:
+        f.write_text(text)
+
+
 def run(force: bool = False) -> dict:
     index_file = CELLS_DIR / "index.json"
     if index_file.exists() and not force:
         return json.loads(index_file.read_text())
+    t_run = time.time()
     CELLS_DIR.mkdir(parents=True, exist_ok=True)
     ox, oy = load_origin()
     b = pd.concat([heights.load()[infill.COLS], infill.load()], ignore_index=True)
@@ -1840,7 +1880,7 @@ def run(force: bool = False) -> dict:
     rw, tg = railway.load(), terrain.ground()
     zone = tg["zone"]
     if pts is not None:
-        z0 = float(lidar.sample_dtm(tg["raw"], [ox], [oy])[0])
+        z0 = ground_altitude() or float(lidar.sample_dtm(tg["raw"], [ox], [oy])[0])
         zstreet = _facets(lambda x, y: lidar.sample_dtm(tg["street"], x, y) - z0, ox, oy)
         zbed = zfun = zstreet
         if not zone.is_empty:
@@ -1849,7 +1889,7 @@ def run(force: bool = False) -> dict:
             zfun = lambda x, y: np.where(shapely.contains_xy(zone, x, y), zbed(x, y), zstreet(x, y))
         ground_model = "lidar-hd"
     else:
-        z0 = float(b.ground_z.mean())
+        z0 = ground_altitude() or float(b.ground_z.mean())
         zstreet = zbed = zfun = lambda x, y: np.zeros(np.shape(x))
         ground_model = "flat"
     roadway, pavement, ground = ground_classes(b, cut)
@@ -2138,12 +2178,20 @@ def run(force: bool = False) -> dict:
     cent = b.geometry.representative_point()
     b["ix"] = np.floor((cent.x - ox) / CELL).astype(int)
     b["iy"] = np.floor((cent.y - oy) / CELL).astype(int)
-    # buildings whose representative point falls in a cell outside the set are attached to the nearest cell
+    # what stands beyond the cells goes into the nearest one; on the city's grid it is left out, and the map takes
+    # that cell from the area that has it (compose.py)
     keys = np.array(list(cells.keys()))
-    for i in b.index[[(ix, iy) not in cells for ix, iy in zip(b.ix, b.iy)]]:
-        k = keys[np.argmin(np.abs(keys[:, 0] - b.at[i, "ix"]) + np.abs(keys[:, 1] - b.at[i, "iy"]))]
-        b.at[i, "ix"], b.at[i, "iy"] = int(k[0]), int(k[1])
 
+    def home(ix, iy):
+        if (ix, iy) in cells:
+            return int(ix), int(iy)
+        if grid.CITY:
+            return None
+        k = keys[np.argmin(np.abs(keys[:, 0] - ix) + np.abs(keys[:, 1] - iy))]
+        return int(k[0]), int(k[1])
+    cell_at = lambda x, y: home(int(np.floor((x - ox) / CELL)), int(np.floor((y - oy) / CELL)))
+    for i in b.index[[(ix, iy) not in cells for ix, iy in zip(b.ix, b.iy)]]:
+        b.at[i, "ix"], b.at[i, "iy"] = home(b.at[i, "ix"], b.at[i, "iy"]) or (NOWHERE, NOWHERE)
     # a hand model wider than a cell (a railway station with its platform roofs) is not put whole into the cell of its
     # largest footprint, which the viewer loads only from 300 m: each of its solids goes into the cell it stands in
     spread, spread_low = {}, {}
@@ -2153,8 +2201,9 @@ def run(force: bool = False) -> dict:
             ks = np.column_stack([np.floor((at[:, 0] - ox) / CELL), np.floor((at[:, 1] - oy) / CELL)]).astype(int)
             by_cell = {}
             for i, k in enumerate(ks):
-                k = tuple(int(v) for v in (k if tuple(k) in cells else keys[np.argmin(np.abs(keys[:, 0] - k[0]) + np.abs(keys[:, 1] - k[1]))]))
-                by_cell.setdefault(k, []).append(i)
+                k = home(int(k[0]), int(k[1]))
+                if k:
+                    by_cell.setdefault(k, []).append(i)
             spread[bid] = {k: set(v) for k, v in by_cell.items()}
             ring = np.array([q for g_ in _polys(landmarks.footprint(lm)) for q in g_.exterior.coords])      # its walls go down to the lowest ground it stands on
             spread_low[bid] = float(min(zfun(ring[:, 0], ring[:, 1]).min(), lm["ground"] - z0)) - 0.5 if len(ring) else lm["ground"] - z0 - 0.5
@@ -2165,8 +2214,50 @@ def run(force: bool = False) -> dict:
     READ_FRONTS.update(read=0, brick_by_share=0)
     levels = dict(zip(*(lambda t: (t.bid, pd.to_numeric(t.nombre_d_etages, errors="coerce")))(heights.load())))
     STOREYS.update(from_the_register=0, by_rule=0)
-    entries, tmp = [], CELLS_DIR / "_raw.glb"
-    for (ix, iy), box in sorted(cells.items()):
+    # what stood before the furniture (a park's railing, the stairs of a métro entrance, the tables of a terrace),
+    # by the cell it stands in, with the row it goes by when it comes and goes with a place
+    stood = {}
+    for p in solids:
+        if not p.is_empty:
+            q = p.representative_point()
+            k = cell_at(q.x, q.y)
+            if k:
+                stood.setdefault(k, []).append((p, timed_solids.get(id(p), 0)))
+    loc_ = lambda q: [round(q[0] - ox, 2), round(q[1] - oy, 2)]
+    park_at, deck_at = {}, {}
+    for p_ in park_rows:                                  # a park is its cell's: the one its middle lies in
+        q = Polygon(p_["ring"]).buffer(0)
+        q = q.representative_point() if not q.is_empty else shapely.Point(p_["ring"][0])
+        k = cell_at(q.x, q.y)
+        if k:
+            park_at.setdefault(k, []).append({"name": p_["name"], "ring": [loc_(q) for q in p_["ring"]],
+                                              "gates": [{"a": loc_(g_["a"]), "b": loc_(g_["b"]), "in": g_["in"]} for g_ in p_["gates"]],
+                                              "always": p_["always"], "open": p_["open"], "close": p_["close"]})
+    for lm in spans:                                      # so is a bridge that is walked on: its deck and its two sides
+        k = cell_at(*lm["at"]) if lm.get("walk") else None
+        if k:
+            deck_at.setdefault(k, []).append(lm)
+
+    def rings(p):
+        p = orient(p, 1.0)
+        return [[[round(x - ox, 2), round(y - oy, 2)] for x, y in np.asarray(r.coords)[:-1]]
+                for r in [p.exterior, *p.interiors]]
+
+    shops_top = {"places": len(sh), "no_building": len(sh) - len(near[0])}
+
+    def one(key):
+        """One cell, whole without its neighbours: its mesh, written and packed, and what its side file holds (gather.py)."""
+        ix, iy = key
+        box = cells[key]
+        was = {k: dict(v) for k, v in TALLY.items()}, {k: len(v) for k, v in LISTS.items()}
+        mine = [o for o in life if (o["ix"], o["iy"]) == key]
+        here = stood.get(key, [])
+        # the places of this cell are numbered in it, from 1: those of its fronts, of its terraces, and of the tables that stand in it
+        own = {q[4] for bid in b.bid[(b.ix == ix) & (b.iy == iy)] for q in pois.get(bid, ()) if q[4]}
+        used = sorted(own | {o["row"] for o in mine if o.get("row")} | {row for _, row in here if row})
+        loc = {g: k + 1 for k, g in enumerate(used)}
+        placed = lambda bid: [(x, y, kind, name, loc.get(row, 0)) for x, y, kind, name, row in pois[bid]] if bid in pois else None
+        c_posts, c_solids = [], [p for p, _ in here]
         m = Mesh()
         sel = b[(b.ix == ix) & (b.iy == iy)]
         for r in sel.itertuples():
@@ -2203,11 +2294,11 @@ def run(force: bool = False) -> dict:
                 continue
             prof = [g + v for v in profiles[r.bid]] if r.bid in profiles else None
             if not r.geometry.intersects(cut):
-                add_building(m, r.geometry, low, g, g + r.height, hs, prof=prof, shape=shape, pois=pois.get(r.bid), zfun=zfun)
+                add_building(m, r.geometry, low, g, g + r.height, hs, prof=prof, shape=shape, pois=placed(r.bid), zfun=zfun)
                 continue
             # a passage runs through: the building stands either side of it and bridges it above head height
             for p in _polys(r.geometry.difference(cut)):
-                add_building(m, p, low, g, g + r.height, hs, prof=prof, shape=shape, pois=pois.get(r.bid), zfun=zfun)
+                add_building(m, p, low, g, g + r.height, hs, prof=prof, shape=shape, pois=placed(r.bid), zfun=zfun)
             clear = float(zs.max()) + PASSAGE_CLEARANCE
             if (prof[0] if prof else g + r.height) > clear + 0.5:
                 for p in _polys(r.geometry.intersection(cut)):
@@ -2233,12 +2324,11 @@ def run(force: bool = False) -> dict:
                 LIGHTS.append([r.geometry.x + arm[0], r.geometry.y + arm[1], r.height])
             for sol in furniture_solids(r.kind, r.geometry, r.radius, (r.road_dx, r.road_dy)):
                 if sol[0] == "post":
-                    posts.append([round(sol[1] - ox, 2), round(sol[2] - oy, 2), round(sol[3], 2)])
-                else:
-                    solids.append(sol[1])
-        for o in life:
-            if (o["ix"], o["iy"]) == (ix, iy):
-                streetlife.add(m, o, o["z"], (o["row"], TIMED_OUT) if o.get("row") else None)
+                    c_posts.append([round(sol[1] - ox, 2), round(sol[2] - oy, 2), round(sol[3], 2)])
+                elif not sol[1].is_empty:
+                    c_solids.append(sol[1])
+        for o in mine:
+            streetlife.add(m, o, o["z"], (loc[o["row"]], TIMED_OUT) if o.get("row") else None)
         for k, e in enumerate(entrances):
             if box.contains(shapely.Point(e["top"])):
                 hsh = zlib.crc32(f"m{k}".encode())
@@ -2312,106 +2402,117 @@ def run(force: bool = False) -> dict:
                     add_slab(m, LineString([a2, b2]).buffer(0.06, cap_style="square"), zp - 0.05, zp + 0.12, (CLASS_TREE, k, 77, WOOD))
         add_kerbs(m, roadway, box, zstreet)
         name = grid.cell_name(ix, iy)
-        if m.n == 0:
-            continue
-        pos, nrm, col, uv0, uv1, idx = m.arrays()
-        uv0 = uv0.astype(np.float64)  # flat surfaces carry Lambert-93 here; shift to local before float32
-        cls = col[:, 0] & 7
-        flat = (cls != CLASS_WALL) & (cls != CLASS_KERB) & (cls != CLASS_TREE)
-        uv0[flat, 0] -= ox; uv0[flat, 1] -= oy
-        # col r holds the class as an integer 0..6, and 8 * the building's period on walls and roofs: the class
-        # is spread over the byte range for a robust decode, and the period (under 20) rides in what is left over
-        col = col.copy(); col[:, 0] = cls * 40 + (col[:, 0] >> 3)
-        gl_pos = np.column_stack([pos[:, 0] - ox, pos[:, 2], -(pos[:, 1] - oy)])
-        gl_nrm = np.column_stack([nrm[:, 0], nrm[:, 2], -nrm[:, 1]])
-        extras = {"name": name, "ix": ix, "iy": iy}
-        write_glb(tmp, gl_pos, gl_nrm, col, uv0, uv1, idx, extras)
-        out = CELLS_DIR / f"{name}.glb"
-        meshopt(tmp, out)
-        lx, ly = box.bounds[0] - ox, box.bounds[1] - oy
-        entries.append({"name": name, "ix": ix, "iy": iy, "file": out.name, "bytes": out.stat().st_size,
-                        "bytes_uncompressed": tmp.stat().st_size,
-                        "bounds": [round(lx, 3), round(ly, 3), round(lx + CELL, 3), round(ly + CELL, 3)],
-                        "height": [round(float(gl_pos[:, 1].min()), 2), round(float(gl_pos[:, 1].max()), 2)],
-                        "triangles": int(len(idx) // 3), "vertices": int(m.n), "buildings": int(len(sel)), "trees": int(len(tsel)), "furniture": int(len(fsel)),
-                        "in_test_area_fraction": round(box.intersection(area).area / box.area, 4)})
-    tmp.unlink(missing_ok=True)
+        entry = None
+        if m.n:
+            tmp = CELLS_DIR / f"_raw_{name}.glb"
+            pos, nrm, col, uv0, uv1, idx = m.arrays()
+            uv0 = uv0.astype(np.float64)  # flat surfaces carry Lambert-93 here; shift to local before float32
+            cls = col[:, 0] & 7
+            flat = (cls != CLASS_WALL) & (cls != CLASS_KERB) & (cls != CLASS_TREE)
+            uv0[flat, 0] -= ox; uv0[flat, 1] -= oy
+            # col r holds the class as an integer 0..6, and 8 * the building's period on walls and roofs: the class
+            # is spread over the byte range for a robust decode, and the period (under 20) rides in what is left over
+            col = col.copy(); col[:, 0] = cls * 40 + (col[:, 0] >> 3)
+            gl_pos = np.column_stack([pos[:, 0] - ox, pos[:, 2], -(pos[:, 1] - oy)])
+            gl_nrm = np.column_stack([nrm[:, 0], nrm[:, 2], -nrm[:, 1]])
+            write_glb(tmp, gl_pos, gl_nrm, col, uv0, uv1, idx, {"name": name, "ix": ix, "iy": iy})
+            out = CELLS_DIR / f"{name}.glb"
+            meshopt(tmp, out)
+            lx, ly = box.bounds[0] - ox, box.bounds[1] - oy
+            entry = {"name": name, "ix": ix, "iy": iy, "file": out.name, "bytes": out.stat().st_size,
+                     "bytes_uncompressed": tmp.stat().st_size,
+                     "bounds": [round(lx, 3), round(ly, 3), round(lx + CELL, 3), round(ly + CELL, 3)],
+                     "height": [round(float(gl_pos[:, 1].min()), 2), round(float(gl_pos[:, 1].max()), 2)],
+                     "triangles": int(len(idx) // 3), "vertices": int(m.n), "buildings": int(len(sel)), "trees": int(len(tsel)), "furniture": int(len(fsel)),
+                     "in_test_area_fraction": round(box.intersection(area).area / box.area, 4)}
+            tmp.unlink(missing_ok=True)
+        since = lambda k: LISTS[k][was[1][k]:]
+        front_of = {f[0]: f[1:] for f in since("fronts")}
+        beside = {o["row"]: o["kind"] for o in mine if o.get("row")}
+        tabs, hrows = [], []
+        for g in used:
+            if g <= len(sh):
+                rw, pt = rows[g - 1], sh.geometry.iloc[g - 1]
+                week, assumed, x, y = tables[rw[0]], rw[1], pt.x, pt.y
+                # the tables of a terrace whose café stands in the next cell: a row of their own here, with the café's table
+                kind = shops.KINDS.index(sh.kind.iloc[g - 1]) if g in own else len(shops.KINDS) + (beside.get(g) == "stall")
+            else:
+                a = alone[g - len(sh) - 1]
+                week, assumed, kind, x, y = tables[a[0]], a[1], a[2], a[3] + ox, a[4] + oy
+            x, y, nx, ny = front_of.get(loc[g]) or (x, y, 0, 0)
+            if week not in tabs:
+                tabs.append(week)
+            hrows.append([tabs.index(week), assumed, kind, round(x - ox, 1), round(y - oy, 1), round(nx, 2), round(ny, 2)])
+        mouths = [e for e in entrances if box.contains(shapely.Point(e["top"]))]
+        return {
+            "cell": [ix, iy], "entry": entry,
+            "buildings": [{"id": r.bid, "rings": rings(p.simplify(0.05))} for r in sel.itertuples()
+                          for p in (_polys(r.geometry.difference(cut)) if r.geometry.intersects(cut) else [r.geometry])],
+            "trees": [[round(r.geometry.x - ox, 2), round(r.geometry.y - oy, 2), round(r.trunk_r, 2), round(r.crown_r, 1)] for r in tsel.itertuples()],
+            "posts": c_posts,
+            "solids": [rings(p)[0] for p in c_solids],
+            # [which of `solids`, the place's number in this cell]: the tables of a terrace, which stand there only while the place is open
+            "timed": [[k, loc[row]] for k, (_, row) in enumerate(here) if row],
+            # the two sides of each bridge that is walked on, as walls: it is entered at its ends
+            "walls": [[[round(x - ox, 2), round(y - oy, 2)] for x, y in side] for lm in deck_at.get(key, []) for side in lm["walk"]["walls"]],
+            "metro": [[round(e["top"][0] - ox, 2), round(e["top"][1] - oy, 2), e["name"]] for e in mouths],
+            # every light, in decimetres from the origin: street lamps, and one over the mouth of each métro entrance
+            "lamps": [[round((x - ox) * 10), round((y - oy) * 10), round(h * 10)] for x, y, h in [*since("lights"), *([e["top"][0], e["top"][1], 3.4] for e in mouths)]],
+            "hours": {"tables": tabs, "rows": hrows},
+            "parks": park_at.get(key, []),
+            "decks": [{"name": lm["name"], "ring": [[round(x - ox, 2), round(y - oy, 2)] for x, y in pc["ring"]],
+                       "o": [round(pc["o"][0] - ox, 2), round(pc["o"][1] - oy, 2)], "u": [round(v, 5) for v in pc["u"]],
+                       "profile": [[a, round(zz + lm["ground"] - z0 + KERB, 3)] for a, zz in pc["profile"]]} for lm in deck_at.get(key, []) for pc in lm["walk"]["pieces"]],
+            "counts": {k: {kk: int(v[kk]) - int(was[0][k].get(kk, 0)) for kk in v} for k, v in TALLY.items()},
+            "at": {"blind": [[round(x - ox, 1), round(y - oy, 1), round(nx, 2), round(ny, 2), k, kind, row] for x, y, nx, ny, k, kind, row in since("blind")],
+                   "plaque": [[round(x - ox, 1), round(y - oy, 1), round(nx, 2), round(ny, 2), name_] for x, y, nx, ny, name_ in since("plaque")],
+                   "steep": [[d, round(x - ox, 1), round(y - oy, 1), yaw, f, st] for d, x, y, yaw, f, st in since("steep")]},
+        }
 
-    # ground heightfield for the viewer (int16 centimetres above the origin's ground altitude)
+    t_cells = time.time()
+    # each side as its file will give it back: what the map's files are made from here is what a map of several areas reads
+    made = [json.loads(json.dumps(s_, default=lambda v: v.item())) for s_ in _each(one, sorted(cells))]
+    print(f"export: {len(made)} cells in {time.time() - t_cells:.0f} s, after {t_cells - t_run:.0f} s of getting the area ready", flush=True)
+    SIDES.mkdir(parents=True, exist_ok=True)
+    names = {grid.cell_name(*s["cell"]): s for s in made}
+    for f_ in [*SIDES.glob("cell_*.json"), *CELLS_DIR.glob("*.glb")]:   # a cell the area no longer has
+        if f_.stem not in names or (f_.suffix == ".glb" and not names[f_.stem]["entry"]):
+            f_.unlink()
+    for name, s in names.items():
+        _keep(SIDES / f"{name}.json", json.dumps(s, separators=(",", ":")))
+
+    # ground heightfield for the viewer (int16 centimetres above the origin's ground altitude); on the city's grid
+    # it is read on the grid's own points, so that the fields of two areas lie on each other
     bx0, by0, bx1, by1 = grid.build_area().bounds
+    if grid.CITY:
+        bx0, by0 = ox + np.floor((bx0 - ox) / GROUND_RES) * GROUND_RES, oy + np.floor((by0 - oy) / GROUND_RES) * GROUND_RES
     nx, ny = int(np.ceil((bx1 - bx0) / GROUND_RES)) + 1, int(np.ceil((by1 - by0) / GROUND_RES)) + 1
     gx, gy = np.meshgrid(bx0 + np.arange(nx) * GROUND_RES, by0 + np.arange(ny) * GROUND_RES)
     # the walker never stands on the track bed: the heightfield is the streets' sheet throughout, level to the parapet
     hf = np.clip(np.rint((zstreet(gx.ravel(), gy.ravel()) + KERB) * 100), -32768, 32767).astype("<i2")
     (CELLS_DIR / "ground.bin").write_bytes(hf.tobytes())
 
-    here = shapely.Point(ox, oy)
-    near_posts = [t for t in posts if np.hypot(t[0], t[1]) < 200]
-    index = {
-        "version": 1, "area": area_cfg.NAME, "title": area_cfg.TITLE, "crs": "EPSG:2154", "origin": {"x": ox, "y": oy, "ground_altitude_ign69": round(z0, 3)},
-        "frame": "local x=east, y=north, z=up (metres); glTF X=east, Y=up, Z=south",
-        "cell_size": CELL, "ground_model": ground_model,
-        "classes": {"wall": 0, "roof": 1, "roadway": 2, "pavement": 3, "ground": 4, "kerb": 5, "tree": 6},
-        "class_0": "walls; COLOR_0.a 255 = street or courtyard front (the shader draws windows on it), 100 = party wall",
-        "class_2": "carriageway; COLOR_0.a 255 plain, 120 cycle track, 200 white paint (crossing bands)",
-        "class_4": "ground, cover told by COLOR_0.a: 255 plain, 40 grass, 80 planting, 120 gravel or sand, 160 water, 200 play surface, 224 railway ballast",
-        "class_6": "trees and street furniture, told apart by COLOR_0.a: 0 trunk, 255 foliage, 28 dark rubber, 40 metal, 80 wood, 120 pale, 132 lamp glass (pale by day, lit at night), 160 red glass, 176 red lamp (lit at night), 186 car paint (picked by COLOR_0.g), 200 yellow enamel, 204 enamel sign (lit at night), 212 and 222 lettering",
-        "class_encoding": "round(COLOR_0.r * 255 / 40); on walls and roofs what is left over is the building's period, 1 to 8 (eras.py), 0 = none",
-        "storeys_encoding": "where a wall has a period: floor(COLOR_0.b * 255 / 16) is its number of upper floors from IGN's count of levels, 0 = not known",
-        "storeys": dict(STOREYS),
-        "fronts_encoding": "where the fronts step read a building from photographs, COLOR_0.g is made so that the viewer's own rules "
-                           "(bay width from g % 4, wash from floor(g / 4) % 4, brick from g % 3) draw what was read; no colour comes from a photograph",
-        "fronts": dict(READ_FRONTS),
-        "start": start_point(ox, oy, pavement, shapely.union_all(
-            [p for p in solids if not p.is_empty and p.distance(here) < 200] + [shapely.Point(x + ox, y + oy).buffer(r) for x, y, r in near_posts]
-            + [g.buffer(0.5) for g in tr.geometry[tr.distance(here) < 200]])),
+    # where the player first stands: by the area's own station, clear of what stands there
+    sx, sy = grid.own_origin()
+    here = shapely.Point(sx, sy)
+    clear_of = [shapely.affinity.translate(Polygon(r), ox, oy) for s in made for r in s["solids"] if len(r) >= 3 and np.hypot(r[0][0] + ox - sx, r[0][1] + oy - sy) < 250]
+    clear_of += [shapely.Point(x + ox, y + oy).buffer(r) for s in made for x, y, r in s["posts"] if np.hypot(x + ox - sx, y + oy - sy) < 200]
+    top = {
+        "area": area_cfg.NAME, "title": area_cfg.TITLE, "origin": {"x": ox, "y": oy, "ground_altitude_ign69": round(z0, 3)},
+        "cell_size": CELL, "ground_model": ground_model, "class_6": CLASS_6, "kinds": [*shops.KINDS, "terrace", "display"],
+        "start": start_point(ox, oy, pavement, shapely.union_all([p for p in clear_of if p.distance(here) < 200] + [g.buffer(0.5) for g in tr.geometry[tr.distance(here) < 200]]), here=(sx, sy)),
         "ground": {"file": "ground.bin", "format": "int16 little-endian, centimetres, row-major from south-west",
                    "x0": round(bx0 - ox, 3), "y0": round(by0 - oy, 3), "res": GROUND_RES, "nx": nx, "ny": ny},
-        # walked surfaces that are not the ground: inside `ring` the walker stands at the height `profile` gives
-        # for the distance along `u` from `o` (metres above the origin's ground, like the heightfield)
-        "railway": dict(RAILWAY),
-        "streets_sheet": dict(tg["stats"]),               # the streets drawn from the returns on their own axis (terrain.py)
-        "decks": [{"name": lm["name"], "ring": [[round(x - ox, 2), round(y - oy, 2)] for x, y in pc["ring"]],
-                   "o": [round(pc["o"][0] - ox, 2), round(pc["o"][1] - oy, 2)], "u": [round(v, 5) for v in pc["u"]],
-                   "profile": [[a, round(zz + lm["ground"] - z0 + KERB, 3)] for a, zz in pc["profile"]]} for lm in spans if lm.get("walk") for pc in lm["walk"]["pieces"]],
-        "cells": entries,
+        "railway": dict(RAILWAY), "streets_sheet": dict(tg["stats"]), "gate_leaf": GATE_LEAF, "flyover": area_cfg.get("flyover") or [],
+        "shops": shops_top, "life_rows": life_rows,
+        # the walkable boundary; open water, closed to the walker, who crosses by the bridges cut out of it; and railway
+        # land, closed like the water
+        "bounds": [rings(p) for p in _polys(area)],
+        "water": [rings(p.simplify(0.2)) for p in _polys(covers.get("water", Polygon()).difference(modelled)) if p.area > 4.0],
+        "closed": [rings(p) for p in _polys(rail_closed) if p.area > 4.0],
     }
-    (shops.STATS.parent / "shops_placed.json").write_text(json.dumps({**SHOP_PLACED, "signs": SIGNS, "blinds": BLINDS, "plaques": PLAQUES,
-                                                                 "blind_at": [[round(x - ox, 1), round(y - oy, 1), round(nx, 2), round(ny, 2), k, kind, row] for x, y, nx, ny, k, kind, row in BLIND_AT],
-                                                                 "plaque_at": [[round(x - ox, 1), round(y - oy, 1), round(nx, 2), round(ny, 2), name] for x, y, nx, ny, name in PLAQUE_AT],
-                                                                 "fronts_on_local_ground": {**{k: int(v) for k, v in FOOT.items()},
-                                                                 "sloping_on_streets": sum(1 for t in STEEP if t[5]), "sloping_on_streets_followed": sum(1 for t in STEEP if t[5] and t[4]),
-                                                                 "by_depth_on_streets": {f"{lo}-{hi} m": sum(1 for t in STEEP if t[5] and lo <= t[0] < hi) for lo, hi in ((0.3, 0.5), (0.5, 0.8), (0.8, 1.2), (1.2, 9))},
-                                                                 "steepest_on_streets": [[d, round(x - ox, 1), round(y - oy, 1), round(yaw), f] for d, x, y, yaw, f, st in sorted(STEEP, reverse=True) if st][:40]}, "roof_detail": ROOF_DETAIL}, indent=1))
-    index_file.write_text(json.dumps(index, indent=1))
-    # hours.json: row i + 1 of `places` is what a front, a sign or a terrace numbered i + 1 goes by
-    if rows:
-        at = {f[0]: f[1:] for f in FRONTS}
-        places = []
-        for si, rw in enumerate(rows):
-            if not rw:
-                places.append(None)
-                continue
-            f = at.get(si + 1)
-            x, y, nx, ny = f if f else (sh.geometry.iloc[si].x, sh.geometry.iloc[si].y, 0, 0)
-            places.append([rw[0], rw[1], shops.KINDS.index(sh.kind.iloc[si]), round(x - ox, 1), round(y - oy, 1), round(nx, 2), round(ny, 2)])
-        (OUT / "hours.json").write_text(json.dumps({
-            "about": "places[i] is row i + 1: [table, 1 if its hours are assumed, kind, x, y, and the way its front faces (0, 0 when no front is drawn)]. "
-                     "tables: seven lists of [start, end] in minutes, Monday first; an end over 1440 runs past midnight.",
-            "kinds": [*shops.KINDS, "terrace", "display"], "tables": tables, "places": places + alone,
-            "counts": {"fronts": len(at), **life_rows}}, separators=(",", ":")))
-    else:
-        (OUT / "hours.json").unlink(missing_ok=True)
-    (OUT / "flyover.json").write_text(json.dumps(area_cfg.get("flyover") or []))
-    # every light, in decimetres from the origin: street lamps, and one over the mouth of each métro entrance
-    lights = LIGHTS + [[e["top"][0], e["top"][1], 3.4] for e in entrances]
-    (OUT / "lamps.json").write_text(json.dumps([[round((x - ox) * 10), round((y - oy) * 10), round(h * 10)] for x, y, h in lights], separators=(",", ":")))
-
-    # the parks for the viewer: each outline, its gates and the hours it is open; and one leaf of a gate, which it swings
-    loc = lambda q: [round(q[0] - ox, 2), round(q[1] - oy, 2)]
-    (OUT / "parks.json").write_text(json.dumps({"leaf": {"file": "parks/leaf.glb", "width": GATE_LEAF}, "parks": [
-        {"name": p_["name"], "ring": [loc(q) for q in p_["ring"]], "gates": [{"a": loc(g_["a"]), "b": loc(g_["b"]), "in": g_["in"]} for g_ in p_["gates"]],
-         "always": p_["always"], "open": p_["open"], "close": p_["close"]} for p_ in park_rows]}, separators=(",", ":")))
+    _keep(SIDES / "_area.json", json.dumps(top, separators=(",", ":")))
+    index = gather.write(OUT, shops.STATS.parent, made, top)
     if park_rows:
         (OUT / "parks").mkdir(exist_ok=True)
         pos, nrm, col_, uv0, uv1, idx = park_gate_leaf().arrays()
@@ -2419,30 +2520,6 @@ def run(force: bool = False) -> dict:
         write_glb(OUT / "parks" / "_leaf.glb", np.column_stack([pos[:, 0], pos[:, 2], -pos[:, 1]]), np.column_stack([nrm[:, 0], nrm[:, 2], -nrm[:, 1]]), col_, uv0, uv1, idx, {"name": "park gate leaf"})
         meshopt(OUT / "parks" / "_leaf.glb", OUT / "parks" / "leaf.glb")
         (OUT / "parks" / "_leaf.glb").unlink(missing_ok=True)
-
-    # collision: building footprints as 2D polygons in local coordinates, plus the walkable boundary
-    def rings(p):
-        p = orient(p, 1.0)
-        return [[[round(x - ox, 2), round(y - oy, 2)] for x, y in np.asarray(r.coords)[:-1]]
-                for r in [p.exterior, *p.interiors]]
-    col = {"version": 1, "units": "metres", "frame": "x=east, y=north, relative to config/origin.json",
-           "bounds": [rings(p) for p in _polys(area)],
-           "trees": [[round(r.geometry.x - ox, 2), round(r.geometry.y - oy, 2), round(r.trunk_r, 2), round(r.crown_r, 1)]
-                     for r in tr.itertuples()],
-           "posts": posts,
-           "metro": [[round(e["top"][0] - ox, 2), round(e["top"][1] - oy, 2), e["name"]] for e in entrances],
-           # [which of `solids`, row in hours.json]: the tables of a terrace, which stand there only while the place is open
-           "timed": [[k, timed_solids[id(p)]] for k, p in enumerate(p for p in solids if not p.is_empty) if id(p) in timed_solids],
-           "solids": [rings(p)[0] for p in solids if not p.is_empty]
-                     # the two sides of each bridge that is walked on, as walls: it is entered at its ends
-                     + [[[round(x - ox, 2), round(y - oy, 2)] for x, y in side] for lm in spans if lm.get("walk") for side in lm["walk"]["walls"]],
-           # open water: closed to the walker, who crosses by the bridges cut out of it
-           "water": [rings(p.simplify(0.2)) for p in _polys(covers.get("water", Polygon()).difference(modelled)) if p.area > 4.0],
-           # railway land: closed to the walker like the water, and crossed by the bridges cut out of it
-           "closed": [rings(p) for p in _polys(rail_closed) if p.area > 4.0],
-           "buildings": [{"id": r.bid, "rings": rings(p.simplify(0.05))} for r in b.itertuples()
-                         for p in (_polys(r.geometry.difference(cut)) if r.geometry.intersects(cut) else [r.geometry])]}
-    (OUT / "collision.json").write_text(json.dumps(col, separators=(",", ":")))
     gpd.GeoDataFrame({"cls": ["roadway", "pavement", "ground"]}, geometry=[street_plan, pavement, ground],
                      crs=2154).to_file(OUT / "ground_classes.gpkg", driver="GPKG")
     return index

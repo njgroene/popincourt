@@ -136,7 +136,8 @@ def download(url: str, dest: Path, *, tag: str = "", params=None, timeout: float
     return dest
 
 
-def load_origin() -> tuple[float, float]:
+def own_origin() -> tuple[float, float]:
+    """The area's own origin (a station, the middle of its outline): where one starts in it."""
     if not area.ORIGIN.exists():
         from . import test_area
         test_area.build()
@@ -144,6 +145,21 @@ def load_origin() -> tuple[float, float]:
     if o.get("x") is None:
         raise RuntimeError(f"{area.ORIGIN} not set; run pipeline.test_area first")
     return float(o["x"]), float(o["y"])
+
+
+def load_origin() -> tuple[float, float]:
+    """The origin of the area's local frame, which the cells are counted from: its own, or the city's when the
+    area stands on the city's grid (`grid: city`)."""
+    if area.CITY:
+        o = json.loads(area.FRAME.read_text())
+        return float(o["x"]), float(o["y"])
+    return own_origin()
+
+
+def ground_altitude() -> float | None:
+    """The altitude heights are counted from on the city's grid; None for an area with its own origin, which
+    counts them from the ground at that origin."""
+    return float(json.loads(area.FRAME.read_text())["ground_altitude_ign69"]) if area.CITY else None
 
 
 def ledger_summary() -> dict:

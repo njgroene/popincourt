@@ -11,7 +11,7 @@ import { preview } from 'vite';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const out = resolve(process.argv[2] ?? 'hours-shots'), area = process.argv[3] ?? 'paris11';
 mkdirSync(out, { recursive: true });
-const data = (f) => JSON.parse(readFileSync(resolve(root, 'dist/data', area, f), 'utf8'));
+const data = (f) => JSON.parse(readFileSync(resolve(root, `${process.env.DIST || 'dist'}/data`, area, f), 'utf8'));
 const hours = data('hours.json'), collision = data('collision.json');
 const kind = process.env.PHONE ?? '', phone = kind !== '';
 const screen = { 1: [390, 844] }[kind] ?? [1280, 720];
@@ -54,7 +54,7 @@ for (const [k, row] of collision.timed ?? []) {
   }
 }
 
-const server = await preview({ root, preview: { port: 4188, strictPort: true }, logLevel: 'error' });
+const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port: 4188, strictPort: true }, logLevel: 'error' });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 const checks = [];
 const check = (what, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${detail ? `: ${detail}` : ''}`); };

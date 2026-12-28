@@ -4,6 +4,7 @@ import * as pc from 'playcanvas';
 export interface CellEntry {
   name: string; file: string; bytes: number; triangles: number;
   bounds: [number, number, number, number]; // local minx, miny, maxx, maxy (x east, y north)
+  rows?: number;                            // a place is numbered inside its cell: what is added to find its row in hours.json
 }
 interface Index {
   title?: string;
@@ -122,7 +123,7 @@ export class World {
       const entity = (asset.resource as pc.ContainerResource).instantiateRenderEntity({ castShadows: false, receiveShadows: false });
       c.instances = [];
       for (const r of entity.findComponents('render') as pc.RenderComponent[]) {
-        for (const mi of r.meshInstances) { mi.material = this.material; c.instances.push(mi); }
+        for (const mi of r.meshInstances) { mi.material = this.material; mi.setParameter('uRow0', c.entry.rows ?? 0); c.instances.push(mi); }
       }
       this.app.root.addChild(entity);
       c.asset = asset; c.entity = entity; c.status = 'ready';
