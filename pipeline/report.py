@@ -177,6 +177,8 @@ def steps() -> list[dict]:
         made = f"{s['test_area']['places']} places in the outline ({s['test_area'].get('named', 0)} named)"
         if p:
             made += f"; {p['placed']} fronts drawn, {p['signs']['lettered']} lettered"
+            if p.get("blinds"):
+                made += f"; {p['blinds']['out']} blinds ({p['blinds']['round_a_corner']} round a corner), {p['plaques']['placed']} street plaques at {p['plaques']['corners']} corners"
         note = f"{p['low_or_short'] + p['no_front'] + p['same_bay']} places found no front of their own" if p else "fronts are placed by the export"
         return made, OK, note
 

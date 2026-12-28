@@ -569,7 +569,7 @@ def _shop_bays(rings, pois, hq, hsh):
             SHOP_PLACED["same_bay"] += 1
             continue
         slot[bay] = (kind, name, row)
-    out, signs, fronts = {}, [], []
+    out, signs, fronts, blinds = {}, [], [], []
     for key, slot in found.items():
         ri, r = key
         i = int(np.where(rings[ri][4] == r)[0][0])
@@ -587,6 +587,11 @@ def _shop_bays(rings, pois, hq, hsh):
             SHOP_PLACED["placed"] += 1
             if slot[bay][2]:
                 fronts.append((slot[bay][2], ri, r, BAY_MARGIN + (lo + n / 2) * w))
+            kind_, sh = slot[bay][0], (hsh[0] * 3 + lo * 7 + hsh[1]) % 60
+            jp = kind_ == "japanese" or (kind_ in ("restaurant", "shop") and sh % 4 < 1)      # as _sign has it: those fronts hang a noren
+            if not jp and kind_ in BLIND_SHARE and (hsh[0] * 7 + hsh[1] * 13 + lo * 29) % 100 < BLIND_SHARE[kind_] * 100:
+                blinds.append((ri, r, BAY_MARGIN + lo * w, BAY_MARGIN + (lo + n) * w, kind_, slot[bay][2], (hsh[0] * 5 + hsh[1] * 3 + lo * 11) % 251,
+                               -1 if at_start and lo == 0 else 1 if at_end and lo + n == nb else 0, lettering.clean(slot[bay][1] or "")))
             s = _sign(slot[bay][0], lo, n, hsh)
             text = lettering.clean(slot[bay][1] or "") or TRADE_WORD.get(slot[bay][0], "")
             if len(text.replace(" ", "")) < 2:
@@ -596,7 +601,7 @@ def _shop_bays(rings, pois, hq, hsh):
             else:
                 signs.append((ri, r, BAY_MARGIN + s[0] * w, BAY_MARGIN + (s[0] + s[1]) * w, text, s[2], slot[bay][2]))
         out[key] = (arr, w)
-    return out, signs, fronts
+    return out, signs, fronts, blinds
 
 
 def add_sign(m: Mesh, ring, u0, u1, text, dark, z, hsh, row=0):
@@ -647,6 +652,308 @@ def add_sign(m: Mesh, ring, u0, u1, text, dark, z, hsh, row=0):
             m.add([(p0[0], p0[1], z0), (p1[0], p1[1], z0), (p1[0], p1[1], z1), (p0[0], p0[1], z1)], nrm, col,
                   [(cx / g, cy / g), ((cx + 1) / g, cy / g), ((cx + 1) / g, (cy + 1) / g), (cx / g, (cy + 1) / g)], (row, TIMED_SIGN) if row else (0, 0), [0, 1, 2, 0, 2, 3])
     SIGNS["lettered"] += 1
+
+
+# ---- Blinds: the canvas awning (store banne) of a Paris café, rolled out over the pavement while the place is
+# open and rolled up when it shuts. Nothing of them is surveyed: which places have one, how deep it is and what
+# colour is by lot, and a café at a street corner carries its blind round the corner.
+BLUE = 94                                                   # COLOR_0 alpha (class 6): enamel blue, a street plaque's and a navy blind's
+BLIND_SHARE = {"cafe": 0.9, "bar": 0.65, "restaurant": 0.75, "bakery": 0.5, "food_shop": 0.6, "fast_food": 0.35}
+BLIND_DEEP = {"cafe": 2.4, "bar": 2.1, "restaurant": 2.4}   # m out from the wall, over where the tables stand; a shop's is short
+BLIND_SHORT = 1.25
+BLIND_CLOTH = [(103, 120, 0), (160, 120, 0), (28, 120, 0), (103, 120, 0), (BLUE, 120, 0), (160, 160, 0), (103, 103, 0),
+               (160, 120, 1), (103, 120, 1), (BLUE, 120, 1), (BLUE, BLUE, 0), (160, 120, 0), (120, 120, 0)]     # canvas, valance, striped?
+BLIND_TOP, BLIND_FALL, BLIND_VALANCE, BLIND_WRAP = 3.06, 0.27, 0.31, 5.5   # the roller's height, the fall a metre out, the valance, how far round a corner
+BLIND_CAP, BLIND_CAP_MIN = 0.17, 0.095                      # the name on the valance: a capital's height, and the least it may shrink to
+BLINDS = {"out": 0, "round_a_corner": 0, "no_room": 0, "named": 0}
+ROADWAY = None                                              # the carriageway (run sets it): a blind stops short of it
+BLIND_AT: list = []                                         # where each stands and which way it faces: for the checks and the pictures
+PLAQUE_AT: list = []
+
+
+_x2 = lambda a, b: float(a[0] * b[1] - a[1] * b[0])     # the cross product of two vectors of the plan
+
+
+def _room(p, n, want):
+    """How far a blind may reach out from p along n: short of the carriageway."""
+    if ROADWAY is None or ROADWAY.is_empty:
+        return want
+    return min(want, float(ROADWAY.distance(Point(p[0] + n[0] * 0.1, p[1] + n[1] * 0.1))) - 0.35)
+
+
+def add_blind(m: Mesh, ring, u0, u1, z, kind, row, lot, hsh, corner=0, text=""):
+    """A blind over [u0, u1] of a facade run: the roller in its box on the wall (always there), and the canvas with
+    its valance, front bar and arms (out while the place is open). `corner`: -1 or 1 when the place is at the
+    start or the end of a run that meets another street front there; a café's blind then goes on round it.
+    `text`: the place's name, lettered on the valance of each piece long enough for it."""
+    from .streetlife import _plate
+    v, L, off, tot, rid, front, street = ring[:7]
+    run, nv = ring[7], len(v)
+    um = (u0 + u1) / 2
+    ids = [i for i in range(nv) if rid[i] == run and L[i] > 1e-3 and front[i] and street[i] and off[i] <= um <= off[i] + L[i]]
+    if not ids:
+        return
+    i = ids[0]
+    lo, hi = max(u0, off[i]), min(u1, off[i] + L[i])
+    if corner < 0 and lo - off[i] < BAY_MARGIN + 0.1:                   # at a corner the blind runs to the end of the wall
+        lo = off[i]
+    if corner > 0 and off[i] + L[i] - hi < BAY_MARGIN + 0.1:
+        hi = off[i] + L[i]
+    at_a, at_b = lo - off[i] < 0.05, off[i] + L[i] - hi < 0.05          # does it reach the ends of this straight piece of wall?
+    edge = lambda k: (v[k], v[(k + 1) % nv], (v[(k + 1) % nv] - v[k]) / L[k], np.array([(v[(k + 1) % nv] - v[k])[1], -(v[(k + 1) % nv] - v[k])[0]]) / L[k])
+    a, b, d, n = edge(i)
+    pieces = [(a + d * (lo - off[i]), a + d * (hi - off[i]), d, n)]       # (from, to, along, outward), in the ring's order
+    if kind in BLIND_DEEP and corner:
+        # round the corner: the street fronts that follow, up to BLIND_WRAP metres of them
+        k, left, step = i, BLIND_WRAP, (1 if corner > 0 else -1)
+        if (corner > 0 and at_b) or (corner < 0 and at_a):
+            while left > 1.0:
+                k = (k + step) % nv
+                if k == i or L[k] < 1e-3 or not (front[k] and street[k]):
+                    break
+                a2, b2, d2, n2 = edge(k)
+                if float(pieces[-1 if step > 0 else 0][3] @ n2) < -0.2 or _x2(pieces[-1 if step > 0 else 0][2], d2) < -0.05:
+                    break                                  # a re-entrant corner, or a wall that turns back
+                take = min(L[k], left)
+                piece = (a2, a2 + d2 * take, d2, n2) if step > 0 else (b2 - d2 * take, b2, d2, n2)
+                pieces = pieces + [piece] if step > 0 else [piece] + pieces
+                left -= take
+                if take < L[k] - 1e-6:
+                    break
+    # trim the two free ends a little, and find the room
+    f0, t0, d0, n0 = pieces[0]
+    f1, t1, d1, n1 = pieces[-1]
+    pieces[0] = (f0 + d0 * 0.2, t0, d0, n0) if len(pieces) > 1 else (f0 + d0 * 0.2, t0 - d0 * 0.2, d0, n0)
+    if len(pieces) > 1:
+        pieces[-1] = (f1, t1 - d1 * 0.2, d1, n1)
+    if sum(float(np.hypot(*(t - f))) for f, t, _, _ in pieces) < 1.8:
+        BLINDS["no_room"] += 1
+        return
+    want = (BLIND_DEEP[kind] if kind in BLIND_DEEP else BLIND_SHORT) + (lot % 5) * 0.1 - 0.2
+    for f, t, _, n_ in pieces:
+        for q in (f, (f + t) / 2, t):
+            want = _room(q, n_, want)
+    if want < 0.8:
+        BLINDS["no_room"] += 1
+        return
+    cloth, val, striped = BLIND_CLOTH[lot % len(BLIND_CLOTH)]
+    col = lambda mat: (CLASS_TREE, hsh[0], hsh[1], mat)
+    zt, zo = z + BLIND_TOP, z + BLIND_TOP - BLIND_FALL * want
+    for f, t, d_, n_ in pieces:                              # the box the canvas rolls into
+        add_slab(m, Polygon([f, t, t + n_ * 0.15, f + n_ * 0.15]), zt - 0.02, zt + 0.13, col(120 if cloth != 120 else 40), bottom=True)
+    since = len(m.uv1)
+    Z2 = np.zeros((4, 2))
+
+    def sheet(pos, up, mat):
+        """A piece of canvas seen from both sides: `pos` runs along the wall, then back along the outer edge."""
+        k = len(pos)
+        fan = np.column_stack([np.zeros(k - 2, int), np.arange(1, k - 1), np.arange(2, k)])
+        m.add(pos, -up, col(mat), np.zeros((k, 2)), (0, 0), fan.ravel())
+        m.add(pos, up, col(mat), np.zeros((k, 2)), (0, 0), fan[:, ::-1].ravel())
+
+    def name(f, t, d_, n_):
+        """The place's name on the valance, in the middle of one piece; words are dropped from the end until it fits."""
+        ln, words = float(np.hypot(*(t - f))), text.split()
+        fit = lambda w: min(BLIND_CAP, (ln - 0.5) / max(lettering.width(" ".join(w)), 1e-6))
+        while len(words) > 1 and fit(words) < BLIND_CAP_MIN:
+            words = words[:-1]
+            while len(words) > 1 and words[-1] in SIGN_LINKS:
+                words = words[:-1]
+        line = " ".join(words)
+        cap = fit(words)
+        if len(line.replace(" ", "")) < 2 or ln < 1.6 or cap < BLIND_CAP_MIN:
+            return False
+        g, c, org = lettering.GRID, lettering.CELL, lettering.ORIGIN
+        lcol = (CLASS_TREE, hsh[0], hsh[1], SIGN_ALPHA[val in (120, 111)])
+        o = (f + t) / 2 - d_ * (lettering.width(line) * cap / 2) + n_ * (want + 0.015)
+        zl = zo - BLIND_VALANCE / 2 - cap / 2
+        for gi, x in lettering.layout(line):
+            x0, x1, z0, z1 = (x - org) * cap, (x - org + c) * cap, zl - org * cap, zl + (c - org) * cap
+            p0, p1 = o + d_ * x0, o + d_ * x1
+            cx, cy = gi % g, gi // g
+            m.add([(p0[0], p0[1], z0), (p1[0], p1[1], z0), (p1[0], p1[1], z1), (p0[0], p0[1], z1)], (n_[0], n_[1], 0.0), lcol,
+                  [(cx / g, cy / g), ((cx + 1) / g, cy / g), ((cx + 1) / g, (cy + 1) / g), (cx / g, (cy + 1) / g)], (0, 0), [0, 1, 2, 0, 2, 3])
+        return True
+
+    stripe, named = 0, False
+    for j, (f, t, d_, n_) in enumerate(pieces):
+        ln = float(np.hypot(*(t - f)))
+        up = np.array([n_[0] * BLIND_FALL, n_[1] * BLIND_FALL, 1.0]); up /= np.linalg.norm(up)
+        k = max(1, int(round(ln / 0.42))) if striped else 1
+        for q in range(k):
+            q0, q1 = f + (t - f) * q / k, f + (t - f) * (q + 1) / k
+            mat = cloth if stripe % 2 == 0 else val
+            stripe += 1
+            sheet([(*(q0 + n_ * 0.13), zt), (*(q1 + n_ * 0.13), zt), (*(q1 + n_ * want), zo), (*(q0 + n_ * want), zo)], up, mat)
+        sheet([(*(f + n_ * want), zo - BLIND_VALANCE), (*(t + n_ * want), zo - BLIND_VALANCE), (*(t + n_ * want), zo), (*(f + n_ * want), zo)], np.array([-n_[0], -n_[1], 0.0]), val)
+        if text:
+            named = name(f, t, d_, n_) or named
+        add_slab(m, Polygon([f + n_ * (want - 0.03), t + n_ * (want - 0.03), t + n_ * (want + 0.02), f + n_ * (want + 0.02)]), zo - 0.05, zo, col(40), bottom=True)
+        for s_ in ([0.35, ln - 0.35] if ln > 1.6 else [ln / 2]):                 # the arms under the canvas
+            _plate(m, f + d_ * s_, n_, [(0.13, BLIND_TOP - 0.1), (want, BLIND_TOP - BLIND_FALL * want - 0.03), (want, BLIND_TOP - BLIND_FALL * want - 0.08), (0.13, BLIND_TOP - 0.16)], -0.02, 0.02, z, col(40))
+        if j + 1 < len(pieces):                              # the hip over the corner, and its valance
+            c_, n2 = t, pieces[j + 1][3]
+            o1, o2 = c_ + n_ * want, c_ + n2 * want
+            mid = n_ + n2
+            mid = c_ + mid / max(np.linalg.norm(mid), 1e-6) * want * 1.02
+            hip = np.array([*(mid - c_), zo - zt]); side = np.array([*(o2 - o1), 0.0])
+            up = np.cross(side, hip); up = up / max(np.linalg.norm(up), 1e-9) * (1 if np.cross(side, hip)[2] > 0 else -1)
+            sheet([(*(c_ + (n_ + n2) * 0.07), zt), (*o1, zo), (*mid, zo), (*o2, zo)], up, cloth)
+            for e0, e1 in ((o1, mid), (mid, o2)):
+                dd = e1 - e0
+                nn = np.array([dd[1], -dd[0], 0.0]) / max(np.hypot(*dd), 1e-6)
+                sheet([(*e0, zo - BLIND_VALANCE), (*e1, zo - BLIND_VALANCE), (*e1, zo), (*e0, zo)], -nn, val)
+    if row:
+        m.stamp(since, (row, TIMED_OUT))
+    BLINDS["out"] += 1
+    BLINDS["named"] += named
+    BLINDS["round_a_corner"] += len(pieces) > 1
+    f, t, _, n_ = pieces[len(pieces) // 2]
+    BLIND_AT.append((float((f[0] + t[0]) / 2), float((f[1] + t[1]) / 2), float(n_[0]), float(n_[1]), len(pieces), kind, int(row)))
+
+
+# ---- Street plaques: the blue enamel plate in a green frame, the arrondissement in a cap over it, on the wall at
+# a street corner, one for each of the two streets. The streets' names are OpenStreetMap's; which corners have
+# one, where on the wall it sits and its size are by rule (the real ones are 0.7 to 1 m wide and hang anywhere
+# between a shop's fascia and the first floor's sill).
+PLAQUE_W, PLAQUE_H, PLAQUE_Z, PLAQUE_IN = 0.92, 0.5, 3.86, 0.78      # the plate, its foot above the pavement, its middle from the corner
+PLAQUE_RUN, PLAQUE_CHAMFER = 4.5, 6.5                               # a street front this long takes one; a cut corner is shorter than this
+PLAQUES = {"placed": 0, "corners": 0, "no_name": 0, "same_street": 0}
+STREET_WORDS = {"RUE", "BOULEVARD", "AVENUE", "PLACE", "PASSAGE", "IMPASSE", "QUAI", "COUR", "CITE", "VILLA", "SQUARE", "ALLEE", "GALERIE", "PONT", "PORT", "ROND-POINT", "CARREFOUR", "ESPLANADE", "PARVIS", "SENTIER", "CHEMIN", "VOIE", "ROUTE", "COURS", "FAUBOURG", "HAMEAU", "PASSERELLE", "PROMENADE"}
+_NAMED: list = []
+
+
+def _named_streets():
+    """(tree, lines, names) of the streets that carry a name: what a plaque can say."""
+    if not _NAMED:
+        w = osm.ways(lambda t: t.get("name") and t.get("highway") in ("primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "pedestrian", "trunk", "primary_link", "secondary_link", "tertiary_link", "service", "footway")
+                     and (t.get("highway") not in ("service", "footway") or t.get("name", "").split(" ")[0].upper() in ("PASSAGE", "COUR", "CITÉ", "IMPASSE", "VILLA", "GALERIE", "RUE", "ALLÉE", "SQUARE")))
+        lines = list(w.geometry.values)
+        arr = district.load()
+        _NAMED.extend([shapely.STRtree(lines) if lines else None, lines, [t["name"] for t in w.tags], [(g, int(n)) for g, n in zip(arr.geometry.values, arr.c_ar.values)]])
+    return _NAMED
+
+
+def _street_of(p, n, d):
+    """The named street a wall at p (outward n, along d) stands on: the nearest one that runs along the wall."""
+    tree, lines, names, _ = _named_streets()
+    if tree is None:
+        return None
+    q = Point(p[0] + n[0] * 3.0, p[1] + n[1] * 3.0)
+    best = None
+    for k in tree.query(q.buffer(38.0)):
+        ln = lines[int(k)]
+        dist = ln.distance(q)
+        if dist > 38.0 or (best is not None and dist >= best[0]):
+            continue
+        s_ = ln.project(q)
+        a_, b_ = ln.interpolate(max(s_ - 2.0, 0.0)), ln.interpolate(min(s_ + 2.0, ln.length))
+        t = np.array([b_.x - a_.x, b_.y - a_.y])
+        if np.hypot(*t) < 1e-6 or abs(float(t @ d)) / float(np.hypot(*t)) < 0.8:
+            continue                                       # it crosses the wall's line: the other street of the corner
+        best = (dist, names[int(k)])
+    return best[1] if best else None
+
+
+def add_plaque(m: Mesh, c, d, n, z, name, hsh):
+    """One plaque with its middle at c on a wall that runs along d and faces n, its foot at z."""
+    from .streetlife import _plate
+    _, _, _, arr = _named_streets()
+    here = Point(*c)
+    num = next((k for g, k in arr if g.contains(here)), None) or (min(arr, key=lambda gk: gk[0].distance(here))[1] if arr else None)
+    col = lambda mat: (CLASS_TREE, hsh[0], hsh[1], mat)
+    W, H = PLAQUE_W / 2, PLAQUE_H
+    cap = lambda k, z0: [(-0.23 * k, z0), (0.23 * k, z0), (0.21 * k, z0 + 0.085 * k), (0.13 * k, z0 + 0.155 * k), (0.0, z0 + 0.18 * k), (-0.13 * k, z0 + 0.155 * k), (-0.21 * k, z0 + 0.085 * k)]
+    _plate(m, c, d, [(-W, 0), (W, 0), (W, H), (-W, H)], -0.03, 0.0, z, col(103))
+    _plate(m, c, d, [(-W + 0.04, 0.04), (W - 0.04, 0.04), (W - 0.04, H - 0.04), (-W + 0.04, H - 0.04)], -0.04, -0.03, z, col(BLUE))
+    if num:
+        _plate(m, c, d, cap(1.0, H - 0.005), -0.03, 0.0, z, col(103))
+        _plate(m, c, d, cap(0.8, H), -0.04, -0.03, z, col(BLUE))
+    words = lettering.clean(name).split()
+    lines = []
+    if len(words) > 1 and words[0] in STREET_WORDS:
+        lines.append((words[0], 0.062))
+        words = words[1:]
+    room = PLAQUE_W - 0.2
+    rest = " ".join(words)
+    if lettering.width(rest) * 0.085 > room and len(words) > 1:      # a long name on two lines, as evenly as it splits
+        k = min(range(1, len(words)), key=lambda k: max(lettering.width(" ".join(words[:k])), lettering.width(" ".join(words[k:]))))
+        lines += [(" ".join(words[:k]), 0.1), (" ".join(words[k:]), 0.1)]
+    else:
+        lines.append((rest, 0.125))
+    lines = [(t, min(cap_, room / max(lettering.width(t), 1e-6))) for t, cap_ in lines if t]
+    gap = 0.04
+    tall = sum(cap_ for _, cap_ in lines) + gap * (len(lines) - 1)
+    y = z + H / 2 + tall / 2
+    g, cell, org = lettering.GRID, lettering.CELL, lettering.ORIGIN
+    ink = (CLASS_TREE, hsh[0], hsh[1], SIGN_LIGHT)
+
+    def write(text, cap_, foot):
+        o = np.asarray(c, float) - d * (lettering.width(text) * cap_ / 2) + n * 0.047
+        for gi, x in lettering.layout(text):
+            x0, x1, z0, z1 = (x - org) * cap_, (x - org + cell) * cap_, foot - org * cap_, foot + (cell - org) * cap_
+            p0, p1 = o + d * x0, o + d * x1
+            cx, cy = gi % g, gi // g
+            m.add([(p0[0], p0[1], z0), (p1[0], p1[1], z0), (p1[0], p1[1], z1), (p0[0], p0[1], z1)], (n[0], n[1], 0.0), ink,
+                  [(cx / g, cy / g), ((cx + 1) / g, cy / g), ((cx + 1) / g, (cy + 1) / g), (cx / g, (cy + 1) / g)], (0, 0), [0, 1, 2, 0, 2, 3])
+
+    for text, cap_ in lines:
+        y -= cap_
+        write(text, cap_, y)
+        y -= gap
+    if num:
+        write(f"{num}E ARR", 0.05, z + H + 0.035)
+    PLAQUES["placed"] += 1
+    PLAQUE_AT.append((float(c[0]), float(c[1]), float(n[0]), float(n[1]), name))
+
+
+def add_plaques(m: Mesh, rings, gof, hof, hsh):
+    """The plaques of one building: at each corner where two of its street fronts meet (straight on, or across a
+    cut corner), one on each front, if the two fronts stand on streets of different names."""
+    for ri, (v, L, off, tot, rid, front, street) in enumerate(rings):
+        nv = len(v)
+        seq = []                                          # the runs in the ring's order: [run id, edges]
+        for i in range(nv):
+            if L[i] < 1e-3:
+                continue
+            if seq and seq[-1][0] == rid[i]:
+                seq[-1][1].append(i)
+            else:
+                seq.append([int(rid[i]), [i]])
+        if len(seq) > 1 and seq[0][0] == seq[-1][0]:
+            seq[0][1] = seq.pop()[1] + seq[0][1]
+        if len(seq) < 2:
+            continue
+        long_ = lambda r: all(front[i] and street[i] for i in r[1]) and sum(L[i] for i in r[1]) >= PLAQUE_RUN
+        cut = lambda r: all(front[i] and street[i] for i in r[1]) and sum(L[i] for i in r[1]) < PLAQUE_CHAMFER
+        for k, A in enumerate(seq):
+            if not long_(A):
+                continue
+            B = seq[(k + 1) % len(seq)]
+            if not long_(B) and cut(B) and len(seq) > 2:
+                B = seq[(k + 2) % len(seq)]
+            if B is A or not long_(B):
+                continue
+            ia, ib = A[1][-1], B[1][0]
+            da, db = (v[(ia + 1) % nv] - v[ia]) / L[ia], (v[(ib + 1) % nv] - v[ib]) / L[ib]
+            turn = float(np.degrees(np.arctan2(_x2(da, db), da @ db)))
+            if not 40.0 <= turn <= 140.0 or L[ia] < 1.7 or L[ib] < 1.7:      # a convex corner, and room on both walls
+                continue
+            if min(hof(ri, A[0]), hof(ri, B[0])) < PLAQUE_Z + PLAQUE_H + 0.6:
+                continue
+            na, nb_ = np.array([da[1], -da[0]]), np.array([db[1], -db[0]])
+            ca = v[(ia + 1) % nv] - da * min(PLAQUE_IN, L[ia] / 2)
+            cb = v[ib] + db * min(PLAQUE_IN, L[ib] / 2)
+            name_a, name_b = _street_of(ca, na, da), _street_of(cb, nb_, db)
+            PLAQUES["corners"] += 1
+            if not name_a or not name_b:
+                PLAQUES["no_name"] += 1
+                continue
+            if name_a == name_b:
+                PLAQUES["same_street"] += 1
+                continue
+            add_plaque(m, ca, da, na, gof(ri, A[0]) + PLAQUE_Z, name_a, hsh)
+            add_plaque(m, cb, db, nb_, gof(ri, B[0]) + PLAQUE_Z, name_b, hsh)
 
 
 def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, prof=None, shape=None, pois=None, zfun=None):
@@ -712,7 +1019,7 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, 
                         FOOT["sloping_followed"] += dev > FOOT_SLOPE
     gof = lambda ri, k: foot.get((ri, int(k)), ground)
     hof = lambda ri, k: float(np.floor((roof - gof(ri, k)) * 8) / 8)
-    coded, signs, fronts = _shop_bays(rings, pois, hof, hsh) if pois and not soffit else ({}, [], [])
+    coded, signs, fronts, blinds = _shop_bays(rings, pois, hof, hsh) if pois and not soffit else ({}, [], [], [])
     for row, ri, r, uc in fronts:            # where each numbered front stands, and which way it faces
         v, L, off, tot, rid, front, street = rings[ri]
         for i in range(len(v)):
@@ -767,6 +1074,10 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, 
         if (ri, int(run)) in slope:   # a stretched ground floor carries its fascia with it
             zf += (float(np.interp((u0 + u1) / 2, *slope[(ri, int(run))])) - gof(ri, run)) * (1 - zf / GROUND_FLOOR)
         add_sign(m, (*rings[ri], run), u0, u1, text, dark, gof(ri, run) + zf - SIGN_CAP / 2, hsh, row)
+    for ri, run, u0, u1, kind_, row, lot, corner, text in blinds:
+        add_blind(m, (*rings[ri], run), u0, u1, gof(ri, run), kind_, row, lot, hsh, corner, text)
+    if not soffit and zfun is not None:
+        add_plaques(m, rings, gof, hof, hsh)
     verts, tri = _triangulate(poly)
     if len(tri):
         if prof:
@@ -1814,6 +2125,10 @@ def run(force: bool = False) -> dict:
         SHOP_PLACED[k] = 0
     for k in SIGNS:
         SIGNS[k] = 0
+    for d_ in (BLINDS, PLAQUES):
+        for k in d_:
+            d_[k] = 0
+    BLIND_AT.clear(); PLAQUE_AT.clear()
     FOOT.update(runs=0, moved_over_30cm=0, sloping=0, sloping_followed=0)
     STEEP.clear()
     ROOF_DETAIL.update(dormers=0, chimneys=0)
@@ -2061,7 +2376,10 @@ def run(force: bool = False) -> dict:
                    "profile": [[a, round(zz + lm["ground"] - z0 + KERB, 3)] for a, zz in pc["profile"]]} for lm in spans if lm.get("walk") for pc in lm["walk"]["pieces"]],
         "cells": entries,
     }
-    (shops.STATS.parent / "shops_placed.json").write_text(json.dumps({**SHOP_PLACED, "signs": SIGNS, "fronts_on_local_ground": {**{k: int(v) for k, v in FOOT.items()},
+    (shops.STATS.parent / "shops_placed.json").write_text(json.dumps({**SHOP_PLACED, "signs": SIGNS, "blinds": BLINDS, "plaques": PLAQUES,
+                                                                 "blind_at": [[round(x - ox, 1), round(y - oy, 1), round(nx, 2), round(ny, 2), k, kind, row] for x, y, nx, ny, k, kind, row in BLIND_AT],
+                                                                 "plaque_at": [[round(x - ox, 1), round(y - oy, 1), round(nx, 2), round(ny, 2), name] for x, y, nx, ny, name in PLAQUE_AT],
+                                                                 "fronts_on_local_ground": {**{k: int(v) for k, v in FOOT.items()},
                                                                  "sloping_on_streets": sum(1 for t in STEEP if t[5]), "sloping_on_streets_followed": sum(1 for t in STEEP if t[5] and t[4]),
                                                                  "by_depth_on_streets": {f"{lo}-{hi} m": sum(1 for t in STEEP if t[5] and lo <= t[0] < hi) for lo, hi in ((0.3, 0.5), (0.5, 0.8), (0.8, 1.2), (1.2, 9))},
                                                                  "steepest_on_streets": [[d, round(x - ox, 1), round(y - oy, 1), round(yaw), f] for d, x, y, yaw, f, st in sorted(STEEP, reverse=True) if st][:40]}, "roof_detail": ROOF_DETAIL}, indent=1))
