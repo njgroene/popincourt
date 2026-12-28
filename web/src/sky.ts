@@ -16,6 +16,7 @@ interface Choice { live: boolean; hour: Hour; weather: Weather; trees: Trees }
 
 const HOURS: Hour[] = ['now', 'day', 'dusk', 'night'], WEATHERS: Weather[] = ['clear', 'rain', 'snow'], TREES: Trees[] = ['green', 'autumn', 'bare'];
 const FIXED: Record<string, number> = { day: 0, dusk: 0.5, night: 1 };   // the light of a picture taken by a script
+const GLYPHS: Record<string, string> = { clear: '\u2600\ufe0e', rain: '\u2602\ufe0e', snow: '\u2744\ufe0e' };
 const WORDS: Record<string, string> = { now: 'Now', day: 'Day', dusk: 'Dusk', night: 'Night', clear: 'Clear', rain: 'Rain', snow: 'Snow', green: 'Green', autumn: 'Autumn', bare: 'Bare' };
 const KEY = 'popincourt-sky';
 // Paris, to two decimals: the same for every visitor and every area
@@ -290,8 +291,31 @@ export class Sky {
   private menu() {
     const box = this.box = document.createElement('div');
     box.id = 'sky';
-    box.innerHTML = '<button type="button"></button><div class="sheet"><a class="now" href="#">Paris now<small></small></a></div>';
+    box.innerHTML = '<button type="button"></button><div class="quick"></div><div class="sheet"><a class="now" href="#">Paris now<small></small></a>'
+      + '<label class="time"><input type="range" min="0" max="1435" step="5" aria-label="The hour of the day"><output></output></label></div>';
     const sheet = box.querySelector('.sheet') as HTMLElement;
+    // the hour, by hand: the slider stops the clock at an hour of today, as the address can
+    const slider = box.querySelector('input') as HTMLInputElement;
+    slider.addEventListener('input', () => {
+      if (this.choice.live) this.leaveLive();
+      this.choice.live = false; this.fixed = false;
+      clock.pinned = true;
+      clock.set(Number(slider.value));
+      this.apply();
+    });
+    // the weather, one tap away under the clock
+    const quick = box.querySelector('.quick') as HTMLElement;
+    for (const k of WEATHERS) {
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.key = k; b.textContent = GLYPHS[k]; b.title = WORDS[k]; b.setAttribute('aria-label', WORDS[k]);
+      b.addEventListener('click', () => {
+        if (this.choice.live) this.leaveLive();
+        this.choice.live = false; this.fixed = false;
+        this.choice.weather = k;
+        if (k === 'snow' && this.choice.trees === 'green') this.choice.trees = 'bare';
+        this.apply();
+      });
+      quick.appendChild(b);
+    }
     const row = (name: string, keys: string[], pick: (k: string) => void) => {
       const r = document.createElement('div'); r.className = 'row'; r.dataset.name = name;
       for (const k of keys) {
@@ -337,6 +361,10 @@ export class Sky {
     this.box.querySelector('button')!.textContent = `${hour}${weather} ▾`;
     this.box.querySelector('.now')!.classList.toggle('on', c.live);
     this.box.querySelector('small')!.textContent = c.live && t.live ? `${t.text} · ${this.live?.text ?? 'asking…'}` : 'the hour and the weather as they are';
+    const slider = this.box.querySelector('input') as HTMLInputElement;
+    if (document.activeElement !== slider || Math.abs(Number(slider.value) - t.minutes) > 5) slider.value = String(t.minutes);
+    this.box.querySelector('output')!.textContent = time;
+    for (const b of Array.from(this.box.querySelectorAll('.quick button[data-key]')) as HTMLElement[]) b.classList.toggle('on', b.dataset.key === this.weather);
     for (const a of Array.from(this.box.querySelectorAll('.row[data-name] a')) as HTMLElement[]) {
       const name = a.parentElement!.dataset.name as 'hour' | 'weather' | 'trees';
       a.classList.toggle('on', !c.live && !(name === 'hour' && clock.pinned) && c[name] === a.dataset.key);

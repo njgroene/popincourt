@@ -1,5 +1,6 @@
 import { Hours, type HoursFile } from './hours';
 import { Life } from './life';
+import { Sound } from './sound';
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { clock } from './clock';
@@ -14,7 +15,7 @@ import { Metro, type Net } from './metro';
 import { Markets, when, type Market } from './markets';
 import { World } from './world';
 
-const EYE = 1.65, WALK = 1.4, RUN = 8.0, RADIUS = 0.3;
+const EYE = 1.65, WALK = 1.4, RUN = 6.0, RADIUS = 0.3;
 const params = new URLSearchParams(location.search);
 const num = (k: string, d: number) => (params.has(k) ? Number(params.get(k)) : d);
 
@@ -181,7 +182,7 @@ async function main() {
   const touch = 'ontouchstart' in window;
   hint.textContent = touch
     ? 'Left thumb: walk, push further to run · right thumb: look · tap the map to open it, pinch it to zoom, drag it to move it, hold it to aim and let go to jump there'
-    : 'Click to look · WASD to walk · Shift to run · H: readout · L: look pass / grey-box · M: map · K: markets outside their hours · E at a métro entrance: ride · wheel on the map to zoom, drag to move it, hold to aim and release to jump there';
+    : 'Click to look · WASD to walk · Shift to run · H: readout · L: look pass / grey-box · M: map · K: markets outside their hours · N: sound · E at a métro entrance: ride · wheel on the map to zoom, drag to move it, hold to aim and release to jump there';
   const credit = document.getElementById('credit')!;   // the data's attribution stays on screen
   const sources = credit.textContent ?? '';
   clock.parse(params.get('when'));   // ?when=thu-0930: the one clock, stopped at a day and an hour
@@ -198,6 +199,7 @@ async function main() {
   const hours = weeks?.places ? new Hours(device, look.meshMaterial, collision, weeks, () => sky.scripted && !clock.pinned) : null;
   // what moves in the street (life.ts); ?show= sets its models out in a row for a picture
   const life = new Life(app, base, ver, look.meshMaterial, (x, y) => world.groundAt(x, y));
+  const sound = new Sound(collision.shapes.trees ?? [], !params.has('shot') && !params.has('fly') && params.get('sound') !== 'off');
   let shown = !(params.has('show') || params.has('walk') || params.has('drive'));
   life.init().then(async (ok) => {
     if (!ok) return;
@@ -288,6 +290,7 @@ async function main() {
 
     { const out = life.push(px, py); if (out) [px, py] = collision.move(out[0], out[1], 0, 0, RADIUS); }
     life.update(dt, px, py, fly ? flyPose(flyManual ?? flyClock).yaw : controls.yaw);
+    sound.update(dt, px, py, controls.yaw, life.heard, sky.weather, sky.state.night, life.traffic);
     if (!fly) minimap.update(px, py, controls.yaw);
     if (menu?.here && frames % 30 === 0) menu.here(px, py);
     if (metro && frames % 12 === 0) metro.update(px, py);
@@ -302,7 +305,7 @@ async function main() {
     settledFrames = world.settled(px, py) && markets.settled && shown ? settledFrames + 1 : 0;
     (window as never as Record<string, unknown>).__state = {
       ready: settledFrames > 20, settled: settledFrames, frames, frameMs, x: px, y: py, z: standZ, draws: stats.draws, tris: stats.tris,
-      map: minimap.open, markets: markets.state, hours: hours?.state ?? null, life: life.state, cells: world.counts, passes: look.fullScreenPasses, look: look.enabled, device: device.deviceType, sun: sky.sunState, clock: clock.now().text, live: clock.now().live, sky: sky.state,
+      map: minimap.open, markets: markets.state, hours: hours?.state ?? null, life: life.state, sound: sound.state, cells: world.counts, passes: look.fullScreenPasses, look: look.enabled, device: device.deviceType, sun: sky.sunState, clock: clock.now().text, live: clock.now().live, sky: sky.state,
     };
     if (showHud && frames % 10 === 0) {
       const n = world.counts;

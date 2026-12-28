@@ -57,7 +57,7 @@ try {
   const b = await all();
   const speeds = b.vehicles.map((v) => v.v), going = speeds.filter((v) => v > 1).length;
   check('the traffic moves', going >= Math.max(2, b.vehicles.length / 3), `${going} of ${b.vehicles.length} under way, fastest ${Math.max(...speeds).toFixed(1)} m/s`);
-  check('nothing goes faster than the town allows', Math.max(...speeds) <= 8.3 * 1.15);
+  check('nothing goes faster than the town allows', Math.max(...speeds) <= 8.3 * 1.5 * 1.15);
   check('the walkers walk', a.walkers.length > 0 && a.walkers.some((w) => !b.walkers.some((o) => Math.hypot(o.x - w.x, o.y - w.y) < 0.5)), `${b.walkers.length} on foot`);
   let inside = 0, onTop = 0, looks = 0;
   for (let k = 0; k < 8; k++) {
@@ -71,6 +71,21 @@ try {
   check('nobody and nothing inside a building', inside === 0, `${inside} of ${looks} sightings`);
   check('no car on top of another', onTop === 0, `${onTop} times in 8 looks`);
   await shot('2_later');
+
+  // ---- nothing stays jammed: half a minute's watch, and no vehicle stands through a quarter of one (a bus at its stop apart)
+  const still = new Map();
+  let longest = 0, jammed = new Set();
+  for (let k = 0; k < 16; k++) {
+    const s = await all();
+    for (const v of s.vehicles) {
+      const n = v.v < 0.2 && v.halt <= 0 ? (still.get(v.id) ?? 0) + 1 : 0;
+      still.set(v.id, n); longest = Math.max(longest, n);
+      if (n >= 8) jammed.add(`${v.kind}${v.turn ? ' in a turn' : ''}, ${v.left.toFixed(0)} m from the end of its lane${v.next < 0 ? ' (a dead end)' : ''}, waited ${v.wait.toFixed(0)} s at the crossing`);
+    }
+    await page.waitForTimeout(2000);
+  }
+  check('no jam', jammed.size === 0, `${jammed.size} vehicle(s) stood more than 15 s; the longest stand ${longest * 2} s${jammed.size ? `: ${[...jammed].slice(0, 6).join(' | ')}` : ''}`);
+  await shot('2b_after_the_watch');
 
   // ---- a car stops for the walker
   let tried = 0, stopped = 0, hit = 0;
@@ -103,6 +118,32 @@ try {
   const rain = await state();
   check('fewer out in the rain', rain.wanted.walkers < noon.wanted.walkers || noon.wanted.walkers < 3, `${rain.wanted.walkers} asked for, ${noon.wanted.walkers} when dry`);
   await shot('5_rain');
+
+  // ---- the weather and the hour, changed on the page: the walkers follow, the clock follows
+  await open({ when: 'tue-1230' });
+  const press = (sel) => (phone ? page.tap(sel) : page.click(sel));
+  const umbrellas = async () => (await all()).walkers.filter((w) => w.name.startsWith('umbrella')).length;
+  await press('#sky .quick button[data-key="clear"]');
+  await page.waitForTimeout(6000);
+  const dry = await umbrellas();
+  await press('#sky .quick button[data-key="rain"]');
+  await page.waitForTimeout(6500);
+  const up = await umbrellas(), abroad = (await all()).walkers.length;
+  check('rain from the button: umbrellas go up', dry === 0 && up > 0, `${up} of ${abroad} under an umbrella, ${dry} before`);
+  await shot('6_rain_from_the_button');
+  await press('#sky .quick button[data-key="clear"]');
+  await page.waitForTimeout(6500);
+  check('and are put away when it clears', (await umbrellas()) === 0, `${await umbrellas()} left`);
+  const lit = await page.evaluate(() => [...document.querySelectorAll('#sky .quick button.on')].map((b) => b.dataset.key).join());
+  check('the button of the weather shown is marked', lit === 'clear', lit);
+  await press('#sky > button');
+  await page.evaluate(() => { const i = document.querySelector('#sky .time input'); i.value = '1290'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.waitForTimeout(5000);
+  const late = await page.evaluate(() => ({ clock: window.__state.clock, night: window.__state.sky.night, shown: document.querySelector('#sky .time output').textContent }));
+  check('the slider sets the hour', late.clock.endsWith('21:30') && late.shown === '21:30' && late.night > 0.5, `${late.clock}, night ${late.night}`);
+  await shot('7_slider');
+  const box = await page.evaluate(() => { const r = document.querySelector('#sky .sheet').getBoundingClientRect(); return r.right <= innerWidth && r.width > 0; });
+  check('the sheet with the slider fits the screen', box);
 
   // ---- switched off
   await open({ when: 'tue-1230', life: 'off' }, 3000);

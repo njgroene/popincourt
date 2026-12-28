@@ -24,6 +24,7 @@ from .streetlife import CAR, DARK, _disc, _plate, add_bicycle
 
 DIR = OUT / "life"
 PALE, GLASS, WOOD, GREEN, RED, YELLOW, METAL = 120, 64, 80, 103, 160, 111, 40   # COLOR_0 alpha: the paints of look.ts
+HEAD, TAIL = 133, 176     # the glass of a head lamp and of a tail lamp: pale and red by day, lit at night (look.ts lights these two paints)
 O, U = np.zeros(2), np.array([1.0, 0.0])
 
 
@@ -186,8 +187,8 @@ def car(m, hsh=(0, 0), scale=1.0, kind="saloon"):
         _plate(m, O, U, np.array(q) * k, -w / 2 + 0.22, w / 2 - 0.22, 0.0, glass)
     front, back = body[2][0] * scale, body[-1][0] * scale
     for y in (-0.55, 0.55):
-        slab(m, front - 0.03, front + 0.012, 0.52, 0.64, y - 0.16, y + 0.16, (6, *hsh, PALE))                       # head lamps
-        slab(m, back - 0.012, back + 0.03, 0.56, 0.68, y - 0.16, y + 0.16, (6, *hsh, RED))                          # tail lamps
+        slab(m, front - 0.03, front + 0.03, 0.48, 0.70, y - 0.21, y + 0.21, (6, *hsh, HEAD))                       # head lamps
+        slab(m, back - 0.03, back + 0.03, 0.54, 0.72, y - 0.20, y + 0.20, (6, *hsh, TAIL))                         # tail lamps
     slab(m, back - 0.03, front + 0.03, 0.26, 0.36, -w / 2 - 0.01, w / 2 + 0.01, dark)                               # sills and bumpers
     for s in (-1.17 * scale, 1.15 * scale):
         wheel(m, s, 0.30, -w / 2 - 0.02, w / 2 + 0.02, hsh)
@@ -200,8 +201,8 @@ def van(m, hsh=(0, 0)):
     _plate(m, O, U, [(1.66, 1.10), (1.36, 1.72), (0.62, 1.72), (0.62, 1.10)], -w / 2 - 0.012, w / 2 + 0.012, 0.0, glass)                       # the cab's windows
     _plate(m, O, U, [(1.76, 1.08), (1.40, 1.78), (1.37, 1.78), (1.73, 1.08)], -w / 2 + 0.16, w / 2 - 0.16, 0.0, glass)                         # the windscreen
     for y in (-0.6, 0.6):
-        slab(m, 2.26, 2.312, 0.56, 0.70, y - 0.17, y + 0.17, (6, *hsh, PALE))
-        slab(m, -2.262, -2.22, 0.60, 0.90, y - 0.10, y + 0.10, (6, *hsh, RED))
+        slab(m, 2.26, 2.33, 0.52, 0.76, y - 0.22, y + 0.22, (6, *hsh, HEAD))
+        slab(m, -2.262, -2.22, 0.60, 0.90, y - 0.10, y + 0.10, (6, *hsh, TAIL))
     slab(m, -2.28, 2.33, 0.26, 0.38, -w / 2 - 0.01, w / 2 + 0.01, dark)
     for s in (-1.45, 1.50):
         wheel(m, s, 0.33, -w / 2 - 0.02, w / 2 + 0.02, hsh)
@@ -228,8 +229,8 @@ def bus(m, hsh=(0, 0)):
     slab(m, a - 0.12, a - 0.094 + 0.02, 2.52, 2.86, -0.80, 0.80, (6, *hsh, YELLOW))                                 # where the line's number shows
     slab(m, -a - 0.016, -a + 0.01, 1.50, 2.36, -1.0, 1.0, glass)                                                    # the rear window
     for y in (-0.85, 0.85):
-        slab(m, a - 0.01, a + 0.016, 0.66, 0.84, y - 0.2, y + 0.2, pale)
-        slab(m, -a - 0.016, -a + 0.01, 0.9, 1.3, y - 0.12, y + 0.12, (6, *hsh, RED))
+        slab(m, a - 0.01, a + 0.03, 0.62, 0.90, y - 0.26, y + 0.26, (6, *hsh, HEAD))
+        slab(m, -a - 0.016, -a + 0.01, 0.9, 1.3, y - 0.12, y + 0.12, (6, *hsh, TAIL))
     for s in (a - 2.75, -a + 3.3):
         wheel(m, s, 0.49, -w / 2 - 0.02, w / 2 + 0.02, hsh)
 
@@ -418,25 +419,13 @@ def net() -> dict:
             trim = min(TRIM + off, 0.3 * ln.length)
             pts = _offset(np.asarray(_cut(ln, trim, trim).simplify(0.25).coords), off)
             lanes.append({"a": a_, "b": b_, "pts": pts, "len": float(np.linalg.norm(np.diff(pts, axis=0), axis=1).sum()), "q": 0.0 if only_bus else q,
-                          "v": pace, "only": only_bus, "twin": None if one else len(lanes) + (1 if a_ == a else -1), "bus": set(), "stops": [], "name": t.get("name", "")})
-    # a lane that leads nowhere but back is taken out, and then those that led only to it: nothing drives into a dead end
-    alive = [True] * len(lanes)
-    while True:
-        out = defaultdict(list)
-        for i, e in enumerate(lanes):
-            if alive[i]:
-                out[e["a"]].append(i)
-        dead = [i for i, e in enumerate(lanes) if alive[i] and not any(j != e["twin"] for j in out[e["b"]])]
-        if not dead:
-            break
-        for i in dead:
-            alive[i] = False
-    drawn_km = sum(e["len"] for e in lanes) / 1000
-    renum = {i: k for k, i in enumerate(i for i in range(len(lanes)) if alive[i])}
-    lanes = [e for i, e in enumerate(lanes) if alive[i]]
+                          "v": pace, "only": only_bus, "ring": t.get("junction") in ("roundabout", "circular"), "twin": None if one else len(lanes) + (1 if a_ == a else -1), "bus": set(), "stops": [], "name": t.get("name", "")})
+    # a lane that leads nowhere but back (a dead end, or the area's edge) is kept: a car drives to its end and is gone
     out = defaultdict(list)
     for i, e in enumerate(lanes):
         out[e["a"]].append(i)
+    ends = sum(e["len"] for e in lanes if not any(j != e["twin"] for j in out[e["b"]]))
+    renum = {i: i for i in range(len(lanes))}
 
     # ---- the buses: each stop on the lane that passes it, and the lanes between two stops of one line
     stops = osm.nodes(lambda t: t.get("highway") == "bus_stop" and t.get("route_ref"))
@@ -516,15 +505,15 @@ def net() -> dict:
         "units": "decimetres, local x east and y north",
         "week": {k: busy.get("city", {}).get(k, []) for k in ("cars", "bikes")},
         "lines": refs,
-        # a lane: [from, to, the lane the other way or -1, cars an hour by day, pace in dm/s, 1 when for buses only, lines, stops, points]
-        "lanes": [[nid(("r", e["a"])), nid(("r", e["b"])), renum.get(e["twin"], -1) if e["twin"] is not None else -1, int(round(e["q"])), int(round(e["v"] * 10)), int(e["only"]),
+        # a lane: [from, to, the lane the other way or -1, cars an hour by day, pace in dm/s, 1 when for buses only + 2 when part of a roundabout, lines, stops, points]
+        "lanes": [[nid(("r", e["a"])), nid(("r", e["b"])), renum.get(e["twin"], -1) if e["twin"] is not None else -1, int(round(e["q"])), int(round(e["v"] * 10)), int(e["only"]) + 2 * int(e["ring"]),
                    [refs.index(r) for r in sorted(e["bus"])], [[int(round(s * 10)), [refs.index(r) for r in rr]] for s, rr in e["stops"]], dm(e["pts"])] for e in lanes],
         # a path: [from, to, 1 when it is a crossing, how far to either side of it a walker may keep, points]
         "paths": [[nid(("w", w["a"])), nid(("w", w["b"])), w["c"], int(round(w["room"] * 10)), dm(w["line"].coords)] for w in walks],
     }
     DIR.mkdir(parents=True, exist_ok=True)
     (DIR / "net.json").write_text(json.dumps(data, separators=(",", ":")))
-    stats = {"lanes": len(lanes), "lanes_km": round(sum(e["len"] for e in lanes) / 1000, 1), "dead_end_km": round(drawn_km - sum(e["len"] for e in lanes) / 1000, 1),
+    stats = {"lanes": len(lanes), "lanes_km": round(sum(e["len"] for e in lanes) / 1000, 1), "dead_end_km": round(ends / 1000, 1),
              "counted": counted, "bus_lines": refs, "bus_stops": sum(len(e["stops"]) for e in lanes), "bus_stops_listed": int(len(stops)),
              "bus_km": round(sum(e["len"] for e in lanes if e["bus"]) / 1000, 1),
              "paths": len(walks), "paths_km": round(sum(w["line"].length for w in walks) / 1000, 1), "crossings": sum(w["c"] for w in walks),

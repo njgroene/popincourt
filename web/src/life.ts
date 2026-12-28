@@ -13,15 +13,15 @@ import { clock } from './clock';
 
 interface Model { file: string; triangles: number; length: number; height: number }
 interface Line { p: Float32Array; cum: Float32Array; len: number }
-interface Lane extends Line { a: number; b: number; twin: number; q: number; v: number; only: boolean; lines: number[]; stops: [number, number[]][]; mx: number; my: number }
+interface Lane extends Line { a: number; b: number; twin: number; q: number; v: number; only: boolean; rank: number; lines: number[]; stops: [number, number[]][]; mx: number; my: number }
 interface Path extends Line { a: number; b: number; crossing: boolean; room: number; mx: number; my: number }
 interface Turn { x0: number; y0: number; x1: number; y1: number; x2: number; y2: number; x3: number; y3: number; len: number; t: number }
 interface Vehicle {
   kind: 'car' | 'bus' | 'bike'; e: pc.Entity; lane: number; next: number; s: number; v: number; turn: Turn | null; half: number; wide: number; side: number;
-  x: number; y: number; hx: number; hy: number; line: number; halt: number; served: number; stuck: number; bold: number; pace: number;
+  x: number; y: number; hx: number; hy: number; line: number; halt: number; served: number; stuck: number; bold: number; pace: number; wait: number; from: number; at: number; gone: number; id: number;
 }
 interface Walker {
-  poses: pc.Entity[]; stand: pc.Entity; path: number; dir: number; s: number; walked: number; speed: number; side: number; stride: number;
+  name: string; dress: number; poses: pc.Entity[]; stand: pc.Entity; path: number; dir: number; s: number; walked: number; speed: number; side: number; stride: number;
   x: number; y: number; hx: number; hy: number; held: number; crossing: boolean;
 }
 
@@ -29,9 +29,10 @@ const CARS = ['car_a', 'car_b', 'car_c', 'car_d', 'car_e', 'car_f', 'car_g', 'ca
 const WALKERS = ['walker_a', 'walker_b', 'walker_c', 'walker_d', 'walker_e', 'walker_f', 'walker_g', 'walker_h', 'walker_i', 'walker_j'];
 // people on foot through the day, against the busiest hour: no count of them is published, so this is a rule
 const ON_FOOT = [0.12, 0.08, 0.05, 0.03, 0.03, 0.06, 0.15, 0.4, 0.75, 0.7, 0.65, 0.75, 1, 0.95, 0.75, 0.7, 0.8, 0.95, 1, 0.9, 0.7, 0.5, 0.35, 0.2];
-const NEAR = 170, FAR = 220;          // m: vehicles are set down within NEAR of the walker and taken away beyond FAR
+const NEAR = 300, FAR = 360;          // m: vehicles are set down within NEAR of the walker and taken away beyond FAR
 const NEAR_FOOT = 85, FAR_FOOT = 110;
-const LIVELY = 2.4;                    // the street a little busier than the counts make it: it is the life near one that is seen
+const LIVELY = 6;
+const BRISK = 1.5;                     // the traffic against the pace the network gives (30 km/h on a boulevard): the walker can run, and a car must still pass them                    // the street a little busier than the counts make it: it is the life near one that is seen
 const out4 = [0, 0, 0, 0];
 
 function line(dm: number[]): Line {
@@ -72,18 +73,23 @@ export class Life {
   private night: boolean[] = [];        // for each bus line: a night line
   private week = { cars: [] as number[], bikes: [] as number[] };
   private vehicles: Vehicle[] = [];
+  private serial = 0;
+  private taken = new Map<number, Vehicle>();   // the crossings a vehicle is on: one at a time goes over, and those behind it from its own lane
   private walkers: Walker[] = [];
   private nearLanes: Lane[] = [];
   private nearPaths: Path[] = [];
-  private tick = 0; private look = 0; private fresh = 2; private lx = 1e9; private ly = 1e9;
-  private most = { cars: 26, bikes: 6, buses: 2, walkers: 40 };
+  private room = 1; private frame = 0.017; private judge = 3;   // how much of `most` the device has shown it can carry
+  private sky = ''; private tick = 0; private look = 0; private fresh = 2; private lx = 1e9; private ly = 1e9;
+  private most = { cars: 80, bikes: 10, buses: 3, walkers: 80 };
   private wanted = { cars: 0, bikes: 0, buses: 0, walkers: 0 };
   /** Rain or snow: fewer people out, and umbrellas up. */
   weather: () => string = () => 'clear';
+  /** The hour's traffic against the week's busiest hour, for the hum of the town. */
+  traffic = 0.5;
+  get heard(): Vehicle[] { return this.vehicles; }
   on = true;
 
   constructor(private app: pc.AppBase, private base: string, private ver: string, private material: pc.Material, private groundAt: (x: number, y: number) => number) {
-    if ('ontouchstart' in window) this.most = { cars: 14, bikes: 4, buses: 1, walkers: 22 };
   }
 
   async init(): Promise<boolean> {
@@ -99,7 +105,7 @@ export class Life {
     this.night = (net.lines as string[]).map((n) => n.startsWith('N'));
     for (const [a, b, twin, q, v, only, lines, stops, pts] of net.lanes as [number, number, number, number, number, number, number[], [number, number[]][], number[]][]) {
       const l = line(pts);
-      this.lanes.push({ ...l, a, b, twin, q, v: v / 10, only: !!only, lines, stops: stops.map(([s, r]) => [s / 10, r]), mx: along(l, l.len / 2)[0], my: out4[1] });
+      this.lanes.push({ ...l, a, b, twin, q, v: (v / 10) * BRISK, only: !!(only & 1), rank: only & 2 ? 1e6 : q + 30, lines, stops: stops.map(([s, r]) => [s / 10, r]), mx: along(l, l.len / 2)[0], my: out4[1] });
       (this.leaving[a] ??= []).push(this.lanes.length - 1);
     }
     for (const [a, b, c, room, pts] of net.paths as [number, number, number, number, number[]][]) {
@@ -153,17 +159,18 @@ export class Life {
     const part = (t.minutes % 60) / 60, nextHour = (hour + 1) % 168;
     const at = (w: number[], d: number) => (w.length === 168 ? w[hour] * (1 - part) + w[nextHour] * part : d);
     const wet = this.weather();
+    this.traffic = at(this.week.cars, 0.5);
     this.nearLanes = this.lanes.filter((l) => Math.hypot(l.mx - px, l.my - py) < NEAR);
     this.nearPaths = this.paths.filter((l) => Math.hypot(l.mx - px, l.my - py) < NEAR_FOOT);
     let cars = 0, foot = 0, bus = 0;
-    for (const l of this.nearLanes) { cars += (l.q * l.len) / (3600 * l.v); if (l.lines.length) bus += l.len; }   // cars an hour, at their pace, is cars a metre
+    for (const l of this.nearLanes) { cars += ((l.q + 40) * l.len) / (3600 * l.v); if (l.lines.length) bus += l.len; }   // cars an hour, at their pace, is cars a metre
     for (const l of this.nearPaths) foot += l.len;
     const onFoot = (ON_FOOT[h] * (1 - part) + ON_FOOT[(h + 1) % 24] * part) * (wet === 'rain' ? 0.45 : wet === 'snow' ? 0.6 : 1);
     this.wanted = {
-      cars: Math.min(this.most.cars, Math.round(cars * LIVELY * at(this.week.cars, 0.8))),
+      cars: Math.min(Math.round(this.most.cars * this.room), Math.round(cars * LIVELY * at(this.week.cars, 0.8))),
       bikes: Math.min(this.most.bikes, Math.round((cars / 4) * LIVELY * at(this.week.bikes, 0.5) * (wet === 'clear' ? 1 : 0.4))),
       buses: h === 5 ? 0 : Math.min(this.most.buses, Math.round(bus / 350)),
-      walkers: Math.min(this.most.walkers, Math.round((foot / 30) * onFoot)),
+      walkers: Math.min(Math.round(this.most.walkers * this.room), Math.round((foot / 14) * onFoot)),
     };
   }
 
@@ -181,19 +188,21 @@ export class Life {
   private addVehicle(kind: Vehicle['kind'], px: number, py: number, yaw: number) {
     const h = Math.floor(clock.now().minutes / 60), late = h < 5;                 // the night lines run from half past midnight, the others stop then
     const runs = (l: Lane) => l.lines.filter((i) => this.night[i] === late);
-    const lane = pick(this.nearLanes, (l) => (kind === 'bus' ? (runs(l).length ? l.len : 0) : l.only ? 0 : (l.q + 5) * l.len));
+    // rather near than far: the street one stands in first, then what is seen down it
+    const by = (l: Lane) => (Math.hypot(l.mx - px, l.my - py) < 150 ? 1 : 0.3);
+    const lane = pick(this.nearLanes, (l) => by(l) * (kind === 'bus' ? (runs(l).length ? l.len : 0) : l.only ? 0 : (l.q + 5) * l.len));
     if (!lane || lane.len < 8) return;
     const s = Math.random() * lane.len, [x, y, hx, hy] = along(lane, s);
     if (!this.unseen(x, y, px, py, yaw, 90, 40)) return;
-    for (const v of this.vehicles) if (Math.hypot(v.x - x, v.y - y) < 16) return;
+    for (const v of this.vehicles) if (Math.hypot(v.x - x, v.y - y) < 11) return;
     const name = kind === 'bus' ? 'bus' : kind === 'bike' ? (Math.random() < 0.5 ? 'cyclist' : 'cyclist_b') : CARS[Math.floor(Math.random() * CARS.length)];
     const model = this.ready.get(name);
     if (!model) return;
     const v: Vehicle = {
       kind, e: this.set(model), lane: this.lanes.indexOf(lane), next: -1, s, v: kind === 'bike' ? 4 : lane.v * 0.8, turn: null,
       half: this.models[name].length / 2, wide: kind === 'bus' ? 1.3 : kind === 'bike' ? 0.3 : 0.9, side: kind === 'bike' ? 1.6 : 0,
-      x, y, hx, hy, line: kind === 'bus' ? runs(lane)[Math.floor(Math.random() * runs(lane).length)] : -1, halt: 0, served: -1, stuck: 0, bold: 0,
-      pace: kind === 'bike' ? 4.2 + Math.random() : kind === 'bus' ? 0.85 : 0.9 + Math.random() * 0.2,
+      x, y, hx, hy, line: kind === 'bus' ? runs(lane)[Math.floor(Math.random() * runs(lane).length)] : -1, halt: 0, served: -1, stuck: 0, bold: 0, wait: 0, from: -1, at: -1, gone: 0, id: this.serial++,
+      pace: kind === 'bike' ? 5.4 + Math.random() * 1.2 : kind === 'bus' ? 0.85 : 0.9 + Math.random() * 0.2,
     };
     v.next = this.onward(v);
     this.vehicles.push(v);
@@ -213,22 +222,45 @@ export class Life {
     if (!path) return;
     const s = Math.random() * path.len, [x, y, hx, hy] = along(path, s);
     if (!this.unseen(x, y, px, py, yaw, 35, 14)) return;
-    const wet = this.weather() !== 'clear', h = Math.floor(clock.now().minutes / 60), r = Math.random();
-    const name = wet && r < 0.6 ? (r < 0.3 ? 'umbrella' : 'umbrella_b') : h >= 8 && h < 20 && r > 0.92 ? (r > 0.96 ? 'child' : 'child_b') : WALKERS[Math.floor(Math.random() * WALKERS.length)];
-    const models = [...'1p2q0'].map((p) => this.ready.get(name + p));
-    if (models.some((m) => !m)) return;
-    const poses = models.map((m) => this.set(m!)), dir = Math.random() < 0.5 ? 1 : -1, tall = this.models[name + '0'].height;
-    for (const e of poses) e.enabled = false;
+    const name = this.who();
+    const poses = this.figure(name);
+    if (!poses) return;
+    const dir = Math.random() < 0.5 ? 1 : -1, tall = this.models[name + '0'].height;
     this.walkers.push({
-      poses: poses.slice(0, 4), stand: poses[4], path: this.paths.indexOf(path), dir, s, walked: Math.random() * 3, speed: (1.05 + Math.random() * 0.4) * (tall < 1.3 ? 0.85 : 1),
+      name, dress: 0, poses: poses.slice(0, 4), stand: poses[4], path: this.paths.indexOf(path), dir, s, walked: Math.random() * 3, speed: (1.05 + Math.random() * 0.4) * (tall < 1.3 ? 0.85 : 1),
       side: (Math.random() - 0.5) * 2, stride: 1.4 * Math.min(1, tall / 1.7), x, y, hx: hx * dir, hy: hy * dir, held: 0, crossing: false,
     });
+  }
+
+  /** Who comes along: in rain or snow most under an umbrella; by day now and then a child. */
+  private who(): string {
+    const wet = this.weather() !== 'clear', h = Math.floor(clock.now().minutes / 60), r = Math.random();
+    return wet && r < 0.6 ? (r < 0.3 ? 'umbrella' : 'umbrella_b') : h >= 8 && h < 20 && r > 0.92 ? (r > 0.96 ? 'child' : 'child_b') : WALKERS[Math.floor(Math.random() * WALKERS.length)];
+  }
+
+  /** The four poses of a stride and the one standing, all put away until shown; null while the models are on their way. */
+  private figure(name: string): pc.Entity[] | null {
+    const models = [...'1p2q0'].map((p) => this.ready.get(name + p));
+    if (models.some((m) => !m)) return null;
+    const poses = models.map((m) => this.set(m!));
+    for (const e of poses) e.enabled = false;
+    return poses;
+  }
+
+  /** The weather turned: each walker, in their own time, puts up an umbrella or puts it away. */
+  private redress(w: Walker) {
+    const wet = this.weather() !== 'clear', has = w.name.startsWith('umbrella');
+    const name = wet && !has && Math.random() < 0.6 ? (Math.random() < 0.5 ? 'umbrella' : 'umbrella_b') : !wet && has ? WALKERS[Math.floor(Math.random() * WALKERS.length)] : null;
+    const poses = name ? this.figure(name) : null;
+    if (!name || !poses) return;
+    w.stand.destroy(); for (const e of w.poses) e.destroy();
+    w.name = name; w.poses = poses.slice(0, 4); w.stand = poses[4];
   }
 
   private clear() {
     for (const v of this.vehicles) v.e.destroy();
     for (const w of this.walkers) { w.stand.destroy(); for (const e of w.poses) e.destroy(); }
-    this.vehicles = []; this.walkers = [];
+    this.vehicles = []; this.walkers = []; this.taken.clear();
   }
 
   // ---- every frame
@@ -236,18 +268,33 @@ export class Life {
   /** `px, py`: where the walker stands; `yaw`: the way they look (0 north, turning west). */
   update(dt: number, px = 0, py = 0, yaw = 0) {
     this.parades(dt);
+    // no fixed limit for a phone: the same streets for everyone, thinned only while this device shows it cannot keep up
+    this.frame += (dt - this.frame) * 0.05;
+    if ((this.judge -= dt) <= 0) {
+      this.judge = 3;
+      if (this.frame > 0.034) this.room = Math.max(0.3, this.room * 0.85); else if (this.frame < 0.024) this.room = Math.min(1, this.room + 0.05);
+    }
     if (!this.lanes.length && !this.paths.length) return;
     if (Math.hypot(px - this.lx, py - this.ly) > 60) { this.clear(); this.fresh = 2; this.look = 0; }   // carried somewhere else: the street there fills at once
     this.lx = px; this.ly = py;
     if ((this.look -= dt) <= 0) { this.look = 2; this.demand(px, py); }
+    const sky = this.weather();
+    if (sky !== this.sky) {
+      this.sky = sky; this.look = 0;
+      for (const w of this.walkers) w.dress = 0.4 + Math.random() * 4;
+    }
     this.fresh -= dt;
     if ((this.tick -= dt) <= 0) {
-      this.tick = this.fresh > 0 ? 0 : 0.25;
-      for (let k = this.fresh > 0 ? 12 : 1; k > 0; k--) {
+      this.tick = this.fresh > 0 ? 0 : 0.12;
+      for (let k = this.fresh > 0 ? 30 : 1; k > 0; k--) {
         if (this.count('car') < this.wanted.cars) this.addVehicle('car', px, py, yaw);
         if (this.count('bus') < this.wanted.buses) this.addVehicle('bus', px, py, yaw);
         if (this.count('bike') < this.wanted.bikes) this.addVehicle('bike', px, py, yaw);
         if (this.walkers.length < this.wanted.walkers) this.addWalker(px, py, yaw);
+        if (this.walkers.length > this.wanted.walkers + 2) {          // more out than the hour and the weather ask for: one out of sight goes home
+          const k = this.walkers.findIndex((w) => this.unseen(w.x, w.y, px, py, yaw, 45, 12));
+          if (k >= 0) { const w = this.walkers[k]; w.stand.destroy(); for (const e of w.poses) e.destroy(); this.walkers.splice(k, 1); }
+        }
       }
     }
     this.drive(dt, px, py);
@@ -264,17 +311,41 @@ export class Life {
     };
     see(px, py, 0.3, 0.3);
     for (const w of this.walkers) if (w.crossing) see(w.x, w.y, 0.3, 0.3);
-    // one coming the other way is not in the way; after a wait at a tangle one goes on past those crossing, never into the one ahead
-    for (const o of this.vehicles) { const same = o.hx * v.hx + o.hy * v.hy; if (o !== v && same > (v.bold > 0 ? 0.7 : -0.5)) see(o.x, o.y, o.half, o.wide); }
+    for (const o of this.vehicles) {
+      if (o === v) continue;
+      const same = o.hx * v.hx + o.hy * v.hy;
+      if (same <= (v.bold > 0 ? 0.7 : -0.5)) continue;               // one coming the other way is not in the way
+      if (same < 0.7 && o.id > v.id) {                                // each in the other's way: the one longer on the road goes, the other waits
+        const dx = v.x - o.x, dy = v.y - o.y, before = dx * o.hx + dy * o.hy;
+        if (before > 0 && before < 14 && Math.abs(dx * o.hy - dy * o.hx) < 1.1 + v.wide) continue;
+      }
+      see(o.x, o.y, o.half, o.wide);
+    }
     return gap;
   }
 
   private drive(dt: number, px: number, py: number) {
     for (let k = this.vehicles.length - 1; k >= 0; k--) {
       const v = this.vehicles[k], lane = this.lanes[v.lane];
-      if (Math.hypot(v.x - px, v.y - py) > FAR || (v.next < 0 && !v.turn && v.s >= lane.len)) { v.e.destroy(); this.vehicles.splice(k, 1); continue; }
-      const top = v.kind === 'bike' ? v.pace : lane.v * v.pace * (v.turn ? 0.6 : 1);
+      if (Math.hypot(v.x - px, v.y - py) > FAR || v.gone > 0.5) { v.e.destroy(); this.vehicles.splice(k, 1); if (this.taken.get(v.at) === v) this.taken.delete(v.at); continue; }
+      const top = v.kind === 'bike' ? v.pace : lane.v * v.pace * (v.turn ? 0.55 : 1);
       let gap = this.clearAhead(v, (v.v * v.v) / 5 + 7, px, py) - 1.5;
+      // a crossing another is on: wait at the end of the lane, unless one follows it out of the same lane; not for ever
+      // the rules of the crossing. One at a time goes over, with those that follow it out of its own lane. Whoever comes
+      // on the roundabout or on the bigger road goes first. Nobody goes on to a crossing they cannot leave. And not for ever.
+      const on = this.taken.get(lane.b);
+      let barred = !v.turn && !!on && on !== v && on.from !== v.lane;
+      if (!v.turn && !barred && lane.len - v.s < 14) {
+        for (const o of this.vehicles) {
+          if (o === v || o.turn) continue;
+          const ol = this.lanes[o.lane];
+          if ((ol.b === lane.b && o.lane !== v.lane && ol.rank > lane.rank * 1.5 && o.v > 0.5 && ol.len - o.s < o.v * 2.5 + 5)
+            || (o.lane === v.next && o.v < 1 && o.s < o.half + v.half * 2 + 2)) { barred = true; break; }
+        }
+      }
+      barred = barred && v.wait < 8;
+      if (v.next < 0 && !v.turn) { gap = Math.min(gap, lane.len - v.s + 2.5); if (lane.len - v.s < 3) v.gone += dt; }   // the end of the road: draw up, and be gone
+      if (barred) { gap = Math.min(gap, lane.len - v.s - 0.3); if (v.v < 0.3) v.wait += dt; }
       if (v.kind === 'bus' && !v.turn) {
         if (v.halt > 0) { v.halt -= dt; gap = 0; }
         else lane.stops.forEach(([at, lines], i) => {
@@ -284,11 +355,11 @@ export class Life {
         });
       }
       // slow for a corner coming, stop for what is in the way; a moment's patience at a tangle, then on
-      const want = Math.min(top, Math.sqrt(Math.max(0, 2 * 2.5 * gap)), v.turn ? top : Math.max(top * 0.6, Math.sqrt(2 * 1.5 * Math.max(0, lane.len - v.s)) + top * 0.55));
-      v.v += Math.max(-6 * dt, Math.min(1.8 * dt, want - v.v));
+      const want = Math.min(top, Math.sqrt(Math.max(0, 2 * 2.5 * gap)), v.turn ? top : Math.max(top * 0.55, Math.sqrt(2 * 2 * Math.max(0, lane.len - v.s)) + top * 0.5));
+      v.v += Math.max(-7 * dt, Math.min(2.6 * dt, want - v.v));
       if (v.v < 0) v.v = 0;
       v.bold -= dt;
-      if (v.v < 0.2 && v.halt <= 0) { if ((v.stuck += dt) > 3.5) { v.stuck = 0; v.bold = 2.5; } } else v.stuck = 0;
+      if (v.v < 0.2 && v.halt <= 0) { if ((v.stuck += dt) > 7) { v.stuck = 0; v.bold = 2.5; } } else v.stuck = 0;
       let x: number, y: number, hx: number, hy: number;
       if (v.turn) {
         const b = v.turn;
@@ -298,10 +369,12 @@ export class Life {
         y = u * u * u * b.y0 + 3 * u * u * t * b.y1 + 3 * u * t * t * b.y2 + t * t * t * b.y3;
         hx = 3 * u * u * (b.x1 - b.x0) + 6 * u * t * (b.x2 - b.x1) + 3 * t * t * (b.x3 - b.x2);
         hy = 3 * u * u * (b.y1 - b.y0) + 6 * u * t * (b.y2 - b.y1) + 3 * t * t * (b.y3 - b.y2);
-        if (t >= 1) { v.turn = null; v.lane = v.next; v.s = 0; v.next = this.onward(v); }
+        if (t >= 1) { v.turn = null; v.lane = v.next; v.s = 0; v.next = this.onward(v); if (this.taken.get(v.at) === v) this.taken.delete(v.at); v.at = -1; }
       } else {
         v.s += v.v * dt;
-        if (v.s >= lane.len && v.next >= 0) {
+        if (v.s >= lane.len && v.next >= 0 && barred) v.s = lane.len;
+        else if (v.s >= lane.len && v.next >= 0) {
+          this.taken.set(lane.b, v); v.at = lane.b; v.from = v.lane; v.wait = 0;
           // across the crossing: a curve from the end of this lane to the start of the next, leaving and arriving straight
           const [x0, y0, ax, ay] = along(lane, lane.len), [x3, y3, bx, by] = along(this.lanes[v.next], 0), d = Math.hypot(x3 - x0, y3 - y0);
           v.turn = { x0, y0, x1: x0 + ax * d * 0.4, y1: y0 + ay * d * 0.4, x2: x3 - bx * d * 0.4, y2: y3 - by * d * 0.4, x3, y3, len: Math.max(d * 1.1, 0.5), t: 0 };
@@ -314,6 +387,7 @@ export class Life {
       const m = Math.hypot(v.hx, v.hy) || 1;
       v.hx /= m; v.hy /= m; v.x = x + v.hy * v.side; v.y = y - v.hx * v.side;
       Life.place(v.e, v.x, v.y, this.groundAt(v.x, v.y), (Math.atan2(v.hy, v.hx) * 180) / Math.PI);
+      if (v.gone > 0) { const k = Math.max(0.01, 1 - v.gone * 2); v.e.setLocalScale(k, k, k); }
     }
   }
 
@@ -321,6 +395,7 @@ export class Life {
     for (let k = this.walkers.length - 1; k >= 0; k--) {
       const w = this.walkers[k];
       if (Math.hypot(w.x - px, w.y - py) > FAR_FOOT) { w.stand.destroy(); for (const e of w.poses) e.destroy(); this.walkers.splice(k, 1); continue; }
+      if (w.dress > 0 && (w.dress -= dt) <= 0) this.redress(w);
       let path = this.paths[w.path];
       // the walker in the way: stand a moment, then go back the way one came
       const dx = px - w.x, dy = py - w.y, blocked = dx * w.hx + dy * w.hy > 0 && Math.hypot(dx, dy) < 1.1;
@@ -365,12 +440,12 @@ export class Life {
   }
 
   get state() {
-    return { cars: this.count('car'), buses: this.count('bus'), bikes: this.count('bike'), walkers: this.walkers.length, wanted: this.wanted, lanes: this.lanes.length, paths: this.paths.length };
+    return { room: Math.round(this.room * 100) / 100, cars: this.count('car'), buses: this.count('bus'), bikes: this.count('bike'), walkers: this.walkers.length, wanted: this.wanted, lanes: this.lanes.length, paths: this.paths.length };
   }
 
   /** For the check: where everything is, and how fast. */
   get all() {
-    return { vehicles: this.vehicles.map((v) => ({ kind: v.kind, x: v.x, y: v.y, v: v.v, hx: v.hx, hy: v.hy, lane: v.lane, halt: v.halt })), walkers: this.walkers.map((w) => ({ x: w.x, y: w.y, crossing: w.crossing })) };
+    return { vehicles: this.vehicles.map((v) => ({ id: v.id, kind: v.kind, wait: v.wait, turn: !!v.turn, next: v.next, left: this.lanes[v.lane].len - v.s, x: v.x, y: v.y, v: v.v, hx: v.hx, hy: v.hy, lane: v.lane, halt: v.halt })), walkers: this.walkers.map((w) => ({ x: w.x, y: w.y, crossing: w.crossing, name: w.name })) };
   }
 
   // ---- a trial of movement: ?walk=walker_a,child,... go to and fro along the row's line; ?drive=car_a,bus,... pass along
