@@ -82,10 +82,12 @@ declare const __BUILD__: string;
 
 /** The address suffix that names the published build. version.json is asked for past every cache; when it
  *  names a newer build than this code, the page is opened again under that number, which fetches it fresh. */
+const liveBuild = (): Promise<string | undefined> => fetch(`${import.meta.env.BASE_URL}version.json?t=${Date.now()}`, { cache: 'no-store' })
+  .then((r) => (r.ok ? r.json() : null)).then((j) => j?.v).catch(() => undefined);
+
 async function version(): Promise<string> {
   if (!__BUILD__) return '';
-  const live: string | undefined = await fetch(`${import.meta.env.BASE_URL}version.json?t=${Date.now()}`, { cache: 'no-store' })
-    .then((r) => (r.ok ? r.json() : null)).then((j) => j?.v).catch(() => undefined);
+  const live = await liveBuild();
   if (live && live !== __BUILD__ && params.get('v') !== live) {
     params.set('v', live);
     location.replace(`${location.pathname}?${params}${location.hash}`);
@@ -149,6 +151,18 @@ async function main() {
   controls.yaw = (num('yaw', world.index.start.yaw ?? 20) * Math.PI) / 180;     // degrees, 0 = north, positive = towards west
   controls.pitch = (num('pitch', 0) * Math.PI) / 180;
   let standZ: number | null = null;
+  // A tab left open, or one a phone brings back from memory, never starts again and so never asks which build is
+  // published. Ask each time the page comes back to the front; a newer build is opened where the walker stands.
+  const renew = async () => {
+    if (!__BUILD__ || document.hidden || params.has('shot')) return;
+    const live = await liveBuild();
+    if (!live || `?v=${live}` === ver) return;
+    params.set('v', live); params.set('x', px.toFixed(1)); params.set('y', py.toFixed(1));
+    params.set('yaw', ((controls.yaw * 180) / Math.PI).toFixed(0));
+    location.replace(`${location.pathname}?${params}${location.hash}`);
+  };
+  document.addEventListener('visibilitychange', renew);
+  window.addEventListener('pageshow', (e) => { if (e.persisted) renew(); });
   const eye = num('eye', EYE);                           // eye height; raise it (?eye=60) to inspect roofs
   const asked = quarters.find((q) => slug(q.name) === params.get('quarter'));   // ?quarter=saint-ambroise starts there
   if (asked && !params.has('x')) { px = asked.x; py = asked.y; if (!params.has('yaw')) controls.yaw = (asked.yaw * Math.PI) / 180; }
