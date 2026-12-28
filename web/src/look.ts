@@ -143,6 +143,15 @@ vec3 carPaint(float h) {
          : vec3(0.520, 0.600, 0.640);
 }
 
+// What the walkers wear (pipeline/life.py): livelier than the cars, so that a figure is found on a pale pavement.
+vec3 clothPaint(float h) {
+    float k = mod(h, 12.0);
+    return k < 0.5 ? vec3(0.300, 0.360, 0.520) : k < 1.5 ? vec3(0.800, 0.420, 0.300) : k < 2.5 ? vec3(0.880, 0.700, 0.340)
+         : k < 3.5 ? vec3(0.360, 0.520, 0.420) : k < 4.5 ? vec3(0.560, 0.380, 0.500) : k < 5.5 ? vec3(0.560, 0.700, 0.820)
+         : k < 6.5 ? vec3(0.920, 0.880, 0.780) : k < 7.5 ? vec3(0.360, 0.370, 0.420) : k < 8.5 ? vec3(0.860, 0.600, 0.600)
+         : k < 9.5 ? vec3(0.780, 0.620, 0.440) : k < 10.5 ? vec3(0.340, 0.560, 0.600) : vec3(0.720, 0.300, 0.280);
+}
+
 // ---- Bakeries. Matching entries across the three tables describe one shop (sheet.ts).
 // A: surface (see facing), body and trim paints, fascia (plain, rule, steps, light box).
 // B: head (plain, fan, radius, grid, wheat, diamonds, steps), base (panel, rib, check,
@@ -1124,6 +1133,7 @@ void main(void) {
                  : vColor.a < 0.595 ? vec3(0.660, 0.780, 0.570)   // planting on a roof garden
                  : vColor.a < 0.71 ? vec3(0.860, 0.380, 0.260)    // red glass of a lamp
                  : vColor.a < 0.76 ? carPaint(h1)                 // parked car: one of seven muted paints
+                 : vColor.a < 0.775 ? clothPaint(h1)              // a walker's coat: one of twelve
                  : vec3(0.930, 0.830, 0.450);                     // yellow enamel of a sign
             wuv = vWorld.xz * 3.0 + vWorld.y;
         } else {

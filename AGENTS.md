@@ -205,6 +205,7 @@ AREA=<name> npm run build
 AREA=<name> node scripts/smoke.mjs                 # walking, collision, touch
 node scripts/metro.mjs <outdir> <name>             # a ride on the métro (skip if the area has no station)
 node scripts/markets.mjs <outdir> <name>           # open-air markets (skip if it has none)
+node scripts/life.mjs <outdir> <name>              # the street life: cars, buses, cyclists, walkers
 node scripts/clock.mjs <outdir> <name>             # the one clock
 node scripts/hours.mjs <outdir> <name>             # opening hours
 npm run screenshots                                # the six review viewpoints

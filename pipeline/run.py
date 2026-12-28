@@ -58,6 +58,7 @@ STEPS = [
     ("transit", "run", "the métro: each station's lines, each line's stations, and where a rider comes up", None),
     ("markets", "run", "open-air markets: the days and hours of each, and its stalls", None),
     ("busyness", "run", "the usual week: cars an hour on each counted street, bicycles at each counter", None),
+    ("life", "run", "what moves: the models of walkers, cars, buses, and the lanes and pavements they keep to", None),
     ("quarters", "run", "the City's quarters and a place to start in each", None),
     ("shade", "run", "roof heights and trees from above, for the sun's shadows", None),
     ("review", "run", "the fronts as drawn beside the reference photographs, and a decision on each period", "reference"),

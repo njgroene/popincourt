@@ -231,6 +231,8 @@ export class Sky {
   get scripted() { return this.fixed; }
 
   /** For the tests: how far into the night the light is (0 day, 0.5 the sun on the horizon, 1 night), and whether it is a script's fixed light. */
+  /** The weather the map shows: the real one when the menu follows it, else the one chosen. */
+  get weather(): Weather { return this.choice.live && this.live ? this.live.weather : this.choice.weather; }
   get state() { return { night: Math.round(this.night * 100) / 100, fixed: this.fixed, hour: this.choice.hour, live: this.choice.live, button: this.box?.querySelector('button')?.textContent ?? '' }; }
   private night = 0;
 

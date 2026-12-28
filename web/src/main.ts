@@ -1,4 +1,5 @@
 import { Hours, type HoursFile } from './hours';
+import { Life } from './life';
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { clock } from './clock';
@@ -195,6 +196,19 @@ async function main() {
   // the shops, cafés and restaurants: open and shut by the same clock, their terraces out or taken in
   const weeks: HoursFile | null = await fetch(`${base}hours.json${ver}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const hours = weeks?.places ? new Hours(device, look.meshMaterial, collision, weeks, () => sky.scripted && !clock.pinned) : null;
+  // what moves in the street (life.ts); ?show= sets its models out in a row for a picture
+  const life = new Life(app, base, ver, look.meshMaterial, (x, y) => world.groundAt(x, y));
+  let shown = !(params.has('show') || params.has('walk') || params.has('drive'));
+  life.init().then(async (ok) => {
+    if (!ok) return;
+    life.weather = () => sky.weather;
+    life.on = params.get('life') !== 'off' && shown;
+    await life.start();
+    const list = (k: string) => params.get(k)!.split(',');
+    if (params.has('show')) await life.show(list('show'), num('sx', px), num('sy', py), num('syaw', 0), num('sgap', 0.6), num('sface', num('syaw', 0)), num('sz', 0));
+    if (params.has('walk')) await life.parade(list('walk'), num('sx', px), num('sy', py), num('syaw', 0), num('span', 30), true, num('sz', 0));
+    if (params.has('drive')) await life.parade(list('drive'), num('dx', px), num('dy', py), num('dyaw', 0), num('dspan', 90), false, num('dz', 0));
+  }).catch((e) => console.error(e)).then(() => { shown = true; });
   if (params.has('shot')) hint.style.display = credit.style.display = 'none';
   setTimeout(() => { hint.style.opacity = '0'; setTimeout(() => (hint.style.display = 'none'), 700); }, 9000);   // gone, so that what stands above it comes down
 
@@ -229,6 +243,8 @@ async function main() {
   const stats = { draws: 0, tris: 0 };
   (window as never as Record<string, unknown>).__mapAt = (x: number, y: number) => minimap.screenOf(x, y);                        // for the métro test
   (window as never as Record<string, unknown>).__turn = (deg: number) => { controls.yaw = (deg * Math.PI) / 180; };   // for the walking test
+  (window as never as Record<string, unknown>).__life = () => life.all;                                       // for the street life test
+  (window as never as Record<string, unknown>).__place = (x: number, y: number) => { [px, py] = [x, y]; vx = vy = 0; };
   app.on('update', (dt: number) => {
     dt = Math.min(dt, 0.1);
     look.resize();
@@ -270,6 +286,8 @@ async function main() {
       camera.setEulerAngles((controls.pitch * 180) / Math.PI, (controls.yaw * 180) / Math.PI, 0);
     }
 
+    { const out = life.push(px, py); if (out) [px, py] = collision.move(out[0], out[1], 0, 0, RADIUS); }
+    life.update(dt, px, py, fly ? flyPose(flyManual ?? flyClock).yaw : controls.yaw);
     if (!fly) minimap.update(px, py, controls.yaw);
     if (menu?.here && frames % 30 === 0) menu.here(px, py);
     if (metro && frames % 12 === 0) metro.update(px, py);
@@ -281,10 +299,10 @@ async function main() {
 
     frames++;
     frameMs += (dt * 1000 - frameMs) * 0.05;
-    settledFrames = world.settled(px, py) && markets.settled ? settledFrames + 1 : 0;
+    settledFrames = world.settled(px, py) && markets.settled && shown ? settledFrames + 1 : 0;
     (window as never as Record<string, unknown>).__state = {
       ready: settledFrames > 20, settled: settledFrames, frames, frameMs, x: px, y: py, z: standZ, draws: stats.draws, tris: stats.tris,
-      map: minimap.open, markets: markets.state, hours: hours?.state ?? null, cells: world.counts, passes: look.fullScreenPasses, look: look.enabled, device: device.deviceType, sun: sky.sunState, clock: clock.now().text, live: clock.now().live, sky: sky.state,
+      map: minimap.open, markets: markets.state, hours: hours?.state ?? null, life: life.state, cells: world.counts, passes: look.fullScreenPasses, look: look.enabled, device: device.deviceType, sun: sky.sunState, clock: clock.now().text, live: clock.now().live, sky: sky.state,
     };
     if (showHud && frames % 10 === 0) {
       const n = world.counts;

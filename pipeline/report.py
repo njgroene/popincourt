@@ -298,6 +298,15 @@ def steps() -> list[dict]:
                 + (f"; busiest {s['busiest']['name']}, {s['busiest']['cars_an_hour']} cars an hour" if s.get("busiest") else ""))
         return made, OK, ""
 
+    def life():
+        s = _json(OUT / "life" / "stats.json")
+        made = (f"{s['lanes_km']} km of lanes ({s['counted']} of {s['lanes']} with a counted flow), {s['paths_km']} km of pavement paths with {s['crossings']} crossings; "
+                f"{len(s['bus_lines'])} bus line(s) on {s['bus_km']} km, halting at {s['bus_stops']} of {s['bus_stops_listed']} stops")
+        note = "; ".join(x for x in (f"{s['dead_end_km']} km of lanes left empty: they lead only to a dead end or out of the area" if s["dead_end_km"] else "",
+                                     f"{s['through_walls_km']} km of mapped paths not walked: they run through a building of the model" if s["through_walls_km"] else "",
+                                     f"{s['bus_stops_listed'] - s['bus_stops']} bus stop(s) with no lane of their line beside them" if s["bus_stops_listed"] > s["bus_stops"] else "") if x)
+        return made, OK, note
+
     def quarters():
         q = _json(OUT / "quarters.json")
         return f"{len(q)} quarter(s)", OK, ("" if q else "no quarter lies four fifths inside the area: the menu has no starting points")
@@ -317,7 +326,7 @@ def steps() -> list[dict]:
                "landmarks": (landmarks, INTERIM / "landmarks_stats.json"), "export": (export, OUT / "cells" / "index.json"),
                "pathcheck": (pathcheck, OUT / "pathcheck.json"), "viewpoints": (viewpoints, OUT / "viewpoints.json"),
                "minimap": (minimap, OUT / "minimap.json"), "transit": (transit, OUT / "metro.json"),
-               "markets": (markets, OUT / "markets.json"), "busyness": (busyness, OUT / "busyness_stats.json"), "quarters": (quarters, OUT / "quarters.json"), "shade": (shade, OUT / "shade.json"),
+               "markets": (markets, OUT / "markets.json"), "busyness": (busyness, OUT / "busyness_stats.json"), "life": (life, OUT / "life" / "stats.json"), "quarters": (quarters, OUT / "quarters.json"), "shade": (shade, OUT / "shade.json"),
                "review": (review, area.RAW_AREA / "reference" / "review" / "sheet.json")}
     for mod, _, what, audit in STEPS:
         last = ran.get(mod, {})
