@@ -9,7 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "screenshots": "node scripts/screenshots.mjs",
-    "deploy": "AREA=paris3-10-11 npm run build && AREA=paris3-10-11 node scripts/preview.mjs && node scripts/deploy.mjs"
+    "deploy": "AREA=paris npm run build && AREA=paris node scripts/preview.mjs && node scripts/deploy.mjs"
   },
   "dependencies": {
     "playcanvas": "^2.25.0"

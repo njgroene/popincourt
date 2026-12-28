@@ -37,16 +37,20 @@ it must bring to the person (the download plan, the decision gates, hand models,
    node scripts/hours.mjs <outdir> <name>           # opening hours: who is open at three hours, a front lit and dark, a terrace out and in
    ```
 
-   `config/active_area` names the default for both the pipeline and the viewer: it is the map, `paris3-10-11`
-   (the 3rd, 10th and 11th as one area), which is what a plain `npm run build` holds and `npm run deploy`
-   publishes, and no other. The other configs are its parts (an arrondissement built by itself before it
-   joins) and small test areas.
+   `config/active_area` names the default for both the pipeline and the viewer: it is the map, `paris`
+   (so far the 3rd, 10th and 11th), which is what a plain `npm run build` holds and `npm run deploy`
+   publishes, and no other. The map is not built: it is put together from its parts, the arrondissements,
+   each an area of its own (`paris3`, `paris10`, `paris11`), as "One map, built by arrondissement" says
+   below. The other configs are small test areas.
+
+   Every check script reads `web/dist`; `DIST=<folder>` points one at another build (a build made with
+   `npx vite build --outDir dist-check`), so that a build can be checked while `dist` is being served.
 
    `AREAS=name,name npm run build` holds those areas instead, and `AREAS=all` every area that has been
    exported: the viewer then has a menu, top left, to go from one to another (choosing one reloads the page
    with `?area=<name>`; that address can also be opened directly). Each area is its own map, closed at its
    outline, so two areas side by side in one build do not join: to walk from one arrondissement into the
-   next, they are built as one area. The data sits at `dist/data/<name>/` and the list at `dist/data/areas.json`.
+   next, they are parts of one map. The data sits at `dist/data/<name>/` and the list at `dist/data/areas.json`.
 
    Each build has a number (`dist/version.json`). The viewer asks for that file past the browser's
    cache on every start and loads the data with the number in the address; if the number is newer
@@ -178,9 +182,64 @@ areas). Where one area's file already holds every record it is linked, not copie
 source areas lacks stays in the plan. So a map made of areas already built costs next to nothing: the 3rd,
 10th and 11th as one map came down to one OpenStreetMap request (the water bundle, which the 3rd had not
 asked for) and its allowance of new photographs. The rule for growing the map follows: build an
-arrondissement by itself, then add it to the merged area's config. Every
+arrondissement by itself, then add it to the map's `parts` (below). Every
 request goes through `pipeline/common.py` and is logged in `data/raw/requests.jsonl`. There is no size limit: the
 plan says what a run will fetch and nothing is fetched without an agreement (above).
+
+### One map, built by arrondissement
+
+The city is one frame and one grid. `config/city.json` holds the origin (the métro station République) and
+the datum of heights; an area whose config says `grid: city` counts its 150 m cells from there, so a cell
+has the same name, the same place and the same lattice of ground under it whichever build made it. Such an
+area is an arrondissement built by itself. The map (`config/areas/paris.yaml`) lists them under `parts` and
+is put together from them by the `compose` step; nothing is built a second time.
+
+- **The ground of an arrondissement** is its outline and 100 m round it (`grid.ground_of`), so that the far
+  side of a border street and the fronts that close a view are there. If another area's downloads already
+  cover that ground (every `extent.json` on disk counts, one set aside in a `superseded_<date>/` folder too),
+  the area is cut from them and its plan fetches nothing: the 10th was built by itself from what the 10th
+  and 11th had fetched together. `fronts: {photos: on_disk}` says the same for street photographs: read
+  those there are, fetch none.
+- **A cell is made by itself.** The export gets the area ready once, then makes each cell alone
+  (`export.one`), several at a time (`EXPORT_WORKERS`, by default two fewer than the machine's cores): its
+  mesh, `out/cells/<name>.glb`, and a side file, `out/sides/<name>.json`, with everything else that is the
+  cell's: its buildings, trees, posts and walls for collision, its lamps, its places and their hours, its
+  parks and decks, its counts. What belongs to the area and not to a cell (the start, the bounds, the
+  water) is in `out/sides/_area.json`. `pipeline/gather.py` writes the files the viewer reads
+  (`cells/index.json`, `collision.json`, `hours.json`, `lamps.json`, `parks.json`) from the side files, the
+  same way for one area and for the map. A place is numbered inside its cell and the cell's line of the
+  index says where its numbers start (`rows`), so the map has no limit on the number of places.
+- **One ground sheet.** Each area writes the heights of its street sheet at the lattice's corners
+  (`out/sides/_ground.npz`). A corner inside an arrondissement's outline takes that arrondissement's
+  height, in every area that draws it; past every outline, the first area by name. Two neighbours therefore
+  draw the same ground along the street they share, and `compose` measures it: on the present map the
+  grounds meet to the centimetre on all 30 cell edges where two arrondissements touch. An area whose
+  neighbour's sheet has changed since it was exported is exported again by `compose`.
+- **Who owns a cell.** Along a border both neighbours make the cell. The map takes it whole from one: the
+  part whose ground covers most of it, then the one whose outline holds its middle, then the one with more
+  of its outline in it, then the first in `parts`. The mesh is linked, not copied. The heights, the shade
+  picture, the water, the markets, the bridges and the railway are joined from the parts in the same way.
+  The steps that need the whole (path check, mini map, métro, traffic, street life, quarters, review) then
+  run on the map; every other step is a part's, and each part keeps its own report.
+- **What it costs.** On twelve cores: the 3rd from disk in 1.5 minutes, the 10th in 4, the 11th in 5 (the
+  export itself 23, 74 and 59 s, most of it getting the area ready; the cells take 6 to 17 s), and the map
+  in 40 s, of which the path check is 31. The three built as one area took 16 minutes, and would have been
+  built again in full for each arrondissement added.
+- **What was given up.** A cell on a border is drawn whole from one arrondissement's build, the buildings
+  of the neighbour that stand in it too. Each build reads the fronts on its own ground from the photographs
+  on disk and may choose other photographs than its neighbour did, and the share of brick among the fronts
+  nobody read is each arrondissement's own. So a front can draw another variant of its period than it did
+  when the three were one area: about one read front in thirteen does, in the 3rd and the 11th. It is still
+  a front of its period. At the edge of the map the 100 m of ground past the outline is drawn, not walked.
+- **Not done yet.** The registers and footprints are still fetched by an area's own box when no area on
+  disk covers it, not by a fixed tile. The viewer still loads collision, hours and lamps for the whole map
+  at the start (13 MB today, 12 of them collision); the side files are what it would stream from instead. The published demo is
+  on GitHub Pages, which holds about 1 GB: at 0.7 MB a cell that is some 1,400 cells, a third of the city.
+
+To add an arrondissement: write `config/areas/paris<N>.yaml` with `outline: {kind: district}` and
+`grid: city`, get its plan agreed, run it, check it by itself (the viewer and every check script take
+`AREA=paris<N>`), write its bridges and stations, then add its name to `parts` and its number to
+`arrondissements` in `config/areas/paris.yaml` and run `paris`.
 
 ## The area config
 
@@ -194,6 +253,8 @@ plan says what a run will fetch and nothing is fetched without an agreement (abo
 | `outline.kind` | `around` (disc: `centre`, `radius_m`), `hull` (convex hull of `stations` and `streets`, grown by `buffer_m`), `district` (the whole of the arrondissements listed), or `polygon` (`file`: GeoJSON in WGS84) | required |
 | `outline.limits_km2` | Smallest and largest area accepted | `[0.05, 1.5]` |
 | `origin` | `{station: ..}` or `{lon: .., lat: ..}`: the local origin (x = y = 0) | the outline's centre or first station |
+| `grid` | `city`: the cells, the frame and the datum are the city's (`config/city.json`), not the area's own; the area's ground is its outline and 100 m round it, and `origin` only says where the walker starts. An arrondissement that is to join the map needs it. | the area's own frame, cells folded in at its edge |
+| `parts` | A list of areas on the city grid: this area is a map put together from them (`pipeline/compose.py`), and runs only the steps that need the whole. Its `arrondissements` are theirs. | none: the area is built from its downloads |
 | `start` | `{street, cross, inset_m}`: start on a street, a few metres in from a corner. Or `{x, y, yaw}`. | on the nearest clear pavement of the named street nearest the origin |
 | `walk_to` | List of `{station: ..}` and `{street: ..}` the path check must reach from where the player starts | every métro station in the area and its three longest named streets |
 | `osm.bundles` | OpenStreetMap bundles to ask for besides `base` and `shops`. Only `water` so far: canals and basins mapped as relations, locks. | none |
@@ -203,7 +264,7 @@ plan says what a run will fetch and nothing is fetched without an agreement (abo
 | `markets` | `false` leaves out the open-air markets (`pipeline/markets.py`); their register is then not in the download plan. | `true` |
 | `busyness` | `false` leaves out the usual week of traffic (`pipeline/busyness.py`); its three registers are then not in the download plan. | `true` |
 | `eras` | `false` leaves out the period of each building (`pipeline/eras.py`): every front is then drawn by the one old rule. | `true` |
-| `fronts` | `false` leaves out the reading of fronts from street photographs (`pipeline/fronts.py`): every building then draws its period's variant by lot, and the photographs are not in the download plan. `{photos: N}` sets how many photographs the area may fetch; those already on disk from another area cost nothing and are not counted. | `true`, 900 photographs per km² of ground no other area has photographed |
+| `fronts` | `false` leaves out the reading of fronts from street photographs (`pipeline/fronts.py`): every building then draws its period's variant by lot, and the photographs are not in the download plan. `{photos: N}` sets how many photographs the area may fetch; those already on disk from another area cost nothing and are not counted. `{photos: on_disk}` fetches none: for an area cut from ground already photographed. | `true`, 900 photographs per km² of ground no other area has photographed |
 | `hours` | `false` leaves out the opening hours (`pipeline/hours.py`): every place is then drawn open at all hours, and every terrace out. | `true` |
 | `statues` | `false` leaves out the statues, busts and Wallace fountains of the registers (`pipeline/statues.py`). | `true` |
 | `audits` | Optional steps. `panoramax` (the photo-coverage audit of the first handoff); `reference` (a few street photographs of dated fronts, to look at when the rules for the fronts are drawn: `pipeline/reference.py`). | none |
@@ -215,8 +276,9 @@ photographs, the OpenStreetMap extract of an arrondissement, the request ledger)
 area's bounding box, its own OpenStreetMap answers among them (`osm/<bundle>_<fingerprint>.json`, and
 `osm/reach.json`, the shape they were asked for); `data/areas/<name>/interim` and `.../out` hold the
 rest, with the plan, the agreement (`consent.json`), the runner's record of each step (`run.json`) and
-the report in `interim`. The origin is written
-to `config/areas/<name>.origin.json`. Nothing under `data/` is committed.
+the report in `interim`. Under `out`, `cells/` holds the meshes and `sides/` what each cell holds besides
+(above, "One map, built by arrondissement"). The origin is written
+to `config/areas/<name>.origin.json`; the city's is `config/city.json`. Nothing under `data/` is committed.
 
 ## The steps
 
@@ -248,7 +310,8 @@ viewer's frame is metres east and north of the origin.
 | `statues` | Wikidata (public sculptures with a position: three small SPARQL questions per area) + Paris drinking-fountain register (Wallace fountains) + optional corrections in `config/statues.yaml` | A stand-in for each statue, bust and Wallace fountain: a pedestal and a plain figure in one of a few poses | **position and what it is: from the registers; every size, most poses and the way it faces: by rule** |
 | `landmarks` | IGN BD TOPO (named places, bell towers) + OSM (which railway stations stand in the area) + LiDAR HD + hand files in `config/landmarks/` + the statues of the step before | A model for each church, town hall, museum, big venue and free-standing monument; a railway station where a hand file models it; the statues stood on the ground | which buildings: surveyed; walls and roof shape: measured; what is on the walls: by rule; a hand file overrides the fit |
 | `fronts` | Panoramax: the catalogue's metadata for the area (the weekly GeoParquet export, read remotely by bounding box), then photographs taken all round at 2048 px from the instance each is kept on | For each building it could read: red brick or not (periods 1895 to 1939), which of the period's four washes, which of its four bay widths (`fronts.json`); the share of brick among the read fronts, which the unread ones of those periods then follow | **which photographs: by rule, with no download (4 to 30 m before a front, near square, nothing built in the way, leafless months and few tree crowns first, two views a building, photographs already on disk before new ones, never more new ones than the allowance); the reading: plain image arithmetic on the front set square by the footprint and the roof profile. A front not read keeps its variant by lot. No photograph, crop or sampled colour is shipped** |
-| `export` | all of the above, plus `kerbs` (Paris street plan: pavements, reservations, islands, separators, crossings, cycle tracks) and `metro` (OSM) | The cells (GLB, 150 m grid), collision, heightfield, start point. The ground is the street sheet (`terrain.py`, under "The railway"): every street of the map at the level of the returns on its own axis, and the ground model drawn again round the stretches it had more than 0.3 m off | see below |
+| `export` | all of the above, plus `kerbs` (Paris street plan: pavements, reservations, islands, separators, crossings, cycle tracks) and `metro` (OSM) | The cells (GLB, 150 m grid), each made by itself with a side file, several at a time; collision, heightfield, start point, gathered from the side files. The ground is the street sheet (`terrain.py`, under "The railway"): every street of the map at the level of the returns on its own axis, and the ground model drawn again round the stretches it had more than 0.3 m off | see below |
+| `compose` (a map with `parts` only, in place of every step from `bdtopo` to `export`) | the parts' cells and side files, already on disk | The map's cells, each linked from the part that owns it; its index, collision, hours, lamps and parks gathered from their side files; the heights, the shade, the water, the markets, the bridges and the railway joined; `compose.json`: which part gave which cell, what changed since last time, how far apart two parts' grounds are on each shared edge | by rule (who owns a cell: above); a shared edge more than 5 cm apart, or a cell no part made whole, is a fault |
 | `pathcheck` | the shipped collision | Can the targets be walked to from where the player starts, without crossing a building or open water; is every bridge crossed; is any street cut off or closed off; `walk.png`, the map of it | checked, and repaired where it can be (below) |
 | `viewpoints`, `minimap` | OSM | Six review views; the map, with open water | by rule |
 | `transit` | OSM (stations, stop positions, tracks with the line's number, stairs), the path check | `metro.json`: the lines calling at each station, the stations of each line in order, and for each station a place to come up, at the head of one of its stairs | lines and order surveyed; the place to come up by rule (the walkable spot 2.5 m past the head of the nearest stairs) |
@@ -296,7 +359,9 @@ is `look`. Places are given in the viewer's metres, and the page gives the addre
 | `review` | a period decided `refine` | open, with the note, until the rule is changed and the period accepted |
 | `review` | the viewer's tools are not installed, or it could not take its pictures | open: says what is missing |
 | `hours` | an `opening_hours` value that cannot be read (words, holidays only, a rule by the sun) | the place takes the hours of another place of its kind; the report says how many |
-| `hours` | more places than a front can be numbered with (16,383) | noted: the places beyond keep no hours and are drawn open |
+| `hours` | more places in one area than a front can be numbered with (16,383; a map put together from parts has no such limit, its places are numbered cell by cell) | noted: the places beyond keep no hours and are drawn open |
+| `compose` | a part's ground sheet is older than a neighbour's it was drawn from | exports that part again, then goes on |
+| `compose` | two parts' grounds more than 5 cm apart on a shared edge; a cell no part made whole | open: names the cell and the parts |
 | `export` | the hours on disk are of another list of places than the shops step gives | noted: every place is drawn open until the hours step has run again |
 | `markets` | a market held on a day for which the register gives no hours | gives it the hours of its other days, or 7:00 to 14:30 |
 | `markets` | a pitch that mostly lies outside the walkable area | leaves the market out, and says so in the report |

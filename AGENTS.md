@@ -100,10 +100,31 @@ What to expect: 0.4 to 0.7 GB for a small neighbourhood whose LiDAR tiles are ne
 photographs the `fronts` step reads (about 900 per km², 0.35 MB each; `fronts: {photos: N}` sets
 another allowance, `fronts: false` leaves the step out). LiDAR tiles, aerial squares and street
 photographs are kept once for all areas: an area beside or over one already built fetches only what
-is new, and its plan says how much was on disk. A map made of areas already built (several
-arrondissements as one) fetches next to nothing: the plan puts its files together from theirs and
-says so in a note. To grow such a map, build the new arrondissement by itself first, then add it to
-the merged area's config.
+is new, and its plan says how much was on disk.
+
+### Adding an arrondissement to the map
+
+The project's map is `paris` (`config/areas/paris.yaml`): it is not built, it is put together from its
+`parts`, each an arrondissement built by itself on the city's grid
+([docs/PIPELINE.md](docs/PIPELINE.md), "One map, built by arrondissement"). To add one:
+
+1. Write `config/areas/paris<N>.yaml`: `arrondissements: [<N>]`, `outline: {kind: district}`,
+   `grid: city`, `landmarks: auto`, and `osm: {bundles: [water]}` if the plan notes water
+   (`config/areas/paris10.yaml` is the example). Leave `fronts: {photos: on_disk}` out: that is for an
+   area cut from ground already photographed.
+2. Plan it, get the plan agreed, run it, and finish it by itself as any area: bridges, stations, the
+   report, the viewer checks with `AREA=paris<N>`. Its ground reaches 100 m past its outline, so a
+   bridge or a park on the border may already have a model or a row from the neighbour.
+3. Add its name to `parts` and its number to `arrondissements` in `config/areas/paris.yaml`, then
+   `uv run python -m pipeline.run --area paris`. Its plan should say there is nothing to fetch but what
+   the map itself reads; if it lists more, stop and say so rather than ask the person to pay twice. The
+   `compose` step takes each cell from the part that owns it and exports again, by itself, a neighbour
+   whose ground along the new border has changed.
+4. Read the `compose` line of the report: every shared edge must be 0 cm apart and no cell left
+   unmade. Then walk across each border street in the viewer, and run the checks of step 7 on `paris`.
+
+Never build several arrondissements as one area: that was the old way, and it builds everything again
+for each one added.
 
 ### 5. Run it
 
@@ -224,7 +245,9 @@ showing them: a street that ends in a wall, a building in the roadway, water one
 things the checks can miss.
 
 `AREA=<name> npm run dev` serves that area for the person to walk through (`AREAS=all`: every exported
-area, with a menu). Without `AREA` it is the map (`config/active_area`).
+area, with a menu). Without `AREA` it is the map (`config/active_area`: `paris`). A check script
+reads `web/dist`; `DIST=<folder>` points it at another build, so that the build being served to the
+person is not replaced under them (`npx vite build --outDir dist-check`, then `DIST=dist-check node scripts/...`).
 
 ### 8. Hand over the gates
 
@@ -280,6 +303,11 @@ A new area often shows a fault in a rule. When you fix one:
 - The area is read from `AREA` when the package is imported: `AREA=<name> uv run python -m
   pipeline.<step>` runs one step; only `pipeline.run`, `pipeline.plan` and `pipeline.report` take
   `--area`.
+- A change to the export is tested on one arrondissement (`paris11` is the reference), then `paris` is
+  run again: `compose` takes the new cells and says how many changed. Each cell is made by itself
+  (`export.one`), in a process of its own: what a cell needs from the area is read, never written, and
+  whatever a cell makes for the viewer besides its mesh goes into its side file, not into a list of
+  the area's.
 - Test on one area first (the 11th, `paris11`, is the reference), with the scripts of step 7, and
   update the table of steps in `docs/PIPELINE.md` and the README where what the picture shows has
   changed.

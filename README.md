@@ -18,7 +18,7 @@ The name is that of the quarter of the 11th where it began, round the Richard-Le
 
 | | |
 |---|---|
-| **Built** | The 3rd, 10th and 11th arrondissements as one map, walked without a seam: 13,348 buildings along 174 km of streets, 16,507 trees, 9,819 shops, cafés and restaurants, 73 parks and gardens, 9 open-air markets and 34 métro stations on 9 lines, in 400 cells of 150 m that the viewer loads as you walk |
+| **Built** | The 3rd, 10th and 11th arrondissements as one map, walked without a seam: 13,348 buildings along 174 km of streets, 16,507 trees, 9,819 shops, cafés and restaurants, 73 parks and gardens, 9 open-air markets and 34 métro stations on 9 lines, in 462 cells of 150 m that the viewer loads as you walk |
 | **Keeps up with the city** | The time and the sun in Paris, the weather, the open-air markets on their days, each shop and café by its own opening hours, the park gates by theirs, and on every street the traffic the City's sensors count there in a usual week |
 | **Modelled by hand** | 23 landmarks (two railway stations, three town halls, churches, a synagogue, two city gates, a covered market, a museum, the Monument à la République) and 13 bridges; everything else is built by rule from the data |
 | **Next** | The 4th arrondissement, then outwards from there |
@@ -70,10 +70,12 @@ The name is that of the quarter of the 11th where it began, round the Richard-Le
 - **Run by an agent.** Nobody is expected to run the pipeline by hand: [AGENTS.md](AGENTS.md) is the
   brief a coding agent follows to add an arrondissement, with what it may decide and what it must
   ask. One line starts it: "add the 4th arrondissement to this project, following AGENTS.md".
-- **One arrondissement at a time, one map.** An arrondissement is first built by itself from one
-  config file ([docs/PIPELINE.md](docs/PIPELINE.md)), checked and looked at, then added to the map's
-  config. The map puts its files together from what its parts already hold on disk, so joining costs
-  next to no download. A smaller outline works too (a disc round a métro station is a few minutes'
+- **One arrondissement at a time, one map.** The city has one grid of 150 m cells. An arrondissement
+  is built by itself on it from one config file ([docs/PIPELINE.md](docs/PIPELINE.md)), with 100 m of
+  ground round it, checked and looked at, then named in the map's config. The map is not built again:
+  it takes each cell from the arrondissement that owns it, and neighbours share one sheet of ground, so
+  a border street is level from one to the next. Adding an arrondissement costs its own build (a few
+  minutes from disk) and under a minute for the map. A smaller outline works too (a disc round a métro station is a few minutes'
   build), which is how a change to the pipeline is tried before it goes over the whole map.
 - **Open data only, and asked for.** IGN (LiDAR, footprints, aerial images), the City of Paris
   registers, OpenStreetMap, Wikidata and Panoramax, each under its own open licence. Nothing is
@@ -839,7 +841,7 @@ npm run dev                        # serves the map (AREA=<name> for another are
 npm run build                      # static bundle in web/dist (cell data copied to dist/data)
 npm run screenshots                # six look screenshots into reports/look (headless Chromium)
 node scripts/smoke.mjs             # scripted check of controls, collision and gestures
-npm run deploy                     # build the map (the 3rd, 10th and 11th as one area), draw the link-share picture, publish web/dist to the gh-pages branch
+npm run deploy                     # build the map (`paris`: the 3rd, 10th and 11th so far), draw the link-share picture, publish web/dist to the gh-pages branch
 node scripts/preview.mjs           # the picture a shared link shows (web/dist/preview.jpg); SITE_URL=<address> at build time for a fork
 ```
 
