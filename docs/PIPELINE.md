@@ -37,6 +37,13 @@ it must bring to the person (the download plan, the decision gates, hand models,
    node scripts/hours.mjs <outdir> <name>           # opening hours: who is open at three hours, a front lit and dark, a terrace out and in
    ```
 
+   A film of the map, cut from scenes: `node scripts/film.mjs ../config/films/paris.json <out.mp4> paris`
+   (`DIST=<folder>` for the build to film, `ONLY=<scene>,<scene>` and `STILLS=<dir>` to frame scenes on three
+   stills each before rendering). A scene is a day and hour, a sky and two or more camera keys
+   `[seconds, x, y, height over the ground, look-at x, y, height]`; each is flown frame by frame in the viewer
+   (`?fly=film`), so the street life moves by the film's clock, and the scenes are joined by cross-fades
+   (`cut: true` on a scene for a plain cut). `config/films/paris.json` is the thirty-second tour.
+
    `config/active_area` names the default for both the pipeline and the viewer: it is the map, `paris`
    (so far the 3rd, 10th and 11th), which is what a plain `npm run build` holds and `npm run deploy`
    publishes, and no other. The map is not built: it is put together from its parts, the arrondissements,

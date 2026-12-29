@@ -1,0 +1,24 @@
+{
+  "about": "Thirty seconds of the map `paris`: landmarks and streets, each scene at its own day, hour and season. Rendered by web/scripts/film.mjs (its header explains the keys: [t, x, y, h, tx, ty, th], heights above the ground).",
+  "fps": 30,
+  "size": [1280, 720],
+  "fade": 0.6,
+  "scenes": [
+    { "name": "republique", "when": "sat-0930", "sky": "clear,green",
+      "keys": [[0, -28, -28, 3, 9, -13, 11], [4.3, -10, -48, 9, 9, -13, 12]] },
+    { "name": "canal", "when": "sun-1430", "sky": "clear,green",
+      "keys": [[0, 188, 282, 8, 140, 380, 4], [4.3, 166, 324, 5.5, 126, 408, 5]] },
+    { "name": "gare_de_l_est", "when": "tue-1100", "sky": "clear,green",
+      "keys": [[0, -442, 848, 5, -352, 985, 13], [4.3, -408, 922, 11, -345, 985, 14]] },
+    { "name": "marche_bastille", "when": "sun-1030", "sky": "clear,green",
+      "keys": [[0, 423, -1481, 1.75, 439, -1435, 1.9], [4.3, 429, -1465, 1.75, 445, -1419, 1.9]] },
+    { "name": "marais_street", "when": "fri-1230", "sky": "clear,green",
+      "keys": [[0, -122, -503, 3.0, -90, -527, 2.0], [4.3, -111, -511, 3.0, -79, -535, 2.0]] },
+    { "name": "place_des_vosges", "when": "fri-1500", "sky": "clear,autumn",
+      "keys": [[0, 20, -1450, 52, 123, -1338, 4], [4.3, 62, -1400, 30, 123, -1338, 6]] },
+    { "name": "notre_dame", "when": "sat-1710", "sky": "clear,green",
+      "keys": [[0, -1228, -1686, 16, -1058, -1612, 30], [4.3, -1192, -1663, 25, -1050, -1612, 34]] },
+    { "name": "bastille", "when": "sat-2130", "sky": "night,clear,green",
+      "keys": [[0, 392, -1592, 2.5, 378, -1632, 24], [4.3, 398, -1532, 26, 378, -1632, 26]] }
+  ]
+}
