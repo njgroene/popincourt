@@ -231,6 +231,10 @@ def build() -> dict:
             item(greens.TAG, "City of Paris open data: green spaces (Espaces verts et assimilés), those of the area's box", "paris",
                  "which parks and gardens have a fence round them, and which stay open at night", n, size,
                  greens.RAW_FILE.stat().st_size if greens.RAW_FILE.exists() else 0)
+            n, size = greens.estimate_hours()
+            item(greens.HOURS_TAG, "City of Paris open data: the green spaces' posted hours (Ilots de fraîcheur - Espaces verts frais), those of the area's box", "paris",
+                 "the hours each park and garden is open, day by day, over the running season", n, size,
+                 greens.HOURS_FILE.stat().st_size if greens.HOURS_FILE.exists() else 0)
         from . import bdcom
         if bdcom.wanted():                            # the survey of shops: exact, the server is asked how many premises the box holds
             n, size = bdcom.pending()

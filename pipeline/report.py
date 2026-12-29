@@ -342,16 +342,33 @@ def steps() -> list[dict]:
         s = _json(INTERIM / "parks_stats.json")
         if not s["parks"]:
             return "no park or garden to fence in the area", OK, ""
-        made = (f"{s['parks']} park(s) and garden(s) railed in: {s['fence_m']} m of fence, {s['gates']} gate(s), {s['hedge_m2']} m2 of hedge; open from 8 (9 at the weekend) "
-                f"until an hour that follows the sun, by rule" + (f"; {len(s['always'])} open day and night" if s["always"] else ""))
+        a = s.get("audit") or {}
+        made = (f"{s['parks']} park(s) and garden(s) railed in: {s['fence_m']} m of fence, {s['gates']} gate(s), {s['hedge_m2']} m2 of hedge; "
+                + (f"{a['hours_posted']} on the hours the City posts for the season, {a['hours_by_rule']} on its usual hours by rule" if a.get("hours_posted")
+                   else "open from 8 (9 at the weekend) until an hour that follows the sun, by rule") + (f"; {len(s['always'])} open day and night" if s["always"] else ""))
         r = s.get("register")
         if r:
             made += (f"; the City's register of green spaces speaks of {r['gardens_it_speaks_of']} of them and fences {r['fenced_by_its_word']}"
                      + (f", {len(r['outlined_by_it_alone'])} on its own outline ({', '.join(r['outlined_by_it_alone'][:4])})" if r["outlined_by_it_alone"] else "")
                      + (f"; {r['low_railings']} behind the low railing of a promenade, with the shrubs the LiDAR has" if r["low_railings"] else ""))
+        if a:
+            made += (f". Checked against the register's {a['register_gardens']} public gardens: {len(a['fenced_on_its_word'])} fenced on its word where the map has no fence, "
+                     f"{len(a['left_open_on_its_word'])} left open on its word, {len(a['not_on_the_map'])} it has that the map does not draw as gardens, "
+                     f"{len(a['not_in_the_register'])} fenced that it does not know")
         note = "; ".join(x for x in (f"{len(s['left_open'])} left open (no fence, by the register or the map, or walled in)" if s["left_open"] else "",
-                                     f"{len(s['gate_by_rule'])} with a gate set by rule" if s["gate_by_rule"] else "") if x)
+                                     f"{len(s['gate_by_rule'])} with gates set by rule, to look at in the photographs: " + ", ".join(s["gate_by_rule"][:8]) if s["gate_by_rule"] else "",
+                                     "not in the register: " + ", ".join(a["not_in_the_register"][:8]) if a.get("not_in_the_register") else "") if x)
         return made, OK, note
+
+    def playgrounds():
+        s = _json(INTERIM / "playgrounds_stats.json")
+        if not s["grounds"]:
+            return "no playground or games ground mapped in the area", OK, ""
+        names = {"rider": "spring riders", "slide": "slides", "swing": "swings", "frame": "climbing frames", "seesaw": "seesaws", "roundabout": "roundabouts",
+                 "sandpit": "sandpits", "boules": "boules grounds", "basket": "basketball hoops", "ping": "table-tennis tables", "goal": "goals", "bars": "pull-up frames"}
+        made = (f"{s['playgrounds']} playground(s) and {s['grounds'] - s['playgrounds']} games ground(s) of OpenStreetMap furnished by rule: "
+                + ", ".join(f"{n} {names.get(k, k)}" for k, n in sorted(s["pieces"].items(), key=lambda x: -x[1])))
+        return made, OK, (f"{len(s['no_room'])} with no room for a piece" if s["no_room"] else "")
 
     def quarters():
         q = _json(OUT / "quarters.json")
@@ -366,7 +383,7 @@ def steps() -> list[dict]:
                "volumes": (volumes, INTERIM / "volumes_alignment.json"), "heights": (heights, INTERIM / "heights_stats.json"),
                "infill": (infill, INTERIM / "infill.gpkg"), "roofs": (roofs, INTERIM / "roofs.json"), "trees": (trees, INTERIM / "trees.gpkg"),
                "furniture": (furniture, INTERIM / "furniture_stats.json"), "groundcover": (groundcover, INTERIM / "groundcover_stats.json"),
-               "parks": (parks, INTERIM / "parks_stats.json"), "water": (water, INTERIM / "water_stats.json"), "railway": (railway, INTERIM / "railway_stats.json"),
+               "parks": (parks, INTERIM / "parks_stats.json"), "playgrounds": (playgrounds, INTERIM / "playgrounds_stats.json"), "water": (water, INTERIM / "water_stats.json"), "railway": (railway, INTERIM / "railway_stats.json"),
                "bridges": (bridges, INTERIM / "bridges_stats.json"), "shops": (shops, INTERIM / "shops_stats.json"), "hours": (hours, INTERIM / "hours_stats.json"), "eras": (eras, INTERIM / "eras_stats.json"), "fronts": (fronts, INTERIM / "fronts_stats.json"), "reference": (reference, area.RAW_AREA / "reference" / "index.json"),
                "streetlife": (streetlife, INTERIM / "streetlife.gpkg"), "statues": (statues, INTERIM / "statues_stats.json"),
                "landmarks": (landmarks, INTERIM / "landmarks_stats.json"), "export": (export, OUT / "cells" / "index.json"),

@@ -31,7 +31,7 @@ import shapely.ops
 from shapely.geometry import LineString, Polygon, Point as Point
 from shapely.geometry.polygon import orient
 
-from . import area as area_cfg, bridges, gather, church, district, eras, fronts, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, parks as parks_step, infill, lettering, lidar, metro, osm, railway, roofs, shops, streetlife, terrain, test_area, trees, trades
+from . import area as area_cfg, bridges, gather, playgrounds, church, district, eras, fronts, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, parks as parks_step, infill, lettering, lidar, metro, osm, railway, roofs, shops, streetlife, terrain, test_area, trees, trades
 from .common import CELL, OUT, ROOT, ground_altitude, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -2210,6 +2210,9 @@ def run(force: bool = False) -> dict:
         near_gate = tr.intersects(gateways.buffer(-0.7)).values if len(tr) else np.zeros(0, bool)      # a trunk in the gateway itself
         tr = tr[~near_gate].copy() if near_gate.any() else tr
         PARK_TREES.update(hatchings=int(hatching.sum()), streets_own=int(streets_own.sum()), in_gateways=int(in_gate.sum() + across_gate.sum() + near_gate.sum()))
+    play_rows = playgrounds.load()                    # what stands on the playgrounds and the games grounds
+    for o_ in play_rows:
+        solids += playgrounds.solids(o_)
     for p_ in park_rows:
         solids += [LineString(f).buffer(0.1, cap_style="flat") for f in p_["fence"] if len(f) >= 2]
         solids += [Polygon(h).buffer(0) for h in p_["hedge"] if len(h) >= 4]
@@ -2600,7 +2603,8 @@ def run(force: bool = False) -> dict:
         if k:
             park_at.setdefault(k, []).append({"name": p_["name"], "ring": [loc_(q) for q in p_["ring"]],
                                               "gates": [{"a": loc_(g_["a"]), "b": loc_(g_["b"]), "in": g_["in"]} for g_ in p_["gates"]],
-                                              "always": p_["always"], "open": p_["open"], "close": p_["close"], **({"low": True} if p_.get("low") else {})})
+                                              "always": p_["always"], "open": p_["open"], "close": p_["close"], **({"low": True} if p_.get("low") else {}),
+                                              **({"posted": p_["posted"]} if p_.get("posted") else {})})
     for lm in spans:                                      # so is a bridge that is walked on: its deck and its two sides
         k = cell_at(*lm["at"]) if lm.get("walk") else None
         if k:
@@ -2715,6 +2719,9 @@ def run(force: bool = False) -> dict:
             if box.contains(shapely.Point(e["top"])):
                 hsh = zlib.crc32(f"m{k}".encode())
                 add_metro(m, e, float(zfun(*e["top"])) + KERB, (hsh & 255, (hsh >> 8) & 255))
+        for o_ in play_rows:
+            if box.contains(shapely.Point(o_["c"])):
+                playgrounds.add(m, o_, float(zfun(*o_["c"])) + KERB)
         for k_, p_ in enumerate(park_rows):
             ph = zlib.crc32(f"park{k_}".encode())
             ph = (ph & 255, (ph >> 8) & 255)

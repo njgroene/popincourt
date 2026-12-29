@@ -14,7 +14,7 @@ A person can start you with one line, for example:
 
 | | |
 |---|---|
-| **Yours** | the area's config file, running steps, re-running a step that failed, repairing what a step reports as repairable, the order of work, a hand model for every bridge (rule 9) and every railway station (the station rule, below), small fixes to the pipeline when a new area shows a fault in it |
+| **Yours** | the area's config file, running steps, re-running a step that failed, repairing what a step reports as repairable, the order of work, a hand model for every bridge (rule 9) and every railway station (the station rule, below), the check of every garden against the City's registers (the garden rule, below), small fixes to the pipeline when a new area shows a fault in it |
 | **The person's** | agreeing to a download plan; every decision gate (`review`); whether to write a hand model for a landmark; whether a bridge may be left without one (`leave:` in `config/bridges.yaml`); pushing, deploying, opening a pull request; anything that adds a data source or a host |
 
 Rules that hold whatever you are asked, short of the person changing them in so many words:
@@ -197,6 +197,34 @@ the parapet), look at each railway bridge from its deck and from the tracks, and
 the tracks: no rails, ballast or fence may show on a deck or a street, no street may dip towards the cutting, and
 nowhere may the walker get down to the bed.
 
+### Parks and gardens
+
+No garden is drawn from one source alone: that is the garden rule. The `parks` step sets every park and garden
+OpenStreetMap maps against the City's two registers (the green spaces: fenced or not, shut at night or not, the
+outline; the season's hours, garden by garden), and the `playgrounds` step sets out what stands on each
+playground and games ground OpenStreetMap maps. What the sources disagree on, and what none of them says, is
+written into the report. Reading that list and settling it is your work, as a bridge's model is:
+
+```
+AREA=<name> uv run python -m pipeline.parks                      # every garden: its fence, its gates, its hours, and whose word each is
+AREA=<name> uv run python -m pipeline.parks look "<garden>"      # the street photographs along its railing, on a sheet
+AREA=<name> uv run python -m pipeline.playgrounds                # every playground and games ground, and what was set on it
+```
+
+| The `parks` line says | What you do |
+|---|---|
+| a garden fenced, or left open, **on the register's word** | look at it once in the viewer: the railing must run where the pavement ends, not across a path |
+| a garden of the register that is **not on the map** | look at the place (the aerial picture, `look`). Open ground with no railing stays as it is; a fenced garden nobody mapped is a fault of the rule, to fix there |
+| a garden **not in the register** | it is not the City's (a housing estate's, a school's, a church's): check that it is public at all, and `leave:` it in `config/parks.yaml` with the reason if it is not |
+| gates **set by rule** | make the sheet with `look`, find the real gates in the photographs (a gate is a break in the railing with posts, often beside a notice board), and write them under `gates:` in `config/parks.yaml`. A garden whose photographs show no gate keeps the rule's, and you say so |
+| hours **by rule** | nothing; the register of hours does not have that garden this season |
+| `playgrounds`: a ground **with no room** for a piece | look at it; a playground under trees is drawn with fewer pieces, and that is a limit, not a fault |
+
+The sheet is made of photographs: it stays under `data/raw` and nothing of it is shipped. Every piece of play
+equipment is a plain stand-in set out by rule, not a survey; no maker's model is copied. After a build, walk
+into one garden of each kind (a square behind its tall railing, a promenade behind its low one, a playground,
+a boules ground) by day, and stand at a gate after closing.
+
 ### A river
 
 Round a stretch of water of 2 ha or more (the Seine, a dock) the export draws the banks on two levels by itself:
@@ -228,6 +256,7 @@ found. Give the person the whole table, not a summary of it, then deal with each
 | `bridges`: a model is still a draft | look at that bridge in the viewer, correct its file, take `draft: true` out |
 | `bridges`: a bridge left a plain deck, with its reason | nothing; pass the list on |
 | `landmarks`: a town hall on its fitted model | tell the person; write `config/landmarks/<name>.yaml` only if they ask (examples in that folder) |
+| `parks`: gardens fenced on the register's word, gates set by rule, a garden of the register not on the map | the garden rule: "Parks and gardens" above. Settle each, or pass on what stays open |
 | `landmarks`: a railway station with no hand model | write it: "Railway stations" below. The run goes on without it, but the area is not finished |
 | `review`: periods wait for a decision | step 8 |
 | `pathcheck`: a target not reached, a street cut off | the outline probably runs along a street: move its edge and run again |

@@ -7,7 +7,8 @@ import { clock } from './clock';
 import type { Collision } from './collision';
 
 interface Gate { a: [number, number]; b: [number, number]; in: [number, number] }
-interface Park { name: string; ring: [number, number][]; gates: Gate[]; always: boolean; open: [number, number]; close: number[]; low?: boolean }
+interface Park { name: string; ring: [number, number][]; gates: Gate[]; always: boolean; open: [number, number]; close: number[]; low?: boolean;
+  posted?: { from: string; to: string; week: ([number, number] | null)[] } }   // the hours the City posts, for the season it says
 interface Held { park: Park; box: [number, number, number, number]; shut: boolean; swing: number; leaves: pc.Entity[] | null }
 
 const LOW = 0.66;          // of a gate leaf's height: what the leaf of a low railing stands to (1.8 m to 1.2 m)
@@ -46,6 +47,13 @@ export class Parks {
   private open(p: Park): boolean {
     if (p.always) return true;
     const t = clock.now();
+    if (p.posted) {
+      const d = t.date, day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      if (day >= p.posted.from && day <= p.posted.to) {
+        const h = p.posted.week[t.day];
+        return !!h && t.minutes >= h[0] && t.minutes < h[1];
+      }
+    }
     return t.minutes >= p.open[t.day >= 5 ? 1 : 0] && t.minutes < p.close[t.month - 1];
   }
 

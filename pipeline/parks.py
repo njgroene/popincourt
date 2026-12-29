@@ -27,9 +27,16 @@ handful only. So:
                 (`leave`, with the reason), and a garden whose ways in are doors of a hand model gets its gates where
                 they really are (`gates`, Lambert-93), in place of the ones found by rule; `railing: low` or `high`
                 says which railing stands round one, against the rule.
-  the hours     by rule, the City's usual ones: from 8 on weekdays and 9 at the weekend, until an hour that follows the sun
-                through the year (CLOSE, by month). Not surveyed: the City posts each garden's hours at its gate and on
-                paris.fr, in no register this pipeline reads.
+  the hours     the ones the City posts, where its register of the season's hours has the garden (greens.hours: each day
+                of the week, for the months it says); outside that season, and for the other gardens, by rule, the
+                City's usual ones: from 8 on weekdays and 9 at the weekend, until an hour that follows the sun through
+                the year (CLOSE, by month).
+  the check     every garden is set against the City's register, and what the two disagree on is written down (`audit`
+                in parks_stats.json, and the report): a garden the register has and the model does not, one the model
+                fences that the register does not know, the gardens fenced or opened on the register's word, those
+                whose gates were set by rule and want looking at. `python -m pipeline.parks look "<name>"` sets the
+                street photographs taken along one garden's railing on a sheet (kept under data/raw, never shipped),
+                to find its real gates, which then go into config/parks.yaml.
 
 Writes interim/parks.json (Lambert-93); the export draws the fences, the hedges and the gate piers, closes the fence to
 the walker, and hands the gates and the hours to the viewer (out/parks.json), which swings the leaves.
@@ -148,9 +155,10 @@ def run() -> list[dict]:
     found = [(max(getattr(g, "geoms", [g]), key=lambda q: q.area), t, i) for g, t, i in found if not g.is_empty]
     found = [f for f in found if f[0].geom_type == "Polygon" and f[0].area >= FENCED_FROM]
     # what the City's register says of each: fenced or not, shut at night or not; and the gardens it alone outlines
-    said, register = {}, None
+    said, register, posted, audit = {}, None, {}, None
     if greens.wanted():
         reg = greens.load()
+        posted = greens.hours()
         rg = [q.intersection(here) for q in reg.geometry.values]
         tree = shapely.STRtree(rg) if rg else None
         stood_for = set()
@@ -158,8 +166,9 @@ def run() -> list[dict]:
             over = sorted(((g.intersection(rg[int(k)]).area, int(k)) for k in tree.query(g)), reverse=True) if tree is not None else []
             if over and over[0][0] > 0.5 * g.area:                     # the garden lies in that record's ground
                 r = reg.iloc[over[0][1]]
-                said[i] = {"fenced": r.fenced, "always": r.always, "name": r["name"], "low": r.category.lower() in ("promenade", "mail")}
+                said[i] = {"fenced": r.fenced, "always": r.always, "name": r["name"], "low": r.category.lower() in ("promenade", "mail"), "id": int(r.id)}
             stood_for |= {k for a, k in over if a > 0.5 * rg[k].area}  # and stands for it, when it covers most of it
+        spoken = {w_["id"] for w_ in said.values()}
         alone = []
         for k, r in enumerate(reg.itertuples()):
             if k in stood_for or r.fenced is not True or r.type.lower() != PUBLIC or rg[k].is_empty:
@@ -168,8 +177,13 @@ def run() -> list[dict]:
             if q.geom_type == "Polygon" and q.area >= FENCED_FROM:
                 i = f"green {r.id}"
                 found.append((Polygon(q.exterior).simplify(0.05), {"name": r.name}, i))
-                said[i] = {"fenced": True, "always": r.always, "name": r.name, "low": r.category.lower() in ("promenade", "mail")}
+                said[i] = {"fenced": True, "always": r.always, "name": r.name, "low": r.category.lower() in ("promenade", "mail"), "id": int(r.id)}
                 alone.append(r.name)
+        # the check's first half: the public gardens of the register that the map has no garden for
+        unmapped = [r.name for k, r in enumerate(reg.itertuples()) if r.type.lower() == PUBLIC and not rg[k].is_empty and rg[k].area >= FENCED_FROM
+                    and k not in stood_for and int(r.id) not in spoken and f"green {r.id}" not in said]
+        audit = {"register_gardens": int(sum(r.type.lower() == PUBLIC and rg[k].area >= FENCED_FROM for k, r in enumerate(reg.itertuples()))),
+                 "not_on_the_map": unmapped}
         register = {"records": len(reg), "gardens_it_speaks_of": len(said) - len(alone), "outlined_by_it_alone": alone}
     found = sorted(found, key=lambda f: -f[0].area)
     kept = []
@@ -324,10 +338,13 @@ def run() -> list[dict]:
             holes.append(LineString([a, c]).buffer(0.25).union(ring.interpolate(s).buffer(GATE_W / 2 + 0.05)))
         cut = shapely.union_all(holes) if holes else Polygon()
         walked = shapely.union_all([paths[int(k)] for k in path_tree.query(g)]).buffer(1.3) if path_tree is not None else Polygon()
-        pend.append((name, ident, g, free, cut, walked, built, rows, by_rule, share, always, hours_from, word, low, shrubs))
+        given = posted.get(word.get("id")) if not always else None
+        if given:
+            hours_from = f"the hours the City posts for {given['from']} to {given['to']}; outside them the City's usual hours, by rule"
+        pend.append((name, ident, g, free, cut, walked, built, rows, by_rule, share, always, hours_from, word, low, shrubs, given))
     # a gate is an opening in every fence that runs there: two gardens side by side share the line between them
     gaps = shapely.union_all([q[4] for q in pend]) if pend else Polygon()
-    for name, ident, g, free, cut, walked, built, rows, by_rule, share, always, hours_from, word, low, shrubs in pend:
+    for name, ident, g, free, cut, walked, built, rows, by_rule, share, always, hours_from, word, low, shrubs, given in pend:
         ring = g.exterior
         fence = [q for ln in free for q in _lines(ln.difference(gaps)) if q.length > 0.4]
         # the hedge: behind the fence, not across a gate, not on a path
@@ -347,7 +364,8 @@ def run() -> list[dict]:
                     "hedge": [[[round(x, 2), round(y, 2)] for x, y in q.exterior.coords] for q in hedge],
                     "gates": rows, "gate_by_rule": by_rule, "mapped_share": round(share, 2), "always": always, "low": low, "shrubs": "measured" if measured else "by rule",
                     "fenced_by": "the City's register" if word.get("fenced") else "OpenStreetMap's mapped fence" if share >= EVIDENCE else "its name, by rule",
-                    "open": list(OPEN), "close": CLOSE, "hours_from": hours_from})
+                    "open": list(OPEN), "close": CLOSE, "hours_from": hours_from, **({"posted": given} if given else {}),
+                    "in_register": bool(word)})
     text = json.dumps(out)
     if not RESULT.exists() or RESULT.read_text() != text:    # the export is made again only when something changed
         RESULT.write_text(text)
@@ -355,6 +373,11 @@ def run() -> list[dict]:
              "gate_by_rule": [p["name"] or p["osm"] for p in out if p["gate_by_rule"]], "hedge_m2": round(sum(Polygon(h).area for p in out for h in p["hedge"])),
              "always": [p["name"] or p["osm"] for p in out if p["always"]], "no_gate": [p["name"] or p["osm"] for p in out if not p["gates"]],
              "left_open": [{"name": n, "why": w_} for n, w_ in left], "names": [p["name"] or p["osm"] for p in out],
+             "audit": audit and {**audit, "not_in_the_register": [p["name"] or p["osm"] for p in out if not p["in_register"]],
+                                 "fenced_on_its_word": [p["name"] or p["osm"] for p in out if p["fenced_by"] == "the City's register" and p["mapped_share"] < EVIDENCE],
+                                 "left_open_on_its_word": [n for n, w_ in left if "register says" in w_],
+                                 "hours_posted": sum("posted" in p for p in out), "hours_by_rule": sum("posted" not in p and not p["always"] for p in out),
+                                 "gates_to_look_at": [p["name"] or p["osm"] for p in out if p["gate_by_rule"]]},
              "register": register and {**register, "outlined_by_it_alone": [p["name"] for p in out if p["osm"].startswith("green ")], "fenced_by_its_word": sum(p["fenced_by"] == "the City's register" for p in out),
                                        "low_railings": sum(p["low"] for p in out)}}
     text = json.dumps(stats)
@@ -363,13 +386,76 @@ def run() -> list[dict]:
     issues.clear("parks")
     if stats["gate_by_rule"]:
         issues.found("park_gate_by_rule", f"{len(stats['gate_by_rule'])} park(s) have no gate or path mapped on their outline: " + ", ".join(stats["gate_by_rule"][:6]),
-                     fixed="one gate set on the side nearest a street", n=len(stats["gate_by_rule"]), step="parks")
+                     fixed="gates set by rule: where a pedestrian crossing comes up to the railing, or on the side nearest a street. They are likely "
+                           "places, not surveyed ones: `python -m pipeline.parks look \"<name>\"` shows the street photographs along the railing, and the "
+                           "real gates go into config/parks.yaml", n=len(stats["gate_by_rule"]), step="parks")
+    if audit and audit["not_on_the_map"]:
+        issues.found("register_garden_not_mapped", f"{len(audit['not_on_the_map'])} public garden(s) of the City's register have no garden on the map and no fence by the "
+                     "register: open ground, drawn as the street plan and the aerial photograph have it: " + ", ".join(audit["not_on_the_map"][:8]),
+                     n=len(audit["not_on_the_map"]), step="parks")
+    if stats["audit"] and stats["audit"]["fenced_on_its_word"]:
+        a_ = stats["audit"]["fenced_on_its_word"]
+        issues.found("park_fenced_by_register", f"{len(a_)} garden(s) OpenStreetMap maps with no fence, or only as planted beds, are fenced by the City's register: " + ", ".join(a_[:8]),
+                     fixed="railed in, along the register's outline where the map has none", n=len(a_), step="parks")
     for n in stats["no_gate"]:
         issues.found("park_no_gate", f"{n} is fenced with no gate: its gate fell on a corner of the outline", todo="look at it in the viewer; a gate mapped in OpenStreetMap would open it", step="parks")
     return out
 
 
+def look(which: str) -> None:
+    """The street photographs taken along one garden's railing, on a sheet: at each gate set by rule, and every 40 m
+    of fence, the view from the nearest photograph towards the railing. Reference only: the sheet is kept under
+    data/raw and never shipped. Prints where each view looks, in Lambert-93, for config/parks.yaml."""
+    import glob
+    from PIL import Image, ImageDraw
+    from . import fronts
+    from .common import RAW, RAW_AREA
+    p = next((q for q in load() if which.lower() in (q["name"] or q["osm"]).lower() or which == q["osm"]), None)
+    if p is None:
+        raise SystemExit(f"no garden called {which!r}; `python -m pipeline.parks` lists them")
+    ph = {}
+    for f in glob.glob(str(RAW / "areas" / "*" / "fronts" / "choice.json")):
+        ph.update(json.loads(open(f).read()).get("photos") or {})
+    D = fronts.photo_dir()
+    ring = Polygon(p["ring"]).exterior
+    spots = [("gate", (np.array(g["a"]) + np.array(g["b"])) / 2) for g in p["gates"]]
+    spots += [("fence", np.array(ring.interpolate(s).coords[0])) for s in np.arange(20.0, ring.length, 40.0)]
+    tiles, used = [], set()
+    for what, at in spots:
+        near = sorted((float(np.hypot(v["x"] - at[0], v["y"] - at[1])), k) for k, v in ph.items() if abs(v["x"] - at[0]) < 25 and abs(v["y"] - at[1]) < 25)
+        near = [(d, k) for d, k in near if 3.0 < d < 25.0 and k not in used and (D / f"{k}.jpg").exists()]
+        if not near:
+            print(f"{what:5s} at {at[0]:.1f}, {at[1]:.1f}: no photograph within 25 m")
+            continue
+        d, k = near[0]
+        used.add(k)
+        v = ph[k]
+        im = np.asarray(Image.open(D / f"{k}.jpg").convert("RGB"))
+        H, W = im.shape[:2]
+        bearing = np.degrees(np.arctan2(at[0] - v["x"], at[1] - v["y"])) % 360
+        c = int((0.5 + ((bearing - v["azimuth"]) % 360) / 360) % 1 * W)
+        half = int(W * 70 / 360)
+        crop = Image.fromarray(im[int(H * 0.30):int(H * 0.72)][:, np.arange(c - half, c + half) % W]).resize((900, 480))
+        ImageDraw.Draw(crop).text((8, 6), f"{what} at {at[0]:.1f}, {at[1]:.1f}   {d:.0f} m away   {v.get('when', '')}", fill="white", stroke_width=2, stroke_fill="black")
+        tiles.append(crop)
+        print(f"{what:5s} at {at[0]:.1f}, {at[1]:.1f}: photograph {k} ({v.get('when', '')}), {d:.0f} m away, looking {bearing:.0f} degrees")
+    if not tiles:
+        return
+    cols = 2
+    sheet = Image.new("RGB", (cols * 900, -(-len(tiles) // cols) * 480), "white")
+    for i, t in enumerate(tiles):
+        sheet.paste(t, ((i % cols) * 900, (i // cols) * 480))
+    out = RAW_AREA / "parks" / "look" / (re.sub(r"[^a-z0-9]+", "_", (p["name"] or p["osm"]).lower()).strip("_") + ".jpg")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(out, quality=82)
+    print("the sheet:", out)
+
+
 if __name__ == "__main__":
+    import sys
+    if len(sys.argv) > 2 and sys.argv[1] == "look":
+        look(" ".join(sys.argv[2:]))
+        raise SystemExit
     for p in run():
         print(f"{(p['name'] or p['osm'])[:44]:44s} {p['area_m2']:6d} m2  fence {sum(LineString(f).length for f in p['fence']):5.0f} m  {len(p['gates'])} gate(s){' (by rule)' if p['gate_by_rule'] else ''}  mapped {p['mapped_share']:.0%}{'  open day and night' if p['always'] else ''}")
     s = json.loads(STATS.read_text())

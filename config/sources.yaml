@@ -168,7 +168,19 @@ sources:
     address: https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/espaces_verts/exports/geojson
     dataset_id: espaces_verts
     fields: [nsq_espace_vert, nom_ev, type_ev, categorie, presence_cloture, ouvert_ferme, geom]
-    notes: "One record per green space the City looks after, 2,535 for all Paris, with planters, green walls and cemeteries among them (left out by `categorie`). It has no hours and no gates: those stay by rule (pipeline/parks.py). Queried once per area with the build-area bounding box (in_bbox on the outline), as a source of its own in the download plan (`paris-green`); 1.3 MB for the 11th."
+    notes: "One record per green space the City looks after, 2,535 for all Paris, with planters, green walls and cemeteries among them (left out by `categorie`). It has no hours (those are in `paris-park-hours`, below) and no gates: the gates stay by rule (pipeline/parks.py). Queried once per area with the build-area bounding box (in_bbox on the outline), as a source of its own in the download plan (`paris-green`); 1.3 MB for the 11th."
+    licence: ODbL 1.0
+    attribution: "Ville de Paris - opendata.paris.fr (ODbL)"
+    retrieved: 2026-12-29
+    verified: true
+
+  - id: paris-park-hours
+    title: Ilots de fraîcheur - Espaces verts "frais" (Ville de Paris)
+    used_for: the hours each park and garden is open, day by day, over the running season
+    address: https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/ilots-de-fraicheur-espaces-verts-frais/exports/geojson
+    dataset_id: ilots-de-fraicheur-espaces-verts-frais
+    fields: [nsq_espace_vert, nom, horaires_periode, horaires_lundi, horaires_mardi, horaires_mercredi, horaires_jeudi, horaires_vendredi, horaires_samedi, horaires_dimanche, geo_shape]
+    notes: "984 records for all Paris, joined to the register of green spaces by its number (nsq_espace_vert). The hours hold for the season named in `horaires_periode` (a few months); outside it, and for a garden it does not list, the hours stay by rule (pipeline/parks.py). Queried once per area with the build-area bounding box, as a source of its own in the download plan (`paris-park-hours`); 0.4 MB for the 11th."
     licence: ODbL 1.0
     attribution: "Ville de Paris - opendata.paris.fr (ODbL)"
     retrieved: 2026-12-29
@@ -229,9 +241,20 @@ sources:
     retrieved: 2026-12-27
     verified: true
 
+  - id: paris-traffic-counts
+    title: Référentiel de comptages routiers, Comptage routier (capteurs permanents), Comptage vélo (Ville de Paris)
+    used_for: "how busy each street is by weekday and hour (pipeline/busyness.py): the stretches the City's road sensors count, vehicles an hour on each over the last eight weeks, bicycles an hour at each counter"
+    address: https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/comptages-routiers-permanents/exports/csv
+    dataset_ids: [referentiel-comptages-routiers, comptages-routiers-permanents, comptage-velo-donnees-compteurs]
+    notes: "Three lines of the download plan (`paris-traffic-arcs`, `paris-traffic-counts`, `paris-bike-counts`), one request each, cut to the area's box and to eight weeks; about 20 MB a km2 of box. Only the usual week worked out from them is shipped."
+    licence: ODbL 1.0
+    attribution: "Ville de Paris - opendata.paris.fr (ODbL)"
+    retrieved: 2026-12-28
+    verified: true
+
   - id: open-meteo
     title: Open-Meteo weather forecast API
-    used_for: the viewer's "Paris now" sky (current weather code, temperature, snow depth, cloud cover, sunrise and sunset in Paris)
+    used_for: the viewer's "Paris now" sky (current weather code, temperature, snow depth and cloud cover in Paris; sunrise and sunset are worked out by the viewer)
     address: https://api.open-meteo.com/v1/forecast
     notes: "Asked for by the visitor's browser at run time, at most every ten minutes, while 'Paris now' is chosen. Not downloaded by the pipeline, not stored, not shipped. No key; the free service is for non-commercial use (terms read 2026-12-27; the licence page itself could not be read)."
     licence: CC BY 4.0
