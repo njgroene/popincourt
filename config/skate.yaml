@@ -1,0 +1,27 @@
+# Skate grounds whose furniture was set out by hand (pipeline/skate.py). A ground not listed here gets pieces by rule.
+#
+# Each ground goes by its OpenStreetMap way. `at: [a, b]` is a piece's middle in the ground's own frame: a metres
+# along its long axis from its middle, b metres to the left of that axis; `turn` is in degrees anticlockwise from
+# the axis. `away_from` (Lambert-93) says which way the axis runs: away from that point.
+# Pieces: diamond, star, arc (dark: true for the dark granite), bench, pad, steps, deck, slab, block.
+
+way 620956739:
+  # Place de la République, the south-east half of the square: the skaters' ground laid out in the paving when
+  # the square was rebuilt in 2013. Low stone furniture on the flat, no ramp. What stands there is taken from
+  # four photographs the owner gave (looked at, not shipped): a faceted "diamond" on a kite-shaped foot, a
+  # six-sided pad cut in a star, curved ledges and a curved bench, a flat pad, a platform in three steps, a
+  # timber deck, a tilted slab. Where each stands along the square's axis follows those pictures; the pieces
+  # have been moved about over the years, so the places are near enough, not surveyed.
+  away_from: [653331.8, 6863240.9]          # the monument in the middle of the square
+  pieces:
+    - {is: bench, at: [-21.0, 0.0], turn: 90}                 # the curved bench across the axis, nearest the monument
+    - {is: slab, at: [-12.0, 11.0], turn: 20}
+    - {is: diamond, at: [-6.0, 0.0], turn: 90}                # its long axis across the square's
+    - {is: arc, at: [-7.5, 10.5], turn: 100}                  # the pair of pale ledges on one side
+    - {is: arc, at: [-3.0, 11.0], turn: 80}
+    - {is: arc, at: [-5.0, -9.5], turn: -90, dark: true}      # the dark one on the other
+    - {is: deck, at: [-4.0, -14.5], turn: 90}
+    - {is: block, at: [-1.0, -6.0], turn: 0}
+    - {is: pad, at: [3.5, 0.0], turn: 90}
+    - {is: steps, at: [12.0, 0.0], turn: 90}                  # the long platform in three steps, across the axis
+    - {is: star, at: [22.0, 0.0], turn: 30}

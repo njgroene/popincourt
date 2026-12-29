@@ -15,6 +15,8 @@ equipment is set out by rule, and every piece is a plain stand-in:
   table tennis   a table, along the pitch; one every 5 m if the ground is long.
   football and multi-sport   a small goal at each end.
   a fitness station          two pull-up frames.
+  a skate ground             its low stone furniture (skate.py): by hand where `config/skate.yaml` lists the ground's
+                             pieces, else a pad, ledges and a tilted slab by lot.
 
 What is by rule and not surveyed: every piece, its place and its colours. No maker's model is copied.
 
@@ -31,7 +33,7 @@ import numpy as np
 import shapely
 from shapely.geometry import Point, Polygon
 
-from . import grid, issues, osm
+from . import grid, issues, osm, skate
 from .common import INTERIM
 
 RESULT, STATS = INTERIM / "playgrounds.json", INTERIM / "playgrounds_stats.json"
@@ -42,7 +44,7 @@ TRIES = 80
 PIECES = [("rider", 0.75, 0), ("rider", 0.75, 0), ("slide", 2.0, 40), ("swing", 2.3, 80), ("frame", 2.6, 150), ("seesaw", 1.7, 150),
           ("roundabout", 1.4, 300), ("swing", 2.3, 300), ("rider", 0.75, 300), ("rider", 0.75, 300), ("slide", 2.0, 600), ("frame", 2.6, 900)]
 PITCH = {"boules": "boules", "basketball": "basket", "streetball": "basket", "table_tennis": "ping", "soccer": "goal", "futsal": "goal",
-         "multi": "goal", "handball": "goal"}
+         "multi": "goal", "handball": "goal", "skateboard": "skate"}
 
 
 def load() -> list[dict]:
@@ -127,6 +129,8 @@ def run() -> list[dict]:
                 n = max(1, int(L // 5))
                 for i in range(n):
                     piece("ping", c + u * (i - (n - 1) / 2) * 5.0, u, 1.6, ident)
+            elif kind == "skate":                             # skate.py: by hand where config/skate.yaml has the ground, else by rule
+                out.extend(skate.pieces(ident, g, c, u, L, W))
             elif kind == "goal" and L >= 10:
                 for s in (-1, 1):
                     piece("goal", c + u * s * (L / 2 - 0.5), -u * s, 1.6, ident, wide=round(min(3.0, W * 0.5), 2))
@@ -156,6 +160,8 @@ def solids(o) -> list:
     v = np.array([-u[1], u[0]])
     rect = lambda a, b_, off=0.0: Polygon([c + u * (off - a / 2) - v * b_ / 2, c + u * (off + a / 2) - v * b_ / 2, c + u * (off + a / 2) + v * b_ / 2, c + u * (off - a / 2) + v * b_ / 2])
     k = o["kind"]
+    if k == "skate":
+        return skate.solids(o)
     if k in ("sandpit", "boules"):
         return []
     if k == "rider":
@@ -185,6 +191,8 @@ def add(m, o, z):
     """Draw one piece on ground altitude z (export.Mesh). Its frame: u along it, v to its left."""
     from .export import _rect, add_prism, add_slab
     from .streetlife import _plate
+    if o["kind"] == "skate":
+        return skate.add(m, o, z)
     c, u, h = np.array(o["c"]), np.array(o["u"]), o["h"]
     v = np.array([-u[1], u[0]])
     col = lambda mat, d=0: (6, h[0], (h[1] + d) % 256, mat)
