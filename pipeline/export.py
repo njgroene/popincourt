@@ -2277,6 +2277,9 @@ def run(force: bool = False) -> dict:
     sh = shops.load()
     life, life_stats = streetlife.place(streetlife.load(), roadway, open_ground.difference(soft).difference(wells.buffer(0.5)),
                                         shapely.union_all(b.geometry.values), blockers, shape[3], trees=tr.geometry.values, shops=sh,
+                                        galleries=landmarks.galleries(),
+                                        seated=[g for g, t_ in zip(*(lambda p_: (p_.geometry.values, p_.tags.values))(osm.pois()))
+                                                if t_.get("outdoor_seating") == "yes" and t_.get("amenity") in ("restaurant", "cafe", "bar", "pub")],
                                         lanes=roadway.union(shapely.union_all([g.buffer(0.05) for g in kerbs.layer("separators").geometry.values])))
     life = [o for o in life if not zone.contains(shapely.Point(o["c"][0], o["c"][1]))]
     for o in life:

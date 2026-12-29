@@ -238,6 +238,8 @@ def steps() -> list[dict]:
         left = p.get("furniture", {}).get("left_on_carriageway", {})
         posts = sum(v for k, v in left.items() if k in ("bollard", "post", "lamp", "bin"))
         made = f"{p['cars']} cars, {p['bicycles']} bicycles, {p['terraces']} terraces with {p['tables']} tables, {p['stalls']} stalls"
+        if p.get("under_galleries"):
+            made += f"; {p['under_galleries']} of the terraces under the arcades of a hand model, for places OpenStreetMap gives seats outside"
         return made, OK, f"{p['place_does_not_fit']} parking places did not fit; {posts} posts, lamps or bins still stand on the carriageway"
 
     def statues():

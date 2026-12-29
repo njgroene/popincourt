@@ -1042,8 +1042,25 @@ def _place(hand: dict, out: list[dict], id_: str, nature: str = "Monument") -> b
         lm["stone"] = hand["stone"]
     if hand.get("lit") is not None:                       # floodlit after dark, or not: lit()
         lm["lit"] = bool(hand["lit"])
+    if hand.get("galleries"):
+        lm["galleries"] = _galleries(hand, x, y)
     out.append(lm)
     return True
+
+
+def _galleries(hand: dict, x: float, y: float) -> list[dict]:
+    """The arcades of a hand model the public walks under (`galleries` in its file): each the line of its arches,
+    in the file's frame, with the gallery on the left of the line as it is given, and its depth to the wall at the
+    back. The export stands the tables of a café or a restaurant under them (streetlife.place): the City's register
+    of terraces stops at the arches, the ground behind them being the houses' own."""
+    t = np.radians(float(hand.get("axis_deg", 0.0)))
+    e, n = np.array([np.cos(t), np.sin(t)]), np.array([-np.sin(t), np.cos(t)])
+    return [{"line": [[float(v) for v in np.array([x, y]) + e * a + n * c] for a, c in g["line"]], "depth": float(g.get("depth", 4.0)), "arches": int(g.get("arches", 0))}
+            for g in hand["galleries"]]
+
+
+def galleries() -> list[dict]:
+    return [g for lm in load() for g in lm.get("galleries", [])]
 
 
 def _apply_hand(out: list[dict]) -> tuple[list[str], dict]:

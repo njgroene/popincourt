@@ -49,6 +49,8 @@ LANE = 2.6                     # carriageway left free beside a parked car or a 
 PASS = 0.9                     # pavement left free outside a terrace
 UNIT = 1.9                     # chair, table, chair along the wall: pitch
 ROW = 1.15                     # between rows of tables
+GALLERY_TERRACE = 14.0         # along an arcade, the tables of one house: a place des Vosges house is four arches, 14.5 m
+GALLERY_BEHIND = 12.0          # a place this far behind the wall at the back of a gallery still opens onto it; further, onto a court
 CAR_SIZE = 1.0                 # life size; 0.85 was used while the carriageways were a narrow guess
 CAR_W = 1.64 * CAR_SIZE
 FILL = {"PAYANT MIXTE": 0.82, "PAYANT ROTATIF": 0.78, "GRATUIT": 0.9, "ELECTRIQUE": 0.6, "GIG/GIC": 0.45,
@@ -175,7 +177,7 @@ def _box(c, u, a, b, off=(0.0, 0.0)):
     return Polygon([c - u * a / 2 - v * b / 2, c + u * a / 2 - v * b / 2, c + u * a / 2 + v * b / 2, c - u * a / 2 + v * b / 2])
 
 
-def place(items, roadway, open_ground, built, blockers, fronts, lanes=None, *, trees=(), shops=None):
+def place(items, roadway, open_ground, built, blockers, fronts, lanes=None, *, trees=(), shops=None, galleries=(), seated=()):
     """Lay every item out on the drawn street. Returns (objects, stats); an object is a dict with a kind,
     a centre `c`, a unit direction `u`, whether it stands on the carriageway, and what it needs to be drawn."""
     shapely.prepare(roadway); shapely.prepare(open_ground); shapely.prepare(built)
@@ -389,6 +391,62 @@ def place(items, roadway, open_ground, built, blockers, fronts, lanes=None, *, t
             design.finish(o, plan)
             out.append(o)
             stats["terraces"] += 1; stats["tables"] += len(units); stats["parasols"] += len(o["shade"])
+    # under an arcade the ground is the houses' own and the City's register stops at the arches: a café or a restaurant
+    # that OpenStreetMap gives seats outside (`seated`: its point) and that stands behind a gallery of a hand model has
+    # its tables under the vault, a row along the wall at the back and a row behind the piers, the walk between them
+    # left free, and a row under parasols outside the arches where the pavement has the room
+    for gal in galleries:
+        p0, p1 = (np.array(p, float) for p in gal["line"])
+        length = float(np.hypot(*(p1 - p0)))
+        if length < GALLERY_TERRACE:
+            continue
+        t = (p1 - p0) / length
+        inn = np.array([-t[1], t[0]])                      # into the gallery, towards the wall at its back
+        u = np.array([-inn[1], inn[0]])                    # the rows' direction: their chairs look out through the arches
+        depth = float(gal["depth"])
+        here = sorted((float((np.array([g.x, g.y]) - p0) @ t), g) for g in seated
+                      if 0.0 <= (np.array([g.x, g.y]) - p0) @ t <= length and -1.0 <= (np.array([g.x, g.y]) - p0) @ inn <= depth + GALLERY_BEHIND)
+        n_arch = int(gal.get("arches") or 0)               # the arches of the gallery, a pier at each end: the tables take whole arches
+        bay = length / n_arch if n_arch else 0.0
+        last = 0 if n_arch else 1.0
+        for k, (s_, g) in enumerate(here):
+            if n_arch:
+                m_ = min(n_arch, max(2, int(round(GALLERY_TERRACE / bay))))
+                a0 = int(np.clip(round(s_ / bay - m_ / 2), last, max(last, n_arch - m_)))
+                a1 = min(a0 + m_, n_arch, int((here[k + 1][0] + s_) / 2 / bay) if k + 1 < len(here) else n_arch)
+                if a1 - a0 < 2:
+                    continue
+                lo, hi, last = a0 * bay + 0.5, a1 * bay - 0.5, a1
+            else:
+                lo = float(np.clip(s_ - GALLERY_TERRACE / 2, last, max(last, length - 1.0 - GALLERY_TERRACE)))
+                hi = min(lo + GALLERY_TERRACE, length - 1.0, (here[k + 1][0] + s_) / 2 if k + 1 < len(here) else length)
+                last = hi + 0.6
+            cols = int((hi - lo) // UNIT)
+            if cols < 2:
+                continue
+            rng = np.random.default_rng(zlib.crc32(f"gallery{g.x:.1f}{g.y:.1f}".encode()))
+            h = int(rng.integers(0, 65536))
+            units, feet, depths = [], [], []
+            for j in range(cols):
+                base = p0 + t * (lo + (hi - lo) / 2 + (j - (cols - 1) / 2) * UNIT)
+                for row, d in enumerate((depth - 0.62, 1.72, -1.25)):          # at the wall, behind the piers, outside the arches
+                    c = base + inn * d
+                    foot = _box(c, u, 1.7, 0.72)
+                    if taken.hits(foot) or (row == 2 and (not open_ground.contains(_box(c - inn * 0.45, u, 1.7, 1.7)) or blocked(foot))):
+                        continue
+                    units.append((c, u)); feet.append(foot); depths.append(row)
+            if len(units) < 2:
+                stats["terrace_no_room"] += 1
+                continue
+            for f in feet:
+                taken.add(f)
+            outside = [j for j, d in enumerate(depths) if d == 2]
+            out.append({"kind": "terrace", "c": units[0][0], "u": u, "road": False, "h": (h & 255, h >> 8), "units": units, "solids": feet,
+                        "depths": depths, "plan": "gallery", "style": "royal", "shade": outside[::2],
+                        # what is hung and stood in its arches (terraces.draw): the middle of each on the line of the arches
+                        "arches": [p0 + t * (a + 0.5) * bay for a in range(a0, a1)] if n_arch else [], "bay": bay, "inn": inn, "deep": depth})
+            stats["terraces"] += 1; stats["tables"] += len(units); stats["parasols"] += len(outside[::2])
+            stats["under_galleries"] = stats.get("under_galleries", 0) + 1
     return out, stats
 
 

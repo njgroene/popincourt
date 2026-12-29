@@ -16,6 +16,7 @@ STYLES = {
     "sling": (110, 80, 40, 104),
     "brasserie": (28, 80, 110, 28),
     "garden": (120, 104, 104, 110),
+    "royal": (80, 28, 120, 160),       # under an arcade: cane chairs, white cloths to the ground, red or cream parasols outside
 }
 
 
@@ -34,7 +35,7 @@ class Designer:
         kind = self.kinds[i] if i is not None and c.distance(self.places.geometries[i]) < 15 else ""
         preferred = {"bar": ("high", "stack"), "cafe": ("cane", "folding"),
                      "restaurant": ("brasserie", "banquette")}.get(kind, ("garden", "sling"))
-        styles = tuple(STYLES)
+        styles = tuple(k for k in STYLES if k != "royal")
         style = preferred[b % 2] if a % 3 == 0 else styles[b % len(styles)]
         # Avoid an immediate repeat across adjacent addresses, including different permits.
         key = (int(c.x // 12), int(c.y // 12))
@@ -99,6 +100,30 @@ def draw(m, o, z, timed):
                 _plate(m, c, v, [(-.51, 3.04), (1.05, 2.62), (1.05, 2.4), (1, 2.4),
                                   (1, 2.58), (-.51, 2.99)], (j-2.5)*.38, (j-1.5)*.38, z, col(mat))
 
+    # Under an arcade, what stays when the tables are brought in: a canvas valance hung in each arch of the house,
+    # a bay tree in a tub at each side of the opening, and a lantern hung from the crown of the vault.
+    if plan == "gallery":
+        u = o["u"]; v = -np.asarray(o["inn"]); c = None
+        half = o["bay"] / 2 - .42                                  # the opening, between two piers
+        trim = 120 if cloth != 120 else seat
+        for c in o["arches"]:
+            box(0, -.32, 2 * half, .05, 2.5, 3.02, cloth)
+            box(0, -.32, 2 * half, .07, 2.42, 2.5, trim)
+            for k in range(-3, 4):                                  # a scalloped edge
+                post(k * half / 3.5, -.32, .16, 2.3, 2.44, cloth, 4, .2)
+            for sign in (-1, 1):
+                x = sign * (half - .3)
+                box(x, -.55, .46, .46, 0, .5, 40)
+                box(x, -.55, .5, .5, .46, .52, 28)
+                post(x, -.55, .035, .52, 1.5, 80, 4)
+                post(x, -.55, .34, 1.4, 1.75, 145, 6, 1.2)
+                post(x, -.55, .41, 1.75, 2.1, 145, 6, .5)
+            y = -(o["deep"] / 2 + .5)
+            post(0, y, .012, 3.72, 4.45, 28, 3)
+            post(0, y, .13, 3.66, 3.72, 28, 6, .5)
+            post(0, y, .11, 3.34, 3.66, 132, 6, 1.18)
+            post(0, y, .13, 3.3, 3.34, 28, 6)
+
     since = len(m.uv1)
     for i, (c, u) in enumerate(o["units"]):
         v = np.array([-u[1], u[0]])
@@ -113,14 +138,30 @@ def draw(m, o, z, timed):
         ty = .1 if outward else 0
         post(0, ty, .18, -.03, .045, frame, 5, .65)
         post(0, ty, .043, .04, t-.04, frame, 4)
-        if style in ("folding", "banquette", "garden"):
+        if plan == "gallery":
+            # a table laid for a meal: a white cloth that falls nearly to the ground, a lantern on it, lit after dark
+            post(0, ty, .36, .1, t-.04, top, 8, 1.12)
+            post(0, ty, .4, t-.04, t, top, 8)
+            post(0, ty, .05, t, t+.05, 28, 4)
+            post(0, ty, .055, t+.05, t+.2, 132, 4)
+            post(0, ty, .07, t+.2, t+.24, 28, 4, .3)
+            # a clipped box in a square tub closes each row at both ends, and stands between the tables outside
+            ends = [k for k in range(len(o["units"])) if o["depths"][k] == o["depths"][i]]      # this table's row, along the arcade
+            for sign in (-1, 1):
+                if (sign == -1 and i == ends[0]) or (sign == 1 and i == ends[-1]) or (o["depths"][i] == 2 and sign == 1 and ends.index(i) % 2 == 1):
+                    x = sign * .95
+                    box(x, -.02, .4, .4, 0, .44, 40)
+                    box(x, -.02, .44, .44, .4, .46, 28)
+                    post(x, -.02, .25, .46, .68, 145, 6, 1.15)
+                    post(x, -.02, .29, .68, .9, 145, 6, .55)
+        elif style in ("folding", "banquette", "garden"):
             box(0, ty, .5 if outward else .56, .5 if outward else .57, t-.05, t, top)
         else:
             post(0, ty, .27 if outward else .31, t-.05, t, top, 8)
         for sign in (-1, 1):
             # Trade one end chair for a chalkboard or a planted tub. Both fit
             # inside the same timed footprint, even on a narrow pavement.
-            if i == 0 and sign == -1 and len(o["units"]) >= 3 and b % 3:
+            if i == 0 and sign == -1 and len(o["units"]) >= 3 and b % 3 and plan != "gallery":
                 if b % 3 == 1:
                     box(-.59, 0, .44, .6, 0, .49, 80)
                     box(-.59, 0, .46, .62, .43, .52, 72)
@@ -151,11 +192,11 @@ def draw(m, o, z, timed):
             if high:
                 cbox(0, 0, .36, .34, .25, .28, frame)
                 continue
-            if style in ("cane", "brasserie"):
+            if style in ("cane", "brasserie", "royal"):
                 _plate(m, P - .19*F, S, [(-.205, h), (.205, h), (.205, .79), (.14, .89),
                                          (0, .92), (-.14, .89), (-.205, .79)], -.02, .02, z, col(seat))
                 cbox(-.19, 0, .05, .405, .73, .78, frame)
-                if style == "cane":
+                if style in ("cane", "royal"):
                     cbox(-.19, 0, .05, .395, .63, .66, 120)
             elif style in ("folding", "garden", "sling"):
                 for ds in (-.18, .18):
@@ -174,7 +215,7 @@ def draw(m, o, z, timed):
             # A closed underside and a contrasting binding, visible from the street.
             add_slab(m, Point(c + ty*v).buffer(1.21, quad_segs=2), z+2.06, z+2.15,
                      col(120 if a % 2 else cloth), bottom=True)
-        elif (a + i) % 3 == 0:
+        elif (a + i) % 3 == 0 and plan != "gallery":
             post(0, ty, .065, t, t+.14, 72, 5, 1.2)
             post(0, ty, .105, t+.14, t+.28, 255, 5, .5)
         if (plan in ("grove", "kerb") and not o["depths"][i]) or (plan == "passage" and o["depths"][i]):
