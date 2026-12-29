@@ -1,0 +1,1666 @@
+# Hôtel Aubert de Fontenay, dit hôtel Salé, 5 rue de Thorigny. Jean Boullier
+# de Bourges, 1656–59. Now the Musée national Picasso-Paris.
+#
+# IGN LiDAR HD above 35.39 m. The court is 22.6 m across. Its two sides turn
+# from a = 31 to 37.55, the portal at c = -8.55. The terrace runs at 7.3,
+# the rails at 8.2, the two carved groups to 9.8–10. The glass behind it
+# lies at 7.0, the corner roof rises to 13.1 and the round bay to 13.5.
+# The seven bays centre on c = -8.78. Sills at 2.75 and 8.2, courses at
+# 7.35 and 13.25, triangular pediment to 14.5, cornice 17.4, curved pediment
+# to 19.7 and crest to 21.2. Dormers to 20.1. Break in the slopes about
+# 21.1, long ridge at a = 1.93, z = 24.86, cross roofs about 24, stacks
+# about 25. On the garden the wings project nearly 3 m, crest to 20.4.
+# The perron falls from 2.02 to 0.95 by a = -10.5. Garden walls at 4.8
+# and 5, scrolls and figures to 9.8. Low addition from a = -37 to -13,
+# at 5.8 with higher patches and a recess next to the house.
+#
+# Mérimée PA00086157 for address, dates, double depth and protected court,
+# roofs and fronts. Musée national Picasso-Paris, L’hôtel Salé, for the
+# off-centre wing, seven bays, two pediments, sphinxes, Amours and the
+# collective attribution of the sculpture to Gaspard Marsy (died 1681),
+# Balthazar Marsy (1674) and Martin Desjardins (1694). Dates checked in
+# Château de Versailles, dossier pédagogique 2017–18, Chevaux du Soleil,
+# p. 22, and Louvre, Hercule couronné par la Gloire, cl010092234.
+# The museum's Fiche pédagogique Hôtel Salé describes the upright dogs
+# and identifies the lion and putti on the garden. Paris Promeneurs,
+# L’hôtel Aubert de Fontenay, for the sham wall opposite the glazed court,
+# the scrolls, winged Fames, children, garlands and paired garden groups.
+# The caption to Marimarina's HotelSalePicassoFronton.JPG (Wikimedia
+# Commons, CC BY 3.0) places dogs on the garden side too. French Wikipedia,
+# Musée Picasso (Paris), for the café terrace and new rooms on the garden.
+# No photograph used. The Panoramax selection has no view at the entrance.
+#
+# The three artists are credited together. I found no division by hand.
+# Carved in shallow and full relief from those descriptions, with invented
+# poses and simplified crests. Both shields are blank. No later arms.
+# The arcade spacing, window divisions, pilasters, gate arch and rustication,
+# balusters, folded leaves, roof lights on the annex and the shape of the
+# little dome are estimates. The long ridge and the back wings are squared
+# to the frame. The covered service court is a glazed volume, no interior.
+#
+# The entrance opens to the cour d’honneur only. The City of Paris, Jardin
+# de l’Hôtel Salé – Léonor Fini, distinguishes the museum's upper garden
+# from the public lower one. No through route. The low clipped rims follow
+# the two notched OSM grass polygons in groundcover.gpkg. The ground falls
+# naturally beyond the perron. The park fence, gate on rue Vieille-du-Temple,
+# beds, lawns and lime trees belong to parks, groundcover and trees.
+# The site adds only BATIMENT0000000356564040_0 beside the upper garden.
+match: Musée National Picasso
+replace: true
+origin: [653206.90, 6862394.67]
+axis_deg: -42.47
+ground: 35.39
+stone: cream
+site: [[-36.8, -20.4], [-36.6, -31.1], [-28.6, -30.9], [-28.6, -32.5], [-16, -31.7], [-16, -29.9], [-12.9, -29.6], [-12.9, -27], [-8.7, -26.8], [-8.9, -19.9]]
+parts:
+  # The logis. Two slopes to the slate and two cross ridges over the garden pavilions.
+  - box: {rect: [-6.8, -20.4, 10.6, 19.5], z: [0, 17.4]}
+  - box: {rect: [-7.12, -4, 0, 3.54], z: [0, 17.4]}
+  - box: {rect: [10.55, -12, 10.87, -5.58], z: [0, 17.43]}
+  - box: {rect: [-7.06, -20.6, 10.85, 19.72], z: [17.4, 17.4], roof: taper, cap_rect: [-5.22, -19.58, 8.94, 18.86], top: 21.14, material: roof}
+  - box: {rect: [-5.22, -19.58, 8.94, 18.86], z: [21.14, 21.14], roof: taper, cap_rect: [1.93, -16.44, 1.93, 15.92], top: 24.86, material: roof}
+  - box: {rect: [-9.75, -20.45, -6.75, -13.02], z: [0, 17.42]}
+  - box: {rect: [-10, -20.59, 2, -12.88], z: [17.42, 17.42], roof: taper, cap_rect: [-9, -19.88, 2, -13.59], top: 21.13, material: roof}
+  - box: {rect: [-9, -19.88, 2, -13.59], z: [21.13, 21.13], roof: taper, cap_rect: [-6.23, -16.735, 2, -16.735], top: 24.28, material: roof}
+  - box: {rect: [-9.75, 12.48, -6.75, 19.76], z: [0, 17.42]}
+  - box: {rect: [-10, 12.34, 2, 19.9], z: [17.42, 17.42], roof: taper, cap_rect: [-9, 13.05, 2, 19.19], top: 21.13, material: roof}
+  - box: {rect: [-9, 13.05, 2, 19.19], z: [21.13, 21.13], roof: taper, cap_rect: [-6.23, 16.12, 2, 16.12], top: 24.28, material: roof}
+  # The seven broad chimney stacks and the one on the party wall.
+  - row:
+      n: 1
+      from: [6.27, -11.99]
+      to: [6.27, -11.99]
+      parts:
+        - box: {rect: [-1.62, -0.54, 1.62, 0.54], z: [19.75, 24.62], material: red}
+        - box: {rect: [-1.69, -0.61, 1.69, 0.61], z: [24.57, 24.75]}
+        - box: {rect: [-1.62, -0.54, 1.62, 0.54], z: [24.75, 25], material: metal}
+  - row:
+      n: 1
+      from: [6.64, -5.75]
+      to: [6.64, -5.75]
+      parts:
+        - box: {rect: [-1.475, -0.56, 1.475, 0.56], z: [19.75, 24.62], material: red}
+        - box: {rect: [-1.545, -0.63, 1.545, 0.63], z: [24.57, 24.75]}
+        - box: {rect: [-1.475, -0.56, 1.475, 0.56], z: [24.75, 25], material: metal}
+  - row:
+      n: 1
+      from: [6.17, 5.48]
+      to: [6.17, 5.48]
+      parts:
+        - box: {rect: [-1.42, -0.68, 1.42, 0.68], z: [19.75, 24.62], material: red}
+        - box: {rect: [-1.49, -0.75, 1.49, 0.75], z: [24.57, 24.75]}
+        - box: {rect: [-1.42, -0.68, 1.42, 0.68], z: [24.75, 25], material: metal}
+  - row:
+      n: 1
+      from: [5.7, 12.39]
+      to: [5.7, 12.39]
+      parts:
+        - box: {rect: [-1.815, -0.56, 1.815, 0.56], z: [19.75, 24.62], material: red}
+        - box: {rect: [-1.885, -0.63, 1.885, 0.63], z: [24.57, 24.75]}
+        - box: {rect: [-1.815, -0.56, 1.815, 0.56], z: [24.75, 25], material: metal}
+  - row:
+      n: 1
+      from: [-2.41, -3.76]
+      to: [-2.41, -3.76]
+      parts:
+        - box: {rect: [-1.78, -0.57, 1.78, 0.57], z: [19.75, 24.62], material: red}
+        - box: {rect: [-1.85, -0.64, 1.85, 0.64], z: [24.57, 24.75]}
+        - box: {rect: [-1.78, -0.57, 1.78, 0.57], z: [24.75, 25], material: metal}
+  - row:
+      n: 1
+      from: [-2.53, 3.28]
+      to: [-2.53, 3.28]
+      parts:
+        - box: {rect: [-1.805, -0.645, 1.805, 0.645], z: [19.75, 24.62], material: red}
+        - box: {rect: [-1.875, -0.715, 1.875, 0.715], z: [24.57, 24.75]}
+        - box: {rect: [-1.805, -0.645, 1.805, 0.645], z: [24.75, 25], material: metal}
+  - row:
+      n: 1
+      from: [-2.04, 12.82]
+      to: [-2.04, 12.82]
+      parts:
+        - box: {rect: [-1.705, -0.675, 1.705, 0.675], z: [19.75, 24.62], material: red}
+        - box: {rect: [-1.775, -0.745, 1.775, 0.745], z: [24.57, 24.75]}
+        - box: {rect: [-1.705, -0.675, 1.705, 0.675], z: [24.75, 25], material: metal}
+  - row:
+      n: 1
+      from: [1.6, -20.45]
+      to: [1.6, -20.45]
+      parts:
+        - box: {rect: [-1.125, -0.42, 1.125, 0.42], z: [19.75, 24.62], material: red}
+        - box: {rect: [-1.195, -0.49, 1.195, 0.49], z: [24.57, 24.75]}
+        - box: {rect: [-1.125, -0.42, 1.125, 0.42], z: [24.75, 25], material: metal}
+  # The terrace over the common wing and the blind wall opposite.
+  - box: {rect: [10.51, -20.81, 31.2, -19.92], z: [0, 7.29]}
+  - box: {rect: [10.51, 2.66, 31.2, 9.87], z: [0, 7.26]}
+  # The two quadrants run out to a flat centre. The jambs stand clear of the street posts.
+  - box: {ring: [[31, -19.92], [32.5, -19.68], [33.79, -19.07], [34.86, -18.04], [35.8, -16.65], [36.64, -14.72], [37.19, -12.63], [37.55, -10.4], [38.65, -10.4], [38.65, -12.92], [40.97, -14.77], [41.45, -20.81], [31, -20.81]], z: [0, 7.29]}
+  - box: {ring: [[31, 2.66], [32.5, 2.38], [33.89, 1.68], [34.98, 0.49], [35.96, -1.02], [36.79, -2.84], [37.3, -4.75], [37.55, -6.7], [38.65, -6.7], [38.65, -3.24], [39.22, -2.04], [37.54, 9.87], [31, 9.87]], z: [0, 7.26]}
+  - row:
+      n: 1
+      from: [0, -8.55]
+      to: [0, -8.55]
+      parts:
+        - ribbon: {across: true, a: [37.55, 38.65], along: [[-1.85, 4.17], [-1.814, 4.529], [-1.709, 4.874], [-1.538, 5.192], [-1.308, 5.471], [-1.028, 5.7], [-0.708, 5.87], [-0.361, 5.975], [0, 6.01], [0.361, 5.975], [0.708, 5.87], [1.028, 5.7], [1.308, 5.471], [1.538, 5.192], [1.709, 4.874], [1.814, 4.529], [1.85, 4.17]], dz: [0, 0], up_to: 7.29}
+  # Glass over the basse-cour. The small rounded projection and the mansard on the corner.
+  - box: {ring: [[10.51, 9.76], [37.54, 9.76], [36.04, 19.42], [10.51, 19.42]], z: [0, 6.99], roof_material: glass}
+  - box: {rect: [10.55, 18.91, 26.64, 19.46], z: [0, 7.4]}
+  - box: {rect: [10.55, 9.62, 26.64, 10.09], z: [0, 7.46]}
+  - box: {ring: [[26.15, 9.71], [37.54, 9.71], [36.04, 19.42], [26.15, 19.42]], z: [6.97, 8.38], roof: taper, cap: [[27.32, 10.87], [36.52, 10.87], [35.31, 18.21], [27.32, 18.21]], top: 11.26}
+  - box: {ring: [[27.32, 10.87], [36.52, 10.87], [35.31, 18.21], [27.32, 18.21]], z: [11.26, 11.26], roof: taper, cap: [[30.13, 14.4], [33.77, 14.4], [33.77, 14.62], [30.13, 14.62]], top: 13.08, material: roof}
+  - box: {rect: [32.16, 14.39, 35.42, 15.39], z: [11.66, 13.47], material: red}
+  - box: {rect: [32.03, 14.28, 35.56, 15.49], z: [13.44, 13.64]}
+  - spindle: {at: [12.05, 17.24], sides: 18, profile: [[6.98, 2.23], [10.68, 2.23], [10.84, 2.4], [11.04, 2.4]]}
+  - spindle: {at: [12.05, 17.24], sides: 18, profile: [[11.01, 2.38], [11.98, 2.28], [12.77, 1.83], [13.31, 1.06], [13.54, 0.12]], material: roof}
+  # The low addition and its green roof, one more IGN footprint beside the logis.
+  - box: {ring: [[-36.8, -20.44], [-36.6, -31.1], [-28.6, -30.9], [-28.6, -32.45], [-16, -31.7], [-16, -29.9], [-12.95, -29.6], [-12.95, -20.3]], z: [0, 5.78], walls: curtain, roof_material: planted}
+  - box: {rect: [-13.1, -21.03, -9.6, -20.28], z: [0, 5.02]}
+  - box: {rect: [-13.01, -29.54, -8.74, -26.85], z: [0, 7.24], material: metal}
+  - box: {rect: [-37.56, -21.03, -12.95, -20.42], z: [0, 5.04]}
+  - box: {ring: [[-38.46, 20.05], [-9.6, 19.23], [-9.6, 19.81], [-38.46, 20.65]], z: [0, 4.82]}
+  # The court. Two pairs of bays about a narrower triplet. The roof lights carry round heads.
+  - box: {rect: [10.57, -20.4, 10.76, 19.5], z: [1.89, 2.1]}
+  - box: {rect: [10.57, -20.4, 10.87, 19.5], z: [7.13, 7.36], material: pale}
+  - box: {rect: [10.57, -20.4, 10.73, 19.5], z: [8.12, 8.25]}
+  - box: {rect: [10.57, -20.4, 10.83, 19.5], z: [13.02, 13.27], material: pale}
+  - box: {rect: [10.57, -20.4, 10.81, 19.5], z: [16.87, 17.12], material: pale}
+  - box: {rect: [10.57, -20.4, 11.02, 19.5], z: [17.12, 17.32], material: pale}
+  - box: {rect: [10.57, -20.4, 10.92, 19.5], z: [17.32, 17.46], material: pale}
+  - row:
+      n: 1
+      from: [0, -8.78]
+      to: [0, -8.78]
+      parts:
+        - box: {rect: [10.84, -3.22, 11.03, 3.2], z: [1.89, 2.1]}
+        - box: {rect: [10.84, -3.22, 11.14, 3.2], z: [7.13, 7.36], material: pale}
+        - box: {rect: [10.84, -3.22, 11, 3.2], z: [8.12, 8.25]}
+        - box: {rect: [10.84, -3.22, 11.1, 3.2], z: [13.02, 13.27], material: pale}
+        - box: {rect: [10.84, -3.22, 11.08, 3.2], z: [16.87, 17.12], material: pale}
+        - box: {rect: [10.84, -3.22, 11.29, 3.2], z: [17.12, 17.32], material: pale}
+        - box: {rect: [10.84, -3.22, 11.19, 3.2], z: [17.32, 17.46], material: pale}
+        - mirror:
+            parts:
+              - row:
+                  n: 2
+                  from: [0, 4.35]
+                  to: [0, 8.03]
+                  parts:
+                    - box: {rect: [10.56, -0.81, 10.665, 0.81], z: [2.76, 5.92], material: glass}
+                    - box: {rect: [10.65, -0.042, 10.705, 0.042], z: [2.76, 5.92], material: pale}
+                    - box: {rect: [10.65, -0.81, 10.7, 0.81], z: [4.9, 4.98], material: pale}
+                    - box: {rect: [10.6, -0.97, 10.83, 0.97], z: [2.63, 2.76], material: pale}
+                    - mirror:
+                        parts:
+                          - box: {rect: [10.585, 0.81, 10.715, 0.925], z: [2.76, 6.04]}
+                    - box: {rect: [10.59, -0.94, 10.745, 0.94], z: [5.92, 6.07], material: pale}
+                    - box: {rect: [10.56, -0.81, 10.665, 0.81], z: [8.29, 11.98], material: glass}
+                    - box: {rect: [10.65, -0.042, 10.705, 0.042], z: [8.29, 11.98], material: pale}
+                    - box: {rect: [10.65, -0.81, 10.7, 0.81], z: [10.796, 10.876], material: pale}
+                    - box: {rect: [10.6, -0.97, 10.83, 0.97], z: [8.16, 8.29], material: pale}
+                    - mirror:
+                        parts:
+                          - box: {rect: [10.585, 0.81, 10.715, 0.925], z: [8.29, 12.1]}
+                    - box: {rect: [10.59, -0.94, 10.745, 0.94], z: [11.98, 12.13], material: pale}
+                    - box: {rect: [10.56, -0.74, 10.665, 0.74], z: [14.04, 15.92], material: glass}
+                    - box: {rect: [10.65, -0.042, 10.705, 0.042], z: [14.04, 15.92], material: pale}
+                    - box: {rect: [10.65, -0.74, 10.7, 0.74], z: [15.297, 15.377], material: pale}
+                    - box: {rect: [10.6, -0.9, 10.83, 0.9], z: [13.91, 14.04], material: pale}
+                    - box: {rect: [8.71, -0.84, 10.31, 0.84], z: [17.41, 19.65], roof: taper, cap_rect: [8.71, -0.16, 10.31, 0.16], top: 20.09}
+                    - box: {rect: [10.27, -0.57, 10.375, 0.57], z: [17.79, 19.37], material: glass}
+                    - box: {rect: [10.36, -0.042, 10.415, 0.042], z: [17.79, 19.37], material: pale}
+                    - box: {rect: [10.36, -0.57, 10.41, 0.57], z: [18.84, 18.92], material: pale}
+                    - box: {rect: [10.31, -0.73, 10.54, 0.73], z: [17.66, 17.79], material: pale}
+                    - ribbon: {across: true, a: [10.11, 10.49], along: [[-0.91, 19.59], [-0.841, 19.774], [-0.643, 19.929], [-0.348, 20.033], [0, 20.07], [0.348, 20.033], [0.643, 19.929], [0.841, 19.774], [0.91, 19.59]], dz: [-0.39, 0.12], material: pale}
+                    - mirror:
+                        parts:
+                          - box: {rect: [10.21, 0.59, 10.42, 0.81], z: [17.57, 19.66], material: pale}
+        - mirror:
+            parts:
+              - row:
+                  n: 1
+                  from: [0, 2.09]
+                  to: [0, 2.09]
+                  parts:
+                    - box: {rect: [10.83, -0.58, 10.935, 0.58], z: [2.76, 5.95], material: glass}
+                    - box: {rect: [10.92, -0.042, 10.975, 0.042], z: [2.76, 5.95], material: pale}
+                    - box: {rect: [10.92, -0.58, 10.97, 0.58], z: [4.921, 5.001], material: pale}
+                    - box: {rect: [10.87, -0.74, 11.1, 0.74], z: [2.63, 2.76], material: pale}
+                    - mirror:
+                        parts:
+                          - box: {rect: [10.855, 0.58, 10.985, 0.695], z: [2.76, 6.07]}
+                    - box: {rect: [10.86, -0.71, 11.015, 0.71], z: [5.95, 6.1], material: pale}
+                    - limb: {from: [10.85, 0, 10.64], to: [11, 0, 10.64], r: 0.73, sides: 16, material: pale}
+                    - limb: {from: [10.99, 0, 10.64], to: [11.03, 0, 10.64], r: 0.62, sides: 16, material: metal}
+                    - limb: {from: [11.02, 0, 10.64], to: [11.06, 0, 10.64], r: 0.58, sides: 16, material: glass}
+                    - box: {rect: [11.055, -0.03, 11.08, 0.03], z: [10.06, 11.22], material: pale}
+                    - box: {rect: [11.055, -0.58, 11.08, 0.58], z: [10.61, 10.67], material: pale}
+              - box: {rect: [10.83, 1.19, 11.06, 1.45], z: [2.02, 12.95]}
+              - box: {rect: [10.82, 1.115, 11.13, 1.525], z: [2.08, 2.27], material: pale}
+              - box: {rect: [10.82, 1.115, 11.13, 1.525], z: [7.02, 7.21], material: pale}
+              - box: {rect: [10.82, 1.115, 11.13, 1.525], z: [7.37, 7.56], material: pale}
+              - box: {rect: [10.82, 1.115, 11.13, 1.525], z: [12.71, 12.9], material: pale}
+              - box: {rect: [10.83, 2.82, 11.06, 3.08], z: [2.02, 12.95]}
+              - box: {rect: [10.82, 2.745, 11.13, 3.155], z: [2.08, 2.27], material: pale}
+              - box: {rect: [10.82, 2.745, 11.13, 3.155], z: [7.02, 7.21], material: pale}
+              - box: {rect: [10.82, 2.745, 11.13, 3.155], z: [7.37, 7.56], material: pale}
+              - box: {rect: [10.82, 2.745, 11.13, 3.155], z: [12.71, 12.9], material: pale}
+              - row:
+                  n: 1
+                  from: [0, 1.57]
+                  to: [0, 1.57]
+                  parts:
+                    - box: {rect: [10.83, -0.71, 10.935, 0.71], z: [14.67, 16.26], material: glass}
+                    - box: {rect: [10.92, -0.042, 10.975, 0.042], z: [14.67, 16.26], material: pale}
+                    - box: {rect: [10.92, -0.71, 10.97, 0.71], z: [15.727, 15.807], material: pale}
+                    - box: {rect: [10.87, -0.87, 11.1, 0.87], z: [14.54, 14.67], material: pale}
+        - box: {rect: [10.83, -1, 10.96, 1], z: [1.98, 5.13], material: wood}
+        - box: {rect: [10.96, -0.026, 11.01, 0.026], z: [1.98, 5.13], material: bronze}
+        - mirror:
+            parts:
+              - box: {rect: [10.96, 0.12, 11.015, 0.895], z: [2.2, 3.05], material: bronze}
+              - box: {rect: [11.01, 0.19, 11.03, 0.83], z: [2.284, 2.966], material: wood}
+              - box: {rect: [10.96, 0.12, 11.015, 0.895], z: [3.24, 4.96], material: bronze}
+              - box: {rect: [11.01, 0.19, 11.03, 0.83], z: [3.324, 4.876], material: wood}
+              - spindle: {at: [11.06, 0.14], sides: 8, profile: [[3.02, 0.04], [3.11, 0.089], [3.17, 0.04]], material: bronze}
+        - ribbon: {across: true, a: [10.85, 10.945], along: [[-1, 5.13], [-0.951, 5.439], [-0.809, 5.718], [-0.588, 5.939], [-0.309, 6.081], [0, 6.13], [0.309, 6.081], [0.588, 5.939], [0.809, 5.718], [0.951, 5.439], [1, 5.13]], dz: [-1, 0], material: glass}
+        - ribbon: {across: true, a: [10.87, 11.09], along: [[-1, 5.13], [-0.951, 5.439], [-0.809, 5.718], [-0.588, 5.939], [-0.309, 6.081], [0, 6.13], [0.309, 6.081], [0.588, 5.939], [0.809, 5.718], [0.951, 5.439], [1, 5.13]], dz: [0, 0.19], material: pale}
+        - limb: {from: [10.96, 0, 5.13], to: [10.96, -0.866, 5.63], r: 0.031, sides: 4, material: metal}
+        - limb: {from: [10.96, 0, 5.13], to: [10.96, -0.5, 5.996], r: 0.031, sides: 4, material: metal}
+        - limb: {from: [10.96, 0, 5.13], to: [10.96, 0, 6.13], r: 0.031, sides: 4, material: metal}
+        - limb: {from: [10.96, 0, 5.13], to: [10.96, 0.5, 5.996], r: 0.031, sides: 4, material: metal}
+        - limb: {from: [10.96, 0, 5.13], to: [10.96, 0.866, 5.63], r: 0.031, sides: 4, material: metal}
+        - box: {rect: [10.95, -1, 11.05, 1], z: [5.07, 5.17], material: metal}
+        - mirror:
+            parts:
+              - box: {rect: [10.86, 1, 11.06, 1.19], z: [1.95, 5.17]}
+              - box: {rect: [10.87, 0.965, 11.105, 1.26], z: [5.01, 5.21], material: pale}
+        - box: {rect: [10.87, -0.14, 11.17, 0.14], z: [6, 6.52]}
+        - box: {rect: [10.83, -0.88, 10.935, 0.88], z: [8.26, 12.17], material: glass}
+        - box: {rect: [10.92, -0.042, 10.975, 0.042], z: [8.26, 12.17], material: pale}
+        - box: {rect: [10.92, -0.88, 10.97, 0.88], z: [10.918, 10.998], material: pale}
+        - box: {rect: [10.87, -1.04, 11.1, 1.04], z: [8.13, 8.26], material: pale}
+        - mirror:
+            parts:
+              - box: {rect: [10.855, 0.88, 10.985, 0.995], z: [8.26, 12.29]}
+        - box: {rect: [10.86, -1.01, 11.015, 1.01], z: [12.17, 12.32], material: pale}
+        - box: {rect: [10.83, -3.05, 11.81, 3.05], z: [0, 2.02]}
+        - stairs: {from: [11.81, 2.02], to: [12.99, 1.35], c: [-3.05, 3.05], rise: 0.16, down_to: -0.16}
+        - mirror:
+            parts:
+              - box: {rect: [10.87, 2.89, 11.8, 3.15], z: [0, 2.19]}
+              - ribbon: {c: [2.89, 3.15], along: [[11.8, 2.19], [12.98, 1.56]], dz: [-0.43, 0]}
+        - ribbon: {across: true, a: [10.87, 11.25], along: [[-3.22, 13.42], [0, 14.6], [3.22, 13.42]], dz: [-0.24, 0.02], material: pale}
+        - box: {rect: [10.92, -3.22, 11.25, 3.22], z: [13.17, 13.31], material: pale}
+        - box: {rect: [10.9, -2.76, 11.035, 2.76], z: [13.24, 13.509]}
+        - box: {rect: [10.9, -2.3, 11.035, 2.3], z: [13.409, 13.677]}
+        - box: {rect: [10.9, -1.84, 11.035, 1.84], z: [13.577, 13.846]}
+        - box: {rect: [10.9, -1.38, 11.035, 1.38], z: [13.746, 14.014]}
+        - box: {rect: [10.9, -0.92, 11.035, 0.92], z: [13.914, 14.183]}
+        - box: {rect: [10.9, -0.46, 11.035, 0.46], z: [14.083, 14.351]}
+        - ribbon: {across: true, a: [9.18, 10.96], along: [[-5.82, 17.43], [-4.67, 18.3], [-3.29, 18.96], [-1.64, 19.4], [0, 19.53], [1.64, 19.4], [3.29, 18.96], [4.67, 18.3], [5.82, 17.43]], dz: [-2.05, 0]}
+        - ribbon: {across: true, a: [9.19, 11.27], along: [[-5.82, 17.43], [-4.67, 18.3], [-3.29, 18.96], [-1.64, 19.4], [0, 19.53], [1.64, 19.4], [3.29, 18.96], [4.67, 18.3], [5.82, 17.43]], dz: [-0.14, 0.18], material: pale}
+        - box: {rect: [10.86, -5.91, 11.32, 5.91], z: [17.11, 17.41], material: pale}
+        - mirror:
+            parts:
+              - box: {rect: [10.55, 5.49, 10.91, 5.82], z: [13.29, 17.15]}
+              - box: {rect: [10.55, 5.41, 11, 5.9], z: [16.81, 17.12], material: pale}
+  # Above the basse-cour. The rounded bay occupies the last span.
+  - row:
+      n: 4
+      from: [0, 3.74]
+      to: [0, 14.31]
+      parts:
+        - box: {rect: [10.56, -0.78, 10.665, 0.78], z: [8.32, 12.02], material: glass}
+        - box: {rect: [10.65, -0.042, 10.705, 0.042], z: [8.32, 12.02], material: pale}
+        - box: {rect: [10.65, -0.78, 10.7, 0.78], z: [10.833, 10.913], material: pale}
+        - box: {rect: [10.6, -0.94, 10.83, 0.94], z: [8.19, 8.32], material: pale}
+        - mirror:
+            parts:
+              - box: {rect: [10.585, 0.78, 10.715, 0.895], z: [8.32, 12.14]}
+        - box: {rect: [10.59, -0.91, 10.745, 0.91], z: [12.02, 12.17], material: pale}
+        - box: {rect: [10.56, -0.71, 10.665, 0.71], z: [14.08, 15.9], material: glass}
+        - box: {rect: [10.65, -0.042, 10.705, 0.042], z: [14.08, 15.9], material: pale}
+        - box: {rect: [10.65, -0.71, 10.7, 0.71], z: [15.296, 15.376], material: pale}
+        - box: {rect: [10.6, -0.87, 10.83, 0.87], z: [13.95, 14.08], material: pale}
+        - box: {rect: [8.68, -0.84, 10.28, 0.84], z: [17.41, 19.65], roof: taper, cap_rect: [8.68, -0.16, 10.28, 0.16], top: 20.09}
+        - box: {rect: [10.24, -0.57, 10.345, 0.57], z: [17.79, 19.37], material: glass}
+        - box: {rect: [10.33, -0.042, 10.385, 0.042], z: [17.79, 19.37], material: pale}
+        - box: {rect: [10.33, -0.57, 10.38, 0.57], z: [18.84, 18.92], material: pale}
+        - box: {rect: [10.28, -0.73, 10.51, 0.73], z: [17.66, 17.79], material: pale}
+        - ribbon: {across: true, a: [10.08, 10.46], along: [[-0.91, 19.59], [-0.841, 19.774], [-0.643, 19.929], [-0.348, 20.033], [0, 20.07], [0.348, 20.033], [0.643, 19.929], [0.841, 19.774], [0.91, 19.59]], dz: [-0.39, 0.12], material: pale}
+        - mirror:
+            parts:
+              - box: {rect: [10.18, 0.59, 10.39, 0.81], z: [17.57, 19.66], material: pale}
+  - row:
+      n: 1
+      from: [0, 17.7]
+      to: [0, 17.7]
+      parts:
+        - box: {rect: [8.69, -0.84, 10.29, 0.84], z: [17.41, 19.65], roof: taper, cap_rect: [8.69, -0.16, 10.29, 0.16], top: 20.09}
+        - box: {rect: [10.25, -0.57, 10.355, 0.57], z: [17.79, 19.37], material: glass}
+        - box: {rect: [10.34, -0.042, 10.395, 0.042], z: [17.79, 19.37], material: pale}
+        - box: {rect: [10.34, -0.57, 10.39, 0.57], z: [18.84, 18.92], material: pale}
+        - box: {rect: [10.29, -0.73, 10.52, 0.73], z: [17.66, 17.79], material: pale}
+        - ribbon: {across: true, a: [10.09, 10.47], along: [[-0.91, 19.59], [-0.841, 19.774], [-0.643, 19.929], [-0.348, 20.033], [0, 20.07], [0.348, 20.033], [0.643, 19.929], [0.841, 19.774], [0.91, 19.59]], dz: [-0.39, 0.12], material: pale}
+        - mirror:
+            parts:
+              - box: {rect: [10.19, 0.59, 10.4, 0.81], z: [17.57, 19.66], material: pale}
+  # Garden elevation, a shorter middle projection between two projecting pavilions.
+  - group:
+      about_deg: 180
+      parts:
+        - box: {rect: [6.77, -12.54, 6.96, 13.12], z: [1.89, 2.1]}
+        - box: {rect: [6.77, -12.54, 7.07, 13.12], z: [7.13, 7.36], material: pale}
+        - box: {rect: [6.77, -12.54, 6.93, 13.12], z: [8.12, 8.25]}
+        - box: {rect: [6.77, -12.54, 7.03, 13.12], z: [13.02, 13.27], material: pale}
+        - box: {rect: [6.77, -12.54, 7.01, 13.12], z: [16.87, 17.12], material: pale}
+        - box: {rect: [6.77, -12.54, 7.22, 13.12], z: [17.12, 17.32], material: pale}
+        - box: {rect: [6.77, -12.54, 7.12, 13.12], z: [17.32, 17.46], material: pale}
+        - row:
+            n: 1
+            from: [0, 0.25]
+            to: [0, 0.25]
+            parts:
+              - box: {rect: [7.09, -3.77, 7.28, 3.77], z: [1.89, 2.1]}
+              - box: {rect: [7.09, -3.77, 7.39, 3.77], z: [7.13, 7.36], material: pale}
+              - box: {rect: [7.09, -3.77, 7.25, 3.77], z: [8.12, 8.25]}
+              - box: {rect: [7.09, -3.77, 7.35, 3.77], z: [13.02, 13.27], material: pale}
+              - box: {rect: [7.09, -3.77, 7.33, 3.77], z: [16.87, 17.12], material: pale}
+              - box: {rect: [7.09, -3.77, 7.54, 3.77], z: [17.12, 17.32], material: pale}
+              - box: {rect: [7.09, -3.77, 7.44, 3.77], z: [17.32, 17.46], material: pale}
+              - box: {rect: [7.08, -1.03, 7.21, 1.03], z: [1.98, 5.13], material: wood}
+              - box: {rect: [7.21, -0.026, 7.26, 0.026], z: [1.98, 5.13], material: bronze}
+              - mirror:
+                  parts:
+                    - box: {rect: [7.21, 0.12, 7.265, 0.925], z: [2.2, 3.05], material: bronze}
+                    - box: {rect: [7.26, 0.19, 7.28, 0.86], z: [2.284, 2.966], material: wood}
+                    - box: {rect: [7.21, 0.12, 7.265, 0.925], z: [3.24, 4.96], material: bronze}
+                    - box: {rect: [7.26, 0.19, 7.28, 0.86], z: [3.324, 4.876], material: wood}
+                    - spindle: {at: [7.31, 0.14], sides: 8, profile: [[3.02, 0.04], [3.11, 0.089], [3.17, 0.04]], material: bronze}
+              - ribbon: {across: true, a: [7.1, 7.195], along: [[-1.03, 5.13], [-0.98, 5.448], [-0.833, 5.735], [-0.605, 5.963], [-0.318, 6.11], [0, 6.16], [0.318, 6.11], [0.605, 5.963], [0.833, 5.735], [0.98, 5.448], [1.03, 5.13]], dz: [-1.03, 0], material: glass}
+              - ribbon: {across: true, a: [7.12, 7.34], along: [[-1.03, 5.13], [-0.98, 5.448], [-0.833, 5.735], [-0.605, 5.963], [-0.318, 6.11], [0, 6.16], [0.318, 6.11], [0.605, 5.963], [0.833, 5.735], [0.98, 5.448], [1.03, 5.13]], dz: [0, 0.19], material: pale}
+              - limb: {from: [7.21, 0, 5.13], to: [7.21, -0.892, 5.645], r: 0.031, sides: 4, material: metal}
+              - limb: {from: [7.21, 0, 5.13], to: [7.21, -0.515, 6.022], r: 0.031, sides: 4, material: metal}
+              - limb: {from: [7.21, 0, 5.13], to: [7.21, 0, 6.16], r: 0.031, sides: 4, material: metal}
+              - limb: {from: [7.21, 0, 5.13], to: [7.21, 0.515, 6.022], r: 0.031, sides: 4, material: metal}
+              - limb: {from: [7.21, 0, 5.13], to: [7.21, 0.892, 5.645], r: 0.031, sides: 4, material: metal}
+              - box: {rect: [7.2, -1.03, 7.3, 1.03], z: [5.07, 5.17], material: metal}
+              - mirror:
+                  parts:
+                    - box: {rect: [7.11, 1.03, 7.31, 1.22], z: [1.95, 5.17]}
+                    - box: {rect: [7.12, 0.995, 7.355, 1.29], z: [5.01, 5.21], material: pale}
+              - box: {rect: [7.12, -0.14, 7.42, 0.14], z: [6.03, 6.55]}
+              - box: {rect: [7.08, -0.86, 7.185, 0.86], z: [8.31, 12], material: glass}
+              - box: {rect: [7.17, -0.042, 7.225, 0.042], z: [8.31, 12], material: pale}
+              - box: {rect: [7.17, -0.86, 7.22, 0.86], z: [10.816, 10.896], material: pale}
+              - box: {rect: [7.12, -1.02, 7.35, 1.02], z: [8.18, 8.31], material: pale}
+              - mirror:
+                  parts:
+                    - box: {rect: [7.105, 0.86, 7.235, 0.975], z: [8.31, 12.12]}
+              - box: {rect: [7.11, -0.99, 7.265, 0.99], z: [12, 12.15], material: pale}
+              - limb: {from: [7.1, 0, 15.22], to: [7.25, 0, 15.22], r: 0.88, sides: 16, material: pale}
+              - limb: {from: [7.24, 0, 15.22], to: [7.28, 0, 15.22], r: 0.77, sides: 16, material: metal}
+              - limb: {from: [7.27, 0, 15.22], to: [7.31, 0, 15.22], r: 0.73, sides: 16, material: glass}
+              - box: {rect: [7.305, -0.03, 7.33, 0.03], z: [14.49, 15.95], material: pale}
+              - box: {rect: [7.305, -0.73, 7.33, 0.73], z: [15.19, 15.25], material: pale}
+              - box: {rect: [7.08, -3.34, 8.06, 3.34], z: [0, 2.02]}
+              - stairs: {from: [8.06, 2.02], to: [10.49, 0.95], c: [-3.34, 3.34], rise: 0.16, down_to: -0.16}
+              - mirror:
+                  parts:
+                    - box: {rect: [7.12, 3.18, 8.05, 3.44], z: [0, 2.19]}
+                    - ribbon: {c: [3.18, 3.44], along: [[8.05, 2.19], [10.48, 1.16]], dz: [-0.43, 0]}
+              - mirror:
+                  parts:
+                    - row:
+                        n: 1
+                        from: [0, 2.52]
+                        to: [0, 2.52]
+                        parts:
+                          - box: {rect: [7.08, -0.72, 7.185, 0.72], z: [2.54, 5.89], material: glass}
+                          - box: {rect: [7.17, -0.042, 7.225, 0.042], z: [2.54, 5.89], material: pale}
+                          - box: {rect: [7.17, -0.72, 7.22, 0.72], z: [4.811, 4.891], material: pale}
+                          - box: {rect: [7.12, -0.88, 7.35, 0.88], z: [2.41, 2.54], material: pale}
+                          - mirror:
+                              parts:
+                                - box: {rect: [7.105, 0.72, 7.235, 0.835], z: [2.54, 6.01]}
+                          - box: {rect: [7.11, -0.85, 7.265, 0.85], z: [5.89, 6.04], material: pale}
+                          - box: {rect: [7.08, -0.72, 7.185, 0.72], z: [8.29, 12], material: glass}
+                          - box: {rect: [7.17, -0.042, 7.225, 0.042], z: [8.29, 12], material: pale}
+                          - box: {rect: [7.17, -0.72, 7.22, 0.72], z: [10.81, 10.89], material: pale}
+                          - box: {rect: [7.12, -0.88, 7.35, 0.88], z: [8.16, 8.29], material: pale}
+                          - mirror:
+                              parts:
+                                - box: {rect: [7.105, 0.72, 7.235, 0.835], z: [8.29, 12.12]}
+                          - box: {rect: [7.11, -0.85, 7.265, 0.85], z: [12, 12.15], material: pale}
+                          - box: {rect: [7.08, -0.65, 7.185, 0.65], z: [14.03, 15.8], material: glass}
+                          - box: {rect: [7.17, -0.042, 7.225, 0.042], z: [14.03, 15.8], material: pale}
+                          - box: {rect: [7.17, -0.65, 7.22, 0.65], z: [15.211, 15.291], material: pale}
+                          - box: {rect: [7.12, -0.81, 7.35, 0.81], z: [13.9, 14.03], material: pale}
+                          - box: {rect: [5.13, -0.84, 6.73, 0.84], z: [17.41, 19.65], roof: taper, cap_rect: [5.13, -0.16, 6.73, 0.16], top: 20.09}
+                          - box: {rect: [6.69, -0.57, 6.795, 0.57], z: [17.79, 19.37], material: glass}
+                          - box: {rect: [6.78, -0.042, 6.835, 0.042], z: [17.79, 19.37], material: pale}
+                          - box: {rect: [6.78, -0.57, 6.83, 0.57], z: [18.84, 18.92], material: pale}
+                          - box: {rect: [6.73, -0.73, 6.96, 0.73], z: [17.66, 17.79], material: pale}
+                          - ribbon: {across: true, a: [6.53, 6.91], along: [[-0.91, 19.59], [-0.841, 19.774], [-0.643, 19.929], [-0.348, 20.033], [0, 20.07], [0.348, 20.033], [0.643, 19.929], [0.841, 19.774], [0.91, 19.59]], dz: [-0.39, 0.12], material: pale}
+                          - mirror:
+                              parts:
+                                - box: {rect: [6.63, 0.59, 6.84, 0.81], z: [17.57, 19.66], material: pale}
+                    - row:
+                        n: 3
+                        from: [0, 5.31]
+                        to: [0, 11.18]
+                        parts:
+                          - box: {rect: [6.76, -0.77, 6.865, 0.77], z: [2.57, 5.91], material: glass}
+                          - box: {rect: [6.85, -0.042, 6.905, 0.042], z: [2.57, 5.91], material: pale}
+                          - box: {rect: [6.85, -0.77, 6.9, 0.77], z: [4.835, 4.915], material: pale}
+                          - box: {rect: [6.8, -0.93, 7.03, 0.93], z: [2.44, 2.57], material: pale}
+                          - mirror:
+                              parts:
+                                - box: {rect: [6.785, 0.77, 6.915, 0.885], z: [2.57, 6.03]}
+                          - box: {rect: [6.79, -0.9, 6.945, 0.9], z: [5.91, 6.06], material: pale}
+                          - box: {rect: [6.76, -0.77, 6.865, 0.77], z: [8.29, 12], material: glass}
+                          - box: {rect: [6.85, -0.042, 6.905, 0.042], z: [8.29, 12], material: pale}
+                          - box: {rect: [6.85, -0.77, 6.9, 0.77], z: [10.81, 10.89], material: pale}
+                          - box: {rect: [6.8, -0.93, 7.03, 0.93], z: [8.16, 8.29], material: pale}
+                          - mirror:
+                              parts:
+                                - box: {rect: [6.785, 0.77, 6.915, 0.885], z: [8.29, 12.12]}
+                          - box: {rect: [6.79, -0.9, 6.945, 0.9], z: [12, 12.15], material: pale}
+                          - box: {rect: [6.76, -0.69, 6.865, 0.69], z: [14.03, 15.8], material: glass}
+                          - box: {rect: [6.85, -0.042, 6.905, 0.042], z: [14.03, 15.8], material: pale}
+                          - box: {rect: [6.85, -0.69, 6.9, 0.69], z: [15.211, 15.291], material: pale}
+                          - box: {rect: [6.8, -0.85, 7.03, 0.85], z: [13.9, 14.03], material: pale}
+                          - box: {rect: [5.05, -0.84, 6.65, 0.84], z: [17.41, 19.65], roof: taper, cap_rect: [5.05, -0.16, 6.65, 0.16], top: 20.09}
+                          - box: {rect: [6.61, -0.57, 6.715, 0.57], z: [17.79, 19.37], material: glass}
+                          - box: {rect: [6.7, -0.042, 6.755, 0.042], z: [17.79, 19.37], material: pale}
+                          - box: {rect: [6.7, -0.57, 6.75, 0.57], z: [18.84, 18.92], material: pale}
+                          - box: {rect: [6.65, -0.73, 6.88, 0.73], z: [17.66, 17.79], material: pale}
+                          - ribbon: {across: true, a: [6.45, 6.83], along: [[-0.91, 19.59], [-0.841, 19.774], [-0.643, 19.929], [-0.348, 20.033], [0, 20.07], [0.348, 20.033], [0.643, 19.929], [0.841, 19.774], [0.91, 19.59]], dz: [-0.39, 0.12], material: pale}
+                          - mirror:
+                              parts:
+                                - box: {rect: [6.55, 0.59, 6.76, 0.81], z: [17.57, 19.66], material: pale}
+              - ribbon: {across: true, a: [5.52, 7.36], along: [[-3.92, 17.43], [-3.728, 17.751], [-3.171, 18.041], [-2.304, 18.271], [-1.211, 18.419], [0, 18.47], [1.211, 18.419], [2.304, 18.271], [3.171, 18.041], [3.728, 17.751], [3.92, 17.43]], dz: [-1.06, 0]}
+              - ribbon: {across: true, a: [5.51, 7.52], along: [[-3.92, 17.43], [-3.728, 17.751], [-3.171, 18.041], [-2.304, 18.271], [-1.211, 18.419], [0, 18.47], [1.211, 18.419], [2.304, 18.271], [3.171, 18.041], [3.728, 17.751], [3.92, 17.43]], dz: [-0.07, 0.19], material: pale}
+              - mirror:
+                  parts:
+                    - box: {rect: [7.05, 3.46, 7.34, 3.76], z: [2, 17.12]}
+              - row:
+                  n: 2
+                  from: [0, -16.37]
+                  to: [0, 16.47]
+                  parts:
+                    - box: {rect: [9.72, -3.61, 9.91, 3.61], z: [1.89, 2.1]}
+                    - box: {rect: [9.72, -3.61, 10.02, 3.61], z: [7.13, 7.36], material: pale}
+                    - box: {rect: [9.72, -3.61, 9.88, 3.61], z: [8.12, 8.25]}
+                    - box: {rect: [9.72, -3.61, 9.98, 3.61], z: [13.02, 13.27], material: pale}
+                    - box: {rect: [9.72, -3.61, 9.96, 3.61], z: [16.87, 17.12], material: pale}
+                    - box: {rect: [9.72, -3.61, 10.17, 3.61], z: [17.12, 17.32], material: pale}
+                    - box: {rect: [9.72, -3.61, 10.07, 3.61], z: [17.32, 17.46], material: pale}
+                    - mirror:
+                        parts:
+                          - row:
+                              n: 1
+                              from: [0, 1.53]
+                              to: [0, 1.53]
+                              parts:
+                                - box: {rect: [9.71, -0.78, 9.815, 0.78], z: [2.54, 5.89], material: glass}
+                                - box: {rect: [9.8, -0.042, 9.855, 0.042], z: [2.54, 5.89], material: pale}
+                                - box: {rect: [9.8, -0.78, 9.85, 0.78], z: [4.811, 4.891], material: pale}
+                                - box: {rect: [9.75, -0.94, 9.98, 0.94], z: [2.41, 2.54], material: pale}
+                                - mirror:
+                                    parts:
+                                      - box: {rect: [9.735, 0.78, 9.865, 0.895], z: [2.54, 6.01]}
+                                - box: {rect: [9.74, -0.91, 9.895, 0.91], z: [5.89, 6.04], material: pale}
+                                - box: {rect: [9.71, -0.78, 9.815, 0.78], z: [8.29, 12], material: glass}
+                                - box: {rect: [9.8, -0.042, 9.855, 0.042], z: [8.29, 12], material: pale}
+                                - box: {rect: [9.8, -0.78, 9.85, 0.78], z: [10.81, 10.89], material: pale}
+                                - box: {rect: [9.75, -0.94, 9.98, 0.94], z: [8.16, 8.29], material: pale}
+                                - mirror:
+                                    parts:
+                                      - box: {rect: [9.735, 0.78, 9.865, 0.895], z: [8.29, 12.12]}
+                                - box: {rect: [9.74, -0.91, 9.895, 0.91], z: [12, 12.15], material: pale}
+                                - box: {rect: [9.71, -0.74, 9.815, 0.74], z: [14.03, 15.89], material: glass}
+                                - box: {rect: [9.8, -0.042, 9.855, 0.042], z: [14.03, 15.89], material: pale}
+                                - box: {rect: [9.8, -0.74, 9.85, 0.74], z: [15.273, 15.353], material: pale}
+                                - box: {rect: [9.75, -0.9, 9.98, 0.9], z: [13.9, 14.03], material: pale}
+                                - box: {rect: [8.06, -0.84, 9.66, 0.84], z: [17.41, 19.65], roof: taper, cap_rect: [8.06, -0.16, 9.66, 0.16], top: 20.09}
+                                - box: {rect: [9.62, -0.57, 9.725, 0.57], z: [17.79, 19.37], material: glass}
+                                - box: {rect: [9.71, -0.042, 9.765, 0.042], z: [17.79, 19.37], material: pale}
+                                - box: {rect: [9.71, -0.57, 9.76, 0.57], z: [18.84, 18.92], material: pale}
+                                - box: {rect: [9.66, -0.73, 9.89, 0.73], z: [17.66, 17.79], material: pale}
+                                - ribbon: {across: true, a: [9.46, 9.84], along: [[-0.91, 19.59], [-0.841, 19.774], [-0.643, 19.929], [-0.348, 20.033], [0, 20.07], [0.348, 20.033], [0.643, 19.929], [0.841, 19.774], [0.91, 19.59]], dz: [-0.39, 0.12], material: pale}
+                                - mirror:
+                                    parts:
+                                      - box: {rect: [9.56, 0.59, 9.77, 0.81], z: [17.57, 19.66], material: pale}
+                          - box: {rect: [9.68, 3.15, 9.92, 3.58], z: [2.11, 16.9]}
+  # Rue des Coutures-Saint-Gervais. The pavilion turns over the low garden wall.
+  - group:
+      about_deg: 90
+      parts:
+        - row:
+            n: 4
+            from: [0, -7.95]
+            to: [0, 7.8]
+            parts:
+              - box: {rect: [19.46, -0.76, 19.565, 0.76], z: [8.32, 11.98], material: glass}
+              - box: {rect: [19.55, -0.042, 19.605, 0.042], z: [8.32, 11.98], material: pale}
+              - box: {rect: [19.55, -0.76, 19.6, 0.76], z: [10.805, 10.885], material: pale}
+              - box: {rect: [19.5, -0.92, 19.73, 0.92], z: [8.19, 8.32], material: pale}
+              - mirror:
+                  parts:
+                    - box: {rect: [19.485, 0.76, 19.615, 0.875], z: [8.32, 12.1]}
+              - box: {rect: [19.49, -0.89, 19.645, 0.89], z: [11.98, 12.13], material: pale}
+              - box: {rect: [19.46, -0.71, 19.565, 0.71], z: [14.04, 15.89], material: glass}
+              - box: {rect: [19.55, -0.042, 19.605, 0.042], z: [14.04, 15.89], material: pale}
+              - box: {rect: [19.55, -0.71, 19.6, 0.71], z: [15.277, 15.356], material: pale}
+              - box: {rect: [19.5, -0.87, 19.73, 0.87], z: [13.91, 14.04], material: pale}
+        - box: {rect: [19.47, -10.65, 19.66, 6.8], z: [1.89, 2.1]}
+        - box: {rect: [19.47, -10.65, 19.77, 6.8], z: [7.13, 7.36], material: pale}
+        - box: {rect: [19.47, -10.65, 19.63, 6.8], z: [8.12, 8.25]}
+        - box: {rect: [19.47, -10.65, 19.73, 6.8], z: [13.02, 13.27], material: pale}
+        - box: {rect: [19.47, -10.65, 19.71, 6.8], z: [16.87, 17.12], material: pale}
+        - box: {rect: [19.47, -10.65, 19.92, 6.8], z: [17.12, 17.32], material: pale}
+        - box: {rect: [19.47, -10.65, 19.82, 6.8], z: [17.32, 17.46], material: pale}
+        - row:
+            n: 2
+            from: [0, -7.95]
+            to: [0, -2.7]
+            parts:
+              - box: {rect: [19.46, -0.76, 19.565, 0.76], z: [2.57, 5.81], material: glass}
+              - box: {rect: [19.55, -0.042, 19.605, 0.042], z: [2.57, 5.81], material: pale}
+              - box: {rect: [19.55, -0.76, 19.6, 0.76], z: [4.766, 4.846], material: pale}
+              - box: {rect: [19.5, -0.92, 19.73, 0.92], z: [2.44, 2.57], material: pale}
+              - mirror:
+                  parts:
+                    - box: {rect: [19.485, 0.76, 19.615, 0.875], z: [2.57, 5.93]}
+              - box: {rect: [19.49, -0.89, 19.645, 0.89], z: [5.81, 5.96], material: pale}
+        - row:
+            n: 3
+            from: [0, -23.55]
+            to: [0, -16.16]
+            parts:
+              - box: {rect: [19.42, -0.72, 19.525, 0.72], z: [2.07, 5.66], material: glass}
+              - box: {rect: [19.51, -0.042, 19.565, 0.042], z: [2.07, 5.66], material: pale}
+              - box: {rect: [19.51, -0.72, 19.56, 0.72], z: [4.507, 4.587], material: pale}
+              - box: {rect: [19.46, -0.88, 19.69, 0.88], z: [1.94, 2.07], material: pale}
+              - mirror:
+                  parts:
+                    - box: {rect: [19.445, 0.72, 19.575, 0.835], z: [2.07, 5.78]}
+              - box: {rect: [19.45, -0.85, 19.605, 0.85], z: [5.66, 5.81], material: pale}
+        - row:
+            n: 2
+            from: [0, -33.5]
+            to: [0, -29.39]
+            parts:
+              - box: {rect: [19.38, -0.79, 19.485, 0.79], z: [2.03, 6], material: glass}
+              - box: {rect: [19.47, -0.042, 19.525, 0.042], z: [2.03, 6], material: pale}
+              - box: {rect: [19.47, -0.79, 19.52, 0.79], z: [4.729, 4.809], material: pale}
+              - box: {rect: [19.42, -0.95, 19.65, 0.95], z: [1.9, 2.03], material: pale}
+              - mirror:
+                  parts:
+                    - box: {rect: [19.405, 0.79, 19.535, 0.905], z: [2.03, 6.12]}
+              - box: {rect: [19.41, -0.92, 19.565, 0.92], z: [6, 6.15], material: pale}
+              - box: {rect: [18.35, -0.84, 19.15, 0.84], z: [8.32, 10.14], roof: gable, top: 10.63}
+              - box: {rect: [19.11, -0.56, 19.215, 0.56], z: [8.52, 9.96], material: glass}
+              - box: {rect: [19.2, -0.042, 19.255, 0.042], z: [8.52, 9.96], material: pale}
+              - box: {rect: [19.2, -0.56, 19.25, 0.56], z: [9.474, 9.554], material: pale}
+              - box: {rect: [19.15, -0.72, 19.38, 0.72], z: [8.39, 8.52], material: pale}
+  # The porch on rue de Thorigny. Continuous cornice and stone parapet over the arch.
+  - row:
+      n: 1
+      from: [0, -8.55]
+      to: [0, -8.55]
+      parts:
+        - ribbon: {across: true, a: [38.62, 38.92], along: [[-1.86, 4.17], [-1.824, 4.529], [-1.718, 4.874], [-1.547, 5.192], [-1.315, 5.471], [-1.033, 5.7], [-0.712, 5.87], [-0.363, 5.975], [0, 6.01], [0.363, 5.975], [0.712, 5.87], [1.033, 5.7], [1.315, 5.471], [1.547, 5.192], [1.718, 4.874], [1.824, 4.529], [1.86, 4.17]], dz: [-0.04, 0.32], material: pale}
+        - ribbon: {across: true, a: [38.89, 39.01], along: [[-1.86, 4.17], [-1.824, 4.529], [-1.718, 4.874], [-1.547, 5.192], [-1.315, 5.471], [-1.033, 5.7], [-0.712, 5.87], [-0.363, 5.975], [0, 6.01], [0.363, 5.975], [0.712, 5.87], [1.033, 5.7], [1.315, 5.471], [1.547, 5.192], [1.718, 4.874], [1.824, 4.529], [1.86, 4.17]], dz: [-0.03, 0.055]}
+        - mirror:
+            parts:
+              - box: {rect: [38.61, 1.85, 38.94, 2.38], z: [0.22, 4.17]}
+              - box: {rect: [38.62, 1.83, 39.09, 2.92], z: [0.1, 1.08]}
+              - box: {rect: [38.61, 1.8, 39.13, 2.94], z: [4.01, 4.24], material: pale}
+              - box: {rect: [38.61, 2.45, 39.03, 2.86], z: [1.07, 6.65]}
+              - box: {rect: [38.9, 1.87, 39.07, 2.84], z: [1.12, 1.48]}
+              - box: {rect: [38.9, 1.87, 39.07, 2.84], z: [1.533, 1.893]}
+              - box: {rect: [38.9, 1.87, 39.07, 2.84], z: [1.946, 2.306]}
+              - box: {rect: [38.9, 1.87, 39.07, 2.84], z: [2.359, 2.719]}
+              - box: {rect: [38.9, 1.87, 39.07, 2.84], z: [2.772, 3.132]}
+              - box: {rect: [38.9, 1.87, 39.07, 2.84], z: [3.185, 3.545]}
+              - box: {rect: [38.9, 1.87, 39.07, 2.84], z: [3.598, 3.958]}
+              - box: {rect: [38.88, 2.33, 39.1, 2.9], z: [4.27, 4.67]}
+              - box: {rect: [38.88, 2.33, 39.1, 2.9], z: [4.72, 5.12]}
+              - box: {rect: [38.88, 2.33, 39.1, 2.9], z: [5.17, 5.57]}
+              - box: {rect: [38.88, 2.33, 39.1, 2.9], z: [5.62, 6.02]}
+              - box: {rect: [38.88, 2.33, 39.1, 2.9], z: [6.07, 6.47]}
+              - box: {rect: [38.6, 2.24, 39.2, 3], z: [6.51, 6.83], material: pale}
+        - box: {rect: [38.61, -0.2, 39.11, 0.2], z: [5.88, 6.72]}
+        - box: {rect: [38.61, -0.31, 39.15, 0.31], z: [6.51, 6.79], material: pale}
+        - box: {rect: [38.62, -3.18, 39.14, 3.18], z: [6.72, 7]}
+        - box: {rect: [38.61, -3.28, 39.26, 3.28], z: [7, 7.23], material: pale}
+        - ribbon: {across: true, a: [37.28, 37.58], along: [[-1.86, 4.17], [-1.824, 4.529], [-1.718, 4.874], [-1.547, 5.192], [-1.315, 5.471], [-1.033, 5.7], [-0.712, 5.87], [-0.363, 5.975], [0, 6.01], [0.363, 5.975], [0.712, 5.87], [1.033, 5.7], [1.315, 5.471], [1.547, 5.192], [1.718, 4.874], [1.824, 4.529], [1.86, 4.17]], dz: [-0.04, 0.32], material: pale}
+        - ribbon: {across: true, a: [37.19, 37.31], along: [[-1.86, 4.17], [-1.824, 4.529], [-1.718, 4.874], [-1.547, 5.192], [-1.315, 5.471], [-1.033, 5.7], [-0.712, 5.87], [-0.363, 5.975], [0, 6.01], [0.363, 5.975], [0.712, 5.87], [1.033, 5.7], [1.315, 5.471], [1.547, 5.192], [1.718, 4.874], [1.824, 4.529], [1.86, 4.17]], dz: [-0.03, 0.055]}
+        - mirror:
+            parts:
+              - box: {rect: [37.26, 1.85, 37.59, 2.38], z: [0.22, 4.17]}
+              - box: {rect: [37.11, 1.83, 37.58, 2.92], z: [0.1, 1.08]}
+              - box: {rect: [37.07, 1.8, 37.59, 2.94], z: [4.01, 4.24], material: pale}
+              - box: {rect: [37.17, 2.45, 37.59, 2.86], z: [1.07, 6.65]}
+              - box: {rect: [37.13, 1.87, 37.3, 2.84], z: [1.12, 1.48]}
+              - box: {rect: [37.13, 1.87, 37.3, 2.84], z: [1.533, 1.893]}
+              - box: {rect: [37.13, 1.87, 37.3, 2.84], z: [1.946, 2.306]}
+              - box: {rect: [37.13, 1.87, 37.3, 2.84], z: [2.359, 2.719]}
+              - box: {rect: [37.13, 1.87, 37.3, 2.84], z: [2.772, 3.132]}
+              - box: {rect: [37.13, 1.87, 37.3, 2.84], z: [3.185, 3.545]}
+              - box: {rect: [37.13, 1.87, 37.3, 2.84], z: [3.598, 3.958]}
+              - box: {rect: [37.1, 2.33, 37.32, 2.9], z: [4.27, 4.67]}
+              - box: {rect: [37.1, 2.33, 37.32, 2.9], z: [4.72, 5.12]}
+              - box: {rect: [37.1, 2.33, 37.32, 2.9], z: [5.17, 5.57]}
+              - box: {rect: [37.1, 2.33, 37.32, 2.9], z: [5.62, 6.02]}
+              - box: {rect: [37.1, 2.33, 37.32, 2.9], z: [6.07, 6.47]}
+              - box: {rect: [37, 2.24, 37.6, 3], z: [6.51, 6.83], material: pale}
+        - box: {rect: [37.09, -0.2, 37.59, 0.2], z: [5.88, 6.72]}
+        - box: {rect: [37.05, -0.31, 37.59, 0.31], z: [6.51, 6.79], material: pale}
+        - box: {rect: [37.06, -3.18, 37.58, 3.18], z: [6.72, 7]}
+        - box: {rect: [36.94, -3.28, 37.59, 3.28], z: [7, 7.23], material: pale}
+        - ribbon: {across: true, a: [38.85, 39.07], along: [[-1.916, 4.477], [-1.812, 4.862]], dz: [0.05, 0.38], material: pale}
+        - ribbon: {across: true, a: [38.85, 39.07], along: [[-1.771, 4.962], [-1.571, 5.308]], dz: [0.05, 0.38], material: pale}
+        - ribbon: {across: true, a: [38.85, 39.07], along: [[-1.506, 5.393], [-1.223, 5.676]], dz: [0.05, 0.38], material: pale}
+        - ribbon: {across: true, a: [38.85, 39.07], along: [[-1.138, 5.741], [-0.792, 5.941]], dz: [0.05, 0.38], material: pale}
+        - ribbon: {across: true, a: [38.85, 39.07], along: [[-0.692, 5.982], [-0.307, 6.086]], dz: [0.05, 0.38], material: pale}
+        - ribbon: {across: true, a: [38.85, 39.07], along: [[-0.199, 6.1], [0.199, 6.1]], dz: [0.05, 0.38], material: pale}
+        - ribbon: {across: true, a: [38.85, 39.07], along: [[0.307, 6.086], [0.692, 5.982]], dz: [0.05, 0.38], material: pale}
+        - ribbon: {across: true, a: [38.85, 39.07], along: [[0.792, 5.941], [1.138, 5.741]], dz: [0.05, 0.38], material: pale}
+        - ribbon: {across: true, a: [38.85, 39.07], along: [[1.223, 5.676], [1.506, 5.393]], dz: [0.05, 0.38], material: pale}
+        - ribbon: {across: true, a: [38.85, 39.07], along: [[1.571, 5.308], [1.771, 4.962]], dz: [0.05, 0.38], material: pale}
+        - ribbon: {across: true, a: [38.85, 39.07], along: [[1.812, 4.862], [1.916, 4.477]], dz: [0.05, 0.38], material: pale}
+        - mirror:
+            parts:
+              - box: {rect: [37.06, 1.72, 38.61, 1.83], z: [0.41, 4.15], material: wood}
+              - box: {rect: [37.19, 1.679, 38.44, 1.73], z: [0.72, 1.54], material: bronze}
+              - box: {rect: [37.27, 1.649, 38.36, 1.68], z: [0.796, 1.464], material: wood}
+              - box: {rect: [37.19, 1.679, 38.44, 1.73], z: [1.72, 3.88], material: bronze}
+              - box: {rect: [37.27, 1.649, 38.36, 1.68], z: [1.796, 3.804], material: wood}
+              - box: {rect: [36.99, 1.64, 37.14, 1.88], z: [0.41, 4.17], material: bronze}
+              - box: {rect: [38.7, 3.3, 38.92, 4.12], z: [0.1, 6.98]}
+              - box: {rect: [38.6, 3.17, 39.04, 4.2], z: [6.73, 7.28], material: pale}
+        - box: {rect: [37.49, -4.88, 38.89, 4.88], z: [7.22, 7.39]}
+  # The turn from street to court, with a balustrade following the two arcs.
+  - box: {ring: [[11, -20.013], [11, -20.287], [15.6, -20.287], [15.6, -20.013]], z: [7.17, 7.43]}
+  - box: {ring: [[11, -20.013], [11, -20.287], [15.6, -20.287], [15.6, -20.013]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 10
+      from: [11.23, -20.15]
+      to: [15.37, -20.15]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {ring: [[15.6, -20.013], [15.6, -20.287], [19.45, -20.287], [19.45, -20.013]], z: [7.17, 7.43]}
+  - box: {ring: [[15.6, -20.013], [15.6, -20.287], [19.45, -20.287], [19.45, -20.013]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 8
+      from: [15.841, -20.15]
+      to: [19.209, -20.15]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {ring: [[19.45, -20.013], [19.45, -20.287], [23.3, -20.287], [23.3, -20.013]], z: [7.17, 7.43]}
+  - box: {ring: [[19.45, -20.013], [19.45, -20.287], [23.3, -20.287], [23.3, -20.013]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 8
+      from: [19.691, -20.15]
+      to: [23.059, -20.15]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {ring: [[23.3, -20.013], [23.3, -20.287], [27.15, -20.287], [27.15, -20.013]], z: [7.17, 7.43]}
+  - box: {ring: [[23.3, -20.013], [23.3, -20.287], [27.15, -20.287], [27.15, -20.013]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 8
+      from: [23.541, -20.15]
+      to: [26.909, -20.15]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {ring: [[27.15, -20.013], [27.15, -20.287], [31, -20.287], [31, -20.013]], z: [7.17, 7.43]}
+  - box: {ring: [[27.15, -20.013], [27.15, -20.287], [31, -20.287], [31, -20.013]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 8
+      from: [27.391, -20.15]
+      to: [30.759, -20.15]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {rect: [10.82, -20.33, 11.18, -19.97], z: [7.2, 8.27]}
+  - box: {rect: [15.42, -20.33, 15.78, -19.97], z: [7.2, 8.27]}
+  - box: {rect: [19.27, -20.33, 19.63, -19.97], z: [7.2, 8.27]}
+  - box: {rect: [23.12, -20.33, 23.48, -19.97], z: [7.2, 8.27]}
+  - box: {rect: [26.97, -20.33, 27.33, -19.97], z: [7.2, 8.27]}
+  - box: {rect: [30.82, -20.33, 31.18, -19.97], z: [7.2, 8.27]}
+  - box: {ring: [[11, 3.007], [11, 2.733], [15.6, 2.733], [15.6, 3.007]], z: [7.17, 7.43]}
+  - box: {ring: [[11, 3.007], [11, 2.733], [15.6, 2.733], [15.6, 3.007]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 10
+      from: [11.23, 2.87]
+      to: [15.37, 2.87]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {ring: [[15.6, 3.007], [15.6, 2.733], [19.45, 2.733], [19.45, 3.007]], z: [7.17, 7.43]}
+  - box: {ring: [[15.6, 3.007], [15.6, 2.733], [19.45, 2.733], [19.45, 3.007]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 8
+      from: [15.841, 2.87]
+      to: [19.209, 2.87]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {ring: [[19.45, 3.007], [19.45, 2.733], [23.3, 2.733], [23.3, 3.007]], z: [7.17, 7.43]}
+  - box: {ring: [[19.45, 3.007], [19.45, 2.733], [23.3, 2.733], [23.3, 3.007]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 8
+      from: [19.691, 2.87]
+      to: [23.059, 2.87]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {ring: [[23.3, 3.007], [23.3, 2.733], [27.15, 2.733], [27.15, 3.007]], z: [7.17, 7.43]}
+  - box: {ring: [[23.3, 3.007], [23.3, 2.733], [27.15, 2.733], [27.15, 3.007]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 8
+      from: [23.541, 2.87]
+      to: [26.909, 2.87]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {ring: [[27.15, 3.007], [27.15, 2.733], [31, 2.733], [31, 3.007]], z: [7.17, 7.43]}
+  - box: {ring: [[27.15, 3.007], [27.15, 2.733], [31, 2.733], [31, 3.007]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 8
+      from: [27.391, 2.87]
+      to: [30.759, 2.87]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {rect: [10.82, 2.69, 11.18, 3.05], z: [7.2, 8.27]}
+  - box: {rect: [15.42, 2.69, 15.78, 3.05], z: [7.2, 8.27]}
+  - box: {rect: [19.27, 2.69, 19.63, 3.05], z: [7.2, 8.27]}
+  - box: {rect: [23.12, 2.69, 23.48, 3.05], z: [7.2, 8.27]}
+  - box: {rect: [26.97, 2.69, 27.33, 3.05], z: [7.2, 8.27]}
+  - box: {rect: [30.82, 2.69, 31.18, 3.05], z: [7.2, 8.27]}
+  - box: {ring: [[30.962, -20.018], [31.038, -20.282], [33.788, -19.482], [33.712, -19.218]], z: [7.17, 7.43]}
+  - box: {ring: [[30.962, -20.018], [31.038, -20.282], [33.788, -19.482], [33.712, -19.218]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 6
+      from: [31.229, -20.083]
+      to: [33.521, -19.417]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {ring: [[33.648, -19.259], [33.852, -19.441], [36.042, -16.981], [35.838, -16.799]], z: [7.17, 7.43]}
+  - box: {ring: [[33.648, -19.259], [33.852, -19.441], [36.042, -16.981], [35.838, -16.799]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 7
+      from: [33.906, -19.174]
+      to: [35.784, -17.066]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {ring: [[35.813, -16.839], [36.067, -16.941], [37.347, -13.731], [37.093, -13.629]], z: [7.17, 7.43]}
+  - box: {ring: [[35.813, -16.839], [36.067, -16.941], [37.347, -13.731], [37.093, -13.629]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 8
+      from: [36.02, -16.689]
+      to: [37.14, -13.881]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {ring: [[37.085, -13.655], [37.355, -13.705], [37.965, -10.425], [37.695, -10.375]], z: [7.17, 7.43]}
+  - box: {ring: [[37.085, -13.655], [37.355, -13.705], [37.965, -10.425], [37.695, -10.375]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 7
+      from: [37.264, -13.446]
+      to: [37.786, -10.634]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {ring: [[37.693, -10.4], [37.967, -10.4], [37.967, -6.7], [37.693, -6.7]], z: [7.17, 7.43]}
+  - box: {ring: [[37.693, -10.4], [37.967, -10.4], [37.967, -6.7], [37.693, -6.7]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 8
+      from: [37.83, -10.169]
+      to: [37.83, -6.931]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {ring: [[37.695, -6.721], [37.965, -6.679], [37.525, -3.849], [37.255, -3.891]], z: [7.17, 7.43]}
+  - box: {ring: [[37.695, -6.721], [37.965, -6.679], [37.525, -3.849], [37.255, -3.891]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 6
+      from: [37.793, -6.464]
+      to: [37.427, -4.106]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {ring: [[37.265, -3.926], [37.515, -3.814], [36.205, -0.864], [35.955, -0.976]], z: [7.17, 7.43]}
+  - box: {ring: [[37.265, -3.926], [37.515, -3.814], [36.205, -0.864], [35.955, -0.976]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 7
+      from: [37.296, -3.659]
+      to: [36.174, -1.131]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {ring: [[35.97, -1.002], [36.19, -0.838], [34.1, 1.952], [33.88, 1.788]], z: [7.17, 7.43]}
+  - box: {ring: [[35.97, -1.002], [36.19, -0.838], [34.1, 1.952], [33.88, 1.788]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 8
+      from: [35.949, -0.746]
+      to: [34.121, 1.696]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {ring: [[33.947, 1.74], [34.033, 2], [31.043, 3], [30.957, 2.74]], z: [7.17, 7.43]}
+  - box: {ring: [[33.947, 1.74], [34.033, 2], [31.043, 3], [30.957, 2.74]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 7
+      from: [33.776, 1.941]
+      to: [31.214, 2.799]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {rect: [30.82, -20.33, 31.18, -19.97], z: [7.2, 8.27]}
+  - box: {rect: [33.57, -19.53, 33.93, -19.17], z: [7.2, 8.27]}
+  - box: {rect: [35.76, -17.07, 36.12, -16.71], z: [7.2, 8.27]}
+  - box: {rect: [37.04, -13.86, 37.4, -13.5], z: [7.2, 8.27]}
+  - box: {rect: [37.65, -10.58, 38.01, -10.22], z: [7.2, 8.27]}
+  - box: {rect: [37.65, -6.88, 38.01, -6.52], z: [7.2, 8.27]}
+  - box: {rect: [37.21, -4.05, 37.57, -3.69], z: [7.2, 8.27]}
+  - box: {rect: [35.9, -1.1, 36.26, -0.74], z: [7.2, 8.27]}
+  - box: {rect: [33.81, 1.69, 34.17, 2.05], z: [7.2, 8.27]}
+  - box: {rect: [30.82, 2.69, 31.18, 3.05], z: [7.2, 8.27]}
+  - box: {ring: [[38.473, -12.844], [38.747, -12.836], [38.667, -10.396], [38.393, -10.404]], z: [7.17, 7.43]}
+  - box: {ring: [[38.473, -12.844], [38.747, -12.836], [38.667, -10.396], [38.393, -10.404]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 5
+      from: [38.602, -12.596]
+      to: [38.538, -10.644]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {ring: [[38.393, -10.4], [38.667, -10.4], [38.667, -6.7], [38.393, -6.7]], z: [7.17, 7.43]}
+  - box: {ring: [[38.393, -10.4], [38.667, -10.4], [38.667, -6.7], [38.393, -6.7]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 8
+      from: [38.53, -10.169]
+      to: [38.53, -6.931]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {ring: [[38.393, -6.697], [38.667, -6.703], [38.747, -3.243], [38.473, -3.237]], z: [7.17, 7.43]}
+  - box: {ring: [[38.393, -6.697], [38.667, -6.703], [38.747, -3.243], [38.473, -3.237]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 8
+      from: [38.535, -6.484]
+      to: [38.605, -3.456]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {rect: [38.43, -13.02, 38.79, -12.66], z: [7.2, 8.27]}
+  - box: {rect: [38.35, -10.58, 38.71, -10.22], z: [7.2, 8.27]}
+  - box: {rect: [38.35, -6.88, 38.71, -6.52], z: [7.2, 8.27]}
+  - box: {rect: [38.43, -3.42, 38.79, -3.06], z: [7.2, 8.27]}
+  - box: {ring: [[41.003, -20.35], [41.277, -20.33], [40.867, -14.9], [40.593, -14.92]], z: [7.17, 7.43]}
+  - box: {ring: [[41.003, -20.35], [41.277, -20.33], [40.867, -14.9], [40.593, -14.92]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 12
+      from: [41.123, -20.114]
+      to: [40.747, -15.136]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {ring: [[40.634, -15.008], [40.826, -14.812], [38.706, -12.742], [38.514, -12.938]], z: [7.17, 7.43]}
+  - box: {ring: [[40.634, -15.008], [40.826, -14.812], [38.706, -12.742], [38.514, -12.938]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 6
+      from: [40.553, -14.738]
+      to: [38.787, -13.012]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {rect: [40.96, -20.52, 41.32, -20.16], z: [7.2, 8.27]}
+  - box: {rect: [40.55, -15.09, 40.91, -14.73], z: [7.2, 8.27]}
+  - box: {rect: [38.43, -13.02, 38.79, -12.66], z: [7.2, 8.27]}
+  - box: {ring: [[38.477, -3.207], [38.743, -3.273], [39.083, -1.923], [38.817, -1.857]], z: [7.17, 7.43]}
+  - box: {ring: [[38.477, -3.207], [38.743, -3.273], [39.083, -1.923], [38.817, -1.857]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 3
+      from: [38.667, -3.015]
+      to: [38.893, -2.115]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {ring: [[38.814, -1.907], [39.086, -1.873], [38.446, 3.227], [38.174, 3.193]], z: [7.17, 7.43]}
+  - box: {ring: [[38.814, -1.907], [39.086, -1.873], [38.446, 3.227], [38.174, 3.193]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 11
+      from: [38.921, -1.658]
+      to: [38.339, 2.978]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {ring: [[38.175, 3.189], [38.445, 3.231], [37.485, 9.451], [37.215, 9.409]], z: [7.17, 7.43]}
+  - box: {ring: [[38.175, 3.189], [38.445, 3.231], [37.485, 9.451], [37.215, 9.409]], z: [8.08, 8.23], material: pale}
+  - row:
+      n: 14
+      from: [38.276, 3.432]
+      to: [37.384, 9.208]
+      parts:
+        - spindle: {at: [0, 0], sides: 6, profile: [[7.43, 0.101], [7.57, 0.074], [7.71, 0.119], [7.95, 0.058], [8.08, 0.103]]}
+  - box: {rect: [38.43, -3.42, 38.79, -3.06], z: [7.2, 8.27]}
+  - box: {rect: [38.77, -2.07, 39.13, -1.71], z: [7.2, 8.27]}
+  - box: {rect: [38.13, 3.03, 38.49, 3.39], z: [7.2, 8.27]}
+  - box: {rect: [37.17, 9.25, 37.53, 9.61], z: [7.2, 8.27]}
+  # On the right the arcades are glazed. The left wall repeats them as blind recesses.
+  - group:
+      about_deg: 90
+      parts:
+        - row:
+            n: 5
+            from: [0, -29.03]
+            to: [0, -13.55]
+            parts:
+              - box: {rect: [-19.92, -1.27, -19.853, 1.27], z: [1.29, 4.56], material: pale}
+              - ribbon: {across: true, a: [-19.92, -19.853], along: [[-1.27, 4.56], [-1.208, 4.952], [-1.027, 5.306], [-0.746, 5.587], [-0.392, 5.768], [0, 5.83], [0.392, 5.768], [0.746, 5.587], [1.027, 5.306], [1.208, 4.952], [1.27, 4.56]], dz: [-1.29, 0], material: pale}
+              - ribbon: {across: true, a: [-19.91, -19.72], along: [[-1.32, 4.56], [-1.255, 4.968], [-1.068, 5.336], [-0.776, 5.628], [-0.408, 5.815], [0, 5.88], [0.408, 5.815], [0.776, 5.628], [1.068, 5.336], [1.255, 4.968], [1.32, 4.56]], dz: [-0.03, 0.18]}
+              - box: {rect: [-19.92, -0.15, -19.66, 0.15], z: [5.68, 6.18], material: pale}
+              - mirror:
+                  parts:
+                    - box: {rect: [-19.94, 1.27, -19.76, 1.52], z: [1, 4.61]}
+                    - box: {rect: [-19.92, 1.2, -19.69, 1.65], z: [4.41, 4.64], material: pale}
+              - box: {rect: [-19.86, -1.1, -19.8, 1.1], z: [1.54, 4.45]}
+        - box: {rect: [-19.94, -30.83, -19.7, -11.7], z: [6.79, 7.04]}
+        - box: {rect: [-19.93, -30.83, -19.61, -11.7], z: [7.04, 7.27], material: pale}
+        - row:
+            n: 6
+            from: [0, -30.9]
+            to: [0, -11.68]
+            parts:
+              - box: {rect: [-19.94, -0.26, -19.69, 0.26], z: [0.56, 6.8]}
+              - box: {rect: [-19.93, -0.36, -19.64, 0.36], z: [6.52, 6.79], material: pale}
+              - box: {rect: [-19.93, -0.36, -19.63, 0.36], z: [0.19, 1.45]}
+  - group:
+      about_deg: -90
+      parts:
+        - row:
+            n: 5
+            from: [0, 13.55]
+            to: [0, 29.03]
+            parts:
+              - box: {rect: [-2.66, -1.27, -2.593, 1.27], z: [1.29, 4.56], material: glass}
+              - ribbon: {across: true, a: [-2.66, -2.593], along: [[-1.27, 4.56], [-1.208, 4.952], [-1.027, 5.306], [-0.746, 5.587], [-0.392, 5.768], [0, 5.83], [0.392, 5.768], [0.746, 5.587], [1.027, 5.306], [1.208, 4.952], [1.27, 4.56]], dz: [-1.29, 0], material: glass}
+              - ribbon: {across: true, a: [-2.65, -2.46], along: [[-1.32, 4.56], [-1.255, 4.968], [-1.068, 5.336], [-0.776, 5.628], [-0.408, 5.815], [0, 5.88], [0.408, 5.815], [0.776, 5.628], [1.068, 5.336], [1.255, 4.968], [1.32, 4.56]], dz: [-0.03, 0.18]}
+              - box: {rect: [-2.66, -0.15, -2.4, 0.15], z: [5.68, 6.18], material: pale}
+              - mirror:
+                  parts:
+                    - box: {rect: [-2.68, 1.27, -2.5, 1.52], z: [1, 4.61]}
+                    - box: {rect: [-2.66, 1.2, -2.43, 1.65], z: [4.41, 4.64], material: pale}
+              - box: {rect: [-2.6, -0.034, -2.56, 0.034], z: [1.31, 5.76], material: metal}
+              - box: {rect: [-2.6, -1.27, -2.56, 1.27], z: [4.47, 4.57], material: metal}
+        - box: {rect: [-2.68, 11.75, -2.44, 30.88], z: [6.79, 7.04]}
+        - box: {rect: [-2.67, 11.75, -2.35, 30.88], z: [7.04, 7.27], material: pale}
+        - row:
+            n: 6
+            from: [0, 11.68]
+            to: [0, 30.9]
+            parts:
+              - box: {rect: [-2.68, -0.26, -2.43, 0.26], z: [0.56, 6.8]}
+              - box: {rect: [-2.67, -0.36, -2.38, 0.36], z: [6.52, 6.79], material: pale}
+              - box: {rect: [-2.67, -0.36, -2.37, 0.36], z: [0.19, 1.45]}
+  # Outer face, oblique to the street. The two dormers look down the rue de Thorigny.
+  - group:
+      about_deg: 7.84
+      parts:
+        - row:
+            n: 3
+            from: [0, -5.7]
+            to: [0, 2.45]
+            parts:
+              - box: {rect: [38.25, -0.69, 38.705, 0.69], z: [2.72, 5.29], material: glass}
+              - box: {rect: [38.69, -0.042, 38.745, 0.042], z: [2.72, 5.29], material: pale}
+              - box: {rect: [38.69, -0.69, 38.74, 0.69], z: [4.453, 4.533], material: pale}
+              - box: {rect: [38.33, -0.85, 38.87, 0.85], z: [2.59, 2.72], material: pale}
+              - mirror:
+                  parts:
+                    - box: {rect: [38.33, 0.69, 38.755, 0.805], z: [2.72, 5.41]}
+              - box: {rect: [38.33, -0.82, 38.785, 0.82], z: [5.29, 5.44], material: pale}
+              - box: {rect: [38.23, -0.81, 38.78, 0.81], z: [5.44, 5.64]}
+              - box: {rect: [38.28, -1.84, 38.72, -1.48], z: [0.3, 7.09]}
+        - box: {rect: [38.24, -7.84, 38.81, 4.54], z: [6.95, 7.24], material: pale}
+        - box: {rect: [38.19, 4.48, 38.79, 13.75], z: [8.05, 8.32], material: pale}
+        - row:
+            n: 2
+            from: [0, 6.96]
+            to: [0, 11.1]
+            parts:
+              - box: {rect: [38.18, -0.83, 38.635, 0.83], z: [2.72, 5.84], material: glass}
+              - box: {rect: [38.62, -0.042, 38.675, 0.042], z: [2.72, 5.84], material: pale}
+              - box: {rect: [38.62, -0.83, 38.67, 0.83], z: [4.833, 4.913], material: pale}
+              - box: {rect: [38.26, -0.99, 38.8, 0.99], z: [2.59, 2.72], material: pale}
+              - mirror:
+                  parts:
+                    - box: {rect: [38.26, 0.83, 38.685, 0.945], z: [2.72, 5.96]}
+              - box: {rect: [38.26, -0.96, 38.715, 0.96], z: [5.84, 5.99], material: pale}
+              - box: {rect: [37.46, -0.91, 38.24, 0.91], z: [8.28, 10.05], roof: gable, top: 10.63}
+              - box: {rect: [37.85, -0.65, 38.305, 0.65], z: [8.55, 9.98], material: glass}
+              - box: {rect: [38.29, -0.042, 38.345, 0.042], z: [8.55, 9.98], material: pale}
+              - box: {rect: [38.29, -0.65, 38.34, 0.65], z: [9.497, 9.577], material: pale}
+              - box: {rect: [37.93, -0.81, 38.47, 0.81], z: [8.42, 8.55], material: pale}
+  - row:
+      n: 2
+      from: [0, -19.04]
+      to: [0, -16.33]
+      parts:
+        - box: {rect: [41.03, -0.56, 41.485, 0.56], z: [2.62, 5.15], material: glass}
+        - box: {rect: [41.47, -0.042, 41.525, 0.042], z: [2.62, 5.15], material: pale}
+        - box: {rect: [41.47, -0.56, 41.52, 0.56], z: [4.326, 4.406], material: pale}
+        - box: {rect: [41.11, -0.72, 41.65, 0.72], z: [2.49, 2.62], material: pale}
+        - mirror:
+            parts:
+              - box: {rect: [41.11, 0.56, 41.535, 0.675], z: [2.62, 5.27]}
+        - box: {rect: [41.11, -0.69, 41.565, 0.69], z: [5.15, 5.3], material: pale}
+        - box: {rect: [40.91, -0.76, 41.66, 0.76], z: [5.22, 5.45]}
+  # Service court skylight and the low roof behind the café parapet.
+  - row:
+      n: 8
+      from: [11.4, 0]
+      to: [25.58, 0]
+      parts:
+        - box: {rect: [-0.042, 10.08, 0.042, 19.03], z: [6.99, 7.13], material: metal}
+  - row:
+      n: 3
+      from: [0, 11.91]
+      to: [0, 17.13]
+      parts:
+        - box: {rect: [10.61, -0.033, 26.15, 0.033], z: [6.99, 7.07], material: metal}
+  - railing: {c: 9.51, along: [[11, 7.26], [37.31, 7.26]], height: 0.91, every: 1.65, material: metal}
+  - box: {rect: [-36.79, -21.22, -13.18, -21.01], z: [5.71, 5.95], material: metal}
+  - box: {rect: [-36.73, -30.97, -13.12, -30.75], z: [5.71, 5.95], material: metal}
+  - row:
+      n: 3
+      from: [-31.1, 0]
+      to: [-17.42, 0]
+      parts:
+        - box: {rect: [-0.98, -28.76, 0.98, -24.12], z: [5.74, 6.58], roof_material: glass, material: metal}
+  # Rims to the two notched lawns on the museum side. The City garden keeps its own gate and planting.
+  - row:
+      n: 1
+      from: [0, -8.28]
+      to: [0, -8.28]
+      parts:
+        - mirror:
+            parts:
+              - box: {rect: [-32.08, 3.55, -17.65, 3.8], z: [0.53, 1.29], material: green}
+              - box: {rect: [-32.19, 1.81, -31.94, 3.8], z: [0.53, 1.29], material: green}
+              - box: {rect: [-17.8, 1.81, -17.54, 3.8], z: [0.53, 1.29], material: green}
+              - box: {rect: [-34.12, 1.7, -32.12, 1.94], z: [0.53, 1.29], material: green}
+              - box: {rect: [-17.59, 1.7, -15.86, 1.94], z: [0.53, 1.29], material: green}
+        - box: {rect: [-34.18, -1.93, -33.95, 1.93], z: [0.53, 1.29], material: green}
+        - box: {rect: [-16.02, -1.93, -15.78, 1.93], z: [0.53, 1.29], material: green}
+  - row:
+      n: 1
+      from: [0, 4.87]
+      to: [0, 4.87]
+      parts:
+        - mirror:
+            parts:
+              - box: {rect: [-32.08, 3.55, -17.65, 3.8], z: [0.53, 1.29], material: green}
+              - box: {rect: [-32.19, 1.81, -31.94, 3.8], z: [0.53, 1.29], material: green}
+              - box: {rect: [-17.8, 1.81, -17.54, 3.8], z: [0.53, 1.29], material: green}
+              - box: {rect: [-34.12, 1.7, -32.12, 1.94], z: [0.53, 1.29], material: green}
+              - box: {rect: [-17.59, 1.7, -15.86, 1.94], z: [0.53, 1.29], material: green}
+        - box: {rect: [-34.18, -1.93, -33.95, 1.93], z: [0.53, 1.29], material: green}
+        - box: {rect: [-16.02, -1.93, -15.78, 1.93], z: [0.53, 1.29], material: green}
+  # Two scroll buttresses on the parapets. Each ends in a crouching sphinx with forepaws out.
+  - row:
+      n: 2
+      from: [10.58, -20.28]
+      to: [10.58, 2.95]
+      parts:
+        - box: {rect: [0, -0.41, 4.89, 0.41], z: [7.23, 8.14]}
+        - box: {rect: [0, -0.49, 4.95, 0.49], z: [8.04, 8.24], material: pale}
+        - ribbon: {c: [-0.33, 0.33], along: [[0, 10.05], [0.45, 9.79], [0.91, 9.11], [1.52, 8.74], [1.97, 8.77], [2.28, 8.61], [2.42, 8.43]], dz: [-0.24, 0], material: pale}
+        - box: {rect: [0, -0.29, 0.43, 0.29], z: [8.22, 9.78]}
+        - box: {rect: [0, -0.29, 0.86, 0.29], z: [8.22, 9.13]}
+        - box: {rect: [0, -0.29, 1.29, 0.29], z: [8.22, 8.77]}
+        - box: {rect: [0, -0.29, 1.72, 0.29], z: [8.22, 8.62]}
+        - box: {rect: [0, -0.29, 2.15, 0.29], z: [8.22, 8.58]}
+        - limb: {from: [2.15, -0.38, 8.56], to: [2.15, 0.38, 8.56], r: 0.324, sides: 12, material: stone}
+        - limb: {from: [2.15, -0.41, 8.56], to: [2.15, 0.41, 8.56], r: 0.185, sides: 10, material: pale}
+        - skin:
+            path: free
+            sides: 12
+            between: 1
+            material: pale
+            sections:
+              - {at: [2.37, 0, 8.39], r: [0.12, 0.14]}
+              - {at: [2.64, 0, 8.56], r: [0.28, 0.302], ridge: [[75, 0.26, 45]]}
+              - {at: [3.12, 0, 8.57], r: [0.273, 0.22]}
+              - {at: [3.52, 0, 8.6], r: [0.31, 0.33], ridge: [[90, 0.26, 45]]}
+              - {at: [3.94, 0, 8.67], r: [0.31, 0.365]}
+              - {at: [4.14, 0, 8.76], r: [0.18, 0.208]}
+        - mirror:
+            parts:
+              - skin:
+                  sides: 8
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [2.57, 0.14, 8.27], r: [0.18, 0.11]}
+                    - {at: [2.93, 0.19, 8.32], r: [0.4, 0.155], ridge: [[96, 0.26, 45]]}
+                    - {at: [2.82, 0.18, 8.57], r: [0.288, 0.191]}
+                    - {at: [2.74, 0.138, 8.75], r: [0.19, 0.137]}
+              - skin:
+                  path: free
+                  sides: 8
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [3.68, 0.22, 8.68], r: 0.195}
+                    - {at: [3.92, 0.217, 8.42], r: 0.144}
+                    - {at: [4.34, 0.192, 8.34], r: 0.098}
+                    - {at: [4.67, 0.192, 8.33], r: 0.128, pleats: [4, 0.18, 0]}
+                    - {at: [4.79, 0.192, 8.32], r: 0.052}
+        - skin:
+            sides: 10
+            between: 1
+            material: pale
+            sections:
+              - {at: [3.75, 0, 8.67], r: [0.38, 0.29]}
+              - {at: [3.88, 0, 8.98], r: [0.31, 0.256], ridge: [[0, 0.26, 45]]}
+              - {at: [3.99, 0, 9.2], r: [0.24, 0.302]}
+              - {at: [4, 0, 9.33], r: [0.14, 0.135]}
+        - skin:
+            sides: 10
+            between: 1
+            material: pale
+            sections:
+              - {at: [4.05, 0, 9.296], r: [0.102, 0.112]}
+              - {at: [4.087, 0, 9.457], r: [0.188, 0.185], ridge: [[0, 0.26, 45]]}
+              - {at: [4.05, 0, 9.635], r: 0.244, folds: [5, 0.07]}
+              - {at: [4.026, 0, 9.743], r: [0.198, 0.229], pleats: [5, 0.18, 0]}
+              - {at: [4.013, 0, 9.804], r: 0.134}
+        - mirror:
+            parts:
+              - skin:
+                  sides: 8
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [3.79, 0.21, 9.02], r: 0.08}
+                    - {at: [3.83, 0.227, 9.28], r: 0.108, pleats: [4, 0.18, 0]}
+                    - {at: [3.89, 0.19, 9.55], r: 0.137, pleats: [4, 0.18, 0]}
+                    - {at: [4, 0.13, 9.75], r: 0.087}
+              - skin:
+                  path: free
+                  sides: 8
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [3.77, 0.238, 8.81], r: 0.125}
+                    - {at: [3.45, 0.25, 9.04], r: [0.097, 0.193], pleats: [4, 0.18, 0]}
+                    - {at: [3, 0.19, 9.13], r: [0.071, 0.122]}
+                    - {at: [2.72, 0.143, 9.27], r: 0.018}
+  # On the garden walls a taller console up to a matching plinth. A child rides each lion.
+  - group:
+      about_deg: 180
+      parts:
+        - row:
+            n: 2
+            from: [9.73, -19.58]
+            to: [9.73, 20.36]
+            parts:
+              - ribbon: {c: [-0.36, 0.36], along: [[0, 8.15], [4.9, 8.15]], dz: [-0.91, 0]}
+              - box: {rect: [0, -0.31, 4.89, 0.31], z: [7.22, 7.28]}
+              - box: {rect: [0, -0.31, 4.3, 0.31], z: [6.99, 7.28]}
+              - box: {rect: [0, -0.31, 3.71, 0.31], z: [6.36, 7.28]}
+              - box: {rect: [0, -0.31, 3.12, 0.31], z: [5.67, 7.28]}
+              - box: {rect: [0, -0.31, 2.53, 0.31], z: [5.03, 7.28]}
+              - box: {rect: [0, -0.32, 1.98, 0.32], z: [4.26, 7.28]}
+              - box: {rect: [0, -0.41, 4.89, 0.41], z: [7.23, 8.14]}
+              - box: {rect: [0, -0.49, 4.95, 0.49], z: [8.04, 8.24], material: pale}
+              - ribbon: {c: [-0.33, 0.33], along: [[0, 10.05], [0.45, 9.79], [0.91, 9.11], [1.52, 8.74], [1.97, 8.77], [2.28, 8.61], [2.42, 8.43]], dz: [-0.24, 0], material: pale}
+              - box: {rect: [0, -0.29, 0.43, 0.29], z: [8.22, 9.78]}
+              - box: {rect: [0, -0.29, 0.86, 0.29], z: [8.22, 9.13]}
+              - box: {rect: [0, -0.29, 1.29, 0.29], z: [8.22, 8.77]}
+              - box: {rect: [0, -0.29, 1.72, 0.29], z: [8.22, 8.62]}
+              - box: {rect: [0, -0.29, 2.15, 0.29], z: [8.22, 8.58]}
+              - limb: {from: [2.15, -0.38, 8.56], to: [2.15, 0.38, 8.56], r: 0.324, sides: 12, material: stone}
+              - limb: {from: [2.15, -0.41, 8.56], to: [2.15, 0.41, 8.56], r: 0.185, sides: 10, material: pale}
+              - skin:
+                  path: free
+                  sides: 12
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [2.37, 0, 8.39], r: [0.12, 0.14]}
+                    - {at: [2.64, 0, 8.56], r: [0.28, 0.302], ridge: [[75, 0.26, 45]]}
+                    - {at: [3.12, 0, 8.57], r: [0.273, 0.22]}
+                    - {at: [3.52, 0, 8.6], r: [0.31, 0.33], ridge: [[90, 0.26, 45]]}
+                    - {at: [3.94, 0, 8.67], r: [0.31, 0.365]}
+                    - {at: [4.14, 0, 8.76], r: [0.18, 0.208]}
+              - mirror:
+                  parts:
+                    - skin:
+                        sides: 8
+                        between: 1
+                        material: pale
+                        sections:
+                          - {at: [2.57, 0.14, 8.27], r: [0.18, 0.11]}
+                          - {at: [2.93, 0.19, 8.32], r: [0.4, 0.155], ridge: [[96, 0.26, 45]]}
+                          - {at: [2.82, 0.18, 8.57], r: [0.288, 0.191]}
+                          - {at: [2.74, 0.138, 8.75], r: [0.19, 0.137]}
+                    - skin:
+                        path: free
+                        sides: 8
+                        between: 1
+                        material: pale
+                        sections:
+                          - {at: [3.68, 0.22, 8.68], r: 0.195}
+                          - {at: [3.92, 0.217, 8.42], r: 0.144}
+                          - {at: [4.34, 0.192, 8.34], r: 0.098}
+                          - {at: [4.67, 0.192, 8.33], r: 0.128, pleats: [4, 0.18, 0]}
+                          - {at: [4.79, 0.192, 8.32], r: 0.052}
+              - skin:
+                  sides: 12
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [3.81, 0, 8.48], r: [0.23, 0.22]}
+                    - {at: [3.92, 0, 8.89], r: [0.43, 0.39], pleats: [6, 0.18, 0]}
+                    - {at: [3.96, 0, 9.2], r: [0.4, 0.37], pleats: [6, 0.18, 0]}
+                    - {at: [3.94, 0, 9.39], r: 0.23}
+              - skin:
+                  sides: 10
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [4.09, 0, 8.74], r: 0.104}
+                    - {at: [4.22, 0, 8.92], r: [0.22, 0.196], ridge: [[0, 0.26, 45]]}
+                    - {at: [4.15, 0, 9.13], r: [0.245, 0.23]}
+                    - {at: [4, 0, 9.31], r: 0.19}
+              - skin:
+                  sides: 10
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [3.24, 0, 8.78], r: 0.149}
+                    - {at: [3.27, 0, 9.01], r: 0.176}
+                    - {at: [3.46, 0, 9.32], r: [0.14, 0.19], ridge: [[0, 0.26, 45]]}
+                    - {at: [3.5, 0, 9.43], r: 0.09}
+              - skin:
+                  sides: 10
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [3.56, 0, 9.412], r: [0.066, 0.073]}
+                    - {at: [3.584, 0, 9.516], r: [0.122, 0.12], ridge: [[0, 0.26, 45]]}
+                    - {at: [3.56, 0, 9.632], r: 0.158, folds: [5, 0.07]}
+                    - {at: [3.544, 0, 9.701], r: [0.128, 0.149], pleats: [5, 0.18, 0]}
+                    - {at: [3.536, 0, 9.741], r: 0.087}
+              - mirror:
+                  parts:
+                    - limb: {from: [3.44, 0.15, 9.29], to: [3.61, 0.281, 9.19], r: [0.078, 0.063], sides: 6, material: pale}
+                    - limb: {from: [3.61, 0.281, 9.19], to: [3.85, 0.237, 9.32], r: [0.066, 0.046], sides: 6, material: pale}
+                    - limb: {from: [3.18, 0.098, 8.93], to: [3.39, 0.336, 8.83], r: 0.089, sides: 6, material: pale}
+                    - limb: {from: [3.39, 0.336, 8.83], to: [3.22, 0.321, 8.55], r: [0.082, 0.054], sides: 6, material: pale}
+  # The pediment. A blank oval below the crest. Rampant hounds turn in to it.
+  - row:
+      n: 1
+      from: [0, -8.78]
+      to: [0, -8.78]
+      parts:
+        - skin:
+            sides: 12
+            between: 1
+            material: stone
+            sections:
+              - {at: [11.04, 0, 17.53], r: [0.098, 0.071], power: 2.35}
+              - {at: [11.04, 0, 17.913], r: [0.187, 0.498], power: 2.35}
+              - {at: [11.04, 0, 18.554], r: [0.205, 0.605], power: 2.35}
+              - {at: [11.04, 0, 19.114], r: [0.187, 0.498], power: 2.35}
+              - {at: [11.04, 0, 19.31], r: [0.116, 0.258], power: 2.35}
+        - skin:
+            sides: 12
+            between: 1
+            material: pale
+            sections:
+              - {at: [11.1, 0, 17.53], r: [0.079, 0.058], power: 2.35}
+              - {at: [11.1, 0, 17.913], r: [0.151, 0.404], power: 2.35}
+              - {at: [11.1, 0, 18.554], r: [0.166, 0.49], power: 2.35}
+              - {at: [11.1, 0, 19.114], r: [0.151, 0.404], power: 2.35}
+              - {at: [11.1, 0, 19.31], r: [0.094, 0.209], power: 2.35}
+        - mirror:
+            parts:
+              - skin:
+                  sides: 10
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [11.09, 1.3, 17.63], r: 0.092}
+                    - {at: [11.09, 1.25, 17.87], r: [0.15, 0.24], ridge: [[67, 0.26, 45]]}
+                    - {at: [11.09, 1.12, 18.1], r: [0.11, 0.156]}
+                    - {at: [11.09, 0.943, 18.42], r: [0.15, 0.25], ridge: [[100, 0.26, 45]]}
+                    - {at: [11.09, 0.906, 18.62], r: [0.143, 0.163]}
+                    - {at: [11.09, 0.84, 18.86], r: 0.099}
+              - skin:
+                  sides: 10
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [11.09, 0.859, 18.72], r: 0.13}
+                    - {at: [11.09, 0.824, 18.84], r: 0.17}
+                    - {at: [11.09, 0.696, 18.94], r: [0.109, 0.206], ridge: [[270, 0.26, 45]]}
+                    - {at: [11.09, 0.55, 19.053], r: 0.072}
+              - skin:
+                  sides: 8
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [11.16, 1.04, 18.57], r: 0.035}
+                    - {at: [11.16, 1.03, 18.751], r: 0.097, pleats: [4, 0.18, 0]}
+                    - {at: [11.15, 0.915, 18.91], r: 0.077}
+              - skin:
+                  path: free
+                  sides: 8
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [11.16, 0.93, 18.42], r: 0.09}
+                    - {at: [11.18, 0.761, 18.339], r: 0.069}
+                    - {at: [11.19, 0.524, 18.47], r: 0.044}
+                    - {at: [11.19, 0.461, 18.403], r: 0.052}
+              - skin:
+                  path: free
+                  sides: 8
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [11.16, 0.93, 18.53], r: 0.09}
+                    - {at: [11.18, 0.761, 18.584], r: 0.069}
+                    - {at: [11.19, 0.524, 18.715], r: 0.044}
+                    - {at: [11.19, 0.461, 18.648], r: 0.052}
+              - skin:
+                  path: free
+                  sides: 8
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [11.09, 1.24, 17.871], r: 0.121}
+                    - {at: [11.09, 1.054, 17.795], r: 0.09}
+                    - {at: [11.09, 1.212, 17.658], r: 0.056}
+                    - {at: [11.09, 1.49, 17.653], r: 0.058}
+              - skin:
+                  path: free
+                  sides: 8
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [11.09, 1.32, 17.811], r: 0.069}
+                    - {at: [11.09, 1.622, 17.954], r: 0.059}
+                    - {at: [11.09, 1.573, 18.272], r: 0.045}
+                    - {at: [11.09, 1.41, 18.301], r: 0.03}
+                    - {at: [11.09, 1.397, 18.15], r: 0.019}
+              - skin:
+                  path: free
+                  sides: 8
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [10.89, 0.08, 19.41], r: 0.148}
+                    - {at: [10.84, 0.561, 19.74], r: [0.178, 0.243], pleats: [4, 0.18, 0]}
+                    - {at: [10.73, 1.146, 19.585], r: [0.105, 0.195], pleats: [4, 0.18, 0]}
+                    - {at: [10.57, 1.91, 19.4], r: 0.03}
+        - skin:
+            sides: 10
+            between: 1
+            material: pale
+            sections:
+              - {at: [10.64, 0, 19.31], r: [0.403, 0.65]}
+              - {at: [10.54, 0, 19.85], r: [0.46, 0.65], ridge: [[0, 0.26, 45]]}
+              - {at: [10.43, 0, 20.17], r: [0.34, 0.484], pleats: [5, 0.18, 0]}
+              - {at: [10.26, 0, 20.83], r: [0.255, 0.33], pleats: [5, 0.18, 0]}
+              - {at: [10.15, 0, 21.21], r: 0.079}
+        # Reclining figures in the spandrels, the wings and the lifted ends of the garland.
+        - mirror:
+            parts:
+              - skin:
+                  path: free
+                  sides: 10
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [10.98, 3.985, 17.53], r: 0.042}
+                    - {at: [10.993, 3.31, 17.611], r: [0.157, 0.143], pleats: [5, 0.18, 0]}
+                    - {at: [11.01, 2.676, 17.697], r: [0.189, 0.246], pleats: [5, 0.18, 0]}
+                    - {at: [11, 2.119, 17.8], r: [0.145, 0.241], pleats: [5, 0.18, 0]}
+                    - {at: [11.02, 1.97, 18.04], r: 0.168}
+              - skin:
+                  sides: 10
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [11, 2.18, 17.713], r: [0.194, 0.25]}
+                    - {at: [11, 2.168, 17.984], r: [0.178, 0.225], ridge: [[0, 0.26, 45]]}
+                    - {at: [11.033, 2.046, 18.275], r: [0.19, 0.27]}
+                    - {at: [11.06, 2, 18.421], r: 0.118}
+              - skin:
+                  sides: 10
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [11.06, 1.96, 18.426], r: [0.08, 0.088]}
+                    - {at: [11.089, 1.96, 18.552], r: [0.147, 0.145], ridge: [[0, 0.26, 45]]}
+                    - {at: [11.06, 1.96, 18.691], r: 0.191, folds: [5, 0.07]}
+                    - {at: [11.041, 1.96, 18.776], r: [0.155, 0.18], pleats: [5, 0.18, 0]}
+                    - {at: [11.031, 1.96, 18.823], r: 0.105}
+              - skin:
+                  path: free
+                  sides: 8
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [11, 2.17, 18.25], r: 0.134}
+                    - {at: [11, 2.604, 18.46], r: [0.124, 0.197], pleats: [4, 0.18, 0]}
+                    - {at: [11, 3.1, 18.598], r: [0.079, 0.145], pleats: [4, 0.18, 0]}
+                    - {at: [11, 3.55, 18.551], r: 0.014}
+              - skin:
+                  path: free
+                  sides: 8
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [11.08, 1.91, 18.28], r: 0.084}
+                    - {at: [11.17, 1.66, 18.134], r: 0.078}
+                    - {at: [11.21, 1.38, 18.437], r: 0.067}
+                    - {at: [11.198, 1.36, 18.52], r: 0.04}
+              - skin:
+                  path: free
+                  sides: 8
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [11.06, 2.26, 18.284], r: 0.093}
+                    - {at: [11.17, 2.541, 18.12], r: 0.081}
+                    - {at: [11.16, 2.93, 18.193], r: 0.046}
+              - skin:
+                  path: free
+                  sides: 8
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [11.06, 3.53, 17.59], r: 0.131}
+                    - {at: [11.07, 3.875, 17.851], r: 0.152, ridge: [[0, 0.26, 45]]}
+                    - {at: [11.07, 3.991, 17.988], r: 0.091}
+              - skin:
+                  sides: 10
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [11.06, 3.976, 17.962], r: [0.055, 0.061]}
+                    - {at: [11.08, 3.976, 18.049], r: [0.102, 0.1], ridge: [[0, 0.26, 45]]}
+                    - {at: [11.06, 3.976, 18.145], r: 0.132, folds: [5, 0.07]}
+                    - {at: [11.047, 3.976, 18.204], r: [0.107, 0.124], pleats: [5, 0.18, 0]}
+                    - {at: [11.04, 3.976, 18.237], r: 0.073}
+              - limb: {from: [11.11, 3.84, 17.887], to: [11.17, 3.62, 18.12], r: 0.059, sides: 6, material: pale}
+              - limb: {from: [11.11, 3.892, 17.889], to: [11.14, 4.27, 17.862], r: 0.062, sides: 6, material: pale}
+              - skin:
+                  path: free
+                  sides: 8
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [11.14, 2.87, 18.22], r: 0.043}
+                    - {at: [11.15, 3.309, 17.987], r: 0.118, pleats: [4, 0.18, 0]}
+                    - {at: [11.16, 3.659, 18.158], r: 0.048}
+              - sprig: {from: [11.01, 4.17, 17.69], to: [11.01, 5.15, 17.57], leaves: 7, leaf: [0.198, 0.071], r: 0.038, flat: [1, 0, 0], material: pale}
+  # Garden crest, on the second axis.
+  - group:
+      about_deg: 180
+      parts:
+        - row:
+            n: 1
+            from: [0, 0.25]
+            to: [0, 0.25]
+            parts:
+              - skin:
+                  sides: 12
+                  between: 1
+                  material: stone
+                  sections:
+                    - {at: [7.43, 0, 17.573], r: [0.077, 0.056], power: 2.35}
+                    - {at: [7.43, 0, 17.873], r: [0.146, 0.39], power: 2.35}
+                    - {at: [7.43, 0, 18.375], r: [0.16, 0.474], power: 2.35}
+                    - {at: [7.43, 0, 18.814], r: [0.146, 0.39], power: 2.35}
+                    - {at: [7.43, 0, 18.967], r: [0.091, 0.202], power: 2.35}
+              - skin:
+                  sides: 12
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [7.49, 0, 17.573], r: [0.062, 0.045], power: 2.35}
+                    - {at: [7.49, 0, 17.873], r: [0.119, 0.316], power: 2.35}
+                    - {at: [7.49, 0, 18.375], r: [0.13, 0.384], power: 2.35}
+                    - {at: [7.49, 0, 18.814], r: [0.119, 0.316], power: 2.35}
+                    - {at: [7.49, 0, 18.967], r: [0.073, 0.164], power: 2.35}
+              - mirror:
+                  parts:
+                    - skin:
+                        sides: 10
+                        between: 1
+                        material: pale
+                        sections:
+                          - {at: [7.43, 1.3, 17.59], r: 0.092}
+                          - {at: [7.43, 1.25, 17.83], r: [0.15, 0.24], ridge: [[67, 0.26, 45]]}
+                          - {at: [7.43, 1.12, 18.06], r: [0.11, 0.156]}
+                          - {at: [7.43, 0.943, 18.38], r: [0.15, 0.25], ridge: [[100, 0.26, 45]]}
+                          - {at: [7.43, 0.906, 18.58], r: [0.143, 0.163]}
+                          - {at: [7.43, 0.84, 18.82], r: 0.099}
+                    - skin:
+                        sides: 10
+                        between: 1
+                        material: pale
+                        sections:
+                          - {at: [7.43, 0.859, 18.68], r: 0.13}
+                          - {at: [7.43, 0.824, 18.8], r: 0.17}
+                          - {at: [7.43, 0.696, 18.9], r: [0.109, 0.206], ridge: [[270, 0.26, 45]]}
+                          - {at: [7.43, 0.55, 19.013], r: 0.072}
+                    - skin:
+                        sides: 8
+                        between: 1
+                        material: pale
+                        sections:
+                          - {at: [7.5, 1.04, 18.53], r: 0.035}
+                          - {at: [7.5, 1.03, 18.711], r: 0.097, pleats: [4, 0.18, 0]}
+                          - {at: [7.49, 0.915, 18.87], r: 0.077}
+                    - skin:
+                        path: free
+                        sides: 8
+                        between: 1
+                        material: pale
+                        sections:
+                          - {at: [7.5, 0.93, 18.38], r: 0.09}
+                          - {at: [7.52, 0.761, 18.299], r: 0.069}
+                          - {at: [7.53, 0.524, 18.43], r: 0.044}
+                          - {at: [7.53, 0.461, 18.363], r: 0.052}
+                    - skin:
+                        path: free
+                        sides: 8
+                        between: 1
+                        material: pale
+                        sections:
+                          - {at: [7.5, 0.93, 18.49], r: 0.09}
+                          - {at: [7.52, 0.761, 18.544], r: 0.069}
+                          - {at: [7.53, 0.524, 18.675], r: 0.044}
+                          - {at: [7.53, 0.461, 18.608], r: 0.052}
+                    - skin:
+                        path: free
+                        sides: 8
+                        between: 1
+                        material: pale
+                        sections:
+                          - {at: [7.43, 1.24, 17.831], r: 0.121}
+                          - {at: [7.43, 1.054, 17.755], r: 0.09}
+                          - {at: [7.43, 1.212, 17.618], r: 0.056}
+                          - {at: [7.43, 1.49, 17.613], r: 0.058}
+                    - skin:
+                        path: free
+                        sides: 8
+                        between: 1
+                        material: pale
+                        sections:
+                          - {at: [7.43, 1.32, 17.771], r: 0.069}
+                          - {at: [7.43, 1.622, 17.914], r: 0.059}
+                          - {at: [7.43, 1.573, 18.232], r: 0.045}
+                          - {at: [7.43, 1.41, 18.261], r: 0.03}
+                          - {at: [7.43, 1.397, 18.11], r: 0.019}
+              - skin:
+                  sides: 10
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [7.19, 0, 18.55], r: [0.428, 0.62]}
+                    - {at: [7.11, 0, 19.08], r: [0.41, 0.49], ridge: [[0, 0.26, 45]]}
+                    - {at: [7.01, 0, 19.487], r: [0.293, 0.46], pleats: [5, 0.18, 0]}
+                    - {at: [6.89, 0, 20.09], r: [0.198, 0.308], pleats: [5, 0.18, 0]}
+                    - {at: [6.78, 0, 20.39], r: 0.068}
+  # The returns of the wings and the stone dressings round the portal.
+  - row:
+      n: 1
+      from: [0, -8.55]
+      to: [0, -8.55]
+      parts:
+        - mirror:
+            parts:
+              - box: {rect: [38.57, 2.1, 38.88, 2.33], z: [4.27, 6.69]}
+              - box: {rect: [38.64, 2.88, 38.93, 3.16], z: [1.14, 6.58]}
+              - box: {rect: [38.6, 3.38, 38.96, 4.18], z: [0.19, 1.11]}
+              - box: {rect: [38.78, 3.37, 39.06, 4.16], z: [1.11, 1.31], material: pale}
+              - box: {rect: [38.66, 3.41, 38.985, 4.06], z: [6.41, 6.69]}
+              - box: {rect: [38.8, 3.42, 39.04, 4.02], z: [6.15, 6.39], material: pale}
+              - box: {rect: [38.84, 3.31, 38.974, 4.09], z: [1.36, 1.88]}
+              - box: {rect: [38.84, 3.31, 38.974, 4.09], z: [1.951, 2.471]}
+              - box: {rect: [38.84, 3.31, 38.974, 4.09], z: [2.542, 3.062]}
+              - box: {rect: [38.84, 3.31, 38.974, 4.09], z: [3.133, 3.653]}
+              - box: {rect: [38.84, 3.31, 38.974, 4.09], z: [3.724, 4.244]}
+              - box: {rect: [38.84, 3.31, 38.974, 4.09], z: [4.315, 4.835]}
+              - box: {rect: [38.84, 3.31, 38.974, 4.09], z: [4.906, 5.426]}
+              - box: {rect: [38.84, 3.31, 38.974, 4.09], z: [5.497, 6.017]}
+              - box: {rect: [38.78, 2.32, 39.14, 2.95], z: [6.33, 6.51], material: pale}
+        - box: {rect: [38.78, -3.48, 39.25, 3.48], z: [7.23, 7.36], material: pale}
+        - box: {rect: [38.97, -0.43, 39.23, 0.43], z: [6.27, 6.63]}
+  # The two panels on the curved returns. Set each tangent to the court.
+  - group:
+      about_deg: 30
+      parts:
+        - row:
+            n: 1
+            from: [22.991, -31.899]
+            to: [22.991, -31.899]
+            parts:
+              - box: {rect: [-0.09, -1.15, 0.42, 1.15], z: [1.14, 4.73], material: pale}
+              - box: {rect: [-0.12, -0.97, 0.1, 0.97], z: [1.4, 4.6]}
+              - ribbon: {across: true, a: [-0.09, 0.39], along: [[-1.15, 4.72], [-1.094, 5.066], [-0.93, 5.378], [-0.676, 5.626], [-0.355, 5.785], [0, 5.84], [0.355, 5.785], [0.676, 5.626], [0.93, 5.378], [1.094, 5.066], [1.15, 4.72]], dz: [-1.13, 0], material: pale}
+              - ribbon: {across: true, a: [-0.19, 0.25], along: [[-1.18, 4.71], [-1.122, 5.075], [-0.955, 5.404], [-0.694, 5.665], [-0.365, 5.832], [0, 5.89], [0.365, 5.832], [0.694, 5.665], [0.955, 5.404], [1.122, 5.075], [1.18, 4.71]], dz: [-0.035, 0.17]}
+              - box: {rect: [-0.28, -0.132, 0.31, 0.132], z: [5.71, 6.16], material: pale}
+              - mirror:
+                  parts:
+                    - box: {rect: [-0.19, 1.13, 0.37, 1.29], z: [1.05, 4.72]}
+  - group:
+      about_deg: -30
+      parts:
+        - row:
+            n: 1
+            from: [31.778, 16.8]
+            to: [31.778, 16.8]
+            parts:
+              - box: {rect: [-0.09, -1.15, 0.42, 1.15], z: [1.14, 4.73], material: pale}
+              - box: {rect: [-0.12, -0.97, 0.1, 0.97], z: [1.4, 4.6]}
+              - ribbon: {across: true, a: [-0.09, 0.39], along: [[-1.15, 4.72], [-1.094, 5.066], [-0.93, 5.378], [-0.676, 5.626], [-0.355, 5.785], [0, 5.84], [0.355, 5.785], [0.676, 5.626], [0.93, 5.378], [1.094, 5.066], [1.15, 4.72]], dz: [-1.13, 0], material: pale}
+              - ribbon: {across: true, a: [-0.19, 0.25], along: [[-1.18, 4.71], [-1.122, 5.075], [-0.955, 5.404], [-0.694, 5.665], [-0.365, 5.832], [0, 5.89], [0.365, 5.832], [0.694, 5.665], [0.955, 5.404], [1.122, 5.075], [1.18, 4.71]], dz: [-0.035, 0.17]}
+              - box: {rect: [-0.28, -0.132, 0.31, 0.132], z: [5.71, 6.16], material: pale}
+              - mirror:
+                  parts:
+                    - box: {rect: [-0.19, 1.13, 0.37, 1.29], z: [1.05, 4.72]}
