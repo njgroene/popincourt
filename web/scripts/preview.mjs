@@ -13,7 +13,7 @@ const area = process.env.AREA || 'paris';
 const [, x, y, yaw, pitch, eye, fov] = (process.argv[2] || 'church:749:216:191:-6:30:60').split(':');   // Saint-Joseph des Nations over the roofs
 const out = resolve(root, process.env.OUT || 'dist/preview.jpg');
 const TITLE = process.env.TITLE || 'Popincourt';
-const LINE = process.env.LINE || 'Walk the 10th and 11th arrondissements of Paris, drawn in ink and watercolour from open data';
+const LINE = process.env.LINE || 'A digital twin of Paris in the making: walk the city, drawn in ink and watercolour from open data';
 mkdirSync(dirname(out), { recursive: true });
 
 const server = await preview({ root, preview: { port: 4183, strictPort: true }, logLevel: 'error' });
