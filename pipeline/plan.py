@@ -178,7 +178,7 @@ def build() -> dict:
     scope, poly = osm.reach()
     for b in osm.needed():
         f, _ = osm.where(b)
-        what = {"base": "streets, squares, green, barriers, stations", "shops": "shops, restaurants and their names",
+        what = {"base": "streets, squares, green, barriers, stations", "shops": "shops, galleries, restaurants and their names",
                 "water": "canals and basins mapped as relations, locks", "extra": "extra tags: " + ", ".join(area.get("osm.extra") or [])}[b]
         est = RATES[f"osm-{b}"] * poly.area / 1e6 * MB
         item(osm._selectors(b)[2], f"OpenStreetMap, {b} bundle ({'the neighbourhood' if scope == 'area' else 'the whole arrondissement'})",

@@ -11,9 +11,6 @@ import json
 import math
 import unicodedata
 
-from .common import OUT
-
-FILE = OUT / "lettering.json"
 GRID = 8            # the texture holds GRID x GRID letters
 CELL = 1.4          # a letter's cell, in capital heights
 ORIGIN = 0.2        # the baseline and the left edge of a letter sit this far inside its cell
@@ -108,12 +105,19 @@ def layout(text: str):
     return out
 
 
-def write():
+def alphabet():
+    """The sheet can use the same letters without an area or any of the geodata dependencies."""
     assert len(ORDER) <= GRID * GRID
+    return {"grid": GRID, "cell": CELL, "origin": ORIGIN, "half": HALF,
+            "glyphs": [{"c": c, "w": FONT[c][0], "strokes": FONT[c][1]} for c in ORDER]}
+
+
+def write():
+    from .common import OUT
     OUT.mkdir(parents=True, exist_ok=True)
-    FILE.write_text(json.dumps({"grid": GRID, "cell": CELL, "origin": ORIGIN, "half": HALF,
-                                "glyphs": [{"c": c, "w": FONT[c][0], "strokes": FONT[c][1]} for c in ORDER]}))
-    return FILE
+    path = OUT / "lettering.json"
+    path.write_text(json.dumps(alphabet()))
+    return path
 
 
 if __name__ == "__main__":

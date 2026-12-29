@@ -47,7 +47,7 @@ void main(void) {
     vec2 uv1 = aUv1;
     float row = 0.0;
     float cls = floor(aColor.r * 255.0 / 40.0 + 0.5), code = floor(aColor.a * 255.0 + 0.5);
-    if (cls < 0.5 && code > 180.0 && code < 250.0) {
+    if (cls < 0.5 && code > 180.0 && code < 253.0) {
         float lo = floor(uv1.x / 512.0), hi = floor(uv1.y / 262144.0);
         row = lo + 2048.0 * hi;
         if (row > 0.5) row += uRow0;
@@ -163,7 +163,7 @@ vec3 clothPaint(float h) {
 // awning (none, festoon, stripes, words, bonnets, plain).
 // C: stock (sticks, boules, tarts, mixed, cake case), closure (boards, linen, grille,
 // roller), lamps (none, globe, cone, cluster), cloth paint. Picks and letters in export.py.
-uniform vec2 uFront;        // for pictures: x a design to draw every bakery with (-1 = by the rule), y 1 = every food shop is a bakery
+uniform vec2 uFront;        // for pictures: x design (-1 by rule), y 1 food shops as bakeries, 2 ordinary shops as galleries
 const vec3 PAINT[28] = vec3[28](
     vec3(0.240, 0.400, 0.320), vec3(0.520, 0.210, 0.240), vec3(0.210, 0.290, 0.480), vec3(0.940, 0.900, 0.790),   // 0 carriage green, bordeaux, navy, cream
     vec3(0.170, 0.170, 0.220), vec3(0.880, 0.710, 0.370), vec3(0.740, 0.290, 0.230), vec3(0.920, 0.740, 0.720),   // 4 black, ochre, oxblood, powder pink
@@ -448,6 +448,296 @@ vec4 front(vec4 A, vec4 B, vec4 C, float sh, float x, float SW, float v, float p
     return vec4(glass,0.89);
 }
 
+// ---- Galleries. GA_JOIN: body, lining, head (0 sheet, 1 moulded, 2 arch, 3 slats,
+// 4 steel grid, 5 carriage), door side (2 centre). All joinery flush with the wall.
+// GA_HANG: arrangement, preferred spacing in metres, height of centre, sill.
+// GA_WORK: composition, palette, surround (bare, ink, gilt, mount), height in metres.
+// Arrangements: 0 canvas, 1 salon, 2 print rack, 3 plinths, 4 photographs, 5 neon,
+// 6 frame samples, 7 floor piece, 8 mixed. The sheet gives the names in this order.
+const vec4 GA_JOIN[16] = vec4[16](
+    vec4(10,15,0,1), vec4(0,16,1,2), vec4(2,14,1,0), vec4(12,4,0,0),
+    vec4(4,11,0,1), vec4(24,7,0,0), vec4(13,16,3,1), vec4(1,16,2,2),
+    vec4(21,16,5,2), vec4(14,4,3,0), vec4(2,10,0,1), vec4(7,24,2,2),
+    vec4(25,4,0,1), vec4(15,4,4,0), vec4(8,3,1,2), vec4(18,10,0,1));
+const vec4 GA_HANG[16] = vec4[16](
+    vec4(0,10,1.56,0.12), vec4(1,1.30,1.63,0.58), vec4(2,1.20,1.89,0.46), vec4(3,1.85,1.40,0.13),
+    vec4(4,1.24,1.63,0.20), vec4(5,9,1.50,0.14), vec4(6,3.8,1.57,0.43), vec4(0,2.7,1.58,0.54),
+    vec4(3,2.5,1.32,0.35), vec4(7,10,1.42,0.10), vec4(0,10,1.64,0.31), vec4(0,2.2,1.50,0.46),
+    vec4(0,1.8,1.54,0.18), vec4(3,2.1,1.42,0.18), vec4(8,1.78,1.42,0.48), vec4(7,10,1.4,0.16));
+const vec4 GA_WORK[16] = vec4[16](
+    vec4(0,0,0,1.86), vec4(1,2,2,0.78), vec4(2,3,3,0.87), vec4(0,0,0,1.19),
+    vec4(2,4,3,0.78), vec4(0,0,0,1.32), vec4(3,1,2,1.40), vec4(1,2,2,1.30),
+    vec4(1,1,0,1.09), vec4(2,2,0,1.96), vec4(4,1,1,1.24), vec4(3,0,1,1.48),
+    vec4(5,3,0,1.85), vec4(0,1,0,1.18), vec4(1,2,1,1.18), vec4(3,3,0,2.1));
+const float GA_PICK[108] = float[108](
+    0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 14.0,
+    1.0, 2.0, 3.0, 4.0, 6.0, 7.0, 8.0, 0.0, 10.0, 11.0, 13.0, 14.0,
+    1.0, 0.0, 2.0, 3.0, 4.0, 6.0, 7.0, 8.0, 9.0, 10.0, 12.0, 15.0,
+    0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 10.0, 11.0, 13.0, 14.0,
+    1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 11.0, 13.0, 15.0,
+    0.0, 2.0, 3.0, 4.0, 5.0, 6.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0,
+    0.0, 2.0, 3.0, 4.0, 5.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0,
+    0.0, 3.0, 4.0, 5.0, 6.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0,
+    0.0, 1.0, 3.0, 4.0, 5.0, 8.0, 9.0, 10.0, 11.0, 12.0, 14.0, 15.0);
+
+// A picture in its own coordinates (-1..1). Three pigments and a ground. Vary the
+// horizon, the placement of the masses and the order of the colours along a wall.
+vec3 washes(vec2 p, float motif, float palette, float seed) {
+    vec3 dark = vec3(0.10,0.17,0.26), paper = vec3(1.0,0.90,0.68);
+    vec3 a = vec3(0.85,0.21,0.14), b = vec3(0.12,0.43,0.49), c = vec3(1.0,0.66,0.16);
+    if (palette == 1.0) { a = vec3(0.14,0.35,0.61); b = vec3(0.44,0.72,0.73); c = vec3(1.0,0.44,0.18); }
+    if (palette == 2.0) { a = vec3(0.20,0.34,0.23); b = vec3(0.55,0.69,0.72); c = vec3(0.85,0.48,0.16); }
+    if (palette == 3.0) { a = PAINT[24]; b = PAINT[18]; c = PAINT[6]; }
+    if (palette == 4.0) { a = PAINT[15]; b = vec3(0.74); c = vec3(0.51); paper = PAINT[10]; }
+    float t = fract(seed*0.38197), x = p.x * (mod(seed,2.0)==0.0 ? 1.0 : -1.0), y = p.y;
+    float drift = (t-0.5)*0.65;
+    if (motif == 0.0) {                 // washes laid down with a wide, dry brush
+        float u = x-0.28*y+drift, v = y+0.14*x;
+        vec3 col = v < -0.28 ? b : paper;
+        if (length(vec2(x-0.46,y-0.38)*vec2(1.65,1.0)) < 0.42) col = c;
+        if (abs(u+0.24) < 0.26+0.06*sin(y*11.0) && v < 0.77) col = a;
+        if (abs(v+0.18+0.13*sin(3.0*u)) < 0.10+0.06*x && abs(u)<0.84) col = dark;
+        return col;
+    }
+    if (motif == 1.0) {                 // trees, a bank, and a patch of open sky
+        float hill = y+0.15*sin(3.4*x+seed)+drift*0.5;
+        vec3 col = mix(paper,b,smoothstep(0.05,0.84,y));
+        if (hill<0.08) col = c;
+        if (y < -0.42+0.16*x) col = a;
+        if (length(vec2((x+0.49-drift)*2.1,y-0.14)) < 0.57 || length(vec2((x+0.18-drift)*3.2,y)) < 0.38) col = dark;
+        return col;
+    }
+    if (motif == 2.0) {                 // rooflines on a pale sky
+        float h = fract(floor(x*2.7+drift)*0.61+t);
+        if (y < -0.50+0.16*x) return dark;
+        if (y < -0.27+0.84*h) return h<0.42 ? c : a;
+        return length(vec2(x-drift,y-0.50)) < 0.24 ? paper : b;
+    }
+    if (motif == 3.0) {                 // a jug and fruit
+        vec3 col = y < -0.31 ? paper : b;
+        float u = x-0.19-drift;
+        if (length(vec2(u,y+0.14))<0.47 || (abs(u)<0.19 && y>0.0 && y<0.72)) col = u>0.18 ? dark : a;
+        if (length(vec2(x+0.38,y+0.44)) < 0.26) col = c;
+        return col;
+    }
+    if (motif == 4.0) {                 // a long horizon broken by a headland
+        if (y < -0.34+0.15*x) return a;
+        if (y < -0.09 && x < 0.22-y) return dark;
+        if (length(vec2(2.4*(x-0.38-drift),y-0.32)) < 0.28) return c;
+        return y < 0.03 ? paper : b;
+    }
+    float r = fract((x+0.24*y)*1.12+t);
+    return r<0.15 ? dark : r<0.54 ? (t<0.5 ? c : b) : r<0.72 ? paper : a;
+}
+
+// Sculptures stand on the floor or on a two-faced plinth. The dark edge and the
+// light plane are part of the drawing, so the modelling survives at street scale.
+vec3 carving(vec3 room, vec2 p, float width, float base, float height, float form, float material) {
+    float w = min(0.38*width,0.43*height), x = p.x/w, y = (p.y-base)/height;
+    if (abs(x)<1.02 && y<0.0 && p.y>0.32) {
+        vec3 stone = material==1.0 ? PAINT[15] : PAINT[10];
+        return stone * (x>0.56 ? 0.68 : y> -0.055 ? 0.78 : 0.94);
+    }
+    if (y<0.0 || y>=1.0) return room;
+    vec3 clay = material==0.0 ? vec3(0.18,0.34,0.30) : material==1.0 ? vec3(0.91,0.75,0.54)
+              : material==2.0 ? vec3(0.87,0.17,0.09) : vec3(0.96,0.60,0.11);
+    float d, plane;
+    if (form==0.0) {                    // pierced, off-centre ring
+        vec2 q = vec2(x,2.0*y-1.0);
+        d = max(length(q)-1.0,0.57-length(q-vec2(0.13,0.08)));
+        plane = q.y-q.x;
+    } else if (form==1.0) {             // three balanced pebbles
+        float row = floor(y*3.0);
+        vec2 q = vec2((x+0.21*(row-1.0))/(0.93-0.18*row),fract(y*3.0)*1.86-0.93);
+        d = length(q)-1.0;
+        plane = q.y-q.x;
+    } else if (form==2.0) {             // folded, leaning slab
+        float u = x-0.73*y+0.39;
+        d = max(abs(u)-0.58, y-0.92+0.12*x);
+        plane = u+0.46*y<0.27 ? 0.38 : -0.65;
+    } else {                            // turned column
+        float twist = sin(y*7.7);
+        d = abs(x-0.25*twist)-0.42-0.24*abs(twist);
+        plane = x < -0.38*twist ? 0.48 : -0.65;
+    }
+    if (d>0.0) return room;
+    return d > -0.065 ? PAINT[4] : clay*(plane < -0.16 ? 0.56 : 1.0) + max(plane,0.0)*0.22;
+}
+
+vec3 exhibit(vec3 room, vec2 p, float span, vec4 hang, vec4 work, float seed, float index) {
+    float mode = hang.x, v = p.y, u = p.x, h = work.w, centre = hang.z;
+    vec3 ink = PAINT[4], brass = PAINT[16];
+    if (mode==3.0 || mode==7.0 || (mode==8.0 && mod(index,2.0)==1.0)) {
+        float form = mode==8.0 ? mod(floor(index*0.5),4.0) : mod(work.x+index,4.0);
+        float base = mode==7.0 ? 0.34 : centre-0.46+0.10*mod(index,2.0);
+        return carving(room,p,span,base,h,form,mode==8.0 ? 0.0 : work.y);
+    }
+    if (mode==5.0) {
+        float x = u/min(span*0.42,2.4);
+        float d = abs(v-centre-0.45*sin(x*5.2+seed*0.4)-0.21*x);
+        if (abs(x)>1.0) return room;
+        return d<0.039 ? vec3(1.0,0.92,0.73) : mix(room,vec3(1.0,0.12,0.26),0.84*(1.0-smoothstep(0.02,0.25,d)));
+    }
+    float width = min(span*0.78,h*(work.x==4.0 ? 3.3 : work.x==0.0 ? 1.84 : work.x==5.0 ? 0.65 : 1.21));
+    if (mode==4.0 || mode==2.0) {
+        // Vary the silhouettes in a series of photographs or mounted prints.
+        work.x = mod(index,3.0)==1.0 ? 1.0 : mod(index,3.0)==2.0 ? 4.0 : 2.0;
+    }
+    if (mode==8.0 && index>=2.0) work.y = 1.0;
+    if (work.x==3.0 && mode!=1.0) work.y = mod(work.y+index,4.0);
+    if (mode==1.0) {
+        float row = step(centre,v);
+        seed += row*3.0;
+        centre += (row-0.5)*0.88;
+        h *= 0.78+0.22*mod(seed,2.0);
+        width *= 0.85+0.15*mod(seed,2.0);
+        work.x = mod(seed,4.0);
+        work.y = mod(seed,3.0);
+    } else if (mode==2.0 && v<1.38) {
+        float rack = floor(span/0.55+0.5), w = span/max(rack,1.0);
+        seed += floor(u/w+rack*0.5)+5.0;
+        u = mod(u+0.5*span,w)-w*0.5+(v-0.88)*0.12;
+        if (v<0.84 && v>0.52) return v>0.775 ? brass : PAINT[13];
+        centre = 0.94+mod(seed,3.0)*0.065;
+        width = 0.88*w; h = 0.63; work.y = mod(seed,4.0);
+    } else if (mode==6.0) {             // mitred corners in two tall fans
+        float f = abs(u)/span;
+        if (f>0.22) {
+            float y = v-1.54+abs(f-0.347)*2.5;
+            if (f<0.446 && abs(y)<0.82) {
+                float strip = mod(y+0.84,0.42);
+                if (strip<0.09) return ink;
+                if (strip<0.18) return brass;
+                if (strip<0.31) return PAINT[13];
+            }
+            return room;
+        }
+        width = min(width,span*0.39);
+    }
+    vec2 halfSize = vec2(width,h)*0.5;
+    vec2 q = vec2(u,v-centre);
+    float edge = min(halfSize.x-abs(q.x),halfSize.y-abs(q.y));
+    if (edge<0.0) {
+        vec2 shadow = halfSize-abs(q+vec2(-0.049,0.066));
+        return min(shadow.x,shadow.y)>0.0 ? room*0.66 : room;
+    }
+    float rim = min(min(width,h)*0.18,work.z==2.0 ? 0.115 : work.z==3.0 ? 0.16 : work.z==1.0 ? 0.053 : 0.0);
+    if (edge<rim) {
+        if (work.z==3.0) return edge<0.035 ? ink : PAINT[10];
+        if (work.z==2.0 && edge>0.018) return brass * (edge<rim*0.6 ? 1.06 : 0.66);
+        return ink;
+    }
+    return washes(q/(halfSize-rim),work.x,work.y,seed);
+}
+
+// x runs along the entire shop, irrespective of how many building bays it took.
+// A narrow frontage loses exhibits before it loses the door or cuts a work in two.
+vec3 gallery(int design, float sh, float x, float width, float v, float px, float corner, bool shut,
+             out bool pane, out float light) {
+    vec4 joinery = GA_JOIN[design], hang = GA_HANG[design], work = GA_WORK[design];
+    vec3 body = PAINT[int(joinery.x)], lining = PAINT[int(joinery.y)], ink = PAINT[4];
+    float head = joinery.z, edge = min(x,width-x);
+    pane = false; light = 0.0;
+    if (v>2.89) {
+        float e = min(edge,0.33-abs(v-3.23));
+        if (head==1.0 || head==2.0 || head==5.0) {
+            if (abs(e-0.069)<0.019) return lining;
+            if (e<0.042) return body*0.68;
+        }
+        return e<0.025 ? body*0.74 : body;
+    }
+    float side = corner>0.5 ? corner-1.0 : joinery.w;
+    if (side==2.0 && width<4.5) side = 0.0;
+    float dw = min(width*0.40,head==5.0 ? 1.86 : head==0.0 ? 1.03 : 1.19);
+    float left = side==2.0 ? (width-dw)*0.5 : side*(width-dw);
+    bool door = x>=left && x<left+dw;
+    float start = door ? left : x<left ? 0.0 : left+dw;
+    float span = door ? dw : x<left ? left : width-start;
+    float count = door ? 1.0 : max(1.0,floor(span/hang.y+0.5));
+    float w = span/count, i = min(count-1.0,floor((x-start)/w));
+    float u = x-start-w*(i+0.5), index = i + (side==2.0 && x>left+dw ? count : 0.0);
+    float post = head==0.0 ? 0.046 : head==4.0 ? 0.055 : 0.115;
+    float jamb = head==0.0 || head==3.0 ? min(x-start,span-x+start) : w*0.5-abs(u);
+    float sill = door ? 0.05 : hang.w, top = 2.85;
+    if (head==2.0 || head==5.0) {
+        float radius = min(w*0.5,head==5.0 ? 0.81 : 0.48);
+        float a = max(0.0,radius-jamb);
+        top -= radius-sqrt(max(0.0,radius*radius-a*a));
+    }
+    float e = min(min(jamb-post,top-v-0.035),v-sill);
+    if (e<0.0) {
+        if (e> -0.035) return ink;
+        if (head==3.0) return facing(7.0,body,vec2(x,v),px);
+        if (head!=0.0 && abs(e+0.067)<0.014) return lining;
+        if (v<sill && v>0.0 && sill>0.30) {
+            float panel = min(min(v,sill-v),w*0.5-abs(u));
+            if (abs(panel-0.109)<0.022) return body*0.57;
+            if (panel>0.13) return body*0.85;
+        }
+        return v<0.06 ? body*0.52 : body;
+    }
+    pane = true;
+    if (head==4.0 || head==5.0 || head==1.0) {
+        float rail = head==5.0 ? 2.14 : 2.43;
+        if (abs(v-rail)<0.036) return body;
+        if (v>rail) {
+            float bars = max(2.0,floor(w/0.43));
+            float bar = head==5.0 ? fract(atan(u,v-rail)*2.34+0.5) : fract((u/w+0.5)*bars);
+            return abs(bar-0.50)>0.443 ? body : vec3(0.47,0.56,0.63);
+        }
+    }
+    if (door) {
+        float leaf = head==5.0 ? abs(u)-0.25*w : u;
+        if (head==5.0 && abs(u)<0.056) return body;
+        if (abs(leaf+0.29*(head==5.0 ? w*0.5 : w))<0.034 && abs(v-1.13)<0.36) return lining;
+        if (abs(v-0.84)<0.035 || abs(v-2.21)<0.038) return body;
+        if (head==2.0 && v<0.84) {
+            float panel = min(w*0.5-abs(u),min(v,0.84-v));
+            return abs(panel-0.21)<0.018 ? lining : body*0.87;
+        }
+        if (head!=0.0 && v<0.36) return body*0.8;
+        // A small sheet of opening times, with the slip turned over when closed.
+        if (abs(u-0.15)<0.111 && abs(v-1.54)<0.146) {
+            if (shut) return PAINT[6];
+            return abs(v-1.59)<0.022 ? ink : PAINT[3];
+        }
+        light = 0.25;
+        return mix(vec3(0.29,0.36,0.46),vec3(0.68,0.72,0.73),0.18+v*0.16+0.17*step(u,0.1*v-0.27));
+    }
+
+    float seed = sh+index;
+    vec3 wall = hang.x==5.0 ? vec3(0.24,0.14,0.26) : design==7 ? vec3(0.64,0.46,0.36)
+              : design==13 ? vec3(0.48,0.52,0.56) : vec3(0.975,0.942,0.86);
+    float spot = 1.0-smoothstep(0.19,1.0,length(vec2(u/min(w*0.53,2.72), (v-hang.z)*0.61)));
+    light = shut ? 0.07 : 0.13+0.87*spot;
+    bool tube = hang.x==5.0;
+    if (tube && !shut) light = 1.0;
+    vec3 room = wall*(0.84+0.16*spot);
+    if (v<0.39) room = v>0.34 ? ink : vec3(0.57,0.51,0.45);
+    float lamp = abs(u-0.065);
+    if (!tube && v>=2.77 && lamp<0.028) return ink;
+    if (!tube && v>2.56 && lamp<0.111 && v<2.77) {
+        if (v>2.62 || shut) return ink;
+        light = 1.0;
+        return vec3(1.0,0.91,0.61);
+    }
+    vec3 c = exhibit(room,vec2(u,v),w,hang,work,seed,index);
+    // A card at the foot of the work, pinned to the back wall.
+    if (w>2.65 && !tube && hang.x!=6.0 && abs(u-w*0.35)<0.092 && abs(v-0.62)<0.046)
+        c = v<0.60 ? PAINT[15] : PAINT[10];
+    // Sky in the glass. A few old dealers pull a fine diamond grille across the works.
+    float flash = fract((x-0.37*v)*0.43);
+    c = mix(c,vec3(0.72,0.81,0.90),flash<0.095 ? 0.19 : 0.045);
+    if (shut) {
+        c = mix(c*0.60,vec3(0.37,0.45,0.58),tube ? 0.84 : 0.30);
+        if (design==1 || design==2 || design==7 || design==6) {
+            vec2 grid = abs(fract(vec2(x+v,x-v)/0.31)-0.5);
+            c = mix(c,ink,0.64*step(min(grid.x,grid.y),0.065)*(1.0-smoothstep(0.025,0.075,px)));
+        }
+    }
+    return c;
+}
+
 void main(void) {
     float cls = floor(vColor.r * 255.0 / 40.0 + 0.5);
     float era = cls < 1.5 ? floor(vColor.r * 255.0 - cls * 40.0 + 0.5) : 0.0;   // walls and roofs: the building's period
@@ -505,12 +795,13 @@ void main(void) {
     vec3 deco = vec3(0.0);        // what a period puts on the wall: shutters, a stone surround, a spandrel, a parapet
     float decoLean = 0.0;         // and how far the wall leans towards it
     float windowLight = 1.0;     // light falls off below bakery lamps and in deep reveals
+    float spotLight = -1.0;    // a gallery spot returns the colours of the work beneath it
     float boxLit = 0.0;           // a sign box lit from inside
     float wseed = fract(sin(h1 * 12.9898 + h2 * 78.233) * 43758.5453);   // which windows are lit at night: per wall, or per window
     if (wall && vColor.a > 0.7) {
         // a wall that holds a real shop says so: its kind in the alpha, its first bay and bay count next to the height
         float code = floor(vColor.a * 255.0 + 0.5);
-        float kind = code > 250.0 ? -1.0 : floor((code - 181.0) / 6.0);
+        float kind = code > 252.0 ? -1.0 : floor((code - 181.0) / 6.0);
         float seg = floor(vUv1.y / 128.0);
         float sFirst = mod(seg, 128.0), sCount = floor(seg / 128.0);
         float U = vUv1.x, H = vUv1.y - seg * 128.0, u = vUv0.x, v = vUv0.y;
@@ -751,11 +1042,22 @@ void main(void) {
                         if (recent) openCol = abs(fu) > dw - 0.06 || abs(fu) < 0.03 || v > dh - 0.06 ? vec3(0.400, 0.420, 0.480) : vec3(0.640, 0.710, 0.790);   // glass in a steel frame
                         trim = 0.0;
                     }
-                } else if (inBays && (kind > 9.5 || (uFront.y > 0.5 && abs(kind - 2.0) < 0.5))) {
+                } else if (inBays && (kind > 10.5 || (uFront.y == 2.0 && kind == 3.0))) {
+                    if (v <= gf - 0.14) {
+                        float sh = mod(h1 * 3.0 + sFirst * 7.0 + h2, 60.0);
+                        int d = uFront.y==2.0 && uFront.x>=0.0 && uFront.x<16.0 ? int(uFront.x)
+                              : int(GA_PICK[int(min(era,8.0))*12 + int(mod(sh,12.0))]);
+                        bool pane;
+                        vec3 c = gallery(d,sh,u-margin-sFirst*w,sCount*w,v,pxu,kind>10.5 ? code-250.0 : code-202.0,shut,pane,spotLight);
+                        trim = 0.0; lean = 0.97; wseed = shut ? 1.0 : 0.0;
+                        if (pane) { opening = 1.0; openCol = c; unlit = true; }
+                        else { band = c; spotLight = -1.0; }
+                    }
+                } else if (inBays && (kind > 9.5 || (uFront.y == 1.0 && abs(kind - 2.0) < 0.5))) {
                     // A bakery, drawn from the table of bakery fronts: the design by the shop's hash and the building's period
                     if (v <= gf - 0.14) trim = 0.0;
                     float sh = mod(h1 * 3.0 + sFirst * 7.0 + h2, 60.0);
-                    int D = int(uFront.x > -0.5 ? uFront.x : BK_PICK[int(min(era, 8.0)) * 12 + int(mod(sh, 12.0))]);
+                    int D = int(uFront.y!=2.0 && uFront.x>=0.0 && uFront.x<20.0 ? uFront.x : BK_PICK[int(min(era, 8.0)) * 12 + int(mod(sh, 12.0))]);
                     if (timed) wseed = shut ? 1.0 : 0.0;
                     float part, tr;
                     vec4 p = front(BK_A[D], BK_B[D], BK_C[D], sh, u - margin - sFirst * w, sCount * w, v, pxu,
@@ -1229,6 +1531,7 @@ void main(void) {
         if (prop && vColor.a > 0.775 && vColor.a < 0.79) col = mix(col, day * vec3(1.0, 0.95, 0.8), 0.8 * flood);   // gilding answers the light
         col = mix(col, vec3(1.0, 0.92, 0.72), 0.30 * pud * lamp);       // a puddle under a lamp shines
         if (uGlow > 0.0) {
+            if (spotLight > 0.0) col = mix(col, day * vec3(1.16,1.06,0.90), uGlow * spotLight);
             // a lit window, a shopfront left on, the glass of a street lamp
             if (wall && opening > 0.5 && opening < 1.5 && !unlit && wseed < (lean >= 0.0 ? 0.55 : uHome)) {
                 col = mix(col, vec3(1.0, 0.86, 0.56) * (0.86 + 0.28 * blotch), uGlow * windowLight);

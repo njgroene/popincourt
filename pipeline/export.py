@@ -404,8 +404,9 @@ def _lines(g):
 # Real shops. The viewer lays a facade out in bays from the run length, the wall height and the building's
 # hash; _bays repeats that rule so a shop can be given whole bays. A shop's bays carry its kind in COLOR_0
 # alpha (184 + 6 * kind) and, added to the wall height in TEXCOORD_1.y, 128 * (first bay + 128 * bays).
-# The five alphas after a kind's own are free: +1 or +2 says that the shop's left or right end (seen from the
-# street) is a street corner of its building, which the viewer's table-drawn fronts (the bakery) put the door at.
+# The last kind, gallery, uses 250. Leave 255 for plain walls.
+# Corner marks: +1 or +2 says that the shop's left or right end (seen from the
+# street) is a street corner of its building, which the viewer's table-drawn fronts (bakeries and galleries) put the door at.
 # A place whose hours are known (hours.py) also carries its row there, so that the viewer can open and shut
 # it by the clock: the low 11 bits as 512 * row added to the run's length in TEXCOORD_1.x (the length is
 # under 512 m and kept to 1/16 m, so both stay exact in a float), the next 3 as 128 * 2048 * row in
@@ -464,7 +465,20 @@ BAKERY_PICK = [
     [1, 5, 13, 14, 15, 15, 16, 16, 17, 17, 19, 19],
 ]
 BAKERY_LETTERS = [2, False, True, False, True, True, 2, False, True, False, True, True, False, False, False, False, True, True, False, True]   # per design: pale, dark or gilt (2)
-TRADE_WORD = {"bakery": "BOULANGERIE"}   # lettered on the fascia of a place OpenStreetMap has no name for
+# Galleries follow the same rule (look.ts: GA_PICK), with a flush fascia and no blind.
+GALLERY_PICK = [
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14],
+    [1, 2, 3, 4, 6, 7, 8, 0, 10, 11, 13, 14],
+    [1, 0, 2, 3, 4, 6, 7, 8, 9, 10, 12, 15],
+    [0, 1, 2, 3, 4, 5, 6, 7, 10, 11, 13, 14],
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 15],
+    [0, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14],
+    [0, 2, 3, 4, 5, 9, 10, 11, 12, 13, 14, 15],
+    [0, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15],
+    [0, 1, 3, 4, 5, 8, 9, 10, 11, 12, 14, 15],
+]
+GALLERY_LETTERS = [True, 2, False, True, False, False, 2, 2, 2, True, False, True, True, False, True, False]
+TRADE_WORD = {"bakery": "BOULANGERIE", "gallery": "GALERIE"}   # lettered on the fascia of a place OpenStreetMap has no name for
 SIGNS = {"lettered": 0, "no_name": 0, "no_room": 0, "shortened": 0, "two_lines": 0}
 SIGN_LINKS = {"DE", "DU", "DES", "D'", "LA", "LE", "LES", "L'", "ET", "&", "A", "AU", "AUX", "EN", "-", "+", "/", "THE", "OF", "AND"}
 PALE_PAINT = {3}
@@ -483,6 +497,8 @@ def _sign(kind, first, n, hsh):
         return None
     if kind == "bakery":                          # every bakery front keeps its whole fascia for the name
         return first, n, BAKERY_LETTERS[BAKERY_PICK[min(_era(hsh), 8)][sh % 12]]
+    if kind == "gallery":
+        return first, n, GALLERY_LETTERS[GALLERY_PICK[min(_era(hsh), 8)][sh % 12]]
     if jp:
         dark = pick % 3 == 1                      # pale cypress
     elif kind == "food_shop":
