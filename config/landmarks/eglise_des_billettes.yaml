@@ -29,6 +29,7 @@ match: Église Luthérienne de France des Billettes
 replace: true
 origin: [652684.8, 6862184.56]
 axis_deg: 153.11
+bell: [7.5, -1.2]
 ground: 36.5
 stone: cream
 site: [[12, -23.9], [11.65, -9.6], [5, -9.88], [4.9, -6.12], [-7.45, -6.5], [-7.47, -9.3], [-10, -10.25], [-10, -12.1], [-5.48, -12.12], [-4.82, -24.86]]

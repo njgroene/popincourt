@@ -9,6 +9,7 @@
 // degrees from east towards north) &sgap= (metres between two) &sface= (the way each faces, default along the row)
 // &sz= (metres above the ground).
 import * as pc from 'playcanvas';
+import { Seats } from './seats';
 import { clock } from './clock';
 
 interface Model { file: string; triangles: number; length: number; height: number }
@@ -66,6 +67,12 @@ export class Life {
   private models: Record<string, Model> = {};
   private assets = new Map<string, Promise<pc.Asset>>();
   private ready = new Map<string, pc.ContainerResource>();
+  private seats = new Seats((name) => {
+    const model = this.ready.get(name);
+    return model ? this.set(model) : null;
+  });
+  open: (row: number) => boolean = () => true;
+  winter: () => boolean = () => false;
   private lanes: Lane[] = [];
   private paths: Path[] = [];
   private leaving: number[][] = [];     // the lanes that leave each crossing
@@ -109,6 +116,7 @@ export class Life {
     const net = await fetch(`${this.base}life/net.json${this.ver}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     if (!net || !this.on) return;
     this.week = net.week;
+    const seats = fetch(`${this.base}life/seats.json${this.ver}`).then((r) => r.ok ? r.json() : []).catch(() => []);
     this.night = (net.lines as string[]).map((n) => n.startsWith('N'));
     for (const [a, b, twin, q, v, only, lines, stops, pts] of net.lanes as [number, number, number, number, number, number, number[], [number, number[]][], number[]][]) {
       const l = line(pts);
@@ -125,7 +133,12 @@ export class Life {
     }
     const names = [...new Set(CARS), 'bus', 'cyclist', 'cyclist_b'];
     for (const w of [...WALKERS, 'child', 'child_b', 'umbrella', 'umbrella_b']) for (const p of '1p2q0') names.push(w + p);
+    const sitting = Object.keys(this.models).filter((name) => name.startsWith('seated'));
+    names.push(...sitting);
     for (const n of names) if (this.models[n]) this.asset(n).then((a) => this.ready.set(n, a.resource as pc.ContainerResource)).catch(() => undefined);
+    await Promise.allSettled(sitting.map((n) => this.asset(n)));
+    this.seats.load(await seats);
+    this.fresh = 2;
   }
 
   private asset(name: string): Promise<pc.Asset> {
@@ -292,6 +305,7 @@ export class Life {
       this.sky = sky; this.look = 0;
       for (const w of this.walkers) w.dress = 0.4 + Math.random() * 4;
     }
+    this.seats.update(dt, px, py, yaw, this.fresh > 0, this.room, this.traffic, sky, this.winter(), this.open, this.closed);
     this.fresh -= dt;
     if ((this.tick -= dt) <= 0) {
       this.tick = this.fresh > 0 ? 0 : 0.12;
@@ -450,12 +464,12 @@ export class Life {
   }
 
   get state() {
-    return { room: Math.round(this.room * 100) / 100, cars: this.count('car'), buses: this.count('bus'), bikes: this.count('bike'), walkers: this.walkers.length, wanted: this.wanted, lanes: this.lanes.length, paths: this.paths.length };
+    return { seated: this.seats.count, room: Math.round(this.room * 100) / 100, cars: this.count('car'), buses: this.count('bus'), bikes: this.count('bike'), walkers: this.walkers.length, wanted: this.wanted, lanes: this.lanes.length, paths: this.paths.length };
   }
 
   /** For the check: where everything is, and how fast. */
   get all() {
-    return { vehicles: this.vehicles.map((v) => ({ id: v.id, kind: v.kind, wait: v.wait, turn: !!v.turn, next: v.next, left: this.lanes[v.lane].len - v.s, x: v.x, y: v.y, v: v.v, hx: v.hx, hy: v.hy, lane: v.lane, halt: v.halt })), walkers: this.walkers.map((w) => ({ x: w.x, y: w.y, crossing: w.crossing, name: w.name })) };
+    return { seated: this.seats.all, vehicles: this.vehicles.map((v) => ({ id: v.id, kind: v.kind, wait: v.wait, turn: !!v.turn, next: v.next, left: this.lanes[v.lane].len - v.s, x: v.x, y: v.y, v: v.v, hx: v.hx, hy: v.hy, lane: v.lane, halt: v.halt })), walkers: this.walkers.map((w) => ({ x: w.x, y: w.y, crossing: w.crossing, name: w.name })) };
   }
 
   // ---- a trial of movement: ?walk=walker_a,child,... go to and fro along the row's line; ?drive=car_a,bus,... pass along

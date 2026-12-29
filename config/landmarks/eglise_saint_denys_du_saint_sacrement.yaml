@@ -57,6 +57,7 @@ match: Église Saint-Denys du Saint-Sacrement
 replace: true
 origin: [653427.93, 6862401.75]
 axis_deg: 178.26
+bell: [-27.1, 0]
 ground: 35.29
 site: [[-31.8, -13.7], [38.0, -13.7], [38.0, 13.7], [-31.8, 13.7]]
 parts:

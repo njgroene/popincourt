@@ -30,6 +30,7 @@ match: Église Saint-Paul-Saint-Louis
 replace: true
 origin: [653140.61, 6861799.24]
 axis_deg: 65.93
+bell: [21.4, 0]
 ground: 34.90
 stone: cream
 parts:

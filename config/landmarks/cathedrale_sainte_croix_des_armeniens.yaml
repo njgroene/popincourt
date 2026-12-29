@@ -50,6 +50,7 @@ match: Cathédrale Sainte-Croix de Paris des Arméniens
 replace: true
 origin: [653089.37, 6862521.57]
 axis_deg: 53.03
+bell: [-35.25, 0.3]
 ground: 36.17
 parts:
   # ---------------- the nave: plain below, its windows above the roof of the gallery, a roof hipped towards the

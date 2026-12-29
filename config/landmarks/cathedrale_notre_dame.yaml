@@ -46,6 +46,7 @@ match: Cathédrale Notre-Dame
 replace: true
 origin: [652298.77, 6861637.48]
 axis_deg: 154
+bell: [57.7, 14.6]
 ground: 34.43
 stone: cream
 # The three extra strips across the portals, and the sacristy beside the choir.

@@ -1,5 +1,5 @@
 // The sound in the built viewer, in a headless browser: silent before the first click, sounding after it; the vehicles near have a voice; rain is heard in the rain and birds under trees; the button and N turn it off and
-// on, and the choice is kept.
+// on, and the choice is kept. The nearest bells strike the clock hour and fall silent at night.
 // Usage: npm run build && node scripts/sound.mjs <outdir> [area]        PHONE=1: a phone-sized touch screen
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -88,6 +88,31 @@ try {
     await page.waitForTimeout(9000);
     const dark = await sound();
     check('none at night, and the town quieter', dark.chirps === 0 && dark.hum < s.hum, `hum ${dark.hum.toFixed(3)} against ${s.hum.toFixed(3)}`);
+  }
+  // ---- ring once per hour even with a stopped clock. Test actual strokes, not the intended count.
+  const bells = JSON.parse(readFileSync(resolve(root, `${process.env.DIST || 'dist'}/data`, area, 'life/bells.json'), 'utf8'));
+  if (bells.length) {
+    const { x, y } = bells[0];
+    const set = async (m) => {
+      await page.evaluate((v) => { const i = document.querySelector('#sky .time input'); i.value = String(v); i.dispatchEvent(new Event('input')); }, m);
+      await page.waitForTimeout(800);
+    };
+    await open({ x, y, when: 'tue-1400', sky: 'day' }, 1500);
+    await wake();
+    await page.waitForTimeout(5400);
+    const strikes = (await sound()).bells;
+    const near = bells.filter((b) => Math.hypot(b.x - x, b.y - y) < 800).length;
+    check('two strokes at 14:00 from the nearest towers', strikes.length === Math.min(3, near) && strikes.every((n) => n === 2), strikes.join(', '));
+    await set(14 * 60 + 30);
+    await page.waitForTimeout(3000);
+    check('one at the half hour', (await sound()).bells[0] === 1);
+    await set(22 * 60);
+    check('bells silent at 22:00', !(await sound()).bells.length);
+    await set(7 * 60);
+    check('bells silent before 08:00', !(await sound()).bells.length);
+    await (phone ? page.tap('#sound') : page.click('#sound'));
+    await set(8 * 60);
+    check('no strokes with sound off', (await sound()).muted && !(await sound()).bells.length && (await loudest(600)) < .0005);
   }
   await open({ when: 'tue-1230', sound: 'off' }, 2000);
   check('?sound=off: no button, no sound', (await page.$('#sound')) === null && (await sound()).context === 'none');
