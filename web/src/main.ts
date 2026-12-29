@@ -130,7 +130,7 @@ async function main() {
       if (minimap.open) minimap.toggle();
     };
     minimap.onStation = (name) => metro.fromMap(name, px, py);
-    metro.pick = (ref, from, done, strip) => minimap.choose(ref, from, done, strip);
+    metro.pick = (refs, from, done, strip) => minimap.choose(refs, from, done, strip);
     metro.refit = (strip) => minimap.refit(strip);
     metro.unpick = () => minimap.endChoice();
   }
@@ -188,7 +188,9 @@ async function main() {
 
   // ?fly=1 plays the scripted flight in a loop; a capture script can instead set the time frame by frame
 
-  const fly = params.has('fly') && setFlyKeys(await fetch(`${base}flyover.json${ver}`).then((r) => (r.ok ? r.json() : [])).catch(() => []));
+  // ?fly=film: no flight of the area's own; a film script sets the keys of each scene itself (__flyKeys)
+  const fly = params.has('fly') && setFlyKeys(params.get('fly') === 'film' ? [[0, 0, 0, 80, 0, 100, 0], [1, 0, 0, 80, 0, 100, 0]]
+    : await fetch(`${base}flyover.json${ver}`).then((r) => (r.ok ? r.json() : [])).catch(() => []));
   let flyClock = 0, flyManual: number | null = null;
   const quat = new pc.Quat(), qPitch = new pc.Quat(), qRoll = new pc.Quat();
   let veil: HTMLDivElement | null = null;
@@ -201,6 +203,8 @@ async function main() {
     document.body.appendChild(veil);
     (window as never as Record<string, unknown>).__flyTime = (t: number) => { flyManual = t; };
     (window as never as Record<string, unknown>).__flyDuration = FLY_DURATION;
+    (window as never as Record<string, unknown>).__flyKeys = (keys: Parameters<typeof setFlyKeys>[0]) => setFlyKeys(keys);
+    (window as never as Record<string, unknown>).__groundAt = (x: number, y: number) => world.groundAt(x, y);     // a scene's heights are set above the ground it flies over
   }
 
   let streamTimer = 0, frameMs = 16.7, frames = 0, settledFrames = 0, vx = 0, vy = 0;
@@ -209,8 +213,11 @@ async function main() {
   (window as never as Record<string, unknown>).__turn = (deg: number) => { controls.yaw = (deg * Math.PI) / 180; };   // for the walking test
   (window as never as Record<string, unknown>).__life = () => life.all;                                       // for the street life test
   (window as never as Record<string, unknown>).__place = (x: number, y: number) => { [px, py] = [x, y]; vx = vy = 0; };
+  let flyLast: number | null = null;
   app.on('update', (dt: number) => {
     dt = Math.min(dt, 0.1);
+    // a flight set frame by frame (a capture script): the street's time is the film's, not the time the capture takes
+    if (fly && flyManual !== null) { dt = flyLast === null ? 0 : Math.max(0, Math.min(0.1, flyManual - flyLast)); flyLast = flyManual; }
     look.resize();
     sky.update(dt);
     const i = controls.intent();
@@ -240,7 +247,7 @@ async function main() {
       qRoll.setFromEulerAngles(0, 0, (p.roll * 180) / Math.PI);
       camera.setRotation(quat.mul(qPitch).mul(qRoll));
       [px, py] = [p.ax, p.ay];
-      veil!.style.opacity = String(Math.max(0, 1 - t / 1.6, (t - (FLY_DURATION - 1.6)) / 1.6));
+      veil!.style.opacity = params.get('veil') === '0' ? '0' : String(Math.max(0, 1 - t / 1.6, (t - (FLY_DURATION - 1.6)) / 1.6));   // ?veil=0: a scene cut by the film's own fades
     } else {
       // the height the walker stands at follows the ground and the steps of a bridge without jolts; a jump further than a
       // flight of steps is a teleport and is taken at once
@@ -259,7 +266,7 @@ async function main() {
     if (metro && frames % 12 === 0) metro.update(px, py);
     if (frames % 12 === 6) { const out = markets.update(px, py); if (out) [px, py] = collision.move(out[0], out[1], 0, 0, RADIUS); }
 
-    streamTimer -= dt;
+    streamTimer -= fly && flyManual !== null ? 0.05 : dt;      // a flight set frame by frame streams by the frame, whatever the film's time
     if (streamTimer <= 0) { world.update(px, py); streamTimer = 0.25; }
 
     frames++;

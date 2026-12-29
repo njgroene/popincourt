@@ -1,8 +1,8 @@
-// Ride the métro in the built viewer, in a headless browser: the button at a station's stairs, the line, the stop
-// tapped on the map, the train leaving, and where the walker comes up. Pictures of each moment go to <outdir>.
+// Ride the métro in the built viewer, in a headless browser: the button at a station's stairs, the map of the lines
+// one can board there, the stop tapped on it, the train leaving, and where the walker comes up. Pictures of each moment go to <outdir>.
 // Usage: npm run build && node scripts/metro.mjs <outdir> [area]
 // PHONE=1: a phone-sized touch screen, upright; PHONE=land: the same on its side; PHONE=small: a small phone.
-// LINES=1: a picture of every line on the map as well, to look at how the names of its stops fall.
+// LINES=1: a picture of the map at every station where lines meet as well, to look at how the names of the stops fall.
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -81,19 +81,20 @@ try {
     const opened = await page.waitForSelector('#metro.open', { timeout: 3000 }).then(() => true, () => false);
     check('a tap on the button while a thumb rests on the screen opens the sheet', opened);
     await page.waitForTimeout(800);
-    check('and the tap goes no further than the button', await page.evaluate(() => document.querySelector('#metro.open .pick, #metro.open .stop') !== null && !document.body.classList.contains('map-open')));
+    check('and the tap goes no further than the button: the map is up and nobody rides', await page.evaluate(() => document.querySelector('#metro.open .legend') !== null && document.body.classList.contains('map-open')) && !(await riding()));
     await beside('#metro .shut');
     await page.waitForTimeout(300);
-    check('the same on the cross: the sheet shuts', await page.evaluate(() => !document.querySelector('#metro.open')));
+    check('the same on the cross: the strip and the map shut', await page.evaluate(() => !document.querySelector('#metro.open') && !document.body.classList.contains('map-open')));
+    const b = await page.evaluate(() => { const e = document.querySelector('#metro-go'), r = e.getBoundingClientRect(), c = getComputedStyle(e);
+      return { seen: c.visibility === 'visible' && c.display !== 'none', w: r.width, h: r.height, text: e.textContent, body: document.body.className }; });
+    check('and the button stands whole again', b.seen && b.w > 120 && b.h >= 40 && b.text.includes(from.name) && !/metro-open|map-open/.test(b.body), JSON.stringify(b));
   }
   await press('#metro-go');
   await page.waitForSelector('#metro.open');
-  const picks = await page.evaluate(() => [...document.querySelectorAll('#metro .pick')].map((e) => e.dataset.line));
-  check('it asks for the line first', from.lines.length < 2 || picks.join() === from.lines.join(), picks.join(', '));
-  await clear('the sheet of lines lies on nothing', parts);
-  await shot('2_lines');
-  if (from.lines.length > 1) await press(`#metro .pick[data-line="${line.ref}"]`);
-  // the stop is chosen on the map: the line lies across it, all of it in view and clear of the strip below
+  const discs = await page.evaluate(() => [...document.querySelectorAll('#metro .legend .disc')].map((e) => e.getAttribute('aria-label')));
+  check('the strip shows the disc of every line of the station', discs.join() === from.lines.map((l) => `line ${l}`).join(), discs.join(', '));
+  check('and asks for no line first', (await page.$$('#metro .pick')).length === 0);
+  // the stop is chosen on the map: every line of the station lies across it, all in view and clear of the strip below
   await page.waitForFunction(() => window.__state.map === true);
   await page.waitForTimeout(700);
   const size = page.viewportSize();
@@ -101,11 +102,11 @@ try {
   // every mark on the screen, on the map, and not under the strip
   const free = (list, b) => list.every(([x, y]) => x > 12 && x < size.width - 12 && y > 30 && y < size.height - 12 && !(x > b[0] - 12 && x < b[2] + 12 && y > b[1] - 12 && y < b[3] + 12));
   const strip = await box();
-  const marks = await page.evaluate((pts) => pts.map(([x, y]) => window.__mapAt(x, y)), net.stations.filter((x) => line.stations.includes(x.name)).map((x) => [x.x, x.y]));
-  check(`the map opens with line ${line.ref} in view`, free(marks, strip), marks.map(([x, y]) => `${Math.round(x)},${Math.round(y)}`).join(' '));
-  check('the sheet is a strip under it', (await page.textContent('#metro h2 span')) === `Line ${line.ref} from ${from.name}`, await page.textContent('#metro h2 span'));
+  const marks = await page.evaluate((pts) => pts.map(([x, y]) => window.__mapAt(x, y)), net.stations.filter((x) => x.lines.some((l) => from.lines.includes(l))).map((x) => [x.x, x.y]));
+  check(`the map opens with the lines ${from.lines.join(', ')} in view`, free(marks, strip), marks.map(([x, y]) => `${Math.round(x)},${Math.round(y)}`).join(' '));
+  check('the sheet is a strip under it', (await page.textContent('#metro h2 span')) === `Métro · ${from.name}`, await page.textContent('#metro h2 span'));
   await clear('with the map up, the strip lies on nothing but the map', parts);
-  await shot('3_line_on_map');
+  await shot('3_lines_on_map');
   await tap(from);
   await page.waitForTimeout(300);
   check('a tap on the station one is at does nothing', !(await riding()) && (await state()).map === true);
@@ -127,7 +128,7 @@ try {
   if (to.lines.length === 1 && !phone) {
     await page.keyboard.press('KeyE');
     await page.waitForFunction(() => window.__state.map === true);
-    check('E opens the map at once where there is one line', (await page.$$('#metro .pick')).length === 0 && (await page.$$('#metro.open')).length === 1);
+    check('E opens the map at once', (await page.$$('#metro.open')).length === 1);
     await page.waitForTimeout(500);
     await shot('5b_one_line');
     await page.keyboard.press('Escape');
@@ -164,12 +165,11 @@ try {
     await page.waitForSelector('#metro-go', { state: 'visible', timeout: 5000 });
     await press('#metro-go');
     await page.waitForSelector('#metro.open');
-    if (far.start.lines.length > 1) await press(`#metro .pick[data-line="${far.ref}"]`);
     await page.waitForSelector(`#metro .stop:text-is("${far.st.name}")`);
     await page.waitForTimeout(600);
     const tall = await box();
-    const own = await page.evaluate((pts) => pts.map(([x, y]) => window.__mapAt(x, y)), net.stations.filter((x) => x.lines.includes(far.ref)).map((x) => [x.x, x.y]));
-    check(`line ${far.ref} stays clear of the taller strip`, free(own, tall), own.map(([x, y]) => `${Math.round(x)},${Math.round(y)}`).join(' ') + ` clear of ${tall.map(Math.round).join(',')}`);
+    const own = await page.evaluate((pts) => pts.map(([x, y]) => window.__mapAt(x, y)), net.stations.filter((x) => x.lines.some((l) => far.start.lines.includes(l))).map((x) => [x.x, x.y]));
+    check(`the lines of ${far.start.name} stay clear of the taller strip`, free(own, tall), own.map(([x, y]) => `${Math.round(x)},${Math.round(y)}`).join(' ') + ` clear of ${tall.map(Math.round).join(',')}`);
     await shot('8_other_area');
     await press(`#metro .stop:text-is("${far.st.name}")`);
     // areas of a build may overlap, and the viewer offers a station in the area that has most of the métro: the
@@ -182,16 +182,15 @@ try {
     check(`line ${far.ref} from ${far.start.name} to ${far.st.name}, in the area ${far.other}`, near(s, far.st), where(s, far.st));
     await shot('9_arrived_other_area');
   }
-  if (process.env.LINES === '1') for (const l of net.lines) {         // every line on the map, to look at
-    await page.goto(`http://localhost:4184/?area=${area}&station=${slug(l.stations[0])}&sky=day`);
+  if (process.env.LINES === '1') for (const l of net.stations.filter((x) => x.lines.length > 1)) {         // the map at every station where lines meet, to look at
+    await page.goto(`http://localhost:4184/?area=${area}&station=${slug(l.name)}&sky=day`);
     await page.waitForFunction(() => window.__state?.ready === true, null, { timeout: 90000 });
     await page.waitForSelector('#metro-go', { state: 'visible', timeout: 5000 });
     await press('#metro-go');
     await page.waitForSelector('#metro.open');
-    if (await page.locator('#metro .pick').count()) await press(`#metro .pick[data-line="${l.ref}"]`);
     await page.waitForFunction(() => window.__state.map === true);
     await page.waitForTimeout(900);
-    await shot(`line_${l.ref}`);
+    await shot(`lines_${slug(l.name)}`);
   }
   check('no page errors', errors.length === 0, errors.join(' | '));
 } finally {

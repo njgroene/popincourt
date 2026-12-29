@@ -3,6 +3,11 @@
 // of the disc whatever their shape; and in a face with figures of one height, which Georgia's are not (its 2 is
 // short and its 9 hangs below the line, and no setting by the text line centres both).
 
+/** The inks of the lines one can board at a station, in the order the station lists them: the map draws each line
+ *  in its ink and the strip under it shows the same disc. They are the map's own washes, not any operator's
+ *  colours: a line is known by its number, which stands on its disc at each end. */
+export const LINE_INKS = ['#b5482f', '#2f5f8a', '#5d7a3a', '#8a4f7d', '#b07c16', '#2e7f7a', '#6b5a48'];
+
 const FACE = '"Times New Roman", Times, "Noto Serif", "Liberation Serif", serif';
 
 /** Draw the disc of radius `r` round (cx, cy) on a canvas, with the line's number in it. */

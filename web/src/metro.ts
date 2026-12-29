@@ -1,6 +1,6 @@
-// The métro as a way to travel. Near the stairs of a station a button offers a ride. It asks for the line, then
-// the overview map opens as a métro map: the streets pale, that line across them, its stops to tap. Stops the
-// line has in the other areas of the build are listed under the map. A train is seen leaving (ride.ts) and the
+// The métro as a way to travel. Near the stairs of a station a button offers a ride: the overview map opens as a
+// métro map, the streets pale, every line one can board here across them in its own ink, their stops to tap.
+// Stops those lines have in the other areas of the build are listed under the map. A train is seen leaving (ride.ts) and the
 // walker comes up at the head of that station's stairs. On the plain overview a tap on a station rides there
 // too, when a line joins it to the station the walker is at.
 // The data is metro.json, written by pipeline/transit.py from OpenStreetMap.
@@ -8,7 +8,7 @@
 export interface Station { name: string; x: number; y: number; lines: string[]; at: [number, number, number]; doors: [number, number][] }
 export interface Net { lines: { ref: string; stations: string[] }[]; stations: Station[] }
 import { onTap } from './tap';
-import { lineDiscElement } from './disc';
+import { LINE_INKS, lineDiscElement } from './disc';
 import { departure } from './ride';
 
 interface Area { name: string; title: string }
@@ -26,10 +26,10 @@ export class Metro {
   private riding = false;
   private choosing = false;
 
-  /** Show a line on the map and ask for one of its stops (null: the map was shut); and take that back. */
-  pick: (ref: string, from: string, done: (name: string | null) => void, strip: DOMRect) => void = () => {};
+  /** Show lines on the map and ask for one of their stops, and the line it was tapped on (null: the map was shut); and take that back. */
+  pick: (refs: string[], from: string, done: (name: string | null, ref?: string) => void, strip: DOMRect) => void = () => {};
   unpick: () => void = () => {};
-  /** The strip over the map has grown: `strip` is its box on the page now, and the line must clear it. */
+  /** The strip over the map has grown: `strip` is its box on the page now, and the lines must clear it. */
   refit: (strip: DOMRect) => void = () => {};
 
   /** Called with the station to come up at. */
@@ -120,20 +120,20 @@ export class Metro {
     return b;
   }
 
-  private head(text: string, back: (() => void) | null) {
+  private head(text: string) {
     this.sheet.textContent = '';
     const title = document.createElement('h2'), name = document.createElement('span'), shut = document.createElement('button');
     name.textContent = text;
-    if (back) {
-      const b = document.createElement('button');
-      b.className = 'back'; b.textContent = '‹ Lines';
-      onTap(b, back);
-      title.appendChild(b);
-    }
     shut.className = 'shut'; shut.textContent = '×'; shut.setAttribute('aria-label', 'Close');
     onTap(shut, () => this.close());
     title.append(name, shut);
     this.sheet.appendChild(title);
+  }
+
+  /** The strip is up, or down: the button and the hint stand aside while it is (index.html, `metro-open`). */
+  private show(on: boolean) {
+    this.sheet.classList.toggle('open', on);
+    document.body.classList.toggle('metro-open', on);
   }
 
   /** The stations of the other areas of the build, fetched once. */
@@ -144,55 +144,34 @@ export class Metro {
       .then((list) => (this.elsewhere = list));
   }
 
-  /** First the line, then the stop. A station on one line goes straight to its stops. */
+  /** The stop is chosen on the map (`pick`), which draws every line of this station across the overview, each in
+   *  its ink. The sheet is a strip under it: the lines' discs, and the stops they have in other areas of the build. */
   open() {
     const from = this.here;
     if (!from) return;
-    this.others();
-    if (from.lines.length === 1) return this.stops(from, from.lines[0], false);
-    this.head(`Métro · ${from.name}`, null);
-    const ask = document.createElement('p');
-    ask.textContent = 'Which line?';
-    this.sheet.appendChild(ask);
-    const row = document.createElement('div');
-    row.className = 'lines';
-    for (const ref of from.lines) {
-      const line = this.net.lines.find((l) => l.ref === ref);
-      const b = document.createElement('button'), disc = lineDiscElement(ref, 34, '#3c455d', '#f4efe4'), text = document.createElement('span');
-      b.className = 'pick'; b.dataset.line = ref;
-      const ends = line && line.stations.length > 1 ? [line.stations[0], line.stations[line.stations.length - 1]].filter((n) => n !== from.name) : [];
-      text.textContent = ends.length ? `towards ${ends.join(' or ')}` : `line ${ref}`;
-      b.append(disc, text);
-      onTap(b, () => this.stops(from, ref, true));
-      row.appendChild(b);
-    }
-    this.sheet.appendChild(row);
-    this.sheet.classList.add('open');
-  }
-
-  /** The stops of one line are chosen on the map (`pick`), which draws the line across the overview. The sheet
-   *  shrinks to a strip under it: the way back to the lines, and the stops the line has in other areas of the build. */
-  private stops(from: Station, ref: string, back: boolean) {
-    const by = new Map(this.net.stations.map((s) => [s.name, s]));
+    const by = new Map(this.net.stations.map((s) => [s.name, s])), refs = from.lines;
     const leave = () => { if (this.choosing) { this.choosing = false; this.unpick(); } };
-    this.head(`Line ${ref} from ${from.name}`, back ? () => { leave(); this.open(); } : null);
-    const what = document.createElement('p'), tail = document.createElement('div');
-    const here = this.net.lines.find((l) => l.ref === ref)?.stations.filter((n) => by.has(n)).length ?? 0;
-    what.textContent = here > 1 ? 'Tap your stop on the map.' : `No other stop of line ${ref} lies in this area.`;
-    this.sheet.append(what, tail);
-    this.sheet.classList.add('open');
+    this.head(`Métro · ${from.name}`);
+    const what = document.createElement('p'), legend = document.createElement('div'), tail = document.createElement('div');
+    const here = new Set(this.net.lines.filter((l) => refs.includes(l.ref)).flatMap((l) => l.stations.filter((n) => by.has(n) && n !== from.name))).size;
+    what.textContent = here ? 'Tap your stop on the map.' : `No other stop of ${refs.length > 1 ? 'these lines' : `line ${refs[0]}`} lies in this area.`;
+    legend.className = 'legend';
+    refs.forEach((ref, i) => legend.appendChild(lineDiscElement(ref, 26, LINE_INKS[i % LINE_INKS.length], '#f4efe4')));
+    legend.appendChild(what);
+    this.sheet.append(legend, tail);
+    this.show(true);
     this.choosing = true;
-    this.pick(ref, from.name, (name) => {                  // the stop tapped, or null when the map was shut
+    this.pick(refs, from.name, (name, ref) => {            // the stop tapped and its line, or null when the map was shut
       this.choosing = false;
       const to = name ? by.get(name) : null;
-      if (to) this.ride(to, ref); else this.close();
+      if (to && ref) this.ride(to, ref); else this.close();
     }, this.sheet.getBoundingClientRect());
     this.others().then((list) => {
       if (this.here !== from || !this.choosing) return;
       // areas of a build may overlap: a station is offered once, in the area that has most of the métro,
       // and not at all when it is one of this area's own
       const seen = new Set(this.net.stations.map((s) => slug(s.name)));
-      for (const { area, net } of [...list].sort((p, q) => q.net.stations.length - p.net.stations.length)) {
+      for (const { area, net } of [...list].sort((p, q) => q.net.stations.length - p.net.stations.length)) for (const ref of refs) {
         const far = net.stations.filter((s) => s.lines.includes(ref) && !seen.has(slug(s.name)));
         for (const s of far) seen.add(slug(s.name));
         if (!far.length) continue;
@@ -207,9 +186,9 @@ export class Metro {
   }
 
   close() {
-    this.sheet.classList.remove('open');
+    this.show(false);
     if (this.choosing) { this.choosing = false; this.unpick(); }
   }
 
-  hide() { this.button.remove(); this.sheet.remove(); this.note.remove(); }
+  hide() { this.button.remove(); this.sheet.remove(); this.note.remove(); document.body.classList.remove('metro-open'); }
 }

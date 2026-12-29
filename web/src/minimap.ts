@@ -2,7 +2,7 @@
 // north-up overview with street names that zooms and pans. Drawn in the same paper, wash and ink as the scene.
 // Only the part in view is painted, from a grid index, so the size of the area does not matter.
 
-import { lineDisc } from './disc';
+import { LINE_INKS, lineDisc } from './disc';
 
 type Ring = [number, number][];
 export interface MapData {
@@ -63,7 +63,7 @@ export class MiniMap {
   private standing: (m: Pitch) => boolean = () => false;
   private lines: { ref: string; stations: string[] }[] = [];
   private pickStrip: Box | null = null;                       // what lies over the map meanwhile, on the page
-  private picking: { ref: string; from: string; done: (name: string | null) => void } | null = null;   // a métro line whose stop is being chosen
+  private picking: { refs: string[]; from: string; done: (name: string | null, ref?: string) => void } | null = null;   // the métro lines a stop is being chosen on
   private names: { name: string; len: number; mx: number; my: number; ang: number }[] = [];
   private dpr = Math.min(window.devicePixelRatio || 1, 3);
   private segs: { name: string; ax: number; ay: number; bx: number; by: number }[] = [];
@@ -158,9 +158,9 @@ export class MiniMap {
         if (spot) { this.onTeleport(spot[0], spot[1]); if (this.expanded) this.toggle(); this.tick = 0; }
       } else if (timer) {
         const st = e.currentTarget === this.full ? this.stationAt(e.clientX, e.clientY) : null;
-        if (this.picking && e.currentTarget === this.full) {         // a line is shown: a tap chooses one of its stops, and nothing else
+        if (this.picking && e.currentTarget === this.full) {         // lines are shown: a tap chooses one of their stops, and nothing else
           const p = this.picking;
-          if (st && st !== p.from) { this.picking = null; this.sheetDirty = true; this.tick = 0; p.done(st); }
+          if (st && st !== p.from) { this.picking = null; this.sheetDirty = true; this.tick = 0; p.done(st, p.refs.find((r) => this.stops(r).some((q) => q.name === st))); }
         } else if (st) this.onStation(st); else this.toggle();
       }
       panning = false;
@@ -207,7 +207,7 @@ export class MiniMap {
 
   private stationAt(cx: number, cy: number): string | null {
     const [x, y] = this.locate(this.full, cx, cy);
-    const of = this.picking ? this.stops(this.picking.ref) : this.map.stations;
+    const of = this.picking ? this.pickStops() : this.map.stations;
     let best: string | null = null, far = (this.picking ? 26 : 18) / this.fk;    // within a fingertip of its mark
     for (const s of of) { const d = Math.hypot(s.x - x, s.y - y); if (d < far) { far = d; best = s.name; } }
     return best;
@@ -219,11 +219,17 @@ export class MiniMap {
     return (this.lines.find((l) => l.ref === ref)?.stations ?? []).map((n) => at.get(n)).filter((s): s is MapData['stations'][number] => !!s);
   }
 
-  /** Choose a stop of a métro line on the overview. The map opens far enough out to show the whole line, the
-   *  streets go pale and the line is drawn across them with its stops; a tap on one calls `done` with its name.
-   *  Shutting the map calls it with null. `from` is the station the rider is at: marked, and not to be chosen. */
-  choose(ref: string, from: string, done: (name: string | null) => void, strip: Box | null = null) {
-    this.picking = { ref, from, done };
+  /** Every station of the lines being chosen from, once each. */
+  private pickStops(): MapData['stations'] {
+    return [...new Set(this.picking!.refs.flatMap((r) => this.stops(r)))];
+  }
+
+  /** Choose a stop of some métro lines on the overview. The map opens far enough out to show them whole, the
+   *  streets go pale and each line is drawn across them in its ink with its stops; a tap on one calls `done` with
+   *  its name and the line it lies on (the first of `refs`, if several). Shutting the map calls it with null.
+   *  `from` is the station the rider is at: marked, and not to be chosen. */
+  choose(refs: string[], from: string, done: (name: string | null, ref?: string) => void, strip: Box | null = null) {
+    this.picking = { refs, from, done };
     if (!this.expanded) { this.expanded = true; this.shown(); }
     this.refit(strip);
   }
@@ -235,7 +241,7 @@ export class MiniMap {
   refit(strip: Box | null) {
     if (!this.picking) return;
     this.pickStrip = strip;
-    const pts = this.stops(this.picking.ref), r = this.full.getBoundingClientRect();
+    const pts = this.pickStops(), r = this.full.getBoundingClientRect();
     let free = [r.left, r.top, r.right, r.bottom];
     if (strip) {
       const area = (f: number[]) => Math.max(0, f[2] - f[0]) * Math.max(0, f[3] - f[1]);
@@ -243,7 +249,7 @@ export class MiniMap {
         [r.left, r.top, Math.min(r.right, strip.left), r.bottom]].sort((p, q) => area(q) - area(p))[0];
     }
     const fw = free[2] - free[0], fh = free[3] - free[1];
-    const left = 30, right = Math.min(170, fw * 0.42), top = 40, bottom = 40;      // room for the names beside the stops
+    const left = 30, right = Math.min(pts.length > 12 ? 90 : 170, fw * 0.42), top = 40, bottom = 40;      // room for the names beside the stops
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const s of pts) { x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); y0 = Math.min(y0, s.y); y1 = Math.max(y1, s.y); }
     if (pts.length) {
@@ -574,7 +580,7 @@ export class MiniMap {
     c.fillStyle = PAPER; c.fillRect(0, 0, w, h);
     this.paint(c, this.fx, this.fy, w / 2, h / 2, k, x0, y0, x1, y1, u);
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-    if (this.picking) { this.drawLine(c, w, h, u, sx, sy); this.sheetDirty = false; return; }
+    if (this.picking) { this.drawLines(c, w, h, u, sx, sy); this.sheetDirty = false; return; }
     // the métro's lines, straight from station to station, with the line's number between two of its stops
     const at = new Map(this.map.stations.map((s) => [s.name, s]));
     for (const line of this.lines) {
@@ -652,35 +658,54 @@ export class MiniMap {
     this.sheetDirty = false;
   }
 
-  /** The overview as a métro map: the streets pale, one line across them, its stops named and ready to tap. */
-  private drawLine(c: CanvasRenderingContext2D, w: number, h: number, u: number, sx: (x: number) => number, sy: (y: number) => number) {
-    const { ref, from } = this.picking!, pts = this.stops(ref);
+  /** The overview as a métro map: the streets pale, the lines one can board across them, each in its ink with its
+   *  number at both ends, their stops named and ready to tap. A name that finds no room clear of the others is
+   *  left out (its stop is drawn smaller, and still taken by a tap): closer in, it has the room. */
+  private drawLines(c: CanvasRenderingContext2D, w: number, h: number, u: number, sx: (x: number) => number, sy: (y: number) => number) {
+    const { refs, from } = this.picking!, all = this.pickStops();
     c.fillStyle = `${PAPER}94`; c.fillRect(0, 0, w, h);
     c.lineJoin = 'round'; c.lineCap = 'round';
-    if (pts.length > 1) {
-      c.beginPath(); pts.forEach((s, i) => (i ? c.lineTo(sx(s.x), sy(s.y)) : c.moveTo(sx(s.x), sy(s.y))));
-      c.lineWidth = 9.5 * u; c.strokeStyle = INK; c.stroke();
-      c.lineWidth = 5.5 * u; c.strokeStyle = ACCENT; c.stroke();
-    }
-    // Each name goes where it is clearest of the line and of the names already set: to the right of its stop,
-    // above it, below it, to the left or at one of the four corners, whichever of those stays on the free part
-    // of the sheet and lies furthest from the line.
+    const runs = refs.map((ref) => this.stops(ref).map((s) => [sx(s.x), sy(s.y)] as [number, number]));
+    for (const pass of [0, 1]) runs.forEach((at, i) => {        // every casing first, then every line: a crossing shows no ink between two lines
+      if (at.length < 2) return;
+      c.beginPath(); at.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y)));
+      if (pass) { c.lineWidth = 5.5 * u; c.strokeStyle = LINE_INKS[i % LINE_INKS.length]; } else { c.lineWidth = 9.5 * u; c.strokeStyle = INK; }
+      c.stroke();
+    });
     const r = this.full.getBoundingClientRect(), b = this.pickStrip;
     const strip = b ? [(b.left - r.left - 6) * u, (b.top - r.top - 6) * u, (b.right - r.left + 6) * u, (b.bottom - r.top + 6) * u] : null;      // on the sheet
-    const at = pts.map((s) => [sx(s.x), sy(s.y)]);
-    const off = (px: number, py: number) => {              // how far a point lies from the line
+    const at = all.map((s) => [sx(s.x), sy(s.y)]);
+    const off = (px: number, py: number) => {              // how far a point lies from the lines
       let best = Infinity;
-      for (let i = 1; i < at.length; i++) {
-        const [ax, ay] = at[i - 1], ex = at[i][0] - ax, ey = at[i][1] - ay, l2 = ex * ex + ey * ey;
+      for (const run of runs) for (let i = 1; i < run.length; i++) {
+        const [ax, ay] = run[i - 1], ex = run[i][0] - ax, ey = run[i][1] - ay, l2 = ex * ex + ey * ey;
         const t = l2 > 0 ? Math.min(1, Math.max(0, ((px - ax) * ex + (py - ay) * ey) / l2)) : 0;
         best = Math.min(best, Math.hypot(px - ax - ex * t, py - ay - ey * t));
       }
       return best;
     };
-    const set: [number, number, number, number][] = [];   // the names set so far, as boxes
+    const set: [number, number, number, number][] = [];   // what is set so far (the lines' numbers, then the names), as boxes
+    // the number of each line, on a disc of its ink, past its last stop at either end (not where the rider stands)
+    const discs: [string, number, number, string][] = [];
+    runs.forEach((run, i) => {
+      const stops = this.stops(refs[i]);
+      for (const [end, next] of [[0, 1], [run.length - 1, run.length - 2]]) {
+        if (run.length < 2 || stops[end].name === from) continue;
+        const [x, y] = run[end], dx = x - run[next][0], dy = y - run[next][1], l = Math.hypot(dx, dy) || 1;
+        const cx = Math.min(w - 14 * u, Math.max(14 * u, x + (dx / l) * 21 * u)), cy = Math.min(h - 14 * u, Math.max(14 * u, y + (dy / l) * 21 * u));
+        discs.push([refs[i], cx, cy, LINE_INKS[i % LINE_INKS.length]]);
+        set.push([cx - 11 * u, cy - 11 * u, cx + 11 * u, cy + 11 * u]);
+      }
+    });
+    // Each name goes where it is clearest of the lines and of what is already set: to the right of its stop,
+    // above it, below it, to the left or at one of the four corners, whichever of those stays on the free part
+    // of the sheet and lies furthest from the lines. The rider's own station first, then the ends of the lines.
+    const ends = new Set(refs.flatMap((ref) => { const q = this.stops(ref); return q.length ? [q[0].name, q[q.length - 1].name] : []; }));
+    const order = all.map((_, i) => i).sort((p, q) => Number(all[q].name === from) - Number(all[p].name === from) || Number(ends.has(all[q].name)) - Number(ends.has(all[p].name)));
+    const named = new Set<number>();
     c.font = `bold ${13 * u}px Georgia,serif`; c.textAlign = 'left';
-    pts.forEach((s, i) => {
-      const [x, y] = at[i], here = s.name === from, width = c.measureText(s.name).width, half = 8 * u;
+    for (const i of order) {
+      const s = all[i], [x, y] = at[i], here = s.name === from, width = c.measureText(s.name).width, half = 8 * u;
       const mid = Math.min(w - width - 8 * u, Math.max(8 * u, x - width / 2));
       let best: [number, number] | null = null, score = -Infinity;
       const places = [[x + 15 * u, y], [mid, y - 21 * u], [mid, y + 22 * u], [x - 15 * u - width, y],
@@ -695,17 +720,23 @@ export class MiniMap {
         for (const [qx, qy] of at) if (qx > tx - 9 * u && qx < tx + width + 9 * u && Math.abs(qy - ty) < half + 9 * u) clear -= 1e3;   // on another stop's mark
         if (clear > score + 2 * u) { score = clear; best = [tx, ty]; }      // the earlier place wins unless a later one is clearly better
       }
+      if (score < -500 && !here && all.length > 3) continue;      // no room for it at this scale
       const [tx, ty] = best!;
+      named.add(i);
       set.push([tx, ty - half, tx + width, ty + half]);
       c.lineWidth = 4.5 * u; c.strokeStyle = PAPER; c.strokeText(s.name, tx, ty);
       c.fillStyle = here ? ACCENT : INK; c.fillText(s.name, tx, ty);
-    });
-    at.forEach(([x, y], i) => {                            // the stops themselves, over line and names
-      const here = pts[i].name === from;
-      c.beginPath(); c.arc(x, y, (here ? 9.5 : 8) * u, 0, 7); c.fillStyle = here ? ACCENT : PAPER; c.fill();
+    }
+    at.forEach(([x, y], i) => {                            // the stops themselves, over lines and names
+      const here = all[i].name === from;
+      c.beginPath(); c.arc(x, y, (here ? 9.5 : named.has(i) ? 8 : 6) * u, 0, 7); c.fillStyle = here ? ACCENT : PAPER; c.fill();
       c.lineWidth = 2.6 * u; c.strokeStyle = INK; c.stroke();
       if (here) { c.beginPath(); c.arc(x, y, 3.4 * u, 0, 7); c.fillStyle = PAPER; c.fill(); }
     });
+    for (const [ref, cx, cy, ink] of discs) {
+      c.beginPath(); c.arc(cx, cy, 11.4 * u, 0, 7); c.fillStyle = PAPER; c.fill();
+      lineDisc(c, ref, cx, cy, 10 * u, ink, PAPER);
+    }
     c.fillStyle = INK; c.textAlign = 'right'; c.font = `${11 * u}px Georgia,serif`; c.fillText('N ↑', w - 12 * u, 16 * u);
   }
 
