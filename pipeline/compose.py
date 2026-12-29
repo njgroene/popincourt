@@ -87,12 +87,19 @@ class Part:
         g = self.top["ground"]
         self.field = np.frombuffer((self.out / "cells" / g["file"]).read_bytes(), "<i2").reshape(g["ny"], g["nx"])
         self.gx0, self.gy0, self.res = g["x0"], g["y0"], g["res"]
+        # a river's lower quays have a second field, on a lattice of its own: the corners of the ground's squares
+        self.low, lg = None, g.get("low_grid")
+        if g.get("low") and lg:
+            self.low = np.frombuffer((self.out / "cells" / g["low"]).read_bytes(), "<i2").reshape(lg["ny"], lg["nx"])
+            self.lx0, self.ly0, self.lres = lg["x0"], lg["y0"], lg["res"]
 
-    def height(self, i, j):
-        """The part's heightfield at the points (i, j) of the city's lattice of `res` metres; None where it has none."""
-        a, b = i - int(round(self.gx0 / self.res)), j - int(round(self.gy0 / self.res))
-        ok = (a >= 0) & (a < self.field.shape[1]) & (b >= 0) & (b < self.field.shape[0])
-        return self.field[np.clip(b, 0, self.field.shape[0] - 1), np.clip(a, 0, self.field.shape[1] - 1)], ok
+    def height(self, i, j, low=False):
+        """The part's heightfield at the points (i, j) of the city's lattice of `res` metres, or that of its lower
+        quays on theirs; and where it has one."""
+        f, x0, y0, res = (self.low, self.lx0, self.ly0, self.lres) if low else (self.field, self.gx0, self.gy0, self.res)
+        a, b = i - int(round(x0 / res)), j - int(round(y0 / res))
+        ok = (a >= 0) & (a < f.shape[1]) & (b >= 0) & (b < f.shape[0])
+        return f[np.clip(b, 0, f.shape[0] - 1), np.clip(a, 0, f.shape[1] - 1)], ok
 
 
 def stale(parts: list[Part]) -> list[str]:
@@ -140,23 +147,35 @@ def _tally(tops: list[dict], key: str) -> dict:
 def _heights(parts, own, ox, oy):
     """The map's heightfield: every owned cell from its owner, the rest from whichever part reaches there. And the
     seams: along each edge two owners share, how far their grounds are apart."""
+    def joined(low):
+        some = [p for p in parts if not low or p.low is not None]
+        res = some[0].lres if low else some[0].res
+        n = int(round(CELL / res))
+        fields = [(p, (p.low, p.lx0, p.ly0) if low else (p.field, p.gx0, p.gy0)) for p in some]
+        i0 = min(int(round(x0 / res)) for _, (f, x0, y0) in fields)
+        j0 = min(int(round(y0 / res)) for _, (f, x0, y0) in fields)
+        i1 = max(int(round(x0 / res)) + f.shape[1] for _, (f, x0, y0) in fields)
+        j1 = max(int(round(y0 / res)) + f.shape[0] for _, (f, x0, y0) in fields)
+        ii, jj = np.meshgrid(np.arange(i0, i1), np.arange(j0, j1))
+        field, done = np.zeros(ii.shape, "<i2"), np.zeros(ii.shape, bool)
+        for p in some:                                    # beyond the owned cells: the first part that reaches
+            z, ok = p.height(ii, jj, low)
+            take = ok & ~done
+            field[take], done[take] = z[take], True
+        for (ix, iy), k in own.items():
+            if low and parts[k].low is None:
+                continue
+            a, b = ix * n - i0, iy * n - j0
+            sl = (slice(max(b, 0), max(b + n + 1, 0)), slice(max(a, 0), max(a + n + 1, 0)))
+            if not ii[sl].size:
+                continue
+            z, ok = parts[k].height(ii[sl], jj[sl], low)
+            field[sl] = np.where(ok, z, field[sl])
+        return field, {"x0": round(i0 * res, 3), "y0": round(j0 * res, 3), "res": res, "nx": int(field.shape[1]), "ny": int(field.shape[0])}
     res = parts[0].res
     n = int(round(CELL / res))
-    i0 = min(int(round(p.gx0 / res)) for p in parts)
-    j0 = min(int(round(p.gy0 / res)) for p in parts)
-    i1 = max(int(round(p.gx0 / res)) + p.field.shape[1] for p in parts)
-    j1 = max(int(round(p.gy0 / res)) + p.field.shape[0] for p in parts)
-    ii, jj = np.meshgrid(np.arange(i0, i1), np.arange(j0, j1))
-    field, done = np.zeros(ii.shape, "<i2"), np.zeros(ii.shape, bool)
-    for p in parts:                                       # beyond the owned cells: the first part that reaches
-        z, ok = p.height(ii, jj)
-        take = ok & ~done
-        field[take], done[take] = z[take], True
-    for (ix, iy), k in own.items():
-        a, b = ix * n - i0, iy * n - j0
-        sl = (slice(max(b, 0), b + n + 1), slice(max(a, 0), a + n + 1))
-        z, ok = parts[k].height(ii[sl], jj[sl])
-        field[sl] = np.where(ok, z, field[sl])
+    field, at = joined(False)
+    lower, low_at = joined(True) if any(p.low is not None for p in parts) else (None, None)
     seams = []
     for (ix, iy), k in own.items():
         for dx, dy in ((1, 0), (0, 1)):
@@ -176,7 +195,7 @@ def _heights(parts, own, ox, oy):
                               "max_m": round(float(d.max()), 2), "mean_m": round(float(d.mean()), 3),
                               "at": [round(float(i[both][w] * res), 1), round(float(j[both][w] * res), 1)]})
     return field, {"file": "ground.bin", "format": "int16 little-endian, centimetres, row-major from south-west",
-                   "x0": round(i0 * res, 3), "y0": round(j0 * res, 3), "res": res, "nx": int(field.shape[1]), "ny": int(field.shape[0])}, seams
+                   **at, **({"low": "low.bin", "low_grid": low_at} if lower is not None else {})}, seams, lower
 
 
 def gather_name(ix, iy) -> str:
@@ -303,8 +322,10 @@ def run() -> dict:
         if f.name not in kept:
             f.unlink()
 
-    field, ground, seams = _heights(parts, own, ox, oy)
+    field, ground, seams, lower = _heights(parts, own, ox, oy)
     (OUT / "cells" / "ground.bin").write_bytes(field.astype("<i2").tobytes())
+    if lower is not None:
+        (OUT / "cells" / "low.bin").write_bytes(lower.astype("<i2").tobytes())
 
     tops = [p.top for p in parts]
     st = area.get("start") or {}
@@ -324,7 +345,7 @@ def run() -> dict:
         "gate_leaf": tops[0]["gate_leaf"], "flyover": area.get("flyover") or [],
         "shops": _tally(tops, "shops"), "life_rows": _tally(tops, "life_rows"),
         "bounds": [_rings(shapely.affinity.translate(q, -ox, -oy)) for q in _polys(walk)],
-        "water": joined("water"), "closed": joined("closed"), "quays": joined("quays"), "banks": _tally(tops, "banks"),
+        "water": joined("water"), "closed": joined("closed"), "quays": joined("quays"), "low": joined("low"), "banks": _tally(tops, "banks"),
         "parts": {p.name: built[p.name] for p in parts},
     }
     index = gather.write(OUT, INTERIM, sides, top)

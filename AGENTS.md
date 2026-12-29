@@ -14,7 +14,7 @@ A person can start you with one line, for example:
 
 | | |
 |---|---|
-| **Yours** | the area's config file, running steps, re-running a step that failed, repairing what a step reports as repairable, the order of work, a hand model for every bridge (rule 9) and every railway station (the station rule, below), the check of every garden against the City's registers (the garden rule, below), small fixes to the pipeline when a new area shows a fault in it |
+| **Yours** | the area's config file, running steps, re-running a step that failed, repairing what a step reports as repairable, the order of work, a hand model for every bridge (rule 9) and every railway station (the station rule, below), an entry for every stairway of a river's lower quays ("A river", below), the check of every garden against the City's registers (the garden rule, below), small fixes to the pipeline when a new area shows a fault in it |
 | **The person's** | agreeing to a download plan; every decision gate (`review`); whether to write a hand model for a landmark; whether a bridge may be left without one (`leave:` in `config/bridges.yaml`); pushing, deploying, opening a pull request; anything that adds a data source or a host |
 
 Rules that hold whatever you are asked, short of the person changing them in so many words:
@@ -229,13 +229,37 @@ a boules ground) by day, and stand at a gate after closing.
 
 Round a stretch of water of 2 ha or more (the Seine, a dock) the export draws the banks on two levels by itself:
 the street, a quay wall with a stone parapet, the lower quay, the water (`terrain.banks`;
-[docs/PIPELINE.md](docs/PIPELINE.md), "The river's banks"). The lower quays are drawn and closed to the walker,
-as railway land is. After a build walk each quay street (it must run level, with the river to be seen over the
-parapet, and never slide down to the water), look at each bridge's abutments against the walls, and at the
-banks from a bridge: a wall that zigzags, a street that dips, ground showing in the water are faults of the
-rule, to fix there. A footway over a lock, between two lower quays, is noted by the path check and owed no
-crossing. A park or a garden whose lawns the street plan borders with rows of posts gets those rows as low
-borders; a garden nobody can get into is named by the path check with the reason.
+[docs/PIPELINE.md](docs/PIPELINE.md), "The river's banks"). Where no lower quay lies between, the same parapet
+runs along the water's edge. The lower quays are walked: by their ramps, which are in the ground, and by their
+stairways, and **every stairway gets an entry by hand** in `config/stairs.yaml`, as a bridge gets a file. That is
+your work:
+
+```
+AREA=<name> uv run python -m pipeline.stairs                       # every stairway, and what it stands as
+AREA=<name> uv run python -m pipeline.stairs draft [<way id> ...]  # first entries, measured in the LiDAR returns
+AREA=<name> uv run python -m pipeline.stairs plan <way id> ...     # the returns round each, in plan and in section
+```
+
+A draft is not finished. The report's `water` line names each stairway that was not drawn, with the rise the
+drawn ground has between its two ends: a line drawn foot first, one that stops short of the street or of the quay,
+half of a flight that OpenStreetMap maps in two pieces. Correct the entry on its plan (the line from a step onto
+the street to a step onto the quay, the top first; the landings; which side is the quay wall and which a parapet
+over the drop; `enter: left` or `right` for the usual flight along the wall that one comes onto sideways through a
+gap in the parapet; `top: street`, with `head: N`, for one whose first metres are cut into the pavement), build, look at each from the street, from the quay and on foot, and take `draft: true` out.
+`leave:` in that file, with the reason, is for a stairway that is not one of the quays' (steps down into a
+monument, into the water).
+
+Boats are set out by rule where OpenStreetMap maps a port or a pier, and the booksellers' boxes on the parapets
+of the quays that `config/bookstalls.yaml` names; neither is a survey, and nothing on them is lettered.
+
+After a build walk each quay street (it must run level, with the river to be seen over the parapet, and never
+slide down to the water), go down each stairway and each ramp and along the quay under a bridge, look at each
+bridge's abutments against the walls and through its arches from the water (`node scripts/shot.mjs` with a
+negative eye height), and at the banks from a bridge: a wall that zigzags, a street that dips, ground showing in
+the water, an arch one cannot see through are faults of the rule, to fix there. `node scripts/quays.mjs` walks
+every stairway down and up again. A footway over a lock, between two lower quays, is noted by the path check and
+owed no crossing. A park or a garden whose lawns the street plan borders with rows of posts gets those rows as
+low borders; a garden nobody can get into is named by the path check with the reason.
 
 ### 6. Read the report, and pass it on
 
@@ -258,6 +282,7 @@ found. Give the person the whole table, not a summary of it, then deal with each
 | `landmarks`: a town hall on its fitted model | tell the person; write `config/landmarks/<name>.yaml` only if they ask (examples in that folder) |
 | `parks`: gardens fenced on the register's word, gates set by rule, a garden of the register not on the map | the garden rule: "Parks and gardens" above. Settle each, or pass on what stays open |
 | `landmarks`: a railway station with no hand model | write it: "Railway stations" below. The run goes on without it, but the area is not finished |
+| `stairs`: a stairway with no entry, or still a draft; `water`: a stairway not drawn | "A river" above: draft it, correct it on its plan, look at it |
 | `review`: periods wait for a decision | step 8 |
 | `pathcheck`: a target not reached, a street cut off | the outline probably runs along a street: move its edge and run again |
 | a step `failed` | read the error in the report, fix it, run the pipeline again |
@@ -274,6 +299,7 @@ node scripts/metro.mjs <outdir> <name>             # a ride on the métro (skip 
 node scripts/markets.mjs <outdir> <name>           # open-air markets (skip if it has none)
 node scripts/life.mjs <outdir> <name>              # the street life: cars, buses, cyclists, walkers
 node scripts/parks.mjs <outdir> <name>             # the parks: their fences, their gates open by day and shut at night
+node scripts/quays.mjs <outdir> <name>             # a river's lower quays: every stairway walked down and up (skip if it has none)
 node scripts/sound.mjs <outdir> <name>             # the sound: steps, traffic, rain, birds, the button
 node scripts/clock.mjs <outdir> <name>             # the one clock
 node scripts/hours.mjs <outdir> <name>             # opening hours

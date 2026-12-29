@@ -64,7 +64,8 @@ class Raster:
         # trees and street furniture, grown by the player's radius like the buildings
         for x, y, r, *_ in col.get("trees", []) + col.get("posts", []):
             d.polygon(self.px(Point(x, y).buffer(max(r, 0.15) + RADIUS, quad_segs=3).exterior.coords), fill=0, outline=0)
-        for ring in col.get("solids", []):
+        # (with the sides of a bridge over a river's lower quay: on this one sheet the quay is cut at each bridge)
+        for ring in col.get("solids", []) + col.get("over", []):
             if len(ring) < 3:                                   # a wall given as a line: the sides of a bridge
                 from shapely.geometry import LineString
                 self._block(d, LineString(ring).buffer(RADIUS, cap_style="flat"))
@@ -342,6 +343,48 @@ def run() -> dict:
         wet += int((ra.walk & ra.mask(Polygon(poly[0], poly[1:]).buffer(-1.0))).sum())
     if wet:
         issues.found("water_walked", f"{wet * RES * RES:.0f} m2 of open water can be walked on", todo="a fault of the export: collision.json `water`", step="pathcheck")
+
+    # ---- a river's lower quays: every stairway is walked from its top to its foot, and the quays are reached
+    flights: dict = {}
+    for d in index.get("decks", []):
+        if str(d.get("name", "")).startswith("stairs "):
+            flights.setdefault(d["name"], []).append(d)
+    if flights:
+        res["stairs"] = {}
+        for name, pieces in flights.items():
+            whole = shapely.union_all([Polygon(pc["ring"]).buffer(0.05) for pc in pieces])
+            end = lambda pc, a: Point(pc["o"][0] + pc["u"][0] * a, pc["o"][1] + pc["u"][1] * a)
+            top, foot = end(pieces[0], pieces[0]["profile"][0][0]), end(pieces[-1], pieces[-1]["profile"][-1][0])
+            if not all(ra.inside[ra.cell(q.x, q.y)] for q in (top, foot)):   # beyond the outline, in the ground drawn round the area: not this check's
+                continue
+            on = ra.walk & ra.mask(whole.buffer(1.5))
+            lab, _ = ndimage.label(on, structure=np.ones((3, 3)))
+            zones = [on & ra.mask(q.buffer(1.6)) for q in (top, foot)]
+            through = (set(np.unique(lab[zones[0]])) & set(np.unique(lab[zones[1]]))) - {0}
+            ok = bool(through and any((reach & (lab == i)).any() for i in through))
+            res["stairs"][name.split(" ")[1]] = ok
+            if not ok:
+                issues.found("stairs_not_walked", f"the stairway way {name.split(' ')[1]} of the lower quays is not walked from its top to its foot"
+                             + ("" if through else ": something stands across it, or it is too narrow between its sides"), where=(top.x + ox, top.y + oy),
+                             todo="look at it in the viewer and correct its entry in config/stairs.yaml (its line, its width, its sides)", step="pathcheck")
+    if col.get("quays"):
+        res["quays"] = {"m2": 0, "reached_m2": 0, "out_of_reach": []}
+        for q in col["quays"]:
+            g = Polygon(q[0], q[1:]).buffer(0)
+            m = ra.walk & ra.mask(g)
+            if m.sum() * RES * RES < 40:
+                continue
+            got = float((m & reach).sum()) * RES * RES
+            res["quays"]["m2"] += round(float(m.sum()) * RES * RES)
+            res["quays"]["reached_m2"] += round(got)
+            if got < 0.3 * m.sum() * RES * RES:
+                c = g.representative_point()
+                res["quays"]["out_of_reach"].append([round(c.x), round(c.y), round(float(m.sum()) * RES * RES)])
+        if res["quays"]["out_of_reach"]:
+            far = res["quays"]["out_of_reach"]
+            issues.found("quay_not_reached", f"{len(far)} stretch(es) of lower quay ({sum(v[2] for v in far)} m2) are not reached on this check, which cuts the quays at each "
+                         "bridge: no ramp or stairway of their own comes down to them (one may still walk there under a bridge)",
+                         where=(far[0][0] + ox, far[0][1] + oy), n=len(far), step="pathcheck")
 
     # ---- every park behind a fence is walked into through one of its gates
     pk = OUT / "parks.json"

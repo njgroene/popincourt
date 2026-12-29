@@ -140,8 +140,12 @@ def steps() -> list[dict]:
         q = (_json(OUT / "cells" / "index.json") if (OUT / "cells" / "index.json").exists() else {}).get("banks") or {}
         if q.get("lower_quays_m2"):
             made += (f"; the river's banks on two levels: {q['lower_quays_m2'] / 10000:.1f} ha of lower quays, {q['wall_m']} m of quay wall with a parapet "
-                     f"({q['wall_mean_m']} m high on average, {q['wall_max_m']} at most), {q['barrier_m']} m of barrier where a ramp or a stair goes down")
-            return made, OK, "the lower quays are drawn and seen from above; the walker does not go down to them yet"
+                     f"({q['wall_mean_m']} m high on average, {q['wall_max_m']} at most)"
+                     + (f", of which {q['shore_m']} m where the street stands straight over the water" if q.get("shore_m") else "")
+                     + (f"; the walker goes down by the ramps and by {q['stairways']} stairway(s)" if "stairways" in q else "")
+                     + (f"; {q['bookstalls']} booksellers' boxes on the parapets, {q['bookstalls_open']} of them open" if q.get("bookstalls") else ""))
+            flat = q.get("stairways_level") or {}
+            return made, OK, (f"{len(flat)} stairway(s) not drawn, the ground at their two ends being drawn at one level: " + ", ".join(f"way {w}" for w in list(flat)[:8]) if flat else "")
         return made, OK, ""
 
     def railway():
@@ -295,6 +299,10 @@ def steps() -> list[dict]:
         made = f"{p['reachable_fraction_of_walkable']:.0%} of the open ground reached on foot from the start; {len(p['walk_m']) - len(inf)} of {len(p['walk_m'])} targets reached"
         if p.get("bridges"):
             made += f"; {sum(p['bridges'].values())} of {len(p['bridges'])} bridges crossed"
+        if p.get("stairs"):
+            made += f"; {sum(p['stairs'].values())} of {len(p['stairs'])} quay stairways walked"
+        if (p.get("quays") or {}).get("m2"):
+            made += f"; {p['quays']['reached_m2'] / max(p['quays']['m2'], 1):.0%} of the lower quays reached"
         return made, (OK if p["ok"] else LOOK), ("the check FAILED" + (f": not reached: {', '.join(inf)}" if inf else ": less than half the ground is reachable") if not p["ok"] else "")
 
     def viewpoints():
@@ -360,6 +368,23 @@ def steps() -> list[dict]:
                                      "not in the register: " + ", ".join(a["not_in_the_register"][:8]) if a.get("not_in_the_register") else "") if x)
         return made, OK, note
 
+    def stairs():
+        s = _json(INTERIM / "stairs_stats.json")
+        if not (s["stairways"] or s["missing"] or s["left"] or s["ruled_out"]):
+            return "no lower quay in the area, or no stairway down to one", OK, ""
+        made = f"{s['stairways']} stairway(s) of the lower quays from their entries in config/stairs.yaml"
+        note = "; ".join(x for x in (f"{len(s['drafts'])} still drafts, to look at" if s["drafts"] else "",
+                                     f"{len(s['missing'])} with no entry, not drawn" if s["missing"] else "",
+                                     f"{len(s['left']) + len(s['ruled_out'])} left out (by hand or by rule)" if s["left"] or s["ruled_out"] else "") if x)
+        return made, LOOK if s["drafts"] or s["missing"] else OK, note
+
+    def boats():
+        s = _json(INTERIM / "boats_stats.json")["boats"]
+        names = {"pier": "floating pier(s)", "peniche": "barge(s)", "barque": "barque(s)", "cruiser": "cabin cruiser(s)", "sail": "sailing boat(s)"}
+        if not s:
+            return "no port or pier mapped on the area's water", OK, ""
+        return "moored by rule where OpenStreetMap maps a port or a pier: " + ", ".join(f"{n} {names.get(k, k)}" for k, n in sorted(s.items(), key=lambda x: -x[1])), OK, ""
+
     def playgrounds():
         s = _json(INTERIM / "playgrounds_stats.json")
         if not s["grounds"]:
@@ -383,7 +408,7 @@ def steps() -> list[dict]:
                "volumes": (volumes, INTERIM / "volumes_alignment.json"), "heights": (heights, INTERIM / "heights_stats.json"),
                "infill": (infill, INTERIM / "infill.gpkg"), "roofs": (roofs, INTERIM / "roofs.json"), "trees": (trees, INTERIM / "trees.gpkg"),
                "furniture": (furniture, INTERIM / "furniture_stats.json"), "groundcover": (groundcover, INTERIM / "groundcover_stats.json"),
-               "parks": (parks, INTERIM / "parks_stats.json"), "playgrounds": (playgrounds, INTERIM / "playgrounds_stats.json"), "water": (water, INTERIM / "water_stats.json"), "railway": (railway, INTERIM / "railway_stats.json"),
+               "parks": (parks, INTERIM / "parks_stats.json"), "playgrounds": (playgrounds, INTERIM / "playgrounds_stats.json"), "stairs": (stairs, INTERIM / "stairs_stats.json"), "boats": (boats, INTERIM / "boats_stats.json"), "water": (water, INTERIM / "water_stats.json"), "railway": (railway, INTERIM / "railway_stats.json"),
                "bridges": (bridges, INTERIM / "bridges_stats.json"), "shops": (shops, INTERIM / "shops_stats.json"), "hours": (hours, INTERIM / "hours_stats.json"), "eras": (eras, INTERIM / "eras_stats.json"), "fronts": (fronts, INTERIM / "fronts_stats.json"), "reference": (reference, area.RAW_AREA / "reference" / "index.json"),
                "streetlife": (streetlife, INTERIM / "streetlife.gpkg"), "statues": (statues, INTERIM / "statues_stats.json"),
                "landmarks": (landmarks, INTERIM / "landmarks_stats.json"), "export": (export, OUT / "cells" / "index.json"),

@@ -40,7 +40,7 @@ def write(out: Path, interim: Path, sides: list[dict], top: dict) -> dict:
     """Write the map's files under `out` (and its counts under `interim`) from the cells' side files, in the
     order given, and what is not a cell's (`top`). Returns the index."""
     entries, tables, places, lamps, parks, decks, lit = [], [], [], [], [], [], []
-    col = {"buildings": [], "trees": [], "posts": [], "solids": [], "timed": [], "metro": []}
+    col = {"buildings": [], "trees": [], "posts": [], "solids": [], "timed": [], "metro": [], "over": [], "under": []}
     counts: dict = {k: {} for k in COUNTS}
     at = {"blind": [], "plaque": [], "steep": []}
     seats = []
@@ -60,6 +60,8 @@ def write(out: Path, interim: Path, sides: list[dict], top: dict) -> dict:
         col["solids"] += s["solids"] + s.get("walls", [])
         for k in ("buildings", "trees", "posts", "metro"):
             col[k] += s[k]
+        for k in ("over", "under"):
+            col[k] += s.get(k, [])
         seats += [[x, y, z, face, first + row if row > 0 else row, cover, side]
                   for x, y, z, face, row, cover, side in s.get("seats", [])]
         lamps += s["lamps"]
@@ -140,8 +142,13 @@ def write(out: Path, interim: Path, sides: list[dict], top: dict) -> dict:
         "water": top["water"],
         # railway land: closed to the walker like the water, and crossed by the bridges cut out of it
         "closed": top["closed"],
-        # of the closed land, a river's lower quays (closed for now; not a railway's)
+        # a river's lower quays: walked on, at the level of the second heightfield (cells/index.json, ground.low)
         "quays": top.get("quays", []),
+        # where the ground has that second level (the quays with their rim in the water)
+        "low": top.get("low", []),
+        # walls on one level only: `over`, the sides of a bridge that passes over a lower quay (to who is on the bridge);
+        # `under`, the quay wall and the water's edge under a bridge (to who is on the quay)
+        "over": col["over"], "under": col["under"],
         "buildings": col["buildings"]}, separators=(",", ":")))
     (out / "cells" / "index.json").write_text(json.dumps(index, indent=1))
     return index

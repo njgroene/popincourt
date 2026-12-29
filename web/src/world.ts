@@ -10,7 +10,7 @@ interface Index {
   title?: string;
   cells: CellEntry[];
   start: { x: number; y: number; yaw?: number };
-  ground: { file: string; x0: number; y0: number; res: number; nx: number; ny: number };
+  ground: { file: string; x0: number; y0: number; res: number; nx: number; ny: number; low?: string; low_grid?: { x0: number; y0: number; res: number; nx: number; ny: number } };
   /** Walked surfaces that are not the ground (a bridge): inside `ring` the height is `profile` read at the
    *  distance along `u` from `o`. Heights like the ground's, metres above the origin's ground. */
   decks?: Deck[];
@@ -28,6 +28,8 @@ export class World {
   loadedTriangles = 0;
   private cells: State[] = [];
   private ground!: Int16Array;
+  private low: Int16Array | null = null;             // a river's lower quays: their level, at the corners of the squares they are drawn on
+  private quays: { box: [number, number, number, number]; rings: [number, number][][] }[] = [];
   private loading = 0;
 
   constructor(private app: pc.AppBase, private base: string, private material: pc.Material, private ver = '') {}
@@ -36,6 +38,7 @@ export class World {
     this.index = await (await fetch(`${this.base}cells/index.json${this.ver}`)).json();
     const g = await (await fetch(`${this.base}cells/${this.index.ground.file}${this.ver}`)).arrayBuffer();
     this.ground = new Int16Array(g);
+    if (this.index.ground.low && this.index.ground.low_grid) this.low = new Int16Array(await (await fetch(`${this.base}cells/${this.index.ground.low}${this.ver}`)).arrayBuffer());
     for (const d of this.index.decks ?? []) {
       const xs = d.ring.map((p) => p[0]), ys = d.ring.map((p) => p[1]);
       d.box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
@@ -43,37 +46,86 @@ export class World {
     this.cells = this.index.cells.map((entry) => ({ entry, status: 'idle' as const }));
   }
 
-  /** Height of a bridge's deck under (x, y), or null when no deck is there. */
-  private deckAt(x: number, y: number): number | null {
+  private static inRing(ring: [number, number][], x: number, y: number): boolean {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, yi] = ring[i], [xj, yj] = ring[j];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+
+  /** Heights of the decks under (x, y): a bridge's, a stairway's; none where no deck is. */
+  private decksAt(x: number, y: number, first = false): number[] {
+    const out: number[] = [];
     for (const d of this.index.decks ?? []) {
       const b = d.box!;
-      if (x < b[0] || x > b[2] || y < b[1] || y > b[3]) continue;
-      let inside = false;
-      for (let i = 0, j = d.ring.length - 1; i < d.ring.length; j = i++) {
-        const [xi, yi] = d.ring[i], [xj, yj] = d.ring[j];
-        if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-      }
-      if (!inside) continue;
+      if (x < b[0] || x > b[2] || y < b[1] || y > b[3] || !World.inRing(d.ring, x, y)) continue;
       const s = (x - d.o[0]) * d.u[0] + (y - d.o[1]) * d.u[1], p = d.profile;
-      if (s <= p[0][0]) return p[0][1];
-      for (let k = 1; k < p.length; k++) {
-        if (s <= p[k][0]) return p[k - 1][1] + ((p[k][1] - p[k - 1][1]) * (s - p[k - 1][0])) / Math.max(p[k][0] - p[k - 1][0], 1e-6);
+      let h = p[p.length - 1][1];
+      if (s <= p[0][0]) h = p[0][1];
+      else for (let k = 1; k < p.length; k++) {
+        if (s <= p[k][0]) { h = p[k - 1][1] + ((p[k][1] - p[k - 1][1]) * (s - p[k - 1][0])) / Math.max(p[k][0] - p[k - 1][0], 1e-6); break; }
       }
-      return p[p.length - 1][1];
+      out.push(h);
+      if (first) break;
+    }
+    return out;
+  }
+
+  private sample(g: Int16Array, x: number, y: number): number {
+    const { x0, y0, res, nx, ny } = this.index.ground;
+    const fx = Math.min(Math.max((x - x0) / res, 0), nx - 1.001), fy = Math.min(Math.max((y - y0) / res, 0), ny - 1.001);
+    const ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;
+    const a = g[iy * nx + ix], b = g[iy * nx + ix + 1], c = g[(iy + 1) * nx + ix], d = g[(iy + 1) * nx + ix + 1];
+    return ((a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty) / 100;
+  }
+
+  /** The lower quays' level at (x, y): read on the two flat triangles of the square it is drawn on (the export's
+   *  `_facets`), so that one stands on the drawn quay to the centimetre, however rough its sheet is beside a wall. */
+  private facet(g: Int16Array, x: number, y: number): number {
+    const { x0, y0, res, nx, ny } = this.index.ground.low_grid!;
+    const u = Math.min(Math.max((x - x0) / res, 0), nx - 1.001), v = Math.min(Math.max((y - y0) / res, 0), ny - 1.001);
+    const i = Math.floor(u), j = Math.floor(v), fx = u - i, fy = v - j;
+    const z00 = g[j * nx + i], z10 = g[j * nx + i + 1], z01 = g[(j + 1) * nx + i], z11 = g[(j + 1) * nx + i + 1];
+    return (fx + fy <= 1 ? z00 + fx * (z10 - z00) + fy * (z01 - z00) : z11 + (1 - fx) * (z01 - z11) + (1 - fy) * (z10 - z11)) / 100;
+  }
+
+  /** Height of the street's level (metres above the origin's ground) at local x, y: a bridge's deck where there is
+   *  one, else the ground, bilinear. What drives and walks by itself goes by this: it stays up on the streets. */
+  groundAt(x: number, y: number): number {
+    const deck = this.decksAt(x, y, true);
+    return deck.length ? deck[0] : this.sample(this.ground, x, y);
+  }
+
+  /** Where the ground has a second level under the streets': a river's lower quays (collision.json, `low`). */
+  setLow(polys: [number, number][][][]) {
+    this.quays = polys.map((rings) => {
+      const xs = rings[0].map((p) => p[0]), ys = rings[0].map((p) => p[1]);
+      return { box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as [number, number, number, number], rings };
+    });
+  }
+
+  /** The level of the lower quay at (x, y), or null where there is none. */
+  lowAt(x: number, y: number): number | null {
+    if (!this.low) return null;
+    for (const q of this.quays) {
+      if (x < q.box[0] || x > q.box[2] || y < q.box[1] || y > q.box[3]) continue;
+      if (World.inRing(q.rings[0], x, y) && !q.rings.slice(1).some((h) => World.inRing(h, x, y))) return this.facet(this.low, x, y);
     }
     return null;
   }
 
-  /** Height of what the walker stands on (metres above the origin's ground) at local x, y: a bridge's deck
-   *  where there is one, else the ground, bilinear. */
-  groundAt(x: number, y: number): number {
-    const deck = this.deckAt(x, y);
-    if (deck !== null) return deck;
-    const { x0, y0, res, nx, ny } = this.index.ground;
-    const fx = Math.min(Math.max((x - x0) / res, 0), nx - 1.001), fy = Math.min(Math.max((y - y0) / res, 0), ny - 1.001);
-    const ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy, g = this.ground;
-    const a = g[iy * nx + ix], b = g[iy * nx + ix + 1], c = g[(iy + 1) * nx + ix], d = g[(iy + 1) * nx + ix + 1];
-    return ((a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty) / 100;
+  /** Height of what the walker stands on, who stood at the height `from` a moment ago (null: has just been set down
+   *  there). On a lower quay it is the quay, and a deck only when it is at hand: a bridge that passes a storey
+   *  overhead is not stood on, a stairway's treads are. Elsewhere as groundAt. */
+  standAt(x: number, y: number, from: number | null): number {
+    const low = this.lowAt(x, y), decks = this.decksAt(x, y);
+    const base = low ?? this.sample(this.ground, x, y);
+    if (!decks.length) return base;
+    if (from === null) return low === null ? decks[0] : Math.max(...decks);
+    const near = decks.reduce((a, b) => (Math.abs(b - from) < Math.abs(a - from) ? b : a));
+    return low !== null && near > from + 2.2 ? low : near;
   }
 
   get counts() {

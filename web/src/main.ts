@@ -83,6 +83,7 @@ async function main() {
   const base = `${import.meta.env.BASE_URL}data/${area.name}/`;
   const world = new World(app, base, look.meshMaterial, ver);
   const [collision] = await Promise.all([Collision.load(`${base}collision.json${ver}`), world.init()]);
+  world.setLow(collision.shapes.low ?? []);
   if (world.index.title) document.title = world.index.title;   // the area names the page
   const mapData: MapData = await fetch(`${base}minimap.json${ver}`).then((r) => r.json());
   fetch(`${base}lettering.json${ver}`).then((r) => (r.ok ? r.json() : null)).then((f) => f && look.setLettering(f)).catch(() => {});
@@ -98,6 +99,8 @@ async function main() {
   controls.yaw = (num('yaw', world.index.start.yaw ?? 20) * Math.PI) / 180;     // degrees, 0 = north, positive = towards west
   controls.pitch = (num('pitch', 0) * Math.PI) / 180;
   let standZ: number | null = null;
+  // on a river's lower quay: the walls that are walls there, and not those of the bridge overhead (collision.ts)
+  const down = () => { const low = world.lowAt(px, py); return low !== null && standZ !== null && standZ - low < 1.5; };
   // A tab left open, or one a phone brings back from memory, never starts again and so never asks which build is
   // published. Ask each time the page comes back to the front; a newer build is opened where the walker stands.
   const renew = async () => {
@@ -121,10 +124,10 @@ async function main() {
   const arrive = metro?.station(params.get('station'));
   if (arrive && !params.has('x')) { px = arrive.at[0]; py = arrive.at[1]; if (!params.has('yaw')) controls.yaw = (arrive.at[2] * Math.PI) / 180; }
   [px, py] = collision.move(px, py, 0, 0, RADIUS);
-  minimap.onTeleport = (x, y) => { [px, py] = collision.move(x, y, 0, 0, RADIUS); world.update(px, py); };
+  minimap.onTeleport = (x, y) => { [px, py] = collision.move(x, y, 0, 0, RADIUS); standZ = null; world.update(px, py); };
   if (metro) {
     metro.onRide = (s) => {
-      [px, py] = collision.move(s.at[0], s.at[1], 0, 0, RADIUS);
+      [px, py] = collision.move(s.at[0], s.at[1], 0, 0, RADIUS); standZ = null;
       controls.yaw = (s.at[2] * Math.PI) / 180; controls.pitch = 0;
       world.update(px, py);
       if (minimap.open) minimap.toggle();
@@ -212,7 +215,9 @@ async function main() {
   (window as never as Record<string, unknown>).__mapAt = (x: number, y: number) => minimap.screenOf(x, y);                        // for the métro test
   (window as never as Record<string, unknown>).__turn = (deg: number) => { controls.yaw = (deg * Math.PI) / 180; };   // for the walking test
   (window as never as Record<string, unknown>).__life = () => life.all;                                       // for the street life test
-  (window as never as Record<string, unknown>).__place = (x: number, y: number) => { [px, py] = [x, y]; vx = vy = 0; };
+  (window as never as Record<string, unknown>).__place = (x: number, y: number) => { [px, py] = [x, y]; vx = vy = 0; standZ = null; };
+  // for the check scripts: what the ground is at a place, on each of its levels, for one who stands at `from`
+  (window as never as Record<string, unknown>).__levels = (x: number, y: number, from: number | null) => ({ low: world.lowAt(x, y), ground: world.groundAt(x, y), stand: world.standAt(x, y, from) });
   let flyLast: number | null = null;
   app.on('update', (dt: number) => {
     dt = Math.min(dt, 0.1);
@@ -232,7 +237,7 @@ async function main() {
     if (!wx && !wy && Math.hypot(vx, vy) < 0.05) vx = vy = 0;
     const dx = vx * dt, dy = vy * dt;
     if (dx || dy) {
-      const [qx, qy] = collision.move(px, py, dx, dy, RADIUS);
+      const [qx, qy] = collision.move(px, py, dx, dy, RADIUS, down());
       // against a wall the pace along it is kept and the pace into it is lost: one slides, and does not push on
       if (dt > 0) { vx = (qx - px) / dt; vy = (qy - py) / dt; }
       [px, py] = [qx, qy];
@@ -251,20 +256,20 @@ async function main() {
     } else {
       // the height the walker stands at follows the ground and the steps of a bridge without jolts; a jump further than a
       // flight of steps is a teleport and is taken at once
-      const under = world.groundAt(px, py);
+      const under = world.standAt(px, py, standZ);
       standZ = standZ === null || Math.abs(under - standZ) > 2.5 ? under : standZ + (under - standZ) * Math.min(1, dt * 10);
       camera.setPosition(px, standZ + eye, -py);
       camera.setEulerAngles((controls.pitch * 180) / Math.PI, (controls.yaw * 180) / Math.PI, 0);
     }
 
-    { const out = life.push(px, py); if (out) [px, py] = collision.move(out[0], out[1], 0, 0, RADIUS); }
+    { const out = life.push(px, py); if (out) [px, py] = collision.move(out[0], out[1], 0, 0, RADIUS, down()); }
     parks.update(dt, px, py);
-    if (frames % 12 === 0 && hours) { const out = hours.update(px, py); if (out) [px, py] = collision.move(out[0], out[1], 0, 0, RADIUS); }
+    if (frames % 12 === 0 && hours) { const out = hours.update(px, py); if (out) [px, py] = collision.move(out[0], out[1], 0, 0, RADIUS, down()); }
     life.update(dt, px, py, fly ? flyPose(flyManual ?? flyClock).yaw : controls.yaw);
     sound.update(dt, px, py, controls.yaw, life.heard, sky.weather, sky.state.night, life.traffic);
     if (!fly) minimap.update(px, py, controls.yaw);
     if (metro && frames % 12 === 0) metro.update(px, py);
-    if (frames % 12 === 6) { const out = markets.update(px, py); if (out) [px, py] = collision.move(out[0], out[1], 0, 0, RADIUS); }
+    if (frames % 12 === 6) { const out = markets.update(px, py); if (out) [px, py] = collision.move(out[0], out[1], 0, 0, RADIUS, down()); }
 
     streamTimer -= fly && flyManual !== null ? 0.05 : dt;      // a flight set frame by frame streams by the frame, whatever the film's time
     if (streamTimer <= 0) { world.update(px, py); streamTimer = 0.25; }

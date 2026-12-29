@@ -55,6 +55,8 @@ STEPS = [
     ("streetlife", "load", "terraces and parking bays", None),
     ("statues", "load", "statues, busts and Wallace fountains (Wikidata, the City's fountain register)", None),
     ("landmarks", "load", "landmark models fitted to LiDAR (churches, town hall, venues, monuments)", None),
+    ("stairs", "run", "the stairways down to a river's lower quays, each from its entry by hand", None),
+    ("boats", "run", "what lies moored on the water: boats at the piers of a marina, barges and barques along a river's ports", None),
     ("fronts", "run", "each front read from street photographs: brick or stone, the wall's tone, bays", None),
     ("export", "run", "cells, collision, start point", None),
     ("compose", "run", "the map put together from its parts: each cell from the arrondissement that owns it", None),

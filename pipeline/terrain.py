@@ -238,6 +238,7 @@ BANK_RES = 1.0        # m: the grid the returns are sorted on
 BANK_MIN = 80.0       # m2: a smaller pocket is not a quay
 BANK_FIX = 12.0       # m round a lower quay and the water where the street sheet is drawn again from the returns
 BANK_RIM = 3.0        # m into the water a lower quay's zone reaches, so that its wall stands in the water's edge
+BANK_CALM = 4.0       # m round a point of a lower quay whose middle height is the quay's there
 BANK_AROUND, BANK_LINE = 50.0, 2.0    # m round a point within which the streets' level is taken (the 85th centile of the returns)
 
 
@@ -341,7 +342,11 @@ def banks(d: dict, street: dict, returns):
     low = _raster(z, fx0, fy0, res, nx, ny)
     # the lower quays' sheet: their own returns, carried level under what stands round them
     onq = low & valid & ~wet_all
-    lowz = ndimage.gaussian_filter(_nearest(np.where(onq, H, 0.0).astype(np.float32), onq), 1.2)
+    # A quay is level across and slopes gently along. Read point by point its sheet holds the foot of its wall, a flight
+    # of steps along it, the bank's slope into the water, a moored boat: dents and humps of a metre in the ground's
+    # large triangles. So each point takes the middle of what lies within BANK_CALM of it
+    lowz = _nearest(np.where(onq, H, 0.0).astype(np.float32), onq)
+    lowz = ndimage.gaussian_filter(ndimage.median_filter(lowz, size=2 * int(round(BANK_CALM / res)) + 1, mode="nearest"), 1.5)
     lowd = {"z": lowz, "x0": float(fx0 + res / 2), "y0": float(fy0 + res / 2), "res": float(res)}
     # the street sheet beside them: the returns that are not the quay's, carried level across the quay and the water
     high = valid & ~low & ~wet_all

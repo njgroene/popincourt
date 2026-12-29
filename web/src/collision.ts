@@ -9,6 +9,10 @@ interface CollisionFile {
   water?: Ring[][];   // open water, closed to the walker: outer ring first, then islands and bridge decks
   closed?: Ring[][];  // railway land, closed the same way: a fence stands along its edge
   timed?: [number, number][];   // [which of solids, row in hours.json]: the tables of a terrace, there only while its place is open
+  quays?: Ring[][];   // a river's lower quays, walked on (the mini map draws them)
+  low?: Ring[][];     // where the walker stands on the lower quays' level, unless on a deck or a stairway (world.ts)
+  over?: Ring[];      // walls only to who is up on a bridge: its sides where it passes over a lower quay
+  under?: Ring[];     // walls only to who is down on a quay: the quay wall and the water's edge under a bridge
 }
 
 const GRID = 16; // metres per bucket
@@ -45,6 +49,7 @@ class Layer {
 
 export class Collision {
   private layers: Layer[] = [];
+  private names: string[] = [];                      // of each layer: `over` and `under` close to one level only
   private extra = new Map<string, Layer>();          // what comes and goes: the stalls of a market
   segments = 0;
   shapes!: CollisionFile;
@@ -67,7 +72,10 @@ export class Collision {
     for (const poly of data.closed ?? []) rings.push(...poly);
     const base = new Layer(rings);
     c.layers = [base];
+    c.names = [''];
     c.segments = base.count;
+    if (data.over?.length) c.add('over', data.over);
+    if (data.under?.length) c.add('under', data.under);
     if (c.timed.length) c.add('terraces', c.timed.map((s) => s.ring));   // all out, until the hours say otherwise
     return c;
   }
@@ -75,15 +83,22 @@ export class Collision {
   /** Outlines that close to the walker from now on, under a name they can be taken away by. */
   add(name: string, rings: Ring[]) {
     this.extra.set(name, new Layer(rings));
-    this.layers = [this.layers[0], ...this.extra.values()];
+    this.relist();
   }
 
   remove(name: string) {
-    if (this.extra.delete(name)) this.layers = [this.layers[0], ...this.extra.values()];
+    if (this.extra.delete(name)) this.relist();
   }
 
-  /** Move a circle of the given radius from (x, y) by (dx, dy), sliding along walls. */
-  move(x: number, y: number, dx: number, dy: number, radius: number): [number, number] {
+  private relist() {
+    this.layers = [this.layers[0], ...this.extra.values()];
+    this.names = ['', ...this.extra.keys()];
+  }
+
+  /** Move a circle of the given radius from (x, y) by (dx, dy), sliding along walls. `down`: the walker stands on a
+   *  river's lower quay, where the sides of the bridge overhead are no walls and the quay wall under it is one. */
+  move(x: number, y: number, dx: number, dy: number, radius: number, down = false): [number, number] {
+    const layers = this.layers.filter((_, i) => this.names[i] !== (down ? 'over' : 'under'));
     const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / (radius * 0.5)));
     for (let s = 0; s < steps; s++) {
       x += dx / steps; y += dy / steps;
@@ -91,7 +106,7 @@ export class Collision {
         let moved = false;
         const gx0 = Math.floor((x - radius) / GRID), gx1 = Math.floor((x + radius) / GRID);
         const gy0 = Math.floor((y - radius) / GRID), gy1 = Math.floor((y + radius) / GRID);
-        for (const layer of this.layers) for (let gx = gx0; gx <= gx1; gx++) for (let gy = gy0; gy <= gy1; gy++) {
+        for (const layer of layers) for (let gx = gx0; gx <= gx1; gx++) for (let gy = gy0; gy <= gy1; gy++) {
           const list = layer.buckets.get((gx + 4096) * 8192 + (gy + 4096));
           if (!list) continue;
           const seg = layer.seg;

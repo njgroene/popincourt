@@ -1,0 +1,17 @@
+# The quays whose parapets carry the booksellers' boxes (pipeline/bookstalls.py), as OpenStreetMap names the streets.
+# From what is published about them: on the right bank from the pont Marie to the quai du Louvre, on the left bank
+# from the quai de la Tournelle to the quai Voltaire. The boxes themselves are set out by rule along the parapet.
+quays:
+  # right bank
+  - Quai de l'Hôtel de Ville
+  - Quai de Gesvres
+  - Quai de la Mégisserie
+  - Quai du Louvre
+  # left bank
+  - Quai de la Tournelle
+  - Quai de Montebello
+  - Quai Saint-Michel
+  - Quai des Grands Augustins
+  - Quai de Conti
+  - Quai Malaquais
+  - Quai Voltaire

@@ -31,7 +31,7 @@ import shapely.ops
 from shapely.geometry import LineString, Polygon, Point as Point
 from shapely.geometry.polygon import orient
 
-from . import area as area_cfg, bridges, gather, playgrounds, church, district, eras, fronts, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, parks as parks_step, infill, lettering, lidar, metro, osm, railway, roofs, shops, streetlife, terrain, test_area, trees, trades
+from . import area as area_cfg, boats, bookstalls, bridges, gather, playgrounds, stairs, church, district, eras, fronts, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, parks as parks_step, infill, lettering, lidar, metro, osm, railway, roofs, shops, streetlife, terrain, test_area, trees, trades
 from .common import CELL, OUT, ROOT, ground_altitude, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -1336,6 +1336,7 @@ PARAPET_H, PARAPET_T = 1.5, 0.4                       # where a wall is mapped a
 PLATFORM_H, PLATFORM_PIECE = 0.75, 15.0               # a platform's height over the ballast; it follows the ground in pieces this long
 RIM_H = 1.05                                          # the parapet on a retaining wall: low enough to look over at the tracks
 FACE_FROM, PARAPET_FROM = 0.15, 1.0                   # m between street and bed from which the wall's face is drawn, and from which it gets a parapet (a fence under that)
+WALL_FROM = 0.6                                       # m between street and lower quay from which the walker cannot step from one to the other
 MOUTH_FROM, MOUTH_W, MOUTH_H = 3.2, 5.0, 5.4          # a track that runs in under a street that high gets a dark mouth this wide and (at most) this high
 PIER_EVERY, PIER_FROM, PIER_W = 12.0, 2.0, 0.8        # a pier along a retaining wall that high
 OPEN_SHARE = 0.2                                      # railway land at street level is open when public streets cover this share of it (a slab under a junction)
@@ -2115,15 +2116,46 @@ def run(force: bool = False) -> dict:
             zfun = lambda x, y: np.where(shapely.contains_xy(zone, x, y), zbed(x, y), zstreet(x, y))
         # a river's lower quays (terrain.banks): a second sheet under the streets', inside their zone
         quays, zlow = tg["low"], zstreet
+        heads_ = Polygon()
+        stair_rows = stairs.load() if not quays.is_empty else []
+        stair_shapes = {r["id"]: stairs.shape(r) for r in stair_rows}
         if not quays.is_empty:
-            zlow = _facets(_on_corners(lambda x, y: lidar.sample_dtm(tg["lowz"], x, y) - z0, quays, ox, oy), ox, oy)
+            low_fn = lambda x, y: lidar.sample_dtm(tg["lowz"], x, y) - z0
+            if stair_rows:
+                # a stairway (stairs.py) is the quays' from top to foot, and the ground beside a side of it that is the
+                # quay wall is the street's: the wall then stands along the flight, not across it. The quays' sheet
+                # holds the flight's own returns as a slope: round one that comes down from the street it is the
+                # level of the quay at its foot
+                feet, heads_ = [], []
+                for r in stair_rows:
+                    sh, g_ = stair_shapes[r["id"]], stair_shapes[r["id"]]["seg"]
+                    top_, foot_ = sh["at"], g_[-1]["p"] + g_[-1]["u"] * (g_[-1]["len"] + 1.0)
+                    if sh["street"] or not quays.contains(shapely.Point(*top_)):
+                        feet.append((sh["whole"].buffer(4.0, quad_segs=2), float(low_fn(np.array([foot_[0]]), np.array([foot_[1]]))[0])))
+                        heads_.append(sh["top"].buffer(0.6, cap_style="flat").difference(sh["whole"]))
+                # where one steps onto such a flight the ground is the street's to the very edge of the top tread: a sliver
+                # of quay left there by the closing below is a hole in the street, and the walker's fall
+                heads_ = shapely.union_all(heads_ or [Polygon()])
+                quays = quays.difference(shapely.union_all([sh["beside"] for sh in stair_shapes.values()] + [sh["head"] for sh in stair_shapes.values() if sh["street"]]))
+                quays = shapely.union_all([quays, *[sh["whole"].buffer(0.05, join_style="mitre") for sh in stair_shapes.values()]])
+                quays = shapely.union_all([q_ for q_ in _polys(quays.buffer(0.3, join_style="mitre").buffer(-0.3, join_style="mitre").difference(heads_)) if q_.area > 3.0] or [Polygon()])
+
+                def low_fn(x, y, raw=low_fn, feet=feet):
+                    x, y = np.asarray(x, float), np.asarray(y, float)
+                    z_ = np.array(raw(x, y), float)
+                    for g_, level_ in feet:
+                        z_ = np.where(shapely.contains_xy(g_, x, y), level_, z_)
+                    return z_
+            low_corners = _on_corners(low_fn, quays, ox, oy)
+            zlow = _facets(low_corners, ox, oy)
             shapely.prepare(quays)
             zfun = (lambda up: lambda x, y: np.where(shapely.contains_xy(quays, x, y), zlow(x, y), up(x, y)))(zfun)
         ground_model = "lidar-hd"
     else:
         z0 = ground_altitude() or float(b.ground_z.mean())
         zstreet = zbed = zfun = zlow = lambda x, y: np.zeros(np.shape(x))
-        quays = Polygon()
+        quays, stair_rows, stair_shapes = Polygon(), [], {}
+        heads_ = Polygon()
         ground_from = {}
         ground_model = "flat"
     roadway, pavement, ground = ground_classes(b, cut)
@@ -2134,6 +2166,13 @@ def run(force: bool = False) -> dict:
     small = shapely.union_all([g for g in b[(b.height_source == "landmark").values & (b.area < 150.0).values].geometry.values] or [Polygon()])
     if not small.is_empty and len(tr):
         tr = tr[~((tr.source == "lidar-only").values & tr.intersects(small.buffer(1.0)).values)].copy()
+    # and what it alone found out on the water is a boat's mast or a bridge's lamp
+    afloat = shapely.union_all([water.shape(o) for o in water.load()] or [Polygon()]).buffer(-1.0)
+    if not afloat.is_empty and len(tr):
+        tr = tr[~((tr.source == "lidar-only").values & tr.within(afloat).values)].copy()
+    # nor is a mast of thirty metres with no crown to speak of a tree: a crane on a building site, a flagpole
+    if len(tr):
+        tr = tr[~((tr.source == "lidar-only").values & (tr.height > 30.0).values & (tr.crown_r < 3.0).values)].copy()
     tr["ix"] = np.floor((tr.geometry.x - ox) / CELL).astype(int)
     tr["iy"] = np.floor((tr.geometry.y - oy) / CELL).astype(int)
     fu = furniture.load()
@@ -2211,6 +2250,7 @@ def run(force: bool = False) -> dict:
         tr = tr[~near_gate].copy() if near_gate.any() else tr
         PARK_TREES.update(hatchings=int(hatching.sum()), streets_own=int(streets_own.sum()), in_gateways=int(in_gate.sum() + across_gate.sum() + near_gate.sum()))
     play_rows = playgrounds.load()                    # what stands on the playgrounds and the games grounds
+    boat_rows = boats.load()                          # and what lies moored on the water
     for o_ in play_rows:
         solids += playgrounds.solids(o_)
     for p_ in park_rows:
@@ -2321,10 +2361,13 @@ def run(force: bool = False) -> dict:
                        shut_m2=round(sum(q.area for q in shut)), retaining_m=round(rail_parapets.length), retaining_mean_m=round(float(hs_.mean()), 1),
                        retaining_max_m=round(float(hs_.max()), 1), piers=len(rail_piers), mouths=len(_each_line(rail_mouths)), ground=tg["stats"])
     # a river's banks (terrain.banks). The lower quays lie on a sheet of their own: where it meets the streets'
-    # level stands the quay wall, a stone parapet on it wherever the drop is more than a step, a barrier where a
-    # ramp or a stair goes down. For now the lower quays are closed to the walker, as railway land is: one looks
-    # down on them from the parapet and from the bridges (what was given up: docs/PIPELINE.md, "The river's banks").
-    bank_faces, bank_parapets, bank_fences, bank_closed, bank_near = LineString(), LineString(), LineString(), Polygon(), Polygon()
+    # level stands the quay wall, a stone parapet on it wherever the drop is more than a step. The walker gets down
+    # by a ramp (both sheets hold its level: no wall stands across it) or by a stairway (stairs.py), at whose top
+    # the parapet is open. The wall is a wall to the walker on both levels; under a bridge it is one only to who
+    # stands on the quay, and the sides of a bridge over a quay only to who stands on the bridge.
+    bank_faces, bank_parapets, bank_walls, bank_under, bank_low, bank_near = LineString(), LineString(), LineString(), LineString(), Polygon(), Polygon()
+    bank_shore = LineString()
+    stair_z, stair_at, stair_why, book_rows = {}, {}, {}, []
     zbank = zstreet
     BANKS.clear()
     if not quays.is_empty:
@@ -2338,16 +2381,52 @@ def run(force: bool = False) -> dict:
                                                if ln.geom_type == "LineString" and ln.length > 1.5] or [LineString()])
         edge = quays.boundary.difference(build_edge).difference(wet_.buffer(0.3))
         bank_faces = _where(edge, lambda x, y: fall(x, y) > FACE_FROM)
-        bank_parapets = merged(clear(_where(edge, lambda x, y: fall(x, y) > PARAPET_FROM)))
-        bank_closed = quays.difference(modelled).difference(wet_)
-        bank_closed = shapely.union_all([p for p in _polys(bank_closed.buffer(-0.4, join_style="mitre").buffer(0.4, join_style="mitre"))
-                                         if p.area > 20.0] or [Polygon()]).simplify(0.2).buffer(0)
-        bank_fences = merged(clear(bank_closed.boundary.difference(build_edge).difference(wet_.buffer(0.6))).difference(bank_parapets.buffer(0.8)))
+        for r in stair_rows:                              # a stairway runs between the drawn ground at its top and at its foot
+            g_ = stair_shapes[r["id"]]["seg"]
+            top_, foot_ = stair_shapes[r["id"]]["at"], g_[-1]["p"] + g_[-1]["u"] * (g_[-1]["len"] + 0.6)
+            zt, zf = float((zstreet if stair_shapes[r["id"]]["street"] else zfun)(*top_)) + KERB, float(zfun(*foot_)) + KERB
+            if tg["low"].distance(shapely.Point(*foot_)) < 2.5:    # the foot a step off the zone's edge (on the water's, under a bridge): the quay's level all the same
+                zf = min(zf, float(zlow(*foot_)) + KERB)
+            stair_why[r["id"]] = f"{zt - zf:.1f} m between the drawn ground at its top and at its foot"
+            if zt - zf >= stairs.MIN_RISE and grid.build_area().contains(shapely.Point(*g_[0]["p"])):
+                stair_z[r["id"]] = (zt, zf)
+        drawn = [stair_shapes[i] for i in stair_z]
+        tops = shapely.union_all([sh["top"].buffer(0.5, cap_style="flat") for sh in drawn] or [Polygon()])
+        flights = shapely.union_all([sh["whole"] for sh in drawn] or [Polygon()])
+        bank_parapets = merged(clear(_where(edge, lambda x, y: fall(x, y) > PARAPET_FROM)).difference(tops))
+        # and where no lower quay lies between: the street stands straight over the river, behind the same parapet
+        shores = []
+        river = [(water.shape(o), float(o["level"]) - z0) for o in water.load() if o["area_m2"] >= terrain.BIG_WATER]
+        wet_big = shapely.union_all([g_ for g_, _ in river] or [Polygon()])
+        for g_, lvl in river:
+            shore = g_.boundary.intersection(wet_big.boundary.buffer(0.05)).intersection(grid.build_area()).difference(quays.buffer(1.0)).difference(build_edge)
+            shores.append(_where(shore, lambda x, y, lvl=lvl: zstreet(x, y) - lvl > PARAPET_FROM))
+        bank_shore = merged(clear(shapely.union_all(shores or [LineString()])).difference(tops))
+        bank_parapets = shapely.union_all([bank_parapets, bank_shore])
+        book_rows = bookstalls.place(bank_parapets)
+        bank_low = quays.difference(wet_)
+        bank_low = shapely.union_all([p for p in _polys(bank_low.buffer(-0.4, join_style="mitre").buffer(0.4, join_style="mitre"))
+                                      if p.area > 20.0] or [Polygon()]).simplify(0.2).buffer(0).difference(heads_)
+        # the wall for the walker: wherever the drop is more than a high step, but for the top of a stairway; a
+        # stairway's own sides are walls of its own
+        walls_ = _where(edge, lambda x, y: fall(x, y) > WALL_FROM).difference(tops).difference(flights.buffer(0.15))
+        over_ = modelled.buffer(0.4)
+        bank_walls = walls_.difference(over_).simplify(0.15)
+        # under a bridge: the wall, and the water's edge (the bridge is cut out of the water, which is closed)
+        bank_under = shapely.union_all([walls_.intersection(over_), wet_.intersection(modelled).boundary.intersection(quays.buffer(1.0))]).simplify(0.15)
         bank_near = quays.buffer(6.0, quad_segs=2)
         hs_ = np.concatenate([fall(*shapely.get_coordinates(shapely.line_interpolate_point(ln, np.arange(0.0, ln.length, 2.0))).T)
                               for ln in _each_line(bank_parapets)] or [np.zeros(1)])
-        BANKS.update(lower_quays_m2=round(quays.difference(wet_).area), closed_m2=round(bank_closed.area), wall_m=round(bank_parapets.length),
-                     wall_mean_m=round(float(hs_.mean()), 1), wall_max_m=round(float(hs_.max()), 1), barrier_m=round(bank_fences.length))
+        BANKS.update(lower_quays_m2=round(quays.difference(wet_).area), walked_m2=round(bank_low.area), wall_m=round(bank_parapets.length),
+                     shore_m=round(bank_shore.length), bookstalls=len(book_rows), bookstalls_open=sum(o_["open"] for o_ in book_rows),
+                     wall_mean_m=round(float(hs_.mean()), 1), wall_max_m=round(float(hs_.max()), 1), stairways=len(stair_z),
+                     stairways_level={str(r["id"]): stair_why.get(r["id"], "") for r in stair_rows
+                                      if r["id"] not in stair_z and grid.build_area().contains(shapely.Point(*r["line"][0]))})
+        try:                                              # for looking at: the lines the banks were drawn from
+            gpd.GeoDataFrame({"what": ["parapet", "shore", "face", "wall", "under"]},
+                             geometry=[bank_parapets, bank_shore, bank_faces, bank_walls, bank_under], crs=2154).to_file(OUT.parent / "banks.gpkg", driver="GPKG")
+        except Exception:
+            pass
     # the street plan draws the railings of the same entrances; keep one set
     fu = fu[~fu.intersects(wells.buffer(0.6))] if not wells.is_empty else fu
     # a bridge that is still a plain deck (bridges.py): the plan's railings there follow the stairs and the arch the
@@ -2373,8 +2452,15 @@ def run(force: bool = False) -> dict:
         fu = fu[~in_water]
     # the water at its own level (water.py): each stretch flat, a quay wall up to the ground round it, a gate between two levels
     stretches = []
+    # under a bridge that has a model the water runs on: the street plan's carriageway is the deck's, which the model
+    # draws; drawn on the street sheet it would hang down to the river and fill the arches
+    span_wet = Polygon()
+    if not wet.is_empty and not modelled.is_empty:
+        span_wet = shapely.union_all([water.shape(o) for o in water.load()]).intersection(modelled).intersection(grid.build_area()).difference(wet)
+        span_wet = shapely.union_all([p for p in _polys(span_wet.buffer(0)) if p.area > 1.0] or [Polygon()])
+    wet_all = shapely.union_all([wet, span_wet])
     for o in water.load() if not wet.is_empty else []:
-        g = water.shape(o).intersection(wet)
+        g = water.shape(o).intersection(wet_all)
         if not g.is_empty:
             stretches.append((g, float(o["level"]) - z0, o))
     levelled = shapely.union_all([g for g, _, _ in stretches] or [Polygon()])
@@ -2605,10 +2691,24 @@ def run(force: bool = False) -> dict:
                                               "gates": [{"a": loc_(g_["a"]), "b": loc_(g_["b"]), "in": g_["in"]} for g_ in p_["gates"]],
                                               "always": p_["always"], "open": p_["open"], "close": p_["close"], **({"low": True} if p_.get("low") else {}),
                                               **({"posted": p_["posted"]} if p_.get("posted") else {})})
+    for r in stair_rows:                                  # so is a stairway of the quays: the cell of its top
+        k = cell_at(*r["line"][0]) if r["id"] in stair_z else None
+        if k:
+            pieces_, walls_s = stairs.decks(r, *stair_z[r["id"]])
+            stair_at.setdefault(k, []).append({"row": r, "pieces": pieces_, "walls": walls_s})
     for lm in spans:                                      # so is a bridge that is walked on: its deck and its two sides
         k = cell_at(*lm["at"]) if lm.get("walk") else None
         if k:
             deck_at.setdefault(k, []).append(lm)
+
+    def wall_bits(g_):
+        """Lines as walls for the viewer: each straight stretch by itself, two points in the area's frame."""
+        out_ = []
+        for ln in ([q_ for q__ in g_ for q_ in _each_line(q__)] if not hasattr(g_, "geom_type") else _each_line(g_)):
+            c_ = np.asarray(ln.coords)[:, :2]
+            out_ += [[[round(float(a_[0] - ox), 2), round(float(a_[1] - oy), 2)], [round(float(b_[0] - ox), 2), round(float(b_[1] - oy), 2)]] for a_, b_ in zip(c_[:-1], c_[1:])
+                     if np.hypot(*(b_ - a_)) > 0.05]
+        return out_
 
     def rings(p):
         p = orient(p, 1.0)
@@ -2722,6 +2822,14 @@ def run(force: bool = False) -> dict:
         for o_ in play_rows:
             if box.contains(shapely.Point(o_["c"])):
                 playgrounds.add(m, o_, float(zfun(*o_["c"])) + KERB)
+        for o_ in boat_rows:
+            if box.contains(shapely.Point(o_["c"])):
+                boats.add(m, o_, o_["level"] - z0)
+        for st in stair_at.get(key, []):
+            sh_ = zlib.crc32(f"stairs{st['row']['id']}".encode())
+            zt, zf = stair_z[st["row"]["id"]]
+            under_ = np.asarray(stair_shapes[st["row"]["id"]]["whole"].exterior.coords)
+            stairs.add(m, st["row"], zt, zf, min(zf, float(zlow(under_[:, 0], under_[:, 1]).min()) + KERB) - 0.4, (sh_ & 255, (sh_ >> 8) & 255))
         for k_, p_ in enumerate(park_rows):
             ph = zlib.crc32(f"park{k_}".encode())
             ph = (ph & 255, (ph >> 8) & 255)
@@ -2779,23 +2887,31 @@ def run(force: bool = False) -> dict:
             for p in rail_platforms:
                 add_platform(m, p, box, zbed, rh)
         low_here = quays.intersection(box) if not quays.is_empty and box.intersects(bank_near) else Polygon()
+        span_here = span_wet.intersection(box) if not span_wet.is_empty and box.intersects(span_wet) else Polygon()
 
         def lay(geom, cls, dz, alpha=255, on=zstreet):
             """A class of ground on its sheet: on a lower quay, the quay's."""
+            if on is zstreet and not span_here.is_empty:  # nothing of the street's under a modelled bridge, over its water
+                geom = geom.intersection(box).difference(span_here)
             if low_here.is_empty or on is not zstreet:
                 return add_surface(m, geom, box, cls, dz, on, alpha)
             part = geom.intersection(box)
             add_surface(m, part.difference(low_here), box, cls, dz, zstreet, alpha)
             add_surface(m, part.intersection(low_here), box, cls, dz, zlow, alpha)
-        if not low_here.is_empty:
+        if not bank_parapets.is_empty and box.intersects(bank_parapets):
             bh = zlib.crc32(f"bank{ix},{iy}".encode())
+            shore_here = bank_shore.intersection(box.buffer(1.0)).buffer(0.1)
             bh = (bh & 255, (bh >> 8) & 255)
-            for ln in _each_line(bank_parapets.intersection(box)):
+            for ln in _each_line(bank_parapets.intersection(box).difference(shore_here)):
                 add_fence(m, ln, zbank, bh, wall=True, high=RIM_H)
-            for ln in _each_line(bank_fences.intersection(box)):
-                add_fence(m, ln, zbank, bh)
+            for ln in _each_line(bank_shore.intersection(box)):       # straight over the water: the street's own level
+                add_fence(m, ln, zstreet, bh, wall=True, high=RIM_H)
             for ln in _each_line(bank_faces.intersection(box)):
                 add_retaining(m, ln, zlow, zstreet, ox, oy, bh)
+            for o_ in book_rows:                          # the booksellers' boxes on it (bookstalls.py)
+                if box.contains(shapely.Point(o_["p"])):
+                    zb_ = zstreet if shore_here.contains(shapely.Point(o_["p"])) else zbank
+                    bookstalls.add(m, o_, float(zb_(*o_["p"])) + KERB + RIM_H)
         lay(plain_road, CLASS_ROAD, 0.0)
         lay(tracks, CLASS_ROAD, 0.0, ROAD_TRACK)
         lay(bands, CLASS_ROAD, 0.035, ROAD_PAINT)
@@ -2822,7 +2938,7 @@ def run(force: bool = False) -> dict:
                 zp = float(zfun(c[0, 0], c[0, 1])) + KERB
                 for a2, b2 in zip(c[:-1], c[1:]):
                     add_slab(m, LineString([a2, b2]).buffer(0.06, cap_style="square"), zp - 0.05, zp + 0.12, (CLASS_TREE, k, 77, WOOD))
-        add_kerbs(m, roadway, box, zfun if not low_here.is_empty else zstreet)
+        add_kerbs(m, roadway if span_here.is_empty else roadway.intersection(box.buffer(1.0)).difference(span_here.buffer(0.3)), box, zfun if not low_here.is_empty else zstreet)
         name = grid.cell_name(ix, iy)
         entry = None
         if m.n:
@@ -2878,8 +2994,16 @@ def run(force: bool = False) -> dict:
             "solids": [rings(p)[0] for p in c_solids],
             # [which of `solids`, the place's number in this cell]: the tables of a terrace, which stand there only while the place is open
             "timed": [[k, loc[row]] for k, (_, row) in enumerate(here) if row],
-            # the two sides of each bridge that is walked on, as walls: it is entered at its ends
-            "walls": [[[round(x - ox, 2), round(y - oy, 2)] for x, y in side] for lm in deck_at.get(key, []) for side in lm["walk"]["walls"]],
+            # the two sides of each bridge that is walked on, as walls: it is entered at its ends. With them the walls
+            # of the river's quays and the sides of their stairways. `over`: the sides of a bridge that passes over a
+            # lower quay, walls only to who is on the bridge; `under`: the quay wall and the water's edge under a
+            # bridge, walls only to who is on the quay
+            "walls": [[[round(x - ox, 2), round(y - oy, 2)] for x, y in side] for lm in deck_at.get(key, []) for side in lm["walk"]["walls"]
+                      if not LineString(side).intersects(bank_low)]
+                     + wall_bits(bank_walls.intersection(box)) + [w_ for st in stair_at.get(key, []) for w_ in wall_bits(LineString(w__) for w__ in st["walls"])],
+            "over": [[[round(x - ox, 2), round(y - oy, 2)] for x, y in side] for lm in deck_at.get(key, []) for side in lm["walk"]["walls"]
+                     if LineString(side).intersects(bank_low)],
+            "under": wall_bits(bank_under.intersection(box)),
             "metro": [[round(e["top"][0] - ox, 2), round(e["top"][1] - oy, 2), e["name"]] for e in mouths],
             # every light, in decimetres from the origin: street lamps, and one over the mouth of each métro entrance
             "lamps": [[round((x - ox) * 10), round((y - oy) * 10), round(h * 10)] for x, y, h in [*since("lights"), *([e["top"][0], e["top"][1], 3.4] for e in mouths)]],
@@ -2888,7 +3012,11 @@ def run(force: bool = False) -> dict:
             "lit": lit_at.get(key, []),
             "decks": [{"name": lm["name"], "ring": [[round(x - ox, 2), round(y - oy, 2)] for x, y in pc["ring"]],
                        "o": [round(pc["o"][0] - ox, 2), round(pc["o"][1] - oy, 2)], "u": [round(v, 5) for v in pc["u"]],
-                       "profile": [[a, round(zz + lm["ground"] - z0 + KERB, 3)] for a, zz in pc["profile"]]} for lm in deck_at.get(key, []) for pc in lm["walk"]["pieces"]],
+                       "profile": [[a, round(zz + lm["ground"] - z0 + KERB, 3)] for a, zz in pc["profile"]]} for lm in deck_at.get(key, []) for pc in lm["walk"]["pieces"]]
+                     + [{"name": f"stairs {st['row']['id']}", "ring": [[round(x - ox, 2), round(y - oy, 2)] for x, y in pc["ring"]],
+                         "o": [round(pc["o"][0] - ox, 2), round(pc["o"][1] - oy, 2)], "u": [round(v, 5) for v in pc["u"]], "profile": pc["profile"]}
+                        | ({"from": [round(float(stair_shapes[st["row"]["id"]]["at"][0]) - ox, 2), round(float(stair_shapes[st["row"]["id"]]["at"][1]) - oy, 2)]} if pc is st["pieces"][0] else {})
+                        for st in stair_at.get(key, []) for pc in st["pieces"]],
             "counts": {k: {kk: int(v[kk]) - int(was[0][k].get(kk, 0)) for kk in v} for k, v in TALLY.items()},
             "at": {"blind": [[round(x - ox, 1), round(y - oy, 1), round(nx, 2), round(ny, 2), k, kind, row] for x, y, nx, ny, k, kind, row in since("blind")],
                    "plaque": [[round(x - ox, 1), round(y - oy, 1), round(nx, 2), round(ny, 2), name_] for x, y, nx, ny, name_ in since("plaque")],
@@ -2917,6 +3045,20 @@ def run(force: bool = False) -> dict:
     # the walker never stands on the track bed: the heightfield is the streets' sheet throughout, level to the parapet
     hf = np.clip(np.rint((zstreet(gx.ravel(), gy.ravel()) + KERB) * 100), -32768, 32767).astype("<i2")
     (CELLS_DIR / "ground.bin").write_bytes(hf.tobytes())
+    # a river's lower quays: the level one stands at inside `quays`, on the same points (the streets' where there are none)
+    if not quays.is_empty:
+        # on the corners of the ground's own squares (SUB), and the viewer reads it on the same two triangles a square:
+        # a quay's sheet is rough beside its walls, and read between the heightfield's points instead the walker
+        # stood half a metre over the drawn quay at the foot of a stairway, or in it
+        qx0, qy0, qx1, qy1 = quays.bounds
+        li0, lj0 = int(np.floor((qx0 - ox) / SUB)) - 1, int(np.floor((qy0 - oy) / SUB)) - 1
+        lnx, lny = int(np.ceil((qx1 - ox) / SUB)) + 2 - li0, int(np.ceil((qy1 - oy) / SUB)) + 2 - lj0
+        lx, ly = np.meshgrid(ox + (li0 + np.arange(lnx)) * SUB, oy + (lj0 + np.arange(lny)) * SUB)
+        lf = np.clip(np.rint((low_corners(lx.ravel(), ly.ravel()) + KERB) * 100), -32768, 32767).astype("<i2")
+        (CELLS_DIR / "low.bin").write_bytes(lf.tobytes())
+        low_grid = {"x0": round(li0 * SUB, 3), "y0": round(lj0 * SUB, 3), "res": SUB, "nx": lnx, "ny": lny}
+    else:
+        (CELLS_DIR / "low.bin").unlink(missing_ok=True)
 
     # where the player first stands: by the area's own station, clear of what stands there
     sx, sy = grid.own_origin()
@@ -2928,16 +3070,20 @@ def run(force: bool = False) -> dict:
         "cell_size": CELL, "ground_model": ground_model, "class_6": CLASS_6, "kinds": [*shops.KINDS, "terrace", "display"],
         "start": start_point(ox, oy, pavement, shapely.union_all([p for p in clear_of if p.distance(here) < 200] + [g.buffer(0.5) for g in tr.geometry[tr.distance(here) < 200]]), here=(sx, sy)),
         "ground": {"file": "ground.bin", "format": "int16 little-endian, centimetres, row-major from south-west",
-                   "x0": round(bx0 - ox, 3), "y0": round(by0 - oy, 3), "res": GROUND_RES, "nx": nx, "ny": ny},
+                   "x0": round(bx0 - ox, 3), "y0": round(by0 - oy, 3), "res": GROUND_RES, "nx": nx, "ny": ny,
+                   **({"low": "low.bin", "low_grid": low_grid} if not quays.is_empty else {})},
         "railway": dict(RAILWAY), "banks": dict(BANKS), "streets_sheet": dict(tg["stats"]), "gate_leaf": GATE_LEAF, "flyover": area_cfg.get("flyover") or [],
         "shops": shops_top, "life_rows": life_rows,
         # the walkable boundary; open water, closed to the walker, who crosses by the bridges cut out of it; and railway
         # land, closed like the water
         "bounds": [rings(p) for p in _polys(area)],
         "water": [rings(p.simplify(0.2)) for p in _polys(covers.get("water", Polygon()).difference(modelled)) if p.area > 4.0],
-        "closed": [rings(p) for p in _polys(shapely.union_all([rail_closed, bank_closed])) if p.area > 4.0],
-        # of that, the lower quays of a river: closed for now, and no railway's (the mini map draws them as ground)
-        "quays": [rings(p) for p in _polys(bank_closed) if p.area > 4.0],
+        "closed": [rings(p) for p in _polys(rail_closed) if p.area > 4.0],
+        # the lower quays of a river: inside them the walker stands on the second heightfield (`ground.low`), unless on
+        # a deck or a stairway
+        "quays": [rings(p) for p in _polys(bank_low) if p.area > 4.0],
+        # where the ground has that second level: the quays with their rim in the water, a hand's breadth past the wall
+        "low": [rings(p) for p in _polys(quays.buffer(0.2, join_style="mitre").simplify(0.15).difference(heads_)) if p.area > 4.0],   # not before the top of a stairway: one steps from the street straight onto its treads
         # for a map that takes cells from this area (compose.py): its outline and the ground it was built on
         "outline": shapely.to_wkt(area, rounding_precision=2), "built_on": shapely.to_wkt(grid.build_area(), rounding_precision=2),
         # whose ground this area drew in its margin, and which state of it (see _one_ground)

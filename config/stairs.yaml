@@ -1,0 +1,598 @@
+# The stairways of the river's lower quays, each by hand (pipeline/stairs.py, docs/PIPELINE.md "The river's banks").
+# One entry per stairway as OpenStreetMap numbers it. Lambert-93; lengths in metres.
+#
+#   line: [[x, y], ...]       the middle of the flight, the top first
+#   width: 2.4                between its sides
+#   landings: [[a, b], ...]   level stretches, in metres from the top along the line (a bend is one by itself)
+#   sides: [left, right]      going down: wall (the quay wall stands there), parapet (stone, over a drop),
+#                             rail (an iron handrail over a drop), open
+#   draft: true               measured in the LiDAR returns by `python -m pipeline.stairs draft`, not yet looked at
+#
+# The two levels are not here: the export reads them off the drawn ground at the top and at the foot.
+# leave: {way 123: "why"} names a stairway that is not drawn.
+
+way 23838730:              # measured: 12.5 m long, from 33.9 down to 28.8 m (OpenStreetMap: step_count 33)
+  line: [[652871.66, 6861215.35], [652872.61, 6861220.15], [652873.0, 6861223.73], [652872.78, 6861228.26]]
+  width: 6.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 51391953:              # measured: 10.0 m long, from 35.4 down to 30.3 m (OpenStreetMap: step_count 30)
+  line: [[652539.65, 6861634.34], [652537.93, 6861644.19]]
+  width: 1.8
+  sides: [parapet, wall]
+  draft: true
+
+way 53574156:              # measured: 12.0 m long, from 34.8 down to 29.3 m (OpenStreetMap: step_count 43)
+  line: [[651908.76, 6861792.72], [651898.66, 6861799.2]]
+  width: 2.8
+  sides: [parapet, wall]
+  draft: true
+
+way 53610261:              # measured: 11.0 m long, from 35.2 down to 30.0 m (OpenStreetMap: step_count 35, name Promenade Maurice Carême)
+  line: [[652185.96, 6861619.42], [652176.9, 6861625.67]]
+  width: 3.6
+  sides: [parapet, wall]
+  draft: true
+
+way 53610262:              # measured: 13.0 m long, from 36.0 down to 30.0 m (OpenStreetMap: step_count 38)
+  line: [[652100.58, 6861680.83], [652110.92, 6861672.96]]
+  width: 3.0
+  sides: [wall, parapet]
+  draft: true
+
+way 55284569:              # measured: 12.0 m long, from 34.6 down to 27.8 m (OpenStreetMap: step_count 37)
+  line: [[653045.05, 6861374.29], [653046.64, 6861386.18]]
+  width: 1.6
+  sides: [wall, parapet]
+  draft: true
+
+way 55407765:              # measured: 8.5 m long, from 35.3 down to 30.7 m (OpenStreetMap: step_count 27)
+  line: [[652543.89, 6861602.77], [652544.78, 6861594.32]]
+  width: 2.4
+  sides: [wall, parapet]
+  draft: true
+
+way 55463173:              # measured: 13.0 m long, from 36.1 down to 29.5 m (OpenStreetMap: step_count 35)
+  line: [[652696.25, 6861639.24], [652684.71, 6861645.21]]
+  width: 1.8
+  sides: [wall, parapet]
+  draft: true
+
+way 55463176:              # Île Saint-Louis, quai d'Orléans. By hand, on the plan of the returns: a narrow flight along the quay wall, the
+                           # street on its right going down, entered from the street at its east end. The returns show its head (35.8 m)
+                           # and its first steps; the rest is hidden under the wall's line, so its length is by the count of steps
+                           # (OpenStreetMap: 33) at an ordinary going, and runs past the mapped end. Its river side is the row of
+                           # iron barriers the street plan maps there: the line is set 0.65 m north of that row, and that side is a
+                           # handrail, not a second wall of stone.
+  line: [[652676.89, 6861448.56], [652667.12, 6861452.42]]
+  width: 1.3
+  sides: [rail, wall]
+  enter: right
+
+way 56185427:              # measured: 7.0 m long, from 33.8 down to 30.5 m (OpenStreetMap: step_count 22)
+  line: [[653069.2, 6861545.17], [653074.96, 6861541.18]]
+  width: 1.6
+  sides: [wall, parapet]
+  draft: true
+
+way 56185429:              # measured: 7.5 m long, from 33.8 down to 30.2 m (OpenStreetMap: step_count 22)
+  line: [[653054.09, 6861553.46], [653047.45, 6861556.94]]
+  width: 2.0
+  sides: [parapet, wall]
+  draft: true
+
+way 78352391:              # measured: 14.5 m long, from 35.8 down to 29.7 m (OpenStreetMap: step_count 39)
+  line: [[652645.58, 6861321.66], [652632.93, 6861328.75]]
+  width: 2.8
+  landings: [[9.2, 10.2]]
+  sides: [wall, parapet]
+  draft: true
+
+way 97880144:              # measured: 9.0 m long, from 34.4 down to 30.1 m (OpenStreetMap: step_count 26)
+  line: [[652446.0, 6861418.16], [652454.12, 6861414.28]]
+  width: 1.4
+  sides: [parapet, wall]
+  draft: true
+
+way 97880155:              # measured: 8.5 m long, from 34.3 down to 30.1 m
+  line: [[652443.34, 6861419.65], [652435.66, 6861423.3]]
+  width: 1.4
+  sides: [wall, parapet]
+  draft: true
+
+way 124052614:             # Île Saint-Louis, at the foot of Pont Marie. By hand, on the plan of the returns: the whole mapped line (the
+                           # draft held its lower half only), from the pavement at 36.1 m by a short level stretch at 34 m to the quay
+                           # at 30.0 m; the quay wall on its left going down. The banks' zone takes the wall's top before it for quay:
+                           # `head` gives those metres back to the street.
+  line: [[652857.29, 6861556.40], [652845.96, 6861561.92]]
+  width: 1.4
+  landings: [[4.8, 6.3]]
+  sides: [wall, parapet]
+  top: street
+  head: 9
+
+way 155903562:             # measured: 14.5 m long, from 37.2 down to 31.8 m
+  line: [[653428.76, 6860979.34], [653428.99, 6860975.58], [653429.53, 6860970.22], [653430.41, 6860964.94]]
+  width: 3.4
+  landings: [[3.8, 5.2], [8.8, 10.8]]
+  sides: [wall, wall]
+  draft: true
+
+way 159220789:             # Port de l'Arsenal. By hand, on the plan of the returns: the whole mapped line (the draft held its lower half,
+                           # the foot first): a step in from the pavement at 36.8 m, a turn, and down along the wall to the quay at
+                           # 30.5 m; the wall on its right going down.
+  line: [[653530.25, 6861207.11], [653532.52, 6861206.47], [653528.50, 6861192.60]]
+  width: 1.6
+  sides: [parapet, wall]
+
+way 159220792:             # NOT MEASURED: no flight shows in the returns along the mapped line (15.1 m, step_count 39); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[653492.1, 6861080.25], [653493.14, 6861079.98], [653489.34, 6861067.56], [653490.28, 6861067.2]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 159227326:             # NOT MEASURED: no flight shows in the returns along the mapped line (8.0 m, step_count 19); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[653609.57, 6861188.98], [653608.69, 6861192.59], [653606.86, 6861193.25], [653604.53, 6861193.78]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 159227328:             # measured: 6.5 m long, from 37.6 down to 35.2 m (OpenStreetMap: step_count 22)
+  line: [[653660.7, 6861356.78], [653658.92, 6861350.53]]
+  width: 2.2
+  sides: [wall, parapet]
+  draft: true
+
+way 172312426:             # measured: 12.5 m long, from 35.3 down to 30.3 m (OpenStreetMap: step_count 34)
+  line: [[652192.56, 6861566.56], [652203.2, 6861560.0]]
+  width: 3.0
+  landings: [[6.5, 8.0]]
+  sides: [parapet, wall]
+  draft: true
+
+way 231640618:             # measured: 5.0 m long, from 32.7 down to 30.9 m (OpenStreetMap: step_count 14)
+  line: [[653186.8, 6860919.25], [653190.59, 6860922.51]]
+  width: 7.6
+  sides: [parapet, parapet]
+  draft: true
+
+way 231653664:             # Île Saint-Louis, the east point (square Barye). By hand, on the plan of the returns: one stairway in two
+                           # flights, which OpenStreetMap maps as two ways (this one and way 1188551577, its upper flight): from the
+                           # street at 35.2 m along the wall to a landing at 32.4 m, and on to the quay at 29.9 m. The street on its
+                           # left going down; entered from it at the north end.
+  line: [[653130.00, 6861353.60], [653130.00, 6861339.90]]
+  width: 1.4
+  landings: [[4.2, 7.2]]
+  sides: [wall, parapet]
+  enter: left
+
+way 255652336:             # Port de l'Arsenal, the west side of the dock, under the métro station. By hand, on the plan of the returns:
+                           # the flight lies a metre to the street's side of the mapped line, along the wall, from a head at the
+                           # pavement's level (37.4 m) entered from the street's side, down to the quay at 30.5 m. Few returns reach
+                           # its treads (trees): the width is a guess.
+  line: [[653628.01, 6861520.10], [653623.09, 6861504.04]]
+  width: 1.5
+  sides: [parapet, wall]
+  enter: right
+
+way 268049157:             # measured: 21.5 m long, from 35.5 down to 27.0 m (OpenStreetMap: step_count 57)
+  line: [[652276.85, 6861905.98], [652256.93, 6861914.08]]
+  width: 2.0
+  landings: [[8.0, 10.0]]
+  sides: [wall, parapet]
+  draft: true
+
+way 268050332:             # measured: 16.5 m long, from 34.9 down to 27.7 m (OpenStreetMap: step_count 49)
+  line: [[651942.75, 6861770.06], [651956.84, 6861761.47]]
+  width: 2.2
+  sides: [wall, parapet]
+  draft: true
+
+way 421837432:             # NOT MEASURED: no flight shows in the returns along the mapped line (5.7 m, step_count 17); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[652047.01, 6861666.5], [652052.2, 6861664.22]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 421837434:             # NOT MEASURED: no flight shows in the returns along the mapped line (6.1 m, step_count 17); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[652060.24, 6861660.84], [652054.61, 6861663.2]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 421837435:             # NOT MEASURED: no flight shows in the returns along the mapped line (5.8 m); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[651920.05, 6861720.03], [651916.17, 6861721.65], [651914.75, 6861722.28]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 427472017:             # measured: 14.0 m long, from 35.1 down to 30.8 m (OpenStreetMap: step_count 28)
+  line: [[653315.95, 6861038.47], [653325.55, 6861028.27]]
+  width: 3.0
+  landings: [[5.5, 8.5]]
+  sides: [parapet, parapet]
+  draft: true
+
+way 499288027:             # measured: 10.5 m long, from 35.6 down to 30.5 m
+  line: [[652784.72, 6861703.39], [652793.7, 6861697.96]]
+  width: 2.0
+  sides: [wall, parapet]
+  draft: true
+
+way 499288029:             # measured: 11.0 m long, from 35.6 down to 30.4 m
+  line: [[652781.46, 6861705.46], [652771.66, 6861710.45]]
+  width: 2.0
+  sides: [parapet, wall]
+  draft: true
+
+way 579281159:             # measured: 4.5 m long, from 33.3 down to 31.6 m (OpenStreetMap: step_count 13)
+  line: [[653251.79, 6860849.7], [653255.05, 6860852.8]]
+  width: 3.2
+  sides: [parapet, parapet]
+  draft: true
+
+way 579281163:             # measured: 4.0 m long, from 31.2 down to 30.1 m (OpenStreetMap: step_count 11)
+  line: [[653254.51, 6860863.66], [653252.25, 6860866.96]]
+  width: 1.2
+  sides: [parapet, parapet]
+  draft: true
+
+way 579281202:             # NOT MEASURED: no flight shows in the returns along the mapped line (5.5 m); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[653222.92, 6860875.43], [653219.05, 6860879.38]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 579281203:             # NOT MEASURED: no flight shows in the returns along the mapped line (16.3 m); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[653221.26, 6860881.83], [653232.52, 6860870.08]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 579526746:             # measured: 3.5 m long, from 31.2 down to 29.9 m (OpenStreetMap: step_count 10)
+  line: [[652932.68, 6861195.59], [652934.33, 6861198.68]]
+  width: 4.8
+  sides: [parapet, parapet]
+  draft: true
+
+way 583281453:             # NOT MEASURED: no flight shows in the returns along the mapped line (2.9 m); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[653427.1, 6860956.05], [653424.8, 6860954.32]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 595912260:             # measured: 9.0 m long, from 34.5 down to 30.0 m (OpenStreetMap: step_count 27)
+  line: [[652932.26, 6861518.96], [652924.41, 6861523.37]]
+  width: 2.4
+  sides: [wall, parapet]
+  draft: true
+
+way 627264259:             # measured: 6.0 m long, from 33.4 down to 31.2 m (OpenStreetMap: step_count 17)
+  line: [[653642.55, 6861366.41], [653636.75, 6861367.94]]
+  width: 7.2
+  sides: [parapet, parapet]
+  draft: true
+
+way 627264260:             # NOT MEASURED: no flight shows in the returns along the mapped line (4.4 m, step_count 9); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[653649.37, 6861362.09], [653645.1, 6861363.24]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 628563837:             # measured: 12.5 m long, from 36.8 down to 30.6 m (OpenStreetMap: step_count 38)
+  line: [[652212.76, 6862043.84], [652201.25, 6862048.72]]
+  width: 1.6
+  sides: [parapet, wall]
+  draft: true
+
+way 645302290:             # NOT MEASURED: no flight shows in the returns along the mapped line (6.0 m, step_count 17); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[651909.25, 6861724.57], [651912.92, 6861723.0], [651914.75, 6861722.28]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 652819085:             # measured: 6.5 m long, from 29.8 down to 27.0 m
+  line: [[652167.74, 6861591.09], [652172.91, 6861587.15]]
+  width: 1.4
+  sides: [parapet, wall]
+  draft: true
+
+way 652819087:             # measured: 8.5 m long, from 35.7 down to 30.7 m (OpenStreetMap: step_count 39)
+  line: [[652136.06, 6861609.84], [652129.4, 6861615.12]]
+  width: 1.6
+  landings: [[3.2, 4.8]]
+  sides: [wall, parapet]
+  draft: true
+
+way 652819089:             # measured: 12.0 m long, from 35.5 down to 30.0 m (OpenStreetMap: step_count 37)
+  line: [[652144.89, 6861603.05], [652154.56, 6861595.94]]
+  width: 1.6
+  sides: [parapet, wall]
+  draft: true
+
+way 671540706:             # measured: 9.5 m long, from 35.1 down to 30.2 m (OpenStreetMap: step_count 31)
+  line: [[652300.6, 6861499.7], [652292.49, 6861504.65]]
+  width: 1.6
+  sides: [wall, parapet]
+  draft: true
+
+way 671540708:             # measured: 10.0 m long, from 35.1 down to 30.1 m (OpenStreetMap: step_count 31)
+  line: [[652304.5, 6861497.7], [652313.03, 6861492.48]]
+  width: 2.2
+  sides: [parapet, wall]
+  draft: true
+
+way 673884949:             # measured: 3.0 m long, from 29.7 down to 28.3 m
+  line: [[651861.07, 6861758.3], [651863.55, 6861756.61]]
+  width: 2.8
+  sides: [parapet, wall]
+  draft: true
+
+way 678652854:             # measured: 17.5 m long, from 35.8 down to 27.7 m
+  line: [[652074.59, 6861695.12], [652059.24, 6861703.52]]
+  width: 3.4
+  sides: [parapet, wall]
+  draft: true
+
+way 681134329:             # NOT MEASURED: no flight shows in the returns along the mapped line (1.0 m, step_count 3); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[652547.3, 6861577.67], [652547.78, 6861576.75]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 681134338:             # measured: 3.5 m long, from 30.2 down to 28.6 m (OpenStreetMap: step_count 9)
+  line: [[652536.18, 6861643.07], [652536.77, 6861639.62]]
+  width: 1.2
+  sides: [wall, parapet]
+  draft: true
+
+way 681870389:             # measured: 10.5 m long, from 35.9 down to 31.0 m
+  line: [[652120.41, 6861971.06], [652111.0, 6861975.73]]
+  width: 1.8
+  sides: [wall, parapet]
+  draft: true
+
+way 681870397:             # measured: 19.0 m long, from 34.4 down to 26.9 m (OpenStreetMap: step_count 48)
+  line: [[652399.22, 6861814.68], [652385.8, 6861828.12]]
+  width: 2.2
+  landings: [[8.8, 10.8]]
+  sides: [wall, parapet]
+  draft: true
+
+way 754603557:             # NOT MEASURED: no flight shows in the returns along the mapped line (1.3 m, step_count 3); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[652652.23, 6861339.46], [652653.35, 6861338.83]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 754603558:             # NOT MEASURED: no flight shows in the returns along the mapped line (2.0 m, step_count 6); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[652587.67, 6861378.47], [652585.86, 6861379.3]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 851920655:             # measured: 3.0 m long, from 33.9 down to 32.7 m (OpenStreetMap: step_count 9)
+  line: [[653631.83, 6861290.11], [653629.19, 6861288.7]]
+  width: 8.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 851920656:             # measured: 6.5 m long, from 33.4 down to 31.3 m (OpenStreetMap: step_count 17)
+  line: [[653642.96, 6861392.81], [653638.85, 6861387.78]]
+  width: 3.2
+  sides: [parapet, parapet]
+  draft: true
+
+way 879817888:             # measured: 22.5 m long, from 38.8 down to 31.3 m (OpenStreetMap: step_count 55)
+  line: [[653690.02, 6861545.12], [653684.65, 6861523.27]]
+  width: 5.8
+  landings: [[5.2, 7.8], [12.8, 14.8], [19.8, 21.8]]
+  sides: [wall, parapet]
+  draft: true
+
+way 926640387:             # measured: 4.0 m long, from 33.0 down to 30.1 m
+  line: [[652548.85, 6861375.53], [652550.6, 6861379.13]]
+  width: 1.6
+  sides: [wall, parapet]
+  draft: true
+
+way 982266187:             # NOT MEASURED: no flight shows in the returns along the mapped line (10.1 m, step_count 13); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[652971.58, 6861166.9], [652976.93, 6861166.57], [652980.95, 6861164.11]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 982266188:             # NOT MEASURED: no flight shows in the returns along the mapped line (5.4 m, step_count 8); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[653019.4, 6861125.81], [653015.23, 6861129.25]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 982266189:             # NOT MEASURED: no flight shows in the returns along the mapped line (4.9 m, step_count 8); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[652985.89, 6861157.64], [652989.31, 6861154.13]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 982266193:             # NOT MEASURED: no flight shows in the returns along the mapped line (9.6 m, step_count 12); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[653032.37, 6861114.64], [653025.49, 6861121.37]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 1175878065:            # measured: 12.0 m long, from 36.0 down to 29.9 m (OpenStreetMap: step_count 37)
+  line: [[652788.34, 6861591.23], [652799.15, 6861586.02]]
+  width: 1.2
+  sides: [parapet, wall]
+  draft: true
+
+way 1194673659:            # NOT MEASURED: no flight shows in the returns along the mapped line (2.4 m, step_count 11); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[653049.09, 6861410.9], [653049.08, 6861408.54]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 1198064397:            # measured: 7.5 m long, from 30.9 down to 27.1 m
+  line: [[652106.86, 6861977.78], [652100.14, 6861981.12]]
+  width: 1.8
+  sides: [wall, parapet]
+  draft: true
+
+way 1202608664:            # NOT MEASURED: no flight shows in the returns along the mapped line (2.9 m, step_count 16); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[652829.21, 6861231.94], [652831.87, 6861230.72]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 1202625803:            # measured: 6.0 m long, from 33.6 down to 30.9 m (OpenStreetMap: step_count 7)
+  line: [[653213.52, 6861147.13], [653217.57, 6861142.71]]
+  width: 2.2
+  sides: [wall, parapet]
+  draft: true
+
+way 1202625805:            # NOT MEASURED: no flight shows in the returns along the mapped line (1.7 m); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[653170.2, 6861189.74], [653169.1, 6861188.44]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 1202625807:            # measured: 3.0 m long, from 29.8 down to 28.2 m
+  line: [[653166.94, 6861187.38], [653164.83, 6861185.25]]
+  width: 1.4
+  sides: [parapet, parapet]
+  draft: true
+
+way 1202625810:            # measured: 8.5 m long, from 33.9 down to 30.4 m (OpenStreetMap: step_count 24)
+  line: [[653156.7, 6861205.81], [653162.45, 6861199.55]]
+  width: 2.8
+  landings: [[3.8, 4.8]]
+  sides: [wall, parapet]
+  draft: true
+
+way 1202625813:            # measured: 6.0 m long, from 33.6 down to 30.9 m (OpenStreetMap: step_count 7)
+  line: [[653211.05, 6861149.69], [653206.82, 6861153.94]]
+  width: 2.2
+  sides: [parapet, wall]
+  draft: true
+
+way 1202625815:            # measured: 15.5 m long, from 35.3 down to 28.6 m (OpenStreetMap: step_count 37)
+  line: [[653018.73, 6861272.28], [653005.7, 6861280.67]]
+  width: 1.4
+  landings: [[4.2, 5.8], [11.2, 13.2]]
+  sides: [parapet, wall]
+  draft: true
+
+way 1204145399:            # NOT MEASURED: no flight shows in the returns along the mapped line (1.9 m); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[653679.74, 6861462.54], [653678.18, 6861463.6]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 1204230156:            # Quai de l'Hôtel de Ville, below Pont Louis-Philippe. By hand, on the plan of the returns: one stairway in two
+                           # flights, which OpenStreetMap maps as two ways (way 55463174, its upper flight, and this one): from the
+                           # pavement at 35.4 m along the quay wall to a landing at 33 m, and on to the quay at 29.8 m. The quay wall
+                           # on its left going down.
+  line: [[652585.97, 6861692.30], [652573.50, 6861698.43]]
+  width: 3.2
+  landings: [[3.6, 6.6]]
+  sides: [wall, parapet]
+  top: street
+  head: 3
+
+way 1204230159:            # measured: 3.5 m long, from 29.4 down to 26.9 m (OpenStreetMap: step_count 11)
+  line: [[652543.12, 6861717.78], [652544.68, 6861720.91]]
+  width: 4.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 1204300856:            # NOT MEASURED: no flight shows in the returns along the mapped line (2.6 m); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[652497.13, 6861421.21], [652499.56, 6861420.16]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 1204300859:            # NOT MEASURED: no flight shows in the returns along the mapped line (1.8 m, step_count 6); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[652452.59, 6861434.86], [652453.43, 6861436.49]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 1204300860:            # measured: 4.0 m long, from 30.7 down to 28.5 m (OpenStreetMap: step_count 14)
+  line: [[652544.43, 6861592.9], [652544.84, 6861588.92]]
+  width: 1.4
+  sides: [wall, parapet]
+  draft: true
+
+way 1204300862:            # measured: 4.5 m long, from 30.0 down to 26.9 m
+  line: [[652580.91, 6861499.03], [652576.96, 6861496.88]]
+  width: 3.2
+  sides: [parapet, parapet]
+  draft: true
+
+way 1204300864:            # measured: 4.0 m long, from 29.9 down to 27.0 m
+  line: [[652618.25, 6861468.46], [652616.63, 6861464.8]]
+  width: 4.2
+  sides: [parapet, parapet]
+  draft: true
+
+way 1204300867:            # measured: 3.0 m long, from 31.5 down to 30.0 m (OpenStreetMap: step_count 8)
+  line: [[652576.12, 6861513.05], [652577.42, 6861510.35]]
+  width: 1.6
+  sides: [parapet, parapet]
+  draft: true
+
+way 1204304706:            # NOT MEASURED: no flight shows in the returns along the mapped line (2.2 m, step_count 4); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[652313.61, 6861502.28], [652311.66, 6861503.32]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 1204304708:            # NOT MEASURED: no flight shows in the returns along the mapped line (1.7 m, step_count 4); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[652309.81, 6861504.32], [652308.28, 6861505.13]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 1204304710:            # NOT MEASURED: no flight shows in the returns along the mapped line (1.8 m, step_count 4); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[652304.22, 6861507.3], [652305.82, 6861506.44]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 1204304712:            # NOT MEASURED: no flight shows in the returns along the mapped line (1.8 m, step_count 4); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[652300.94, 6861509.05], [652302.54, 6861508.2]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 1204304714:            # NOT MEASURED: no flight shows in the returns along the mapped line (1.7 m, step_count 4); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[652298.09, 6861510.57], [652299.56, 6861509.79]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 1204304720:            # NOT MEASURED: no flight shows in the returns along the mapped line (2.9 m); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[652519.77, 6861393.92], [652517.24, 6861395.24]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 1448327179:            # NOT MEASURED: no flight shows in the returns along the mapped line (6.7 m); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[653482.94, 6860870.91], [653487.13, 6860865.67]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+way 1448327181:            # NOT MEASURED: no flight shows in the returns along the mapped line (6.7 m); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+  line: [[653481.69, 6860872.21], [653477.6, 6860877.46]]
+  width: 2.0
+  sides: [parapet, parapet]
+  draft: true
+
+leave:
+  way 681870396: "the steps before the Hôtel de Ville that go down into the river: no quay lies at their foot"
+  way 1188551577: "the upper flight of way 231653664, drawn with it"
+  way 676767707: "the steps down into the Mémorial des Martyrs de la Déportation: inside the monument"
+  way 676767710: "the steps down into the Mémorial des Martyrs de la Déportation: inside the monument"
+  way 55463174: "the upper flight of way 1204230156, drawn with it"
