@@ -16,7 +16,8 @@ const inPoly = (rings, x, y) => inRing(rings[0], x, y) && !rings.slice(1).some((
 const insideBuilding = (x, y) => col.buildings.some((b) => inPoly(b.rings, x, y));
 const insideBounds = (x, y) => col.bounds.some((p) => inPoly(p, x, y));
 
-const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port: 4180, strictPort: true }, logLevel: 'error' });
+const port = Number(process.env.PORT || 4180);
+const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port, strictPort: true }, logLevel: 'error' });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 const out = {};
 const state = (page) => page.evaluate(() => window.__state);
@@ -24,7 +25,7 @@ const ready = (page) => page.waitForFunction(() => window.__state?.ready === tru
 try {
   // ---- desktop: keys
   let page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
-  await page.goto(`http://localhost:4180/?area=${AREA}&yaw=178`);   // facing south along the boulevard
+  await page.goto(`http://localhost:${port}/?area=${AREA}&yaw=178`);   // facing south along the boulevard
   await ready(page);
   let a = await state(page);
   await page.keyboard.down('KeyW'); await page.waitForTimeout(3000); await page.keyboard.up('KeyW');
@@ -47,7 +48,7 @@ try {
   out.collision = [];
   for (const yaw of [0, 60, 120, 180, 240, 300]) {
     page = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
-    await page.goto(`http://localhost:4180/?area=${AREA}&yaw=${yaw}`);
+    await page.goto(`http://localhost:${port}/?area=${AREA}&yaw=${yaw}`);
     await ready(page);
     await page.keyboard.down('ShiftLeft'); await page.keyboard.down('KeyW');
     let bad = 0, last = await state(page), travelled = 0;
@@ -63,7 +64,7 @@ try {
 
   // ---- touch: joystick, drag-look, triple tap, four-finger tap
   page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage();
-  await page.goto(`http://localhost:4180/?area=${AREA}&yaw=178`);
+  await page.goto(`http://localhost:${port}/?area=${AREA}&yaw=178`);
   await ready(page);
   const touch = (type, pts) => page.evaluate(([type, pts]) => {
     const el = document.getElementById('app');
@@ -102,7 +103,7 @@ try {
 
   // ---- streaming: far corner of the area loads other cells; cells beyond 450 m are dropped
   page = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
-  await page.goto(`http://localhost:4180/?area=${AREA}`);
+  await page.goto(`http://localhost:${port}/?area=${AREA}`);
   await ready(page);
   out.cells_at_rl = (await state(page)).cells;
   await page.close();

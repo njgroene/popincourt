@@ -1,6 +1,6 @@
 // A design sheet: every design of a trade's shopfronts side by side, front-on, drawn by the viewer's own
 // facade shader on flat walls. Served by `vite` only (sheet.html is not part of the build); scripts/sheet.mjs
-// takes the pictures. ?galleries for galleries, &arcade for a single 3.9 m bay.
+// takes the pictures. ?trades or ?galleries for those sets, &arcade for a single 3.9 m bay.
 // ?mode=day|night|shut, ?cols=4, ?scale=56 (pixels a metre), ?bays=3, ?only=7.
 import * as pc from 'playcanvas';
 import { FAR, Look, PAPER } from './look';
@@ -49,6 +49,33 @@ const GALLERY: typeof BAKERY = [
   ['La forge', 'a steel grid and pale forms on dark stands', 'LA FORGE', 0, 5],
   ['Le verger', 'a landscape and a bronze in sage joinery', 'LE VERGER', 1, 3],
   ['La torsade', 'a twisting ochre column in a cobalt reveal', 'TORSADE', 0, 8],
+];
+
+const TRADES: typeof BAKERY = [
+  ['Fleuriste', 'zinc pails of cut flowers', 'FLEURS', 0, 2],
+  ['Librairie', 'full shelves and a box of second-hand books', 'LIBRAIRIE', 0, 1],
+  ['Boucherie', 'a hanging rail and a marble slab', 'BOUCHERIE', 0, 3],
+  ['Fromagerie', 'wheels and wedges', 'FROMAGERIE', 0, 2],
+  ['Poissonnerie', 'silver fish on ice and blue tiles', 'POISSONNERIE', 0, 5],
+  ['Primeur', 'stepped crates of fruit', 'PRIMEUR', 0, 1],
+  ['Caviste', 'bottles with foil capsules', 'CAVE', 0, 3],
+  ['Chocolaterie', 'ribboned ballotins', 'CONFISERIE', 0, 4],
+  ['Tabac', 'a red lozenge against the pigeonholes', 'TABAC', 0, 6],
+  ['Presse', 'illustrated covers on wire racks', 'PRESSE', 0, 4],
+  ['Coiffeur', 'pier glasses and hydraulic chairs', 'COIFFURE', 0, 2],
+  ['Opticien', 'three rows of spectacle frames', 'OPTIQUE', 0, 8],
+  ['Prêt-à-porter', 'two dress forms on stands', 'MODE', 0, 2],
+  ['Chaussures', 'ankle boots and low shoes', 'CHAUSSURES', 0, 5],
+  ['Bijouterie', 'gold chains on velvet busts', 'BIJOUTERIE', 0, 3],
+  ['Laverie', 'steel drums and glass portholes', 'LAVERIE', 0, 7],
+  ['Banque', 'a recessed cash machine', 'BANQUE', 0, 7],
+  ['Agence immobilière', 'cards hung on wires', 'IMMOBILIER', 0, 4],
+  ['Téléphonie', 'illuminated screens on stands', 'TELEPHONIE', 0, 8],
+  ['Épicerie', 'sliding doors and fruit boxes', 'EPICERIE', 0, 6],
+  ['Cycles', 'steel frames and swept bars', 'CYCLES', 0, 3],
+  ['Jouets', 'painted blocks and wooden trains', 'JOUETS', 0, 1],
+  ['Décoration', 'floor lamp and settee', 'DECORATION', 0, 6],
+  ['Parfumerie', 'flacons with faceted stoppers', 'PARFUMERIE', 0, 4],
 ];
 
 type Font = { grid: number; cell: number; origin: number; glyphs: { c: string; w: number }[] };
@@ -111,7 +138,8 @@ async function sheet() {
   const num = (k: string, d: number) => (q.has(k) ? Number(q.get(k)) : d);
   const mode = q.get('mode') ?? 'day', cols = num('cols', 4), scale = num('scale', 50), bays = num('bays', 0);
   const gallery = q.has('galleries'), arcade = q.has('arcade');
-  const designs = gallery ? GALLERY : BAKERY;
+  const trades = q.has('trades');
+  const designs = trades ? TRADES : gallery ? GALLERY : BAKERY;
   const only = q.has('only') ? [Number(q.get('only'))] : designs.map((_, i) => i);
   const canvas = document.getElementById('app') as HTMLCanvasElement;
   const device = await pc.createGraphicsDevice(canvas, { deviceTypes: ['webgl2'], antialias: false, alpha: false, depth: false, stencil: false });
@@ -124,7 +152,7 @@ async function sheet() {
   app.setCanvasFillMode(pc.FILLMODE_NONE);
   app.setCanvasResolution(pc.RESOLUTION_AUTO);
 
-  const TW = num('tile', 14.4), TH = gallery ? 6.85 : 6.3, rows = Math.ceil(only.length / cols);
+  const TW = num('tile', 14.4), TH = gallery || trades ? 6.85 : 6.3, rows = Math.ceil(only.length / cols);
   const PAD = 2.2, W = cols * TW + 2 * PAD, H = rows * TH + 0.4 + 2 * PAD;
   canvas.style.width = `${W * scale}px`; canvas.style.height = `${H * scale}px`;
   app.resizeCanvas(W * scale, H * scale);
@@ -153,9 +181,13 @@ async function sheet() {
   set('uSun', [0.42, 0.80, 0.43, 0]); set('uSunTint', [1, 1, 1]);
   for (const k of ['uLights', 'uShade', 'uTreeShade', 'uFloods']) set(k, black);
   for (const k of ['uLightBox', 'uShadeBox', 'uShear']) set(k, [0, 0, 0, 0]);
-  // hours: place 1 is open, place 2 is shut
+  // Hours: one row per trade. On the other sheets place 1 is open, place 2 is shut.
   const px = new Uint8Array(256 * 4).fill(255);
   px.fill(0, 8, 12);
+  if (trades) TRADES.forEach((_, i) => {
+    px[4*(i+1)] = mode === 'shut' ? 0 : 255;
+    px[4*(i+1)+1] = i+1;
+  });
   const hours = new pc.Texture(device, { name: 'hours', width: 256, height: 1, format: pc.PIXELFORMAT_RGBA8, mipmaps: false, minFilter: pc.FILTER_NEAREST, magFilter: pc.FILTER_NEAREST, levels: [px] });
   look.meshMaterial.setParameter('uHours', hours);
   look.meshMaterial.setParameter('uHoursRows', 1);
@@ -167,7 +199,7 @@ async function sheet() {
     const cx = i % cols, cy = rows - 1 - Math.floor(i / cols);
     const b = new Batch();
     const n = arcade ? 1 : bays || (era > 4 ? 2 : 3);
-    const U = tile(b, font, 0, 0, arcade ? 2 : era, d * 7 + 3, n, sign, letters, mode === 'shut' ? 2 : 1, (gallery ? 250 : 244) + num('corner', 0), arcade);
+    const U = tile(b, font, 0, 0, arcade ? 2 : era, d * 7 + 3, n, sign, letters, trades ? d+1 : mode === 'shut' ? 2 : 1, (trades ? 202 : gallery ? 250 : 244) + num('corner', 0), arcade);
     const e = new pc.Entity(`front-${d}`);
     const mi = new pc.MeshInstance(b.mesh(device), look.meshMaterial);
     mi.cull = false;

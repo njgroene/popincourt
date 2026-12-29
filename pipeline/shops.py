@@ -1,8 +1,8 @@
 """Real shops, restaurants and services from OpenStreetMap, as points with a front type.
 
 Sources: the two cached Overpass answers (pipeline/osm.py). Each place gets one of twelve kinds.
-Trades with their own tables of fronts (bakeries and galleries) go at the end of KINDS so that older
-kinds keep their numbers. The name is kept for the lettering on the fascia.
+Bakeries and galleries go at the end of KINDS so older kinds keep their numbers. A shop, food shop
+or service can also have a trade (trades.py) and the source of that trade. The name is kept for the lettering on the fascia.
 Places tagged on a floor other than the ground floor are left out.
 
 After them come the premises the city's survey of shops has and OpenStreetMap has not (pipeline/bdcom.py), and each
@@ -10,12 +10,13 @@ place the two share gets its house number and street from the survey: `source`, 
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 
 import geopandas as gpd
 
-from . import osm, test_area
+from . import osm, test_area, trades
 from .common import INTERIM
 
 OUT = INTERIM / "shops.gpkg"
@@ -80,25 +81,30 @@ def sign_name(t: dict) -> str:
 
 
 def load() -> gpd.GeoDataFrame:
-    # Reclassify cached places once when a new kind is added, or when the survey of shops comes in or goes out.
+    # Reclassify cached places once when kinds or trade tables change, or when the survey of shops comes in or goes out.
     from . import bdcom
     had = json.loads(STATS.read_text()) if OUT.exists() and STATS.exists() else None
-    if had and had.get("kinds") == KINDS and bool(had.get("survey")) == bdcom.wanted():
+    revision = hashlib.sha256(json.dumps([trades.TABLE, trades.OTHER], sort_keys=True).encode()).hexdigest()
+    if had and had.get("trades") == revision and had.get("kinds") == KINDS and bool(had.get("survey")) == bdcom.wanted():
         return gpd.read_file(OUT)
     p = osm.pois()
     p["kind"] = [kind(t) for t in p.tags]
     p = p[p.kind.notna()].copy()
+    p["trade"] = [trades.osm_trade(t, k) for t, k in zip(p.tags, p.kind)]
+    p["trade_source"] = ["osm" if t else "" for t in p.trade]
+    p["unspecified"] = [trades.unspecified(t) for t in p.tags]
     p["name"] = [sign_name(t) for t in p.tags]
     p["cuisine"] = [t.get("cuisine", "") for t in p.tags]
     p = p.drop(columns=["tags"]).reset_index(drop=True)
     survey = None
     if bdcom.wanted():                 # the city's survey of shops: its premises OpenStreetMap has not got, and each place's house number
         p, survey = bdcom.merge(p)
+    p = p.drop(columns=["unspecified"])
     area = test_area.polygon()
     inside = p[p.within(area)]
     p.to_file(OUT, driver="GPKG")
     STATS.write_text(json.dumps({
-        "kinds": KINDS, "survey": survey,
+        "kinds": KINDS, "trades": revision, "survey": survey,
         "district_buffer": {"places": len(p), **p.kind.value_counts().to_dict()},
         "test_area": {"places": len(inside), "named": int((inside.name != "").sum()), **inside.kind.value_counts().to_dict()},
     }, indent=1))

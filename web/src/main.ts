@@ -72,8 +72,8 @@ async function main() {
   app.root.addChild(camera);
 
   const look = new Look(app, camera);
-  // For pictures in old cells, draw ordinary shops as galleries or food shops as bakeries.
-  const trade = params.has('galleries') ? 2 : params.has('bakeries') ? 1 : 0;
+  // For pictures in old cells, try galleries, bakeries or trades by lot.
+  const trade = params.has('galleries') ? 2 : params.has('bakeries') ? 1 : params.has('trades') ? 3 : 0;
   if (trade || params.has('design')) look.meshMaterial.setParameter('uFront', [num('design', -1), trade]);
   // one build holds every exported area: the first in the list unless the address names another
   const ver = await version();
