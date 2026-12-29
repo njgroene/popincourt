@@ -12,6 +12,9 @@ handful only. So:
   the gates     where OpenStreetMap maps a gate on the outline, and where a mapped path crosses it; a park with neither gets
                 one gate, on the side nearest a street.
   the hedge     a strip behind the fence, broken at the gates and where a path runs along the fence.
+  corrections   config/parks.yaml, by OpenStreetMap id: a garden mapped as public that is a house's own is left out
+                (`leave`, with the reason), and a garden whose ways in are doors of a hand model gets its gates where
+                they really are (`gates`, Lambert-93), in place of the ones found by rule.
   the hours     by rule, the City's usual ones: from 8 on weekdays and 9 at the weekend, until an hour that follows the sun
                 through the year (CLOSE, by month). Not surveyed: the City posts each garden's hours at its gate and on
                 paris.fr, in no register this pipeline reads.
@@ -87,10 +90,18 @@ def run() -> list[dict]:
     path_tree = shapely.STRtree(paths) if paths else None
     street_tree = shapely.STRtree(streets) if streets else None
 
+    import yaml
+    from . import area
+    f = area.ROOT / "config" / "parks.yaml"
+    fixes = (yaml.safe_load(f.read_text()) or {}) if f.exists() else {}
     out, left, pend = [], [], []
     for g, t, ident in kept:
         name = t.get("name", "")
         ring = g.exterior
+        fix = fixes.get(ident) or {}
+        if fix.get("leave"):
+            left.append((name or ident, "left out by config/parks.yaml: " + str(fix["leave"])))
+            continue
         built = shapely.union_all([b.geometry.values[int(k)] for k in walls.query(ring.buffer(WALL + 0.5))] or [Polygon()]).buffer(WALL)
         free = _lines(ring.difference(built))
         free = [ln for ln in free if ln.length >= 1.5]
@@ -119,6 +130,9 @@ def run() -> list[dict]:
                 gates.append(s)
         if len(gates) > 1 and ring.length - (gates[-1] - gates[0]) < GATES_APART:
             gates.pop()
+        given = [ring.project(Point(*q)) for q in fix.get("gates") or []]       # where they really are: no other, and none moved
+        if given:
+            gates = sorted(given)
         by_rule = not gates
         def chord(s):
             a, c = ring.interpolate((s - GATE_W / 2) % ring.length), ring.interpolate((s + GATE_W / 2) % ring.length)
@@ -135,7 +149,7 @@ def run() -> list[dict]:
             # piers would stand too close for anyone to pass, slides along to the nearest straight stretch
             # (of the stretches either side of the corner, the one that looks onto the street)
             fits = lambda d: np.hypot(*chord(s + d)[2]) > GATE_W * STRAIGHT and any(ln.distance(ring.interpolate((s + d) % ring.length)) < 0.3 for ln in free)
-            if not fits(0.0):
+            if not given and not fits(0.0):
                 def to_street(d):
                     a, c, u = chord(s + d)
                     mid, n = np.array([(a.x + c.x) / 2, (a.y + c.y) / 2]), np.array([-u[1], u[0]]) / np.hypot(*u)

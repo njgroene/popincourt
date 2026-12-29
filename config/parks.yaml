@@ -1,0 +1,17 @@
+# Corrections to the parks step (pipeline/parks.py), one entry per garden as OpenStreetMap numbers it ("way 123",
+# "relation 456": the `osm` of interim/parks.json). Only what is known goes here; everything left out stays by rule.
+#
+#   leave: "<why>"            not a public garden: no fence, no gate, no hours (a house's own garden, shut in by its walls)
+#   gates: [[x, y], ...]      the ways in, Lambert-93, in place of those found by rule: each a gate of 2.8 m on the outline
+
+way 1590518825:           # the garden of the Hôtel de Guénégaud (Musée de la Chasse et de la Nature), 3rd
+  leave: "the museum's own garden, behind the house: there is no way in from the street (config/landmarks/hotel_de_guenegaud.yaml)"
+
+way 1590520650:           # the garden behind the Hôtel de Mongelas, 3rd
+  leave: "the house's own garden, shut in by its walls (config/landmarks/hotel_de_mongelas.yaml)"
+
+way 1124000006:           # the garden of the Hôtel de Chalon-Luxembourg, 4th
+  leave: "a private garden behind a private house (config/landmarks/hotel_de_chalon_luxembourg.yaml)"
+
+way 365878540:            # Jardin des Rosiers - Joseph-Migneret, 4th: reached through the Hôtel de Coulanges and from 10 rue des Rosiers
+  gates: [[653067.29, 6862134.19], [653054.24, 6862069.03]]
