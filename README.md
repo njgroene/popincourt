@@ -11,17 +11,17 @@ markets and the opening hours of the real one, and drawn in ink and watercolour 
 [![Boulevard Voltaire in the 11th arrondissement, as the viewer draws it on a sunny afternoon](docs/screenshot.png)](https://njgroene.github.io/popincourt/)
 
 It is built one arrondissement at a time, by a coding agent following a written brief, and every
-arrondissement joins the same map. The 3rd, 10th and 11th stand so far: 7.7 km² of the city's 105.
+arrondissement joins the same map. The 3rd, 4th, 10th and 11th stand so far: 9.3 km² of the city's 105.
 The name is that of the quarter of the 11th where it began, round the Richard-Lenoir métro.
 
 ## Where it stands
 
 | | |
 |---|---|
-| **Built** | The 3rd, 10th and 11th arrondissements as one map, walked without a seam: 13,348 buildings along 174 km of streets, 16,507 trees, 9,819 shops, cafés and restaurants, 73 parks and gardens, 9 open-air markets and 34 métro stations on 9 lines, in 462 cells of 150 m that the viewer loads as you walk |
+| **Built** | The 3rd, 4th, 10th and 11th arrondissements as one map, walked without a seam: 16,040 buildings along 238 km of streets, 17,303 trees, 12,577 shops, galleries, cafés and restaurants, 92 parks and gardens, 11 open-air markets and 40 métro stations on 11 lines, in 549 cells of 150 m that the viewer loads as you walk |
 | **Keeps up with the city** | The time and the sun in Paris, the weather, the open-air markets on their days, each shop and café by its own opening hours, the park gates by theirs, and on every street the traffic the City's sensors count there in a usual week |
-| **Modelled by hand** | 23 landmarks (two railway stations, three town halls, churches, a synagogue, two city gates, a covered market, a museum, the Monument à la République) and 13 bridges; everything else is built by rule from the data |
-| **Next** | The 4th arrondissement, then outwards from there |
+| **Modelled by hand** | 95 landmarks (Notre-Dame and seventeen other churches, temples and synagogues, two railway stations, four town halls, the place des Vosges, the Archives nationales, Carnavalet and some thirty hôtels of the Marais and the île Saint-Louis, museums, two city gates, a covered market, statues and fountains) and 31 bridges; everything else is built by rule from the data |
+| **Next** | Outwards from the centre, one arrondissement at a time |
 | **Not there yet** | Nothing on a wall is surveyed: a front is a type of its period, chosen with the help of street photographs, not a portrait of the building. Courtyards are never photographed. Traffic is a usual week, not this minute's; there are no traffic lights and no trains running. No interiors. Paris only: the pipeline leans on the City's registers |
 
 ## What is in it
@@ -33,9 +33,9 @@ The name is that of the quarter of the 11th where it began, round the Richard-Le
   them by the bridges.
 - **Landmarks with their own shape.** Churches, town halls, the big venues and monuments are
   fitted to the LiDAR points over them, and a short hand-written file can refine or add one
-  (twenty-three have one so far, among them the Colonne de Juillet, the Gare du Nord and the Gare de
-  l'Est, the Marché des Enfants Rouges, the Musée des Arts et Métiers, three town halls, the Bataclan
-  and two city gates: see [custom models](#custom-models-landmarks-built-by-hand)). Every bridge has
+  (ninety-five have one so far, among them Notre-Dame, the place des Vosges, the Hôtel de Ville, the
+  Colonne de Juillet, the Gare du Nord and the Gare de l'Est, the Marché des Enfants Rouges, the Musée
+  des Arts et Métiers, the Archives nationales and two city gates: see [custom models](#custom-models-landmarks-built-by-hand)). Every bridge has
   one. The bulk is measured; the detail on the walls is still drawn by rule.
 - **Statues and Wallace fountains.** Every statue and bust Wikidata places on the map, and every
   Wallace fountain of the City's register, stands where the register says, as a plain stand-in. A
@@ -856,7 +856,7 @@ npm run dev                        # serves the map (AREA=<name> for another are
 npm run build                      # static bundle in web/dist (cell data copied to dist/data)
 npm run screenshots                # six look screenshots into reports/look (headless Chromium)
 node scripts/smoke.mjs             # scripted check of controls, collision and gestures
-npm run deploy                     # build the map (`paris`: the 3rd, 10th and 11th so far), draw the link-share picture, publish web/dist to the gh-pages branch
+npm run deploy                     # build the map (`paris`: the 3rd, 4th, 10th and 11th so far), draw the link-share picture, publish web/dist to the gh-pages branch
 node scripts/preview.mjs           # the picture a shared link shows (web/dist/preview.jpg); SITE_URL=<address> at build time for a fork
 ```
 
