@@ -30,9 +30,9 @@ it must bring to the person (the download plan, the decision gates, hand models,
    AREA=<name> node scripts/smoke.mjs               # walking, collision, touch
    node scripts/metro.mjs <outdir> <name>           # a ride on the métro, from the button to the other station
    node scripts/markets.mjs <outdir> <name>         # the open-air markets: by the hour, always, a stall in the way, the map
-   node scripts/life.mjs <outdir> <name>            # the street life: there at midday and moving, clear of walls and of each other, a car stops for the walker
+   node scripts/life.mjs <outdir> <name>            # the street life: there at midday and moving, clear of walls and of each other, a car stops for the walker, terrace and garden seats follow opening hours
    node scripts/parks.mjs <outdir> <name>           # the parks: gates open by day and shut at night, the fence and a shut gate stop the walker, nobody in a shut park
-   node scripts/sound.mjs <outdir> <name>           # the sound: silent before the first tap, steps, the traffic near, rain, birds under trees, the button
+   node scripts/sound.mjs <outdir> <name>           # the sound: silent before the first tap, steps, the traffic near, rain, birds under trees, bells on the hour and half hour, the button
    node scripts/clock.mjs <outdir> <name>           # the one clock: the real time in Paris, a set hour, light and markets following
    node scripts/hours.mjs <outdir> <name>           # opening hours: who is open at three hours, a front lit and dark, a terrace out and in
    ```
@@ -89,6 +89,26 @@ it must bring to the person (the download plan, the decision gates, hand models,
    the walker, only while the place they belong to is open. There is no switch for this in the menu:
    `?when=sun-1100` shows an hour of the week, and a script's picture that names no hour (`?sky=day`
    with `shot=1`) shows every place open. The readout (H) says how many places are open.
+
+   A café fills for lunch and again for the apéritif and dinner. Who sits there and on a bench is
+   drawn by lot. The City's usual week for cars has a small influence on the odds. There are fewer
+   people in winter and very few in rain or snow except under a blind or the vault of a gallery.
+   A bench seats up to two, only while the park is open. The export records each seat where it draws
+   it, including on decks and high stools. Each entry gives x, y and the seat height in the map's
+   frame, facing in degrees from east towards north, the hours row (−1 for a bench, 0 always out),
+   whether it is covered and which side the table or companion is on (+1 left, −1 right, 0 ahead).
+   Gather adds the cell's row offset. Older cells need one fresh export to include seats.
+   The viewer keeps up to 48 seated figures within 55 m, fewer on a slow device. A near seat in view
+   keeps its occupant or stays empty until you look away, except at closing. `?life=off` empties them all.
+
+   For church bells, a hand model can give `bell: [a, c]` in its own frame. The life step reads those
+   files through the area's landmarks (through each part's on a joined map), tower parts of fitted
+   churches and mapped Christian places of worship with a tower marked by IGN or OpenStreetMap.
+   Each church sounds once as a source, even one with two towers. The nearest three within 800 m
+   strike the Paris hour on a twelve-hour clock and give one shorter stroke at half past. The sound
+   travels at 343 m/s, grows fainter with distance and goes through the same sound button as traffic.
+   The model sets the pitch and the quiet hours from 22:00 until 08:00 by rule.
+   Notre-Dame gets the lowest bourdon. The viewer synthesises every stroke from decaying tones.
 
    The mini map zooms with a pinch or the wheel. A tap opens the overview, which zooms the same way
    and moves with a drag; holding a point aims, and letting go jumps there and closes the overview.
@@ -216,9 +236,9 @@ is put together from them by the `compose` step; nothing is built a second time.
   (`export.one`), several at a time (`EXPORT_WORKERS`, by default two fewer than the machine's cores): its
   mesh, `out/cells/<name>.glb`, and a side file, `out/sides/<name>.json`, with everything else that is the
   cell's: its buildings, trees, posts and walls for collision, its lamps, its places and their hours, its
-  parks and decks, its counts. What belongs to the area and not to a cell (the start, the bounds, the
+  parks, seats and decks, its counts. What belongs to the area and not to a cell (the start, the bounds, the
   water) is in `out/sides/_area.json`. `pipeline/gather.py` writes the files the viewer reads
-  (`cells/index.json`, `collision.json`, `hours.json`, `lamps.json`, `parks.json`) from the side files, the
+  (`cells/index.json`, `collision.json`, `hours.json`, `lamps.json`, `parks.json`, `life/seats.json`) from the side files, the
   same way for one area and for the map. A place is numbered inside its cell and the cell's line of the
   index says where its numbers start (`rows`), so the map has no limit on the number of places.
 - **One ground sheet.** Each area writes the heights of its street sheet at the lattice's corners
@@ -331,7 +351,7 @@ viewer's frame is metres east and north of the origin.
 | `transit` | OSM (stations, stop positions, tracks with the line's number, stairs), the path check | `metro.json`: the lines calling at each station, the stations of each line in order, and for each station a place to come up, at the head of one of its stairs | lines and order surveyed; the place to come up by rule (the walkable spot 2.5 m past the head of the nearest stairs) |
 | `markets` | Paris open data (`marches-decouverts`), the shipped collision and ground classes, the ground model | `markets.json`: each market's pitch, its hours for each day of the week, what it sells, and the outlines its stalls close to the walker; `markets/<id>.glb`: its stalls, kept out of the cells because they come and go | pitch, days, hours and length of stall front surveyed; the stalls laid out by rule (rows facing across an aisle, fitted between the trees and furniture, no more front than the register gives) |
 | `busyness` | Paris open data: the permanent traffic sensors (`comptages-routiers-permanents`, their stretches from `referentiel-comptages-routiers`) and the bicycle counters (`comptage-velo-donnees-compteurs`), the last eight weeks inside the area's box | `busyness.json`: for each counted stretch of street its line and its usual week (cars an hour for each of the 168 hours, Monday first, by the clock in Paris); the same for each bicycle counter; and the area's two mean weeks, 1.0 at the busiest hour | counted: the flows, hour by hour. By rule: an hour is the mean of that hour over the weeks; an hour never counted takes the same hour of the other days. Not counted at all: people on foot (the City publishes no count of them), and any street without a sensor, which is most side streets. It is a usual week, a day old at best, not the street as it is this minute |
-| `life` | OSM (streets with their direction and lanes, pavements and crossings as mapped, bus stops with the numbers of their lines), the shipped collision, `busyness.json` | `life/*.glb` and `models.json`: the walkers (four poses of a stride and one standing), cars, vans, cyclists, a bus; `life/net.json`: the lanes (one to the right of the axis each way, stopping short of each crossing), the pavement paths, the lines and stops of the buses, the area's usual week | surveyed: where the streets and pavements run, which way a street goes, where the stops are, how busy a counted street is. By rule: a street no sensor counts takes a flow by its class; a bus line is the streets between the stops that carry its number, joined the short way, not its real course; people on foot follow a curve of the day, since nobody counts them; the viewer keeps the traffic within 300 m of the walker and the people on foot within 85 m, several times busier than the counts (which give a boulevard one car every quarter of a minute) and half as fast again as the town's limit, so that a street is never dead and a car still passes someone running; nothing obeys a traffic light, a car gives way to the walker and to anyone on a crossing. One vehicle at a time goes over a crossing. A car that reaches a dead end or the area's edge is taken away there. No trains yet |
+| `life` | OSM (streets with their direction and lanes, pavements and crossings as mapped, bus stops with the numbers of their lines), the shipped collision, `busyness.json`, seat positions, church models and mapped bell towers | `life/*.glb` and `models.json`: the walkers (four poses of a stride and one standing), cars, vans, cyclists, a bus; `life/net.json`: the lanes (one to the right of the axis each way, stopping short of each crossing), the pavement paths, the lines and stops of the buses, the area's usual week. Seated figures, the chairs and benches in `life/seats.json` from the export, and the ringing points and pitches in `life/bells.json` (see above) | surveyed: where the streets and pavements run, which way a street goes, where the stops are, how busy a counted street is. By rule: a street no sensor counts takes a flow by its class; a bus line is the streets between the stops that carry its number, joined the short way, not its real course; people on foot follow a curve of the day, since nobody counts them; the viewer keeps the traffic within 300 m of the walker and the people on foot within 85 m, several times busier than the counts (which give a boulevard one car every quarter of a minute) and half as fast again as the town's limit, so that a street is never dead and a car still passes someone running; nothing obeys a traffic light, a car gives way to the walker and to anyone on a crossing. One vehicle at a time goes over a crossing. A car that reaches a dead end or the area's edge is taken away there. No trains yet |
 | `quarters` | Paris open data (`quartier_paris`) | The quarters lying inside the area, each with an outline and a starting point | outline surveyed; start by rule (pavement nearest the métro station closest to the middle) |
 | `shade` | heights, infill, roofs, landmarks, trees, ground model | `shade.png`: the height of the ground and of every roof on a 2 m grid, seen from above; `shade.json`: its place and scale, and the trees. The viewer works out the sun's shadows from it | heights as in the model; a landmark as a stack of its outlines; nothing thinner than 2.6 m |
 | `review` (last; with `audits: [reference]`) | the reference photographs, the viewer (`web/scripts/review.mjs`, which serves the source and the cells as they are on disk) | A page setting each photograph beside the viewer's picture from the same place and heading, period by period (`data/raw/.../reference/review/index.html`, never shipped); `config/areas/<name>.review.json`, the decisions | **decides nothing itself: each period waits for a person's `accepted` or `refine` with a note (`AREA=<name> python -m pipeline.review --accept 2`, `--refine 2 "..."`; asked at a terminal). The step is "to look at" until every period is accepted, and a decision lapses when the rules (`look.ts`) or the cells change** |

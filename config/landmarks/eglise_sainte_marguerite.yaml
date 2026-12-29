@@ -37,6 +37,7 @@ match: Église Sainte-Marguerite
 replace: true
 origin: [654581.31, 6861598.36]
 axis_deg: -158.8
+bell: [-42.15, 7.3]
 ground: 35.75
 parts:
   # ---------------- the front: a block under a pediment, four pilasters, entablature, cornice

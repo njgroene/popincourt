@@ -21,6 +21,7 @@ match: Église Notre-Dame des Blancs Manteaux
 replace: true
 origin: [652883.48, 6862295.18]
 axis_deg: 221
+bell: [-18.1, 5.1]
 ground: 34.93
 stone: cream
 parts:

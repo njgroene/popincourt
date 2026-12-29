@@ -1,8 +1,8 @@
-"""What moves in the street: the models of the walkers, the cars, the bus and the train.
+"""Street life: the walkers and seated figures, the cars, the bus and the train.
 
 Every model is a plain stand-in drawn with the same few shapes and paints as the parked cars (streetlife.py): a
 figure is a lay figure with a pale head and no face, a bus and a coach carry no livery. Each stands at the origin
-of its own frame, facing +x, its feet or wheels at z = 0; the viewer sets it down and turns it.
+of its own frame, facing +x, its feet, wheels or seat at z = 0; the viewer sets it down and turns it.
 
 They move on a network drawn from OpenStreetMap (`net`, below): cars, cyclists and buses on a lane to the right of each
 street's axis, the way the street runs; walkers on the pavements and crossings as they are mapped. How many, and when, comes
@@ -76,6 +76,69 @@ CLOTH = 196                       # COLOR_0 alpha: clothing, one of twelve paint
 STEP = ("1", "p", "2", "q")       # a step in four pictures: left foot forward, the right leg passing, right foot forward, the left passing
 
 
+def head(m, s, hsh, z, hx, hair):
+    pale = (6, *hsh, PALE)
+    spindle(m, (hx, 0.0), [[z, 0.042 * s], [z + 0.03 * s, 0.064 * s], [z + 0.078 * s, 0.072 * s], [z + 0.122 * s, 0.054 * s], [z + 0.147 * s, 0.0]], pale)
+    style, tone = hair
+    hc = (6, *hsh, tone)
+    if style in ("short", "long"):                           # hair: a cap set back on the head, so that the face stays bare
+        spindle(m, (hx - 0.016 * s, 0.0), [[z + 0.062 * s, 0.071 * s], [z + 0.085 * s, 0.078 * s], [z + 0.126 * s, 0.060 * s], [z + 0.155 * s, 0.0]], hc)
+        if style == "long":
+            spindle(m, (hx - 0.036 * s, 0.0), [[z - 0.045 * s, 0.050 * s], [z + 0.02 * s, 0.066 * s], [z + 0.07 * s, 0.066 * s]], hc)
+    elif style == "hat":                                     # a brim and a crown
+        spindle(m, (hx, 0.0), [[z + 0.096 * s, 0.110 * s], [z + 0.106 * s, 0.110 * s], [z + 0.108 * s, 0.070 * s], [z + 0.165 * s, 0.064 * s], [z + 0.170 * s, 0.0]], hc)
+    elif style == "beret":
+        spindle(m, (hx - 0.012 * s, 0.01 * s), [[z + 0.098 * s, 0.070 * s], [z + 0.118 * s, 0.092 * s], [z + 0.140 * s, 0.080 * s], [z + 0.152 * s, 0.0]], hc)
+
+
+def seated(m, i):
+    """The chair top is z=0. Fold the legs below it, so the very same figure can sit on a stool.
+    0..7 light clothes, 8..15 coats and scarves. The last two of each eight lean over the side table."""
+    pose = i % 8
+    cold = i >= 8
+    tall, build = (1, .95, 1.07, .97, 1.03, .92, 1.02, .98)[pose], (.95, 1, 1.1, .88)[i % 4]
+    lean = (.02, -.09, .12, .01, -.06, .04, .11, .13)[pose]
+    hsh = ((i * 5 + i // 8) % 12, 31 + i)
+    coat, leg = (6, *hsh, CLOTH), (6, *hsh, (DARK, GLASS, WOOD)[i % 3])
+    shoe, pale = (6, *hsh, DARK), (6, *hsh, PALE)
+    for side in (-1, 1):
+        hip = [.01, side * .086, .085]
+        knee, ankle = [.385, side * .10, .055], [.36 + .052 * side, side * .105, -.37]
+        if pose in (3, 4) and side == 1:          # one knee over the other
+            knee, ankle = [.385, -.049, .20], [.475, -.13, -.20]
+        limb(m, hip, knee, .10, .072, leg)
+        limb(m, knee, ankle, .072, .047, leg)
+        spindle(m, knee[:2], [(knee[2] + z, r) for z, r in [(-.065, .04), (0, .076), (.068, .04)]], leg, 6)
+        limb(m, np.add(ankle, [-.045, 0, -.025]), np.add(ankle, [.145, 0, -.04]), .056, .043, shoe, 5)
+
+    # Move the rings of the jacket progressively forward with the shoulders.
+    start = len(m.pos)
+    width = build * (1.09 if cold else 1)
+    spindle(m, (0, 0), [(z * tall, r * width) for z, r in
+                        [(.045, .15), (.18, .166), (.31, .135), (.50, .175), (.57, .155), (.625, .072)]], coat)
+    for ring in m.pos[start:]:
+        ring[:, 0] += lean * (ring[:, 2] - .12) / .44
+    if cold:
+        scarf = (6, (i + 2) % 12, hsh[1], CLOTH)
+        spindle(m, (lean, 0), [(.54 * tall, .135), (.61 * tall, .134), (.65 * tall, .102)], scarf)
+        limb(m, [lean + .105, .055, .59 * tall], [lean + .15, .09, .36 * tall], .045, .05, scarf)
+    hair = ("short", "long", "beret", "short", "hat", "long", "short", "beret")[pose]
+    head(m, 1.64 * tall, hsh, .61 * tall, lean + .034, (hair, (DARK, WOOD, RED, YELLOW)[i % 4]))
+    for side in (-1, 1):
+        shoulder = [lean, side * .147 * width, .522 * tall]
+        elbow, wrist, hand = [.087, side * .202, .266], [.277, side * .109, .18], [.345, side * .08, .162]
+        if pose in (3, 4):
+            elbow, wrist, hand = [.058, side * .194, .285], [.265, side * .06, .29], [.33, side * .035, .29]
+        if pose in (6, 7) and side == (1 if pose == 6 else -1):
+            elbow, wrist, hand = [.14, side * .31, .36], [.31, side * .385, .35], [.34, side * .443, .34]
+        if pose == 5 and side == -1:             # a cup in one hand
+            elbow, wrist, hand = [.11, -.20, .29], [.285, -.098, .46], [.28, -.057, .49]
+            spindle(m, (.275, .014), [(.446, .035), (.536, .048)], pale)
+        limb(m, shoulder, elbow, .07 * width, .054, coat)
+        limb(m, elbow, wrist, .054, .038, coat)
+        limb(m, wrist, hand, .038, .034, pale, 5)
+
+
 def walker(m, tall=1.72, hsh=(0, 0), pose="1", coat="jacket", legs=DARK, build=1.0, hair=("short", DARK), carries=None):
     """A lay figure caught in a step (`pose`, one of STEP, or "0" standing). Its head is pale and has no face; it has
     hair or a hat, a coat in one of the clothing paints (by `hsh`), and may carry a bag, a pack, a tote or an umbrella."""
@@ -103,17 +166,7 @@ def walker(m, tall=1.72, hsh=(0, 0), pose="1", coat="jacket", legs=DARK, build=1
     body = [[low, hem], [0.50, 0.150 * b], [0.62, 0.122 * b], [0.74, 0.140 * b], [0.81, 0.148 * b], [0.838, 0.075], [0.862, 0.045]]
     spindle(m, (0.0, 0.0), [[z * s, r * s] for z, r in body], paint)
     z, hx = 0.855 * s, 0.012 * s
-    spindle(m, (hx, 0.0), [[z, 0.042 * s], [z + 0.03 * s, 0.064 * s], [z + 0.078 * s, 0.072 * s], [z + 0.122 * s, 0.054 * s], [z + 0.147 * s, 0.0]], pale)
-    style, tone = hair
-    hc = (6, *hsh, tone)
-    if style in ("short", "long"):                           # hair: a cap set back on the head, so that the face stays bare
-        spindle(m, (hx - 0.016 * s, 0.0), [[z + 0.062 * s, 0.071 * s], [z + 0.085 * s, 0.078 * s], [z + 0.126 * s, 0.060 * s], [z + 0.155 * s, 0.0]], hc)
-        if style == "long":
-            spindle(m, (hx - 0.036 * s, 0.0), [[z - 0.045 * s, 0.050 * s], [z + 0.02 * s, 0.066 * s], [z + 0.07 * s, 0.066 * s]], hc)
-    elif style == "hat":                                     # a brim and a crown
-        spindle(m, (hx, 0.0), [[z + 0.096 * s, 0.110 * s], [z + 0.106 * s, 0.110 * s], [z + 0.108 * s, 0.070 * s], [z + 0.165 * s, 0.064 * s], [z + 0.170 * s, 0.0]], hc)
-    elif style == "beret":
-        spindle(m, (hx - 0.012 * s, 0.01 * s), [[z + 0.098 * s, 0.070 * s], [z + 0.118 * s, 0.092 * s], [z + 0.140 * s, 0.080 * s], [z + 0.152 * s, 0.0]], hc)
+    head(m, s, hsh, z, hx, hair)
     for side in (1, -1):
         swing = -0.11 * s * stride * side                    # the arm goes against the leg of its side
         sh, el = [0.0, side * 0.158 * s * b, 0.795 * s], [swing * 0.45, side * 0.185 * s * b, 0.62 * s]
@@ -282,6 +335,8 @@ MODELS = {
     "bus": bus,
     "coach": coach, "coach_cab": lambda m: coach(m, cab=True),
 }
+for _i in range(16):
+    MODELS[f"seated{_i}"] = lambda m, i=_i: seated(m, i)
 for _k, (_t, _h, _c, _l, _b, _hr, _ca) in WALKERS.items():
     for _p in STEP + ("0",):
         MODELS[_k + _p] = lambda m, t=_t, h=_h, c=_c, l=_l, b=_b, hr=_hr, ca=_ca, p=_p: walker(m, t, h, p, c, legs=l, build=b, hair=hr, carries=ca)
@@ -375,7 +430,7 @@ def net() -> dict:
     from collections import defaultdict
     import shapely
     from shapely.geometry import LineString, Point, Polygon
-    from . import osm
+    from . import bells, osm
     from .common import load_origin
     ox, oy = load_origin()
     col = json.loads((OUT / "collision.json").read_text())
@@ -518,6 +573,11 @@ def net() -> dict:
              "bus_km": round(sum(e["len"] for e in lanes if e["bus"]) / 1000, 1),
              "paths": len(walks), "paths_km": round(sum(w["line"].length for w in walks) / 1000, 1), "crossings": sum(w["c"] for w in walks),
              "through_walls_km": round(shut / 1000, 2), "scraps_km": round(scraps / 1000, 2), "bytes": (DIR / "net.json").stat().st_size}
+    seat_file = DIR / "seats.json"
+    seats = json.loads(seat_file.read_text()) if seat_file.exists() else []
+    towers = bells.towers(ox, oy)
+    (DIR / "bells.json").write_text(json.dumps(towers, ensure_ascii=False))
+    stats.update(seats=len(seats), bench_seats=sum(s[4] < 0 for s in seats), bells=len(towers))
     (DIR / "stats.json").write_text(json.dumps(stats))
     return stats
 

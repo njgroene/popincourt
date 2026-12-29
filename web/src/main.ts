@@ -164,10 +164,12 @@ async function main() {
   parks.init().catch((e) => console.error(e));
   // what moves in the street (life.ts); ?show= sets its models out in a row for a picture
   const life = new Life(app, base, ver, look.meshMaterial, (x, y) => world.groundAt(x, y));
-  const sound = new Sound(collision.shapes.trees ?? [], !params.has('shot') && !params.has('fly') && params.get('sound') !== 'off');
+  const sound = new Sound(collision.shapes.trees ?? [], !params.has('shot') && !params.has('fly') && params.get('sound') !== 'off', `${base}life/bells.json${ver}`);
   let shown = !(params.has('show') || params.has('walk') || params.has('drive'));
   life.init().then(async (ok) => {
     if (!ok) return;
+    life.open = (row) => hours?.isOpen(row) ?? true;
+    life.winter = () => sky.state.trees === 'bare';
     life.weather = () => sky.weather;
     life.closed = (x, y) => parks.closedAt(x, y);
     life.on = params.get('life') !== 'off' && shown;
@@ -249,13 +251,13 @@ async function main() {
     }
 
     { const out = life.push(px, py); if (out) [px, py] = collision.move(out[0], out[1], 0, 0, RADIUS); }
-    life.update(dt, px, py, fly ? flyPose(flyManual ?? flyClock).yaw : controls.yaw);
     parks.update(dt, px, py);
+    if (frames % 12 === 0 && hours) { const out = hours.update(px, py); if (out) [px, py] = collision.move(out[0], out[1], 0, 0, RADIUS); }
+    life.update(dt, px, py, fly ? flyPose(flyManual ?? flyClock).yaw : controls.yaw);
     sound.update(dt, px, py, controls.yaw, life.heard, sky.weather, sky.state.night, life.traffic);
     if (!fly) minimap.update(px, py, controls.yaw);
     if (metro && frames % 12 === 0) metro.update(px, py);
     if (frames % 12 === 6) { const out = markets.update(px, py); if (out) [px, py] = collision.move(out[0], out[1], 0, 0, RADIUS); }
-    if (frames % 12 === 0 && hours) { const out = hours.update(px, py); if (out) [px, py] = collision.move(out[0], out[1], 0, 0, RADIUS); }
 
     streamTimer -= dt;
     if (streamTimer <= 0) { world.update(px, py); streamTimer = 0.25; }

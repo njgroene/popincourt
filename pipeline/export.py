@@ -1540,7 +1540,7 @@ def _frame(rect: Polygon, away):
     return q.mean(0), u, v, L, S
 
 
-def add_furniture(m: Mesh, kind, geom, z, height, radius, to_road, hsh):
+def add_furniture(m: Mesh, kind, geom, z, height, radius, to_road, hsh, seat=None):
     """One piece of street furniture standing on ground altitude z. Shapes are typical, not surveyed."""
     col = lambda mat: (CLASS_TREE, hsh[0], hsh[1], mat)
     away = -np.asarray(to_road, float)
@@ -1584,6 +1584,10 @@ def add_furniture(m: Mesh, kind, geom, z, height, radius, to_road, hsh):
         add_slab(m, geom, z - 0.1, z + height, col(PALE))
         add_slab(m, geom.buffer(-0.12), z + height, z + height + 0.35, (CLASS_TREE, hsh[0], hsh[1], 255))  # planting
     elif kind == "bench":
+        if seat and L >= 1.2:
+            side = np.array([v[1], -v[0]])
+            for sign in (-1, 1):
+                seat(c + sign * .32 * side, -v, z + .49, -1, False, -sign)
         for o in (-L / 2 + 0.25, L / 2 - 0.25):
             add_slab(m, _rect(c, u, v, 0.07, 0.42, (o, 0)), z - 0.1, z + 0.42, col(METAL))
         add_slab(m, _rect(c, u, v, L, 0.48), z + 0.42, z + 0.49, col(WOOD), bottom=True)
@@ -2683,11 +2687,19 @@ def run(force: bool = False) -> dict:
             hsh = zlib.crc32(str(r.idbase).encode())
             add_tree(m, r.geometry.x, r.geometry.y, float(zfun(r.geometry.x, r.geometry.y)) + KERB, r.height, r.crown_r, r.crown_base, r.trunk_r,
                      (hsh & 255, (hsh >> 8) & 255))
+        seats = []
+
+        def seat(p, face, height, row, covered, toward):
+            # Centre of the seat (including raised decks and high stools), facing, local hours row
+            # (-1 for a bench), shelter, and which side the table or companion is on (+1 left).
+            seats.append([round(p[0] - ox, 2), round(p[1] - oy, 2), round(height, 2),
+                          round(np.degrees(np.arctan2(face[1], face[0])), 1), row, int(covered), toward])
+
         fsel = fu[(fu.ix == ix) & (fu.iy == iy)]
         for r in fsel.itertuples():
             hsh = zlib.crc32(f"f{r.Index}".encode())
             add_furniture(m, r.kind, r.geometry, float(r.z), r.height, r.radius, (r.road_dx, r.road_dy),
-                          (hsh & 255, (hsh >> 8) & 255))
+                          (hsh & 255, (hsh >> 8) & 255), seat)
             if r.kind == "lamp":   # a tall mast holds its light 1.3 m out over the carriageway
                 arm = np.array([r.road_dx, r.road_dy], float)
                 arm = arm / max(np.hypot(*arm), 1e-6) * (1.3 if r.height > 5.0 else 0.0)
@@ -2698,7 +2710,7 @@ def run(force: bool = False) -> dict:
                 elif not sol[1].is_empty:
                     c_solids.append(sol[1])
         for o in mine:
-            streetlife.add(m, o, o["z"], (loc[o["row"]], TIMED_OUT) if o.get("row") else None)
+            streetlife.add(m, o, o["z"], (loc[o["row"]], TIMED_OUT) if o.get("row") else None, seat)
         for k, e in enumerate(entrances):
             if box.contains(shapely.Point(e["top"])):
                 hsh = zlib.crc32(f"m{k}".encode())
@@ -2854,6 +2866,7 @@ def run(force: bool = False) -> dict:
             "buildings": [{"id": r.bid, "rings": rings(p.simplify(0.05))} for r in sel.itertuples()
                           for p in (_polys(r.geometry.difference(cut)) if r.geometry.intersects(cut) else [r.geometry])],
             "trees": [[round(r.geometry.x - ox, 2), round(r.geometry.y - oy, 2), round(r.trunk_r, 2), round(r.crown_r, 1)] for r in tsel.itertuples()],
+            "seats": seats,
             "posts": c_posts,
             "solids": [rings(p)[0] for p in c_solids],
             # [which of `solids`, the place's number in this cell]: the tables of a terrace, which stand there only while the place is open

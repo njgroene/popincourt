@@ -71,6 +71,7 @@ match: Église Sainte-Élisabeth-de-Hongrie
 replace: true
 origin: [653110.23, 6863077.13]
 axis_deg: -27.05
+bell: [-31.7, -0.1]
 ground: 33.62
 stone: cream
 parts:

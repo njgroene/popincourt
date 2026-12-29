@@ -1,6 +1,6 @@
 // The street life in the built viewer, in a headless browser: cars, cyclists, buses and walkers are there at midday and
 // move; none stands in a building or on another; a car stops for the walker; the small hours and the rain are quieter;
-// ?life=off leaves the streets empty. Pictures go to <outdir>.
+// seated guests leave when the café or the park shuts, and ?life=off leaves the streets empty. Pictures go to <outdir>.
 // Usage: npm run build && node scripts/life.mjs <outdir> [area]        PHONE=1: a phone-sized touch screen
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -12,7 +12,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const out = resolve(process.argv[2] ?? 'life-shots'), area = process.argv[3] ?? 'paris11';
 mkdirSync(out, { recursive: true });
 const phone = !!process.env.PHONE;
-const buildings = JSON.parse(readFileSync(resolve(root, `${process.env.DIST || 'dist'}/data`, area, 'collision.json'), 'utf8')).buildings.map((b) => {
+const data = (file) => JSON.parse(readFileSync(resolve(root, `${process.env.DIST || 'dist'}/data`, area, file), 'utf8'));
+const { bounds, buildings: footprints } = data('collision.json');
+const buildings = footprints.map((b) => {
   const r = b.rings[0];
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const [x, y] of r) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
@@ -21,7 +23,7 @@ const buildings = JSON.parse(readFileSync(resolve(root, `${process.env.DIST || '
 const inRing = (r, x, y) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > y) !== (r[j][1] > y) && x < ((r[j][0] - r[i][0]) * (y - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
 const indoors = (p) => buildings.some((b) => p.x > b.x0 && p.x < b.x1 && p.y > b.y0 && p.y < b.y1 && inRing(b.rings[0], p.x, p.y) && !b.rings.slice(1).some((h) => inRing(h, p.x, p.y)));
 // the check stands beside the busiest long lane of the area: a quiet start would show nothing
-const net = JSON.parse(readFileSync(resolve(root, `${process.env.DIST || 'dist'}/data`, area, 'life/net.json'), 'utf8'));
+const net = data('life/net.json');
 const busy = net.lanes.map((l) => { const p = l[8], n = p.length; return { q: l[3], x0: p[0] / 10, y0: p[1] / 10, x1: p[n - 2] / 10, y1: p[n - 1] / 10 }; })
   .map((l) => ({ ...l, len: Math.hypot(l.x1 - l.x0, l.y1 - l.y0) })).filter((l) => l.len > 80).sort((a, b) => b.q - a.q)[0];
 const hx = (busy.x1 - busy.x0) / busy.len, hy = (busy.y1 - busy.y0) / busy.len;
@@ -145,10 +147,59 @@ try {
   const box = await page.evaluate(() => { const r = document.querySelector('#sky .sheet').getBoundingClientRect(); return r.right <= innerWidth && r.width > 0; });
   check('the sheet with the slider fits the screen', box);
 
+  // ---- the seats of a café with a known closing time and a garden with benches
+  const seats = data('life/seats.json'), gardens = data('parks.json').parks.filter((p) => !p.always);
+  const groups = new Map();
+  for (const seat of seats) if (seat[4] > 0) {
+    if (!groups.has(seat[4])) groups.set(seat[4], []);
+    groups.get(seat[4]).push(seat);
+  }
+  if (groups.size) {
+    const { places, tables } = data('hours.json');
+    const terrace = [...groups.values()].sort((a, b) => b.length - a.length).find(([[x, y, , , row]]) => {
+      if (!bounds.some((r) => inRing(r[0], x, y))) return false;
+      const week = tables[places[row - 1][0]];
+      return week[1].some(([a, b]) => a <= 1140 && 1140 < b) && !week[1].some(([, b]) => b > 1620) && !week[2].some(([a]) => a <= 180);
+    });
+    if (terrace) {
+      const [x, y, , , row] = terrace[0];
+      const guests = async () => (await all()).seated.filter((s) => s.row === row).length;
+      const angle = terrace[0][3] * Math.PI / 180;
+      const at = { x: x + 5 * Math.cos(angle), y: y + 5 * Math.sin(angle), yaw: terrace[0][3] + 90 };
+      await open({ ...at, when: 'tue-1900', sky: 'day' }, 2500);
+      const full = await guests();
+      check('an open terrace has guests', full > 0 && full <= terrace.length && (await state()).seated <= 48, `${full} of ${terrace.length} chairs, ${(await state()).seated} seated nearby`);
+      await shot('8_terrace');
+      if (full >= 8) {
+        await open({ ...at, when: 'tue-1900', sky: 'day-rain' }, 2000);
+        const wet = await guests();
+        check('rain thins the same terrace', wet < full, `${wet} guests in the rain, ${full} when dry`);
+      }
+      await open({ ...at, when: 'wed-0300', sky: 'night' }, 2000);
+      check('no guests after closing', await guests() === 0);
+    }
+  }
+  const benches = seats.filter((s) => s[4] < 0);
+  const gates = gardens.flatMap((p) => p.gates.map((g) => {
+    const x = g.a[0] - 2 * g.in[0], y = g.a[1] - 2 * g.in[1];
+    const n = benches.filter(([a, b]) => Math.hypot(a - x, b - y) < 35 && inRing(p.ring, a, b)).length;
+    return { x, y, p, n };
+  })).filter((g) => g.n && bounds.some((r) => inRing(r[0], g.x, g.y)) && !inRing(g.p.ring, g.x, g.y)).sort((a, b) => b.n - a.n);
+  if (gates.length) {
+    const { x, y, p } = gates[0];
+    const sitting = async () => (await all()).seated.filter((s) => s.row < 0 && inRing(p.ring, s.x, s.y)).length;
+    await open({ x, y, when: 'tue-1300', sky: 'day' }, 2500);
+    const count = await sitting();
+    check('people on the benches of an open garden', count > 0, `${p.name}, ${count} seated`);
+    await page.evaluate(() => { const i = document.querySelector('#sky .time input'); i.value = '1380'; i.dispatchEvent(new Event('input')); });
+    await page.waitForTimeout(2400);
+    check('nobody seated in a shut garden', (await sitting()) === 0 && (await page.evaluate(() => window.__state.parks.shut)) > 0);
+  }
+
   // ---- switched off
   await open({ when: 'tue-1230', life: 'off' }, 3000);
   const off = await state();
-  check('?life=off leaves the streets empty', off.cars + off.walkers + off.bikes + off.buses === 0);
+  check('?life=off leaves the streets empty', off.seated + off.cars + off.walkers + off.bikes + off.buses === 0);
   check('no error on the page', errors.length === 0, errors.slice(0, 3).join(' | '));
   check('the frame keeps up', noon.ms < 40, `${noon.ms.toFixed(1)} ms at midday`);
 } finally {

@@ -59,7 +59,7 @@ class Designer:
         o.update(plan=plan, style=style, shade=shade)
 
 
-def draw(m, o, z, timed):
+def draw(m, o, z, timed, sit=None):
     from .export import _rect, add_prism, add_slab
     from .streetlife import _plate
 
@@ -177,6 +177,9 @@ def draw(m, o, z, timed):
                 continue
             # the chair in its own frame: P the middle of the seat, F the way the sitter faces, S to their side
             P, F = (c + sign*.5*u - .12*v, v) if outward else (c + sign*.57*u, -sign*u)
+            if sit:
+                covered = plan == "awning" or (plan == "gallery" and o["depths"][i] < 2)
+                sit(P, F, z + h, timed[0] if timed else 0, covered, sign if outward else 0)
             S = np.array([-F[1], F[0]])
             cbox = lambda f, s_, lf, ls, lo, hi, mat: add_slab(m, _rect(P, F, S, lf, ls, (f, s_)), z + lo, z + hi, col(mat), bottom=lo > .1)
             cpost = lambda f, s_, radius, lo, hi, mat: add_prism(m, *(P + f*F + s_*S), radius, z + lo, z + hi, 3, col(mat), taper=1)

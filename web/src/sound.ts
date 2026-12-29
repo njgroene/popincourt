@@ -2,6 +2,10 @@
 // Each vehicle near the walker, to the left or the right as it passes; the hum of the town, by the
 // traffic of the hour; rain; and birds where trees stand, by day and in fair weather. A browser gives no sound before
 // the first tap or key, so it starts then. The note under the clock, or N, turns it off and on; the choice is kept.
+import { clock } from './clock';
+
+interface Bell { x: number; y: number; hz: number }
+interface Ring { tower: Bell; half: boolean; struck: number; count: number; next: number }
 type Tree = [number, number, number, number];
 interface Heard { kind: string; x: number; y: number; v: number }
 interface Voice { who: Heard | null; gain: GainNode; pan: StereoPannerNode; filter: BiquadFilterNode; engine: OscillatorNode }
@@ -15,13 +19,18 @@ export class Sound {
   private voices: Voice[] = [];
   private muted = localStorage.getItem('sound') === 'off';
   private button: HTMLButtonElement | null = null;
+  private towers: Bell[] = [];
+  private bells: GainNode | null = null;
+  private minute = -1;
+  private ringing: Ring[] = [];
   private chirps = 0;
   private green = 0; private greenClock = 0; private birdClock = 2;
   private cells = new Map<number, number>();           // trees in each 30 m square
 
-  constructor(trees: Tree[], ui: boolean) {
+  constructor(trees: Tree[], ui: boolean, bellsUrl: string) {
     for (const [x, y] of trees) { const k = this.key(x, y); this.cells.set(k, (this.cells.get(k) ?? 0) + 1); }
     if (!ui) return;
+    fetch(bellsUrl).then((r) => r.ok ? r.json() : []).then((towers) => { this.towers = towers; }).catch(() => undefined);
     const b = this.button = document.createElement('button');
     b.id = 'sound'; b.type = 'button';
     (document.querySelector('#sky .quick') ?? document.body).appendChild(b);
@@ -47,7 +56,7 @@ export class Sound {
   toggle() {
     this.muted = !this.muted;
     localStorage.setItem('sound', this.muted ? 'off' : 'on');
-    if (!this.muted) this.begin();
+    if (!this.muted) this.begin(); else this.hush();
     if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : 0.6, this.ctx.currentTime, 0.05);
     this.label();
   }
@@ -114,10 +123,55 @@ export class Sound {
     this.chirps++;
   }
 
+  /** The hum, strike tone, tierce, quint and nominal die away at different rates. */
+  private stroke(r: Ring, px: number, py: number, yaw: number) {
+    const c = this.ctx!, t = c.currentTime, { x, y, hz } = r.tower;
+    const dx = x - px, dy = y - py, d = Math.hypot(dx, dy);
+    const pan = c.createStereoPanner();
+    pan.pan.value = (dx * Math.cos(yaw) + dy * Math.sin(yaw)) / Math.max(30, d);
+    pan.connect(this.bells!);
+    const level = .115 / (1 + (d / 145) ** 1.65);
+    for (const [ratio, power, seconds] of [[.5,.43,5.8], [1,1,4.7], [1.19,.54,3.8], [1.51,.3,2.1], [2.02,.52,1.8], [2.76,.18,.52], [4.1,.14,.18]]) {
+      const o = c.createOscillator(), g = c.createGain(), end = t + seconds * (r.half ? .56 : 1);
+      o.frequency.value = hz * ratio;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(level * power / (1 + d * ratio / 900), t + .009);
+      g.gain.exponentialRampToValueAtTime(.00001, end);
+      o.connect(g); g.connect(pan); o.start(t); o.stop(end);
+    }
+    r.struck++;
+    r.next = t + 1.24 + 70 / hz;
+  }
+
+  private hush() {
+    if (this.bells && this.ctx) this.bells.gain.setTargetAtTime(0, this.ctx.currentTime, .035);
+    this.bells = null;
+    this.ringing = [];
+  }
+
+  private chime(px: number, py: number, yaw: number) {
+    const c = this.ctx!, { day, minutes } = clock.now(), minute = day * 1440 + minutes;
+    if (minute !== this.minute) {
+      this.minute = minute;
+      this.hush();
+      if (minutes % 30 || minutes < 480 || minutes >= 1320 || this.muted) return;
+      const half = minutes % 60 !== 0;
+      const distance = (b: Bell) => Math.hypot(b.x - px, b.y - py);
+      this.bells = c.createGain();
+      this.bells.connect(this.master);
+      this.ringing = this.towers.filter((b) => distance(b) < 800).sort((a, b) => distance(a) - distance(b)).slice(0, 3)
+        .map((tower) => ({ tower, half, struck: 0, count: half ? 1 : (minutes / 60) % 12 || 12,
+          next: c.currentTime + .18 + distance(tower) / 343 }));
+    }
+    for (const r of this.ringing) if (r.struck < r.count && c.currentTime >= r.next) this.stroke(r, px, py, yaw);
+  }
+
   /** Every frame. `yaw`: the way the walker looks (0 north, turning west); `night` 0 to 1; `traffic`: the hour's, 0 to 1. */
   update(dt: number, px: number, py: number, yaw: number, vehicles: Heard[], weather: string, night: number, traffic: number) {
     const c = this.ctx;
-    if (!c || c.state !== 'running' || this.muted) return;
+    if (!c || c.state !== 'running') return;
+    if (this.towers.length) this.chime(px, py, yaw);
+    if (this.muted) return;
     const t = c.currentTime, wet = weather === 'rain';
     this.hum.gain.setTargetAtTime((0.05 + 0.16 * traffic) * (weather === 'snow' ? 0.6 : 1), t, 1.5);
     this.rain.gain.setTargetAtTime(wet ? 0.11 : 0, t, 1.2);
@@ -157,7 +211,7 @@ export class Sound {
       for (const v of d) level += v * v;
       level = Math.sqrt(level / d.length);
     }
-    return { context: this.ctx?.state ?? 'none', muted: this.muted, level, chirps: this.chirps, voices: this.voices.filter((v) => v.who).length,
+    return { bells: this.ringing.map((r) => r.struck), context: this.ctx?.state ?? 'none', muted: this.muted, level, chirps: this.chirps, voices: this.voices.filter((v) => v.who).length,
       rain: this.rain?.gain.value ?? 0, hum: this.hum?.gain.value ?? 0, green: this.green, button: this.button?.title ?? '' };
   }
 }

@@ -47,7 +47,8 @@ The name is that of the quarter of the 11th where it began, round the Richard-Le
   standing behind it.
 - **Street life and sound.** Cars, vans, buses and cyclists on the lanes and walkers on the
   pavements, as many as the hour asks for by the City's counts; lamps and headlights at night;
-  traffic, rain and birds to hear.
+  people watching the street from café tables and sharing benches in the gardens. You can hear
+  traffic, rain, birds and the nearest church bells.
 - **Drawn, not photographed.** No photo textures or photogrammetry, and photographs are never
   shipped.
 - **Runs in a browser.** PlayCanvas on WebGL2 lets you walk in first person, with touch controls, a
@@ -694,6 +695,19 @@ every place open, as before. `node scripts/hours.mjs <outdir> [area]` (in `web/`
 of open places against the tables at three hours, a front lit and then dark, and a terrace that
 stops the walker at lunch and not before dawn. `hours: false` in an area's config leaves the step
 out.
+
+### At the tables, on the benches, on the hour
+
+The little round tables have two chairs side by side facing the street. At lunch and again at
+the apéritif most are taken. A few people stay under a striped blind in the rain. There are fewer
+in winter, in coats and scarves. On a bench there may be two people turned towards each other,
+one on their own or nobody. When the gates shut, the garden is empty. Who sits where is drawn by
+lot. The City counts passing traffic but has no count of anyone sitting down.
+
+On the hour the nearest church towers strike the time, once more at the half hour. Notre-Dame has
+the deepest bell. The viewer makes the sound from a handful of tones and places it to the left or
+right as you turn. The silence from 22:00 until 08:00 is a rule of this map. The bells' pitches and
+hours are guesses. The note button or N silences the whole street.
 
 ## Fronts by their period
 

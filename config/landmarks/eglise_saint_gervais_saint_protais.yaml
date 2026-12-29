@@ -36,6 +36,7 @@ match: Église Saint-Gervais-Saint-Protais
 replace: true
 origin: [652653.39, 6861912.78]
 axis_deg: 144.35
+bell: [-5.65, -7.1]
 ground: 35.88
 stone: cream
 parts:

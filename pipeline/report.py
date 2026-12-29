@@ -331,6 +331,8 @@ def steps() -> list[dict]:
         s = _json(OUT / "life" / "stats.json")
         made = (f"{s['lanes_km']} km of lanes ({s['counted']} of {s['lanes']} with a counted flow), {s['paths_km']} km of pavement paths with {s['crossings']} crossings; "
                 f"{len(s['bus_lines'])} bus line(s) on {s['bus_km']} km, halting at {s['bus_stops']} of {s['bus_stops_listed']} stops")
+        if "seats" in s:
+            made += f"; {s['seats']} seats ({s['bench_seats']} on benches), {s['bells']} bell towers"
         note = "; ".join(x for x in (f"{s['dead_end_km']} km of lanes end at a dead end or at the area's edge: a car that reaches one is taken away there" if s["dead_end_km"] else "",
                                      f"{s['through_walls_km']} km of mapped paths not walked: they run through a building of the model" if s["through_walls_km"] else "",
                                      f"{s['bus_stops_listed'] - s['bus_stops']} bus stop(s) with no lane of their line beside them" if s["bus_stops_listed"] > s["bus_stops"] else "") if x)
