@@ -1055,12 +1055,15 @@ def _galleries(hand: dict, x: float, y: float) -> list[dict]:
     of terraces stops at the arches, the ground behind them being the houses' own."""
     t = np.radians(float(hand.get("axis_deg", 0.0)))
     e, n = np.array([np.cos(t), np.sin(t)]), np.array([-np.sin(t), np.cos(t)])
-    return [{"line": [[float(v) for v in np.array([x, y]) + e * a + n * c] for a, c in g["line"]], "depth": float(g.get("depth", 4.0)), "arches": int(g.get("arches", 0))}
+    return [{"line": [[float(v) for v in np.array([x, y]) + e * a + n * c] for a, c in g["line"]], "depth": float(g.get("depth", 4.0)), "arches": int(g.get("arches", 0)),
+             # the shop fronts on the wall at its back (export.add_arcade): `house`, how many arches one house takes (each house
+             # is a front of its own, with its door); `clear`, how high the wall stands under the vault
+             "house": int(g.get("house", 0)), "clear": float(g.get("clear", 4.2)), "fronts": bool(g.get("fronts", True))}
             for g in hand["galleries"]]
 
 
 def galleries() -> list[dict]:
-    return [g for lm in load() for g in lm.get("galleries", [])]
+    return [{**g, "ground": lm["ground"], "of": lm["id"]} for lm in load() for g in lm.get("galleries", [])]
 
 
 def _apply_hand(out: list[dict]) -> tuple[list[str], dict]:

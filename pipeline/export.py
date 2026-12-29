@@ -446,7 +446,7 @@ def _knots(U, Z, tol=0.05):
         if d[k] > tol:
             keep.add(a + 1 + k); stack += [(a, a + 1 + k), (a + 1 + k, b)]
     return sorted(keep)
-SHOP_PLACED = {"placed": 0, "no_front": 0, "low_or_short": 0, "same_bay": 0}
+SHOP_PLACED = {"placed": 0, "no_front": 0, "low_or_short": 0, "same_bay": 0, "arcade_houses": 0, "under_arcades": 0}
 SIGN_TWO = 0.235                  # a name smaller than this on one line is set on two, at most this high
 SIGN_CAP, SIGN_MIN = 0.32, 0.17   # height of a capital on a fascia, and the least it may shrink to
 SIGN_LIGHT, SIGN_DARK, SIGN_GILT = 212, 222, 217  # COLOR_0 alpha of lettering (class 6): pale, dark and gilt letters
@@ -630,6 +630,92 @@ def _shop_bays(rings, pois, hq, hsh):
                 signs.append((ri, r, BAY_MARGIN + s[0] * w, BAY_MARGIN + (s[0] + s[1]) * w, text, s[2], slot[bay][2]))
         out[key] = (arr, w)
     return out, signs, fronts, blinds
+
+
+# Fronts under an arcade. The houses round a square with arcades are hand models, and a hand model has no fronts of its own:
+# the shops, galleries and restaurants under its vaults were drawn nowhere. The wall at the back of each gallery of a hand
+# model (`galleries` in its file) is drawn as a ground floor of the oldest period, a front to each house (`house` arches
+# wide, or the whole gallery), and the places that stand behind it take their bays there as on any front. Only the ground
+# floor is made, up to the vault (`clear`): the viewer lays it out as the foot of a wall of ARCADE_WALL metres.
+ARCADE_WALL = 7.5      # under 7 m the viewer draws a low ground floor that takes no shop
+ARCADE_BEHIND = 9.0    # a place this far behind that wall is still a place of the house
+ARCADE_OUT = 0.05      # the front stands this far before the model's own wall
+ARCADE_ERA = 1
+
+
+def arcade_runs(galleries) -> list[dict]:
+    """One stretch of wall per house of each gallery: {a, b (the wall, the arches on its right), depth, ground, clear, hsh}."""
+    from . import fronts
+    out = []
+    for gal in galleries:
+        if not gal.get("fronts", True):
+            continue
+        p0, p1 = (np.array(q, float) for q in gal["line"])
+        length = float(np.hypot(*(p1 - p0)))
+        n_arch, per = int(gal.get("arches") or 0), int(gal.get("house") or 0)
+        if length < 6.0:
+            continue
+        t = (p1 - p0) / length
+        inn = np.array([-t[1], t[0]])
+        houses = max(1, int(round(n_arch / per))) if n_arch and per else 1
+        back = p0 + inn * (gal["depth"] - ARCADE_OUT)
+        wash = 3                                                           # the warm plaster of the period's four washes: nearest the stone of the piers
+        for k in range(houses):
+            a, b = back + t * (length * k / houses), back + t * (length * (k + 1) / houses)
+            h = zlib.crc32(f"arcade:{gal.get('of', '')}:{a[0]:.1f}:{a[1]:.1f}".encode())
+            arch = length / n_arch if n_arch else 3.9
+            first = fronts.first_byte(h & 255, ARCADE_ERA, {"bay": fronts._bay_index(ARCADE_ERA, length / houses, arch / 2), "k": wash, "brick": False})
+            out.append({"a": a, "b": b, "depth": float(gal["depth"]), "ground": float(gal["ground"]), "clear": float(gal.get("clear", 4.2)),
+                        "hsh": (first, (h >> 8) & 15, ARCADE_ERA)})
+    return out
+
+
+def arcade_places(runs, places) -> dict:
+    """{run index: [(x, y, kind, name, row)]}: each place (x, y, kind, name, row) that stands under or behind a gallery, set
+    just before the wall of the nearest."""
+    out = {}
+    for x, y, kind, name, row in places:
+        best = None
+        for k, r in enumerate(runs):
+            L = float(np.hypot(*(r["b"] - r["a"])))
+            t = (r["b"] - r["a"]) / L
+            s, d = float((np.array([x, y]) - r["a"]) @ t), float((np.array([x, y]) - r["a"]) @ np.array([-t[1], t[0]]))     # d: behind the wall
+            if -0.5 <= s <= L + 0.5 and -(r["depth"] + 1.5) <= d <= ARCADE_BEHIND and (best is None or abs(d) < best[0]):
+                best = (abs(d), k, r["a"] + t * float(np.clip(s, 0.3, L - 0.3)) + np.array([t[1], -t[0]]) * 0.3)
+        if best:
+            out.setdefault(best[1], []).append((float(best[2][0]), float(best[2][1]), kind, name, row))
+    return out
+
+
+def add_arcade(m: Mesh, run, pois, z0=0.0):
+    a, b, hsh = run["a"], run["b"], run["hsh"]
+    g, L = run["ground"] - z0, float(np.hypot(*(run["b"] - run["a"])))
+    tot = float(np.floor(L * RUN_STEP) / RUN_STEP)
+    ring = (np.array([a, b]), np.array([L, L]), np.zeros(2), np.array([tot, tot]), np.zeros(2, int), np.array([True, False]), np.array([True, False]))
+    coded, signs, fronts_, _ = _shop_bays([ring], pois, lambda ri, r: ARCADE_WALL, hsh) if pois else ({}, [], [], [])
+    d = (b - a) / L
+    n = (float(d[1]), float(-d[0]))
+    for row, ri, r, uc in fronts_:
+        at = a + d * uc
+        FRONTS.append((row, float(at[0]), float(at[1]), n[0], n[1]))
+    arr, w = coded.get((0, 0), (None, 0.0))
+    cuts = [0.0, L]
+    if arr:
+        cuts += [c for c in (BAY_MARGIN + k * w for k in range(1, len(arr)) if arr[k - 1] != arr[k]) if 0.01 < c < L - 0.01]
+        cuts.sort()
+    for s0, s1 in zip(cuts[:-1], cuts[1:]):
+        alpha, seg, row = 255, 0, 0
+        if arr:
+            code = arr[int(np.clip(np.floor(((s0 + s1) / 2 - BAY_MARGIN) / w), 0, len(arr) - 1))]
+            alpha, seg, row = code if code else (alpha, seg, 0)
+        p0, p1 = a + d * s0, a + d * s1
+        pos = [(p0[0], p0[1], g), (p1[0], p1[1], g), (p1[0], p1[1], g + run["clear"]), (p0[0], p0[1], g + run["clear"])]
+        m.add(pos, (n[0], n[1], 0), (CLASS_WALL + 8 * ARCADE_ERA, hsh[0], hsh[1], alpha), [(s0, 0.0), (s1, 0.0), (s1, run["clear"]), (s0, run["clear"])],
+              (tot + ROW_STEP * (row % ROW_LOW), ARCADE_WALL + 128.0 * (seg + 2048 * (row // ROW_LOW))), [0, 1, 2, 0, 2, 3])
+    for ri, r, u0, u1, text, dark, row in signs:
+        add_sign(m, (*ring, 0), u0, u1, text, dark, g + GROUND_FLOOR - 0.47 - SIGN_CAP / 2, hsh, row)
+    SHOP_PLACED["arcade_houses"] += 1
+    SHOP_PLACED["under_arcades"] += sum(len({c[1] for c in arr if c}) for arr, _ in coded.values())
 
 
 def add_sign(m: Mesh, ring, u0, u1, text, dark, z, hsh, row=0):
@@ -2344,6 +2430,11 @@ def run(force: bool = False) -> dict:
     pois = {}
     for si, bi in zip(*near):
         pois.setdefault(b.bid.iloc[bi], []).append((sh.geometry.iloc[si].x, sh.geometry.iloc[si].y, sh.kind.iloc[si], sh["name"].iloc[si] if isinstance(sh["name"].iloc[si], str) else "", row_of(si)))
+    # under the arcades of a hand model: the places whose building is the model, or none, on the wall at the back of the gallery
+    drawn = {int(si) for si, bi in zip(*near) if not str(b.bid.iloc[bi]).startswith("landmark:")}
+    arc = arcade_runs(landmarks.galleries())
+    arc_pois = arcade_places(arc, [(sh.geometry.iloc[si].x, sh.geometry.iloc[si].y, sh.kind.iloc[si], sh["name"].iloc[si] if isinstance(sh["name"].iloc[si], str) else "", row_of(si))
+                                   for si in range(len(sh)) if si not in drawn]) if arc else {}
     # a terrace is out while its café is open, a pavement display while its shop is: each goes with the nearest
     # such place; one with none near takes a typical table of its own, in a row after the places
     FRONTS.clear()
@@ -2403,6 +2494,11 @@ def run(force: bool = False) -> dict:
     cell_at = lambda x, y: home(int(np.floor((x - ox) / CELL)), int(np.floor((y - oy) / CELL)))
     for i in b.index[[(ix, iy) not in cells for ix, iy in zip(b.ix, b.iy)]]:
         b.at[i, "ix"], b.at[i, "iy"] = home(b.at[i, "ix"], b.at[i, "iy"]) or (NOWHERE, NOWHERE)
+    arc_at = {}
+    for k_, r_ in enumerate(arc):
+        c_ = cell_at(*((r_["a"] + r_["b"]) / 2))
+        if c_:
+            arc_at.setdefault(c_, []).append(k_)
     # a hand model wider than a cell (a railway station with its platform roofs) is not put whole into the cell of its
     # largest footprint, which the viewer loads only from 300 m: each of its solids goes into the cell it stands in
     spread, spread_low = {}, {}
@@ -2473,6 +2569,7 @@ def run(force: bool = False) -> dict:
         here = stood.get(key, [])
         # the places of this cell are numbered in it, from 1: those of its fronts, of its terraces, and of the tables that stand in it
         own = {q[4] for bid in b.bid[(b.ix == ix) & (b.iy == iy)] for q in pois.get(bid, ()) if q[4]}
+        own |= {q[4] for k in arc_at.get(key, ()) for q in arc_pois.get(k, ()) if q[4]}
         used = sorted(own | {o["row"] for o in mine if o.get("row")} | {row for _, row in here if row})
         loc = {g: k + 1 for k, g in enumerate(used)}
         placed = lambda bid: [(x, y, kind, name, loc.get(row, 0)) for x, y, kind, name, row in pois[bid]] if bid in pois else None
@@ -2522,6 +2619,8 @@ def run(force: bool = False) -> dict:
             if (prof[0] if prof else g + r.height) > clear + 0.5:
                 for p in _polys(r.geometry.intersection(cut)):
                     add_building(m, p, clear, g, g + r.height, hs, soffit=True, prof=prof, shape=shape)
+        for k in arc_at.get(key, ()):                     # the fronts under the arcades of a hand model
+            add_arcade(m, arc[k], [(x, y, kind, name, loc.get(row, 0)) for x, y, kind, name, row in arc_pois.get(k, ())], z0)
         for bid, by_cell in spread.items():               # a landmark wider than a cell: each cell holds the solids that stand in it
             if (ix, iy) in by_cell:
                 lm, hsh = marks[bid], zlib.crc32(bid.encode())

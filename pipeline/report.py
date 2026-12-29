@@ -180,8 +180,14 @@ def steps() -> list[dict]:
     def shops():
         s, p = _json(INTERIM / "shops_stats.json"), _json(INTERIM / "shops_placed.json")
         made = f"{s['test_area']['places']} places in the outline ({s['test_area'].get('named', 0)} named)"
+        if s.get("survey"):
+            v = s["survey"]
+            made += (f"; of the {v['premises']} premises of the city's survey of shops (Apur, 2023) on this ground, {v['same_as_osm']} are places OpenStreetMap has, "
+                     f"{v['added']} were added, {v['held_back'] + v['second_doors']} held back as probably the same shop under another name")
         if p:
             made += f"; {p['placed']} fronts drawn, {p['signs']['lettered']} lettered"
+            if p.get("under_arcades"):
+                made += f" ({p['under_arcades']} of them under the arcades of a hand model, on the wall at the back of its galleries)"
             if p.get("blinds"):
                 made += f"; {p['blinds']['out']} blinds ({p['blinds']['round_a_corner']} round a corner), {p['plaques']['placed']} street plaques at {p['plaques']['corners']} corners"
         note = f"{p['low_or_short'] + p['no_front'] + p['same_bay']} places found no front of their own" if p else "fronts are placed by the export"

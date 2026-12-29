@@ -63,12 +63,12 @@ site:
 # restaurants stand. The Roi's and the Reine's
 # own arches are streets and are left out.
 galleries:
-  - {line: [[-68.1, -70.75], [-68.1, -7.8]], depth: 4.85, arches: 16}     # south, east of rue de Birague
-  - {line: [[-67.65, 7.8], [-67.65, 69.9]], depth: 4.85, arches: 16}      # south, west of it
-  - {line: [[72.55, 69.8], [72.55, 7.4]], depth: 4.85, arches: 16}        # north, west of rue de Béarn
-  - {line: [[73.05, -8.2], [73.05, -70.6]], depth: 4.85, arches: 16}      # north, east of it
-  - {line: [[64, -70.7], [-68.1, -70.7]], depth: 4.85, arches: 36}        # east
-  - {line: [[-67.65, 69.9], [62.9, 69.9]], depth: 4.85, arches: 36}       # west
+  - {line: [[-68.1, -70.75], [-68.1, -7.8]], depth: 4.85, arches: 16, house: 4}     # south, east of rue de Birague
+  - {line: [[-67.65, 7.8], [-67.65, 69.9]], depth: 4.85, arches: 16, house: 4}      # south, west of it
+  - {line: [[72.55, 69.8], [72.55, 7.4]], depth: 4.85, arches: 16, house: 4}        # north, west of rue de Béarn
+  - {line: [[73.05, -8.2], [73.05, -70.6]], depth: 4.85, arches: 16, house: 4}      # north, east of it
+  - {line: [[64, -70.7], [-68.1, -70.7]], depth: 4.85, arches: 36, house: 4}        # east
+  - {line: [[-67.65, 69.9], [62.9, 69.9]], depth: 4.85, arches: 36, house: 4}       # west
 parts:
   # South, east of rue de Birague.
   - group:
