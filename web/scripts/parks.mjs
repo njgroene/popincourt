@@ -27,7 +27,9 @@ const inRing = (ring, x, y) => {
   return inside;
 };
 const built = (x, y) => collision.buildings.some((b) => inRing(b.rings[0], x, y));
-const clear = (x, y) => ![[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].some(([a, b]) => built(x + a, y + b));
+// ground the walker cannot stand on: beyond the area's outline, or on land that is closed (railway land, a river's lower quays)
+const shut = (x, y) => !(collision.bounds ?? []).some((r) => inRing(r[0], x, y)) || (collision.closed ?? []).some((r) => inRing(r[0], x, y));
+const clear = (x, y) => !shut(x, y) && ![[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].some(([a, b]) => built(x + a, y + b));
 const yawTo = (dx, dy) => (Math.atan2(-dx, dy) * 180) / Math.PI;   // the viewer's yaw: 0 north, positive towards the west
 
 // gates to walk through: the way in from 2.6 m outside, straight along the gate's inward line; open ground on both sides
@@ -35,7 +37,8 @@ const gates = [];
 for (const p of [...timed].sort((a, b) => b.gates.length - a.gates.length)) for (const g of p.gates) {
   const m = [(g.a[0] + g.b[0]) / 2, (g.a[1] + g.b[1]) / 2];
   const from = [m[0] - g.in[0] * 2.6, m[1] - g.in[1] * 2.6], to = [m[0] + g.in[0] * 3, m[1] + g.in[1] * 3];
-  if (clear(...from) && clear(...to) && inRing(p.ring, ...to) && !inRing(p.ring, ...from)) gates.push({ park: p, m, from, to, yaw: yawTo(g.in[0], g.in[1]) });
+  // (not a gate between two gardens side by side: who stands before it stands in the other, which stays open for them)
+  if (clear(...from) && clear(...to) && inRing(p.ring, ...to) && !parks.some((o) => inRing(o.ring, ...from))) gates.push({ park: p, m, from, to, yaw: yawTo(g.in[0], g.in[1]) });
 }
 const trial = gates.filter((g, i) => gates.findIndex((o) => o.park === g.park) === i).slice(0, 6);   // one gate of each of six parks
 // a stretch of fence away from every gate: the middle of a long side of the outline, open ground outside it
@@ -115,7 +118,7 @@ try {
   check('at eleven at night every park that shuts is shut', s.parks.shut === timed.length, `${s.parks.shut} of ${timed.length}`);
   await page.waitForTimeout(1500);
   s = await state();
-  check('their gates are drawn across', s.parks.drawn >= 1 && s.parks.ajar === 0, `${s.parks.drawn} park(s) drawn, ${s.parks.ajar} with open gates`);
+  check('their gates are drawn across', s.parks.drawnTimed >= 1 && s.parks.ajarTimed === 0, `${s.parks.drawnTimed} park(s) that shut drawn, ${s.parks.ajarTimed} with open gates`);
   await page.screenshot({ path: name('gate_night') });
   let entered = 0;
   for (const g of good) { const end = await walk(g.from, g.yaw, 4); if (inRing(g.park.ring, ...end)) entered++; }

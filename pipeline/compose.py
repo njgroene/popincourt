@@ -307,7 +307,7 @@ def run() -> dict:
         start = min((t["start"] for t in tops), key=lambda s: np.hypot(s["x"] + ox - here.x, s["y"] + oy - here.y))
     cells_of = [shapely.union_all([shapely.box(ix * CELL, iy * CELL, (ix + 1) * CELL, (iy + 1) * CELL) for (ix, iy), o in own.items() if o == k] or [Polygon()]) for k in range(len(parts))]
     # open water and closed railway land: each part's, as far as its own cells go
-    flat = lambda key: [q for k, t in enumerate(tops) for r in t[key] for q in _polys(_poly(r).intersection(cells_of[k]))]
+    flat = lambda key: [q for k, t in enumerate(tops) for r in t.get(key, []) for q in _polys(_poly(r).intersection(cells_of[k]))]
     joined = lambda key: [_rings(q) for q in _polys(shapely.union_all(flat(key) or [Polygon()])) if q.area > 4.0]
     top = {
         "area": area.NAME, "title": area.TITLE, "origin": {"x": ox, "y": oy, "ground_altitude_ign69": frame["ground_altitude_ign69"]},
@@ -316,7 +316,7 @@ def run() -> dict:
         "gate_leaf": tops[0]["gate_leaf"], "flyover": area.get("flyover") or [],
         "shops": _tally(tops, "shops"), "life_rows": _tally(tops, "life_rows"),
         "bounds": [_rings(shapely.affinity.translate(q, -ox, -oy)) for q in _polys(walk)],
-        "water": joined("water"), "closed": joined("closed"),
+        "water": joined("water"), "closed": joined("closed"), "quays": joined("quays"), "banks": _tally(tops, "banks"),
         "parts": {p.name: built[p.name] for p in parts},
     }
     index = gather.write(OUT, INTERIM, sides, top)

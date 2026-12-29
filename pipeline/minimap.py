@@ -6,7 +6,8 @@ import json
 
 import geopandas as gpd
 import numpy as np
-from shapely.geometry import LineString, MultiLineString
+import shapely
+from shapely.geometry import LineString, MultiLineString, Polygon
 from shapely.ops import linemerge
 
 from . import grid, osm, pathcheck, railway, test_area
@@ -35,9 +36,12 @@ def run() -> dict:
     f = test_area.facts()
     col = json.loads((OUT / "collision.json").read_text())
     rw = railway.load()
+    # railway land: the closed land that is not a river's lower quay (those are ground like any other on the map)
+    quays = shapely.union_all([Polygon(r[0], r[1:]).buffer(0) for r in col.get("quays", [])] or [Polygon()]).buffer(0.5)
+    land = [r for r in col.get("closed", []) if not quays.contains(Polygon(r[0], r[1:]).buffer(0).representative_point())]
     out = {"roadway": roadway, "streets": streets, "water": col.get("water", []),
-           "rail": {"land": col.get("closed", []),
-                    "tracks": [loc(LineString(t).simplify(0.8).coords) for t in rw["tracks"]]} if col.get("closed") else None,
+           "rail": {"land": land,
+                    "tracks": [loc(LineString(t).simplify(0.8).coords) for t in rw["tracks"]]} if land else None,
            "stations": [{"name": st["name"], "x": round(st["x"] - ox, 1), "y": round(st["y"] - oy, 1)} for st in f["stations"]
                         if st["name"] not in pathcheck.left_out()]}
     FILE.write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False))

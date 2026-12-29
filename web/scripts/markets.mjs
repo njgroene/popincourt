@@ -23,6 +23,8 @@ const pad = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}${String(m % 6
 const market = [...all].sort((a, b) => b.solids.length - a.solids.length)[0];
 const dayOn = market.hours.findIndex((h) => h), dayOff = market.hours.findIndex((h) => !h);
 const [t0, t1] = market.hours[dayOn];
+// a moment it is shut: a day it is not held; a market held every day (a flower market) is shut two hours before it opens
+const shut = dayOff >= 0 ? `${SHORT[dayOff]}-0900` : `${SHORT[dayOn]}-${pad((t0 + 1440 - 120) % 1440)}`;
 const run = [...market.solids].sort((a, b) => Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1]) - Math.hypot(a[1][0] - a[0][0], a[1][1] - a[0][1]))[0];
 const len = Math.hypot(run[1][0] - run[0][0], run[1][1] - run[0][1]), dep = Math.hypot(run[3][0] - run[0][0], run[3][1] - run[0][1]);
 const u = [(run[1][0] - run[0][0]) / len, (run[1][1] - run[0][1]) / len], n = [(run[3][0] - run[0][0]) / dep, (run[3][1] - run[0][1]) / dep];
@@ -77,12 +79,12 @@ try {
   const parts = ['#market-note', '#metro-go', '#metro-note', '#hint', '#sky', '#minimap', '#credit'];
   const clear = async (what) => { const hit = await overlaps(parts); check(what, hit.length === 0, hit.join(', ')); };
   const at = { x: aisle[0].toFixed(2), y: aisle[1].toFixed(2), yaw: yawAlong.toFixed(0) };
-  console.log(`${market.name}: ${market.solids.length} runs of stalls; held ${SHORT[dayOn]} ${pad(t0)}-${pad(t1)}, not on ${SHORT[dayOff]}`);
+  console.log(`${market.name}: ${market.solids.length} runs of stalls; held ${SHORT[dayOn]} ${pad(t0)}-${pad(t1)}, ${dayOff >= 0 ? `not on ${SHORT[dayOff]}` : 'every day'}; shut at ${shut}`);
 
   // ---- a day it is not held: no stalls, and the note says when it is, with the way to see it all the same
-  await open({ ...at, when: `${SHORT[dayOff]}-0900` });
+  await open({ ...at, when: shut });
   let s = await state();
-  check('a day the market is not held: no stalls', s.m.mode === 'hours' && s.m.standing.length === 0 && s.m.ready.length === 0, JSON.stringify(s.m));
+  check('a moment the market is shut: no stalls', s.m.mode === 'hours' && !s.m.standing.includes(market.id) && s.m.ready.length === 0, JSON.stringify(s.m));
   let text = await note();
   check('the card names the market, its days and that it is closed', text.includes(market.name) && /Mon|Tue|Wed|Thu|Fri|Sat|Sun/.test(text) && /closed now$/.test(text), text);
   await clear('note, menus and mini map lie clear of each other');
@@ -107,7 +109,7 @@ try {
   check('with no market the walker crosses the place of a stall', through > 1.8, `${through.toFixed(2)} m towards it`);
 
   // ---- the way to see it all the same
-  await open({ ...at, when: `${SHORT[dayOff]}-0900` });
+  await open({ ...at, when: shut });
   await press('#market-note button');
   await page.waitForFunction((id) => window.__state.markets.ready.includes(id), market.id, { timeout: 30000 });
   s = await state();
@@ -158,11 +160,11 @@ try {
   await press('#sky .row.markets a[data-mode="always"]');
   await page.waitForFunction((id) => window.__state.markets.ready.includes(id), market.id, { timeout: 30000 });
   // the choice is kept for the next visit
-  await open({ ...at, when: `${SHORT[dayOff]}-0900` });
+  await open({ ...at, when: shut });
   s = await state();
   check('the choice is kept for the next visit', s.m.mode === 'always' && s.m.ready.includes(market.id), JSON.stringify(s.m));
   // set down inside a stall: stepped out of it
-  await open({ x: inside[0].toFixed(2), y: inside[1].toFixed(2), when: `${SHORT[dayOff]}-0900` });
+  await open({ x: inside[0].toFixed(2), y: inside[1].toFixed(2), when: shut });
   await page.waitForTimeout(800);
   s = await state();
   check('a walker set down inside a stall is stepped out of it', !inStall(s.x, s.y), `(${s.x.toFixed(1)}, ${s.y.toFixed(1)})`);
@@ -185,7 +187,7 @@ try {
   await shot('5_open');
   await open({ ...at, when: `${SHORT[dayOn]}-${pad(t1 + 15)}` });
   s = await state();
-  check('a quarter of an hour after it closes: gone', s.m.ready.length === 0 && s.m.standing.length === 0, JSON.stringify(s.m));
+  check('a quarter of an hour after it closes: gone', s.m.ready.length === 0 && !s.m.standing.includes(market.id), JSON.stringify(s.m));
   await open({ ...at, markets: 'always' });
   s = await state();
   check('?markets=always', s.m.mode === 'always' && s.m.ready.includes(market.id), JSON.stringify(s.m));

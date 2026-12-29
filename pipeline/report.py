@@ -137,6 +137,11 @@ def steps() -> list[dict]:
         for x in w:
             by[x["source"]] = by.get(x["source"], 0) + 1
         made = f"{len(w)} stretch(es) of water, {min(x['under_bank_m'] for x in w):.1f} to {max(x['under_bank_m'] for x in w):.1f} m under their banks: " + ", ".join(f"{n} {how.get(k, k)}" for k, n in by.items())
+        q = (_json(OUT / "cells" / "index.json") if (OUT / "cells" / "index.json").exists() else {}).get("banks") or {}
+        if q.get("lower_quays_m2"):
+            made += (f"; the river's banks on two levels: {q['lower_quays_m2'] / 10000:.1f} ha of lower quays, {q['wall_m']} m of quay wall with a parapet "
+                     f"({q['wall_mean_m']} m high on average, {q['wall_max_m']} at most), {q['barrier_m']} m of barrier where a ramp or a stair goes down")
+            return made, OK, "the lower quays are drawn and seen from above; the walker does not go down to them yet"
         return made, OK, ""
 
     def railway():

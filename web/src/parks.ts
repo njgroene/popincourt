@@ -114,6 +114,8 @@ export class Parks {
   get state() {
     const t = clock.now();
     return { parks: this.parks.length, shut: this.parks.filter((h) => h.shut).length, open: this.parks.filter((h) => !h.shut).length, always: this.parks.filter((h) => h.park.always).length,
-      gates: this.parks.reduce((n, h) => n + h.park.gates.length, 0), drawn: this.parks.filter((h) => h.leaves).length, ajar: this.parks.filter((h) => h.leaves && h.swing < 0.05).length, closes: this.parks[0]?.park.close[t.month - 1] ?? 0 };
+      gates: this.parks.reduce((n, h) => n + h.park.gates.length, 0), drawn: this.parks.filter((h) => h.leaves).length, ajar: this.parks.filter((h) => h.leaves && h.swing < 0.05).length,
+      // of the parks that shut at night only (one open day and night keeps its gates open)
+      drawnTimed: this.parks.filter((h) => h.leaves && !h.park.always).length, ajarTimed: this.parks.filter((h) => h.leaves && !h.park.always && h.swing < 0.05).length, closes: this.parks[0]?.park.close[t.month - 1] ?? 0 };
   }
 }

@@ -118,6 +118,13 @@ def run() -> dict:
         datum = ground_altitude() or float(b.ground_z.mean())
         ground = np.full((ny, nx), datum)
     ground = np.where(np.isfinite(ground), ground, datum)
+    # open water lies under its banks: its own level, not the streets' sheet, which is carried level across it. Left
+    # at the sheet's height the whole river would lie under the ground, and in shadow at every hour
+    from . import water as water_step
+    wet = [(water_step.shape(o), float(o["level"])) for o in water_step.load()]
+    if wet:
+        level = -_fill([p for p, _ in wet], np.array([-v for _, v in wet]), nx, ny, to_px)      # the lowest where two overlap
+        ground = np.where(np.isfinite(level), np.minimum(ground, level), ground)
     top = np.maximum(ground, roof) - datum
     lo = float(np.floor(top.min()))
     step = max(MIN_STEP, float(np.ceil((top.max() - lo) / 255 * 20) / 20))

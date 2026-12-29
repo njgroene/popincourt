@@ -96,6 +96,7 @@ MONUMENT_R, MONUMENT_MIN = 9.0, 4.0  # points within this of a monument's point;
 MIN_PTS = 40
 HAND = CONFIG / "landmarks"
 STATUE_CLEAR = 12.0         # m: a register statue this close to a landmark model is left to that model
+SAME_MONUMENT = 3.0         # m: an unnamed monument of IGN's fitted this close to a model placed by hand is the same one
 HAND_WANTED = {"Mairie"}    # the rule: an area's town hall gets a hand model; a fit has its bulk and nothing of its front
 STATION = "Gare"            # the nature of a railway station's model: the same rule holds for it (stations(), below)
 # None: a wall or roof colour; a number: the prop colour code in COLOR_0 alpha
@@ -602,6 +603,9 @@ def load() -> list[dict]:
         "roof_gardens": [v["name"] for v in out if any(p.get("cover") == "planted" for p in v["parts"])],
         "hand_model": ["Église Saint-Ambroise"] if _hand_church() else []}, indent=1, ensure_ascii=False))
     issues.clear("landmarks")
+    if stat.get("doubled"):
+        issues.found("monument_listed_twice", f"{len(stat['doubled'])} unnamed monument(s) of IGN's were fitted within {SAME_MONUMENT:g} m of a model placed by hand",
+                     n=len(stat["doubled"]), fixed="taken out: each is the monument its neighbour models", step="landmarks")
     for v in out:
         if v["name"] in wanted(out):
             c = shapely.union_all([Polygon(p["ring"]) for p in v["parts"] if len(p.get("ring", [])) >= 3] or [Polygon()]).centroid
@@ -1071,6 +1075,13 @@ def _apply_hand(out: list[dict]) -> tuple[list[str], dict]:
                 if hand.get("site") and hand.get("origin"):       # what else of IGN's stands on its ground
                     lm["bids"] = list(lm["bids"]) + [v for v in _site_bids(hand, *(float(v) for v in hand["origin"])) if v not in lm["bids"]]
                 used.append(hand["file"])
+    # IGN lists some monuments twice over, or beside themselves: an unnamed one fitted within a few metres of a
+    # model placed by hand is that model's monument, read off whatever stood next to it, and gives way
+    placed_by_hand = [footprint(lm).buffer(SAME_MONUMENT) for lm in out if lm["id"].startswith("hand:")]
+    doubled = [lm for lm in out if not lm.get("hand") and lm["kind"] == "monument" and not lm["name"] and lm["parts"]
+               and any(fp.intersects(footprint(lm)) for fp in placed_by_hand)]
+    for lm in doubled:
+        out.remove(lm)
     # statues and Wallace fountains from the registers (statues.py), except where a landmark already stands:
     # its model has its own figures
     taken = [(footprint(lm).buffer(STATUE_CLEAR), lm["name"]) for lm in out if lm["kind"] == "monument"]
@@ -1081,7 +1092,7 @@ def _apply_hand(out: list[dict]) -> tuple[list[str], dict]:
             left.append({"name": st["name"], "why": f"part of, or next to, the landmark model {near or 'of a monument'}"})
         elif _place({**st, "file": st["source"]}, out, st["id"], st["nature"]):
             placed += 1
-    return used, {"placed": placed, "left_to_a_landmark": left}
+    return used, {"placed": placed, "left_to_a_landmark": left, "doubled": [lm["id"] for lm in doubled]}
 
 
 def _slug(name: str) -> str:

@@ -230,6 +230,133 @@ def zone(d: dict, street: dict, bed: "railway.Bed", out: dict, under, plain, str
     return z.simplify(0.3).buffer(0)
 
 
+BIG_WATER = 20000.0   # m2: a stretch of water this large (a river, a dock) may have banks on two levels
+BANK_REACH = 70.0     # m from its edge within which lower quays are looked for
+BANK_STEP = 1.2       # m under the streets' level from which ground that reaches the water is a lower quay,
+BANK_SHARE = 0.75     # and no higher than this share of the way from the water up to the streets
+BANK_RES = 1.0        # m: the grid the returns are sorted on
+BANK_MIN = 80.0       # m2: a smaller pocket is not a quay
+BANK_FIX = 12.0       # m round a lower quay and the water where the street sheet is drawn again from the returns
+BANK_RIM = 3.0        # m into the water a lower quay's zone reaches, so that its wall stands in the water's edge
+BANK_AROUND, BANK_LINE = 50.0, 2.0    # m round a point within which the streets' level is taken (the 85th centile of the returns)
+
+
+def _raster(poly, x0, y0, res, nx, ny) -> np.ndarray:
+    """The cells (centres at x0 + (i + 0.5) res) that lie in `poly`."""
+    from PIL import Image, ImageDraw
+    img = Image.new("1", (nx, ny), 0)
+    dr = ImageDraw.Draw(img)
+    px = lambda ring: [((x - x0) / res - 0.5, (y - y0) / res - 0.5) for x, y in ring.coords]
+    for p in sorted((p for p in getattr(poly, "geoms", [poly]) if p.geom_type == "Polygon" and not p.is_empty), key=lambda p: -p.area):
+        dr.polygon(px(p.exterior), fill=1)
+        for h in p.interiors:
+            dr.polygon(px(h), fill=0)
+    return np.asarray(img, bool)
+
+
+def _nearest(values: np.ndarray, known: np.ndarray) -> np.ndarray:
+    """`values` with every cell that is not `known` taking the nearest known one."""
+    if known.all() or not known.any():
+        return values
+    idx = ndimage.distance_transform_edt(~known, return_distances=False, return_indices=True)
+    return values[tuple(idx)]
+
+
+def banks(d: dict, street: dict, returns):
+    """The two levels of a river's banks. The ground model smears a quay wall over ten metres, and the ground's
+    triangles over more: the street slides down to the water. The survey's own returns are crisp: the street, a
+    wall, a lower quay three metres over the water, a wall, the water. So round every large stretch of water
+    (BIG_WATER) the returns are sorted on a fine grid, and the ground that reaches the water's edge and lies well
+    under the streets' level round it (BANK_STEP, BANK_SHARE) is a lower quay: a zone with a sheet of its own, as
+    the railway's bed is. The street sheet is drawn again from the returns beside it (BANK_FIX) and carried level
+    across the quay and the water, so that a wall can stand where the two meet. A ramp down to the quay leaves
+    the street sheet where it is BANK_STEP down: both sheets hold the ramp's own level there, and no wall stands
+    across it. Returns (street sheet, the lower quays' sheet or None, their zone, figures)."""
+    from . import water as water_step
+    big = [(water_step.shape(o), float(o["level"])) for o in water_step.load() if o["area_m2"] >= BIG_WATER]
+    if not big or returns is None or not len(returns):
+        return street, None, Polygon(), {}
+    R = float(d["res"])
+    k = max(1, int(round(R / BANK_RES)))
+    res = R / k
+    reach = shapely.union_all([p for p, _ in big]).buffer(BANK_REACH + BANK_FIX + 8.0)
+    win, gx, gy = _window(d, reach)
+    nr, nc = gx.shape
+    fx0, fy0, ny, nx = gx[0, 0] - R / 2, gy[0, 0] - R / 2, nr * k, nc * k     # fine cell (j, i): centre at fx0 + (i + 0.5) res
+    g = returns[(returns[:, 0] >= fx0) & (returns[:, 0] < fx0 + nx * res) & (returns[:, 1] >= fy0) & (returns[:, 1] < fy0 + ny * res)]
+    if not len(g):
+        return street, None, Polygon(), {}
+    key = ((g[:, 1] - fy0) / res).astype(np.int64) * nx + ((g[:, 0] - fx0) / res).astype(np.int64)
+    order = np.lexsort((g[:, 2], key))
+    key, zs = key[order], g[order, 2]
+    first = np.flatnonzero(np.r_[True, key[1:] != key[:-1]])
+    count = np.diff(np.r_[first, len(key)])
+    H = np.full(ny * nx, np.nan, np.float32)
+    H[key[first]] = zs[first + count // 2]                  # the middle return of each cell
+    H = H.reshape(ny, nx)
+    valid = np.isfinite(H)
+    wet_all = _raster(shapely.union_all([p for p, _ in big]), fx0, fy0, res, nx, ny)
+    # the streets' level round each point: the 85th centile of the returns within BANK_AROUND, on a coarse grid
+    cb = 5
+    cy, cx = ny // cb, nx // cb
+    with np.errstate(all="ignore"):
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            Hc = np.nanmedian(np.where(wet_all, np.nan, H)[:cy * cb, :cx * cb].reshape(cy, cb, cx, cb).transpose(0, 2, 1, 3).reshape(cy, cx, cb * cb), axis=2)
+            w = int(round(BANK_AROUND / (cb * res)))
+            pad = np.pad(Hc, w, constant_values=np.nan)
+            near_c = ndimage.binary_dilation(_raster(reach.buffer(-BANK_FIX - 8.0), fx0, fy0, res * cb, cx, cy), iterations=1)
+            jj, ii = np.nonzero(near_c)
+            view = np.lib.stride_tricks.sliding_window_view(pad, (2 * w + 1, 2 * w + 1))
+            loc = np.full((cy, cx), np.nan, np.float32)
+            for a in range(0, len(jj), 4000):                # in slices: a window is 441 numbers
+                loc[jj[a:a + 4000], ii[a:a + 4000]] = np.nanpercentile(view[jj[a:a + 4000], ii[a:a + 4000]].reshape(-1, (2 * w + 1) ** 2), 85, axis=1)
+    Hloc = np.full((ny, nx), np.nan, np.float32)
+    Hloc[:cy * cb, :cx * cb] = np.kron(loc, np.ones((cb, cb), np.float32))
+    low = np.zeros((ny, nx), bool)
+    gap, nearest = ndimage.distance_transform_edt(~valid, return_indices=True)
+    for poly, level in big:
+        wet = _raster(poly, fx0, fy0, res, nx, ny)
+        off = ndimage.distance_transform_edt(~wet) * res
+        with np.errstate(invalid="ignore"):
+            low0 = valid & (H < Hloc - BANK_STEP) & (H - level < BANK_SHARE * (Hloc - level))
+        cand = low0[tuple(nearest)] & (off <= BANK_REACH)    # a cell with no return (under a bridge, in the water's edge) goes with its neighbour
+        land = cand & ~wet_all & (gap * res <= 8.0)          # not where the survey ends
+        cand = land | (cand & wet_all & (ndimage.distance_transform_edt(~land) * res <= BANK_RIM))
+        lab, n = ndimage.label(cand, structure=np.ones((3, 3)))
+        if n:
+            touch = np.unique(lab[ndimage.binary_dilation(wet, iterations=2) & (lab > 0)])
+            low |= np.isin(lab, touch[touch > 0])
+    low = ndimage.binary_closing(ndimage.binary_opening(low, structure=np.ones((3, 3))), structure=np.ones((3, 3)))
+    cells = []
+    for r in np.flatnonzero(low.any(axis=1)):                # a box for each run of cells along a row
+        e = np.flatnonzero(np.diff(np.r_[0, low[r].astype(np.int8), 0]))
+        cells += [shapely.box(fx0 + a * res, fy0 + r * res, fx0 + b * res, fy0 + (r + 1) * res) for a, b in zip(e[::2], e[1::2])]
+    z = shapely.union_all(cells) if cells else Polygon()
+    z = z.buffer(0.8, quad_segs=2).buffer(-1.6, quad_segs=2).buffer(0.8, quad_segs=2)
+    z = shapely.union_all([p for p in getattr(z, "geoms", [z]) if p.geom_type == "Polygon" and p.area > BANK_MIN] or [Polygon()]).simplify(BANK_LINE).buffer(0)   # a quay wall is a straight line, not the grid's staircase
+    if z.is_empty:
+        return street, None, Polygon(), {}
+    low = _raster(z, fx0, fy0, res, nx, ny)
+    # the lower quays' sheet: their own returns, carried level under what stands round them
+    onq = low & valid & ~wet_all
+    lowz = ndimage.gaussian_filter(_nearest(np.where(onq, H, 0.0).astype(np.float32), onq), 1.2)
+    lowd = {"z": lowz, "x0": float(fx0 + res / 2), "y0": float(fy0 + res / 2), "res": float(res)}
+    # the street sheet beside them: the returns that are not the quay's, carried level across the quay and the water
+    high = valid & ~low & ~wet_all
+    blk = lambda a: a.reshape(nr, k, nc, k).transpose(0, 2, 1, 3).reshape(nr, nc, k * k)
+    n_hi = blk(high).sum(axis=2)
+    up = np.where(n_hi > 0, blk(np.where(high, H, 0.0)).sum(axis=2) / np.maximum(n_hi, 1), 0.0)
+    up = _nearest(up, n_hi > 0)
+    dist = ndimage.distance_transform_edt(~blk(low | wet_all).any(axis=2)) * R
+    wgt = np.clip(1.0 - (dist - BANK_FIX) / 6.0, 0.0, 1.0)
+    full = street["z"].copy()
+    full[win] = (full[win] + wgt * (up - full[win])).astype(full.dtype)
+    figures = {"lower_quays_m2": int(z.area), "street_redrawn_m2": int((wgt > 0).sum() * R * R)}
+    return {**street, "z": full}, lowd, z, figures
+
+
 _GROUND = {}
 
 
@@ -243,7 +370,7 @@ def ground() -> dict:
     from .export import RAIL_PAVEMENT, ROAD_WIDTH, road_width
     out = railway.load()
     d = lidar.dtm() if lidar.points() is not None else None
-    g = {"raw": d, "street": d, "bed": None, "zone": Polygon(), "streets": Polygon(), "stats": {}}
+    g = {"raw": d, "street": d, "bed": None, "zone": Polygon(), "streets": Polygon(), "stats": {}, "low": Polygon(), "lowz": None}
     land = railway.land(out) if out["tracks"] else Polygon()
     hw = osm.ways(lambda t: (t.get("highway") in ROAD_WIDTH or t.get("highway") == "pedestrian") and t.get("highway") != "cycleway"
                   and not railway.below_ground(t))
@@ -287,7 +414,10 @@ def ground() -> dict:
                     break
             stats["beyond_land_m2"] = int(z.difference(land).area)
             g.update(bed=bed, zone=z)
-        g.update(street=street, stats=stats)
+        street, lowz, low, figures = banks(d, street, returns)          # a river's banks: the lower quays (see banks)
+        if figures:
+            stats = {**stats, "banks": figures}
+        g.update(street=street, stats=stats, low=low.difference(g["zone"]) if not low.is_empty else low, lowz=lowz)
     _GROUND["g"] = g
     return g
 
@@ -297,6 +427,9 @@ def level(x, y) -> np.ndarray:
     g = ground()
     x, y = np.asarray(x, float), np.asarray(y, float)
     z = lidar.sample_dtm(g["street"], x, y)
+    if g["lowz"] is not None and not g["low"].is_empty:
+        on_quay = shapely.contains_xy(g["low"], x, y)
+        z = np.where(on_quay, lidar.sample_dtm(g["lowz"], x, y), z) if on_quay.any() else z
     if g["zone"].is_empty or g["bed"] is None:
         return z
     inside = shapely.contains_xy(g["zone"], x, y)

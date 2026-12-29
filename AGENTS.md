@@ -197,6 +197,18 @@ the parapet), look at each railway bridge from its deck and from the tracks, and
 the tracks: no rails, ballast or fence may show on a deck or a street, no street may dip towards the cutting, and
 nowhere may the walker get down to the bed.
 
+### A river
+
+Round a stretch of water of 2 ha or more (the Seine, a dock) the export draws the banks on two levels by itself:
+the street, a quay wall with a stone parapet, the lower quay, the water (`terrain.banks`;
+[docs/PIPELINE.md](docs/PIPELINE.md), "The river's banks"). The lower quays are drawn and closed to the walker,
+as railway land is. After a build walk each quay street (it must run level, with the river to be seen over the
+parapet, and never slide down to the water), look at each bridge's abutments against the walls, and at the
+banks from a bridge: a wall that zigzags, a street that dips, ground showing in the water are faults of the
+rule, to fix there. A footway over a lock, between two lower quays, is noted by the path check and owed no
+crossing. A park or a garden whose lawns the street plan borders with rows of posts gets those rows as low
+borders; a garden nobody can get into is named by the path check with the reason.
+
 ### 6. Read the report, and pass it on
 
 ```

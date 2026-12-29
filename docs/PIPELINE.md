@@ -347,11 +347,16 @@ is `look`. Places are given in the viewer's metres, and the page gives the addre
 | the runner | a step's output is older than what it is made from (a hand file edited, landmarks newer than the cells, cells newer than the path check) | removes that output and runs the step again |
 | every download | a gateway error (502, 503, 504) | asks again after 20 s, then 60 s (never OpenStreetMap, whose queries are sent once) |
 | `parks` | a park with no gate or path mapped on its outline | sets one gate on the side nearest a street |
+| `parks` | a gate that falls on a corner of the park's outline, where its two piers would stand too close to pass | slides it along to the nearest straight stretch that looks onto open ground and a street |
 | `water` | a stretch of water with no return off its surface | sets it between the stretches beside it, or under its bank |
 | `bridges` | a bridge without a hand model | **the step fails and the run stops**: names the bridge and the command that drafts its model |
 | `bridges` | a bridge model that is still the draft made from the survey; a bridge left a plain deck (private, beyond the outline, or named in `config/bridges.yaml`) | open: look at it in the viewer and finish the file; noted, with the reason |
 | `landmarks` | a town hall on its fitted model; a railway station with no hand model; a named place with nothing to fit | open: names the file to write (both); noted |
 | `export` | railings and barriers of the street plan across a bridge; objects standing in open water; pavement posts just off the kerb | takes them off; leaves them out; stands them back on the pavement |
+| `export` | the street's own furniture inside a railed-in garden (bollards and posts of a street the garden was laid out on), anything of the street plan in a gateway, a hatching filed as a railing | takes them out: the plan is older than the garden, or the object would shut its gate |
+| `export` | rows of the street plan's small round symbol in a garden, two metres apart round every lawn (a litter bin, in a street) | draws each row as the lawn's low border, which the walker steps over |
+| `export` | a tree that the survey alone found, standing on a statue, a column or a fountain that has a model | leaves it out: it is the monument |
+| `landmarks` | an unnamed monument of IGN's fitted within 3 m of a model placed by hand | takes it out: it is the same monument, read off whatever stood beside it |
 | `pathcheck` | the start stands on ground that leads nowhere | moves it to the nearest pavement of the main walkable ground |
 | `pathcheck` | a strip of street inside the outline that no street inside it leads to (the outline runs along a street) | leaves it out of the walk, with any station on it: no target, no map marker, no viewpoint there. Moving the outline's edge is still cleaner |
 | `transit` | a station with no stairs mapped near it | brings the rider up on the pavement nearest the station's point |
@@ -373,7 +378,8 @@ is `look`. Places are given in the viewer's metres, and the page gives the addre
 | `markets` | a market held on a day for which the register gives no hours | gives it the hours of its other days, or 7:00 to 14:30 |
 | `markets` | a pitch that mostly lies outside the walkable area | leaves the market out, and says so in the report |
 | `markets` | fewer stalls fit on the pitch than three fifths of the register's length of front; none fit; a market with no day | noted; open: says where to look; open |
-| `pathcheck` | a park behind its fence that cannot be walked into through any of its gates | open: look at its gates in the viewer (a garden in a courtyard the walker never reaches is only noted) |
+| `pathcheck` | a park behind its fence that cannot be walked into through any of its gates | open: look at its gates in the viewer (a garden in a courtyard the walker never reaches is only noted, and so is one behind the houses with no gate or path mapped, whose gate by rule looks onto a wall) |
+| `pathcheck` | a footway over a lock, from one lower quay to the other; a bridge on railway land | noted: it stands where the walker cannot go, and is owed no crossing |
 | `pathcheck` | a street inside the area that cannot be reached; a bridge that cannot be crossed; open water that can be walked on; a target not reached | open: says where to look |
 
 What is not checked is listed further down, under what does not carry over.
@@ -642,8 +648,29 @@ route in the built viewer and prints the height the walker stood at on each leg.
   not their own; the wall stands where the survey's slope is, a metre or two from the real one, and
   its piers and parapet are a rule's, not the place's; an opening in a slab keeps the rounded shape
   the survey gives it. An area with no railway above ground is not touched.
+- **The river's banks.** A river's quay is two levels: the street, a wall, a lower quay some three metres over
+  the water, a wall, the water. The ground model smears each wall over ten metres and the ground's triangles
+  (7.5 m) over more, so the street slid down to the water. The survey's own returns are crisp, so round every
+  stretch of water of 2 ha or more (`terrain.banks`: the Seine, a dock; not a canal's basins) they are sorted on a
+  1 m grid, and the ground that reaches the water's edge, lies 1.2 m or more under the streets' level round it
+  (the 85th centile within 50 m) and no higher than three quarters of the way up from the water is a lower quay.
+  The lower quays get a sheet of their own, as the railway's bed has; the street sheet beside them is drawn again
+  from the returns and carried level across the quay and the water; where the two meet the export stands the
+  quay wall with a stone parapet on it, and a barrier where a ramp or a stair goes down (both sheets hold the
+  ramp's own level there, so no wall stands across it). The zone's edge is straightened (2 m) before the wall is
+  stood on it: a quay wall is a line, not the grid's staircase. The water's own quay wall rises to whichever
+  level lies beside it. The shadow map (`shade`) gives open water its own level: left at the street sheet's, a
+  river lay under the ground and in shadow at every hour. `water` keeps a river's islands (without them everything on an island lay "in" the river and took
+  its level: a garden pond eight metres down a shaft). **What was given up:** the walker does not go down to the
+  lower quays yet. They are drawn, with their trees and paths, and seen from the parapet and the bridges, but
+  closed like railway land (`closed` in `collision.json`; `quays` names which of the closed land they are, and
+  the mini map draws them as ground). Walking them means a ground on two storeys in the viewer (a quay passes
+  under every bridge, where the walker on the deck and the walker under it stand at the same x, y): the
+  heightfield, the collision and the moving life would each need to know which storey they are on.
 - **More buildings by hand.** Three in the 11th are done the way the Mairie is, each file's header
-  saying what is measured, what a photograph gave and what is a guess. Saint-Joseph des Nations
+  saying what is measured, what a photograph gave and what is a guess. (A court that a model's wings close in,
+  a hole of more than 30 m² in the ground its solids stand on, is open ground: drawn, and walked on where a
+  passage leads in.) Saint-Joseph des Nations
   (`eglise_saint_joseph_des_nations.yaml`, 81 parts): plan, roofs, tower, spire and buttress lines
   from the returns; doors, clocks and belfry openings from three photographs. Sainte-Marguerite
   (`eglise_sainte_marguerite.yaml`, 78 parts): front block, low nave, high crossing and choir, arms,
@@ -665,7 +692,8 @@ route in the built viewer and prints the height the walker stood at on each leg.
   is a likeness. Left out, with the reason in `statues_stats.json`: works that are gone, works on a
   building, plaques and reliefs, sculptures that are not figures, double entries, and anything where
   a monument with its own model stands. `config/statues.yaml` corrects one entry by its Wikidata id
-  (pose, sizes, facing, position, extra solids, or leave it out). In the 11th: 6 statues and busts,
+  (pose, sizes, facing, position, extra solids, or leave it out); the step and the landmarks after it are made
+  again when that file changes. In the 11th: 6 statues and busts,
   2 mounted figures at the Cirque d'Hiver and 9 Wallace fountains; Wikidata lists 83 sculptures in
   the area, most of them the City's history panels and wall plaques.
 - **Roof detail.** Dormers and chimneys are by rule.

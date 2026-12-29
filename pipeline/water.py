@@ -37,6 +37,11 @@ UNDER_BANK, FREEBOARD = 0.15, 0.15
 INSET = 1.5           # m in from the outline: returns at the very edge are the quay's
 
 
+def shape(o: dict) -> Polygon:
+    """A stretch of water as its polygon, islands cut out."""
+    return Polygon(o["ring"], o.get("holes") or []).buffer(0)
+
+
 def _returns(polys) -> np.ndarray:
     """x, y, z, class of the water and ground returns over the polygons and 4 m round them."""
     import laspy
@@ -87,8 +92,10 @@ def load() -> list[dict]:
             elif len(dry) >= MIN_RETURNS and float(np.median(dry[:, 2])) < bank - 0.3:
                 level, source, n = float(np.median(dry[:, 2])), "chamber", len(dry)
             out.append({"name": name if isinstance(name, str) and name else "", "level": level, "bank": round(bank, 2), "source": source, "returns": int(n),
-                        "area_m2": round(p.area, 0), "ring": [[round(x, 2), round(y, 2)] for x, y in p.exterior.coords[:-1]]})
-        shapes = [Polygon(o["ring"]) for o in out]
+                        "area_m2": round(p.area, 0), "ring": [[round(x, 2), round(y, 2)] for x, y in p.exterior.coords[:-1]],
+                        # a river's islands: without them everything on an island lies "in" the river and takes its level
+                        "holes": [[[round(x, 2), round(y, 2)] for x, y in h.coords[:-1]] for h in p.interiors if Polygon(h).area > 4]})
+        shapes = [shape(o) for o in out]
         for _ in range(3):                                     # a chamber between two measured stretches; then the one beside it
             for o, s in zip(out, shapes):
                 if o["level"] is None:
@@ -106,7 +113,7 @@ def load() -> list[dict]:
                              where=(s.centroid.x, s.centroid.y), step="water")
     OUT.write_text(json.dumps(out, ensure_ascii=False))
     (INTERIM / "water_stats.json").write_text(json.dumps(
-        {"stretches": [{k: v for k, v in o.items() if k != "ring"} | {"under_bank_m": round(o["bank"] - o["level"], 2)} for o in out]}, indent=1, ensure_ascii=False))
+        {"stretches": [{k: v for k, v in o.items() if k not in ("ring", "holes")} | {"under_bank_m": round(o["bank"] - o["level"], 2)} for o in out]}, indent=1, ensure_ascii=False))
     return out
 
 

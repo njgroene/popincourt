@@ -28,6 +28,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
+import shapely
 from shapely.geometry import Point, Polygon, LineString
 
 from . import area, issues, osm, test_area
@@ -282,6 +283,7 @@ def run() -> dict:
     # ---- bridges: each deck is crossed from end to end
     bridges_file = INTERIM / "bridges.json"
     res["bridges"] = {}
+    low_quays = shapely.union_all([Polygon(q[0], q[1:]).buffer(0) for q in col.get("quays", [])] or [Polygon()])
     for b in json.loads(bridges_file.read_text()) if bridges_file.exists() else []:
         if not (b.get("outline") or b.get("over")):
             continue
@@ -298,6 +300,12 @@ def run() -> dict:
         ax = (e[1] - e[0]) / max(float(np.hypot(*(e[1] - e[0]))), 1e-6)
         across = np.array([-ax[1], ax[0]]) * (min(np.hypot(*(c[1] - c[0])), np.hypot(*(c[2] - c[1]))) / 2 + 2.5)
         zones = [on & ra.mask(LineString([p - across, p + across]).buffer(8.0)) for p in e]
+        # a bridge that leaves the area (the outline runs down the middle of the river): the far bank is another
+        # area's, and the crossing owed here ends where the deck meets the outline
+        edge = Polygon(col["bounds"][0][0], col["bounds"][0][1:])
+        for i, p in enumerate(e):
+            if not edge.contains(Point(*p)) and not deck.exterior.intersection(edge).is_empty and not deck.intersection(edge.exterior).is_empty:
+                zones[i] = on & ra.mask(deck.intersection(edge.exterior).buffer(8.0))
         near = all(z_.any() for z_ in zones)
         through = (set(np.unique(lab[zones[0]])) & set(np.unique(lab[zones[1]]))) - {0} if near else set()
         joined = bool(through)
@@ -310,13 +318,14 @@ def run() -> dict:
         if b.get("left"):
             # a bridge the rule leaves out is a plain deck and is owed no crossing: said, not handed to anyone
             issues.found("bridge_left_not_crossed", f"{b['name']} is not crossed on foot; it is left a plain deck ({b['left'][:80]})", where=at, step="pathcheck")
-        elif not any(z_.any() for z_ in zones):
-            # no walkable ground at either end: railway land, a station's own footbridge, a deck inside a building.
-            # Not a crossing the walker is owed.
+        elif not any(z_.any() for z_ in zones) or (joined and not low_quays.is_empty and all(low_quays.distance(Point(*p)) < 12.0 for p in e)):
+            # no walkable ground at either end: railway land, a station's own footbridge, a deck inside a building; or a
+            # footway over a lock, from one lower quay to the other, where the walker does not go down. Not a crossing
+            # the walker is owed.
             res["bridges"].pop(key)
             res.setdefault("bridges_out_of_reach", []).append(key)
             issues.found("bridge_out_of_reach", f"{b['name']} has no ground that can be walked on at either end: it stands where the walker "
-                         "cannot go (railway land, a private deck)", where=at, step="pathcheck")
+                         "cannot go (railway land, a private deck, the river's lower quays)", where=at, step="pathcheck")
         elif joined:
             issues.found("bridge_not_crossed", f"{b['name']} can be walked across, and no way leads to it from the streets", where=at,
                          todo="the ground at its ends is closed off: look for a railing or a wall between it and the nearest pavement", step="pathcheck")
@@ -338,6 +347,9 @@ def run() -> dict:
     pk = OUT / "parks.json"
     if pk.exists():
         res["parks"] = {}
+        # (a map put together from arrondissements reads what each of them made)
+        made = [INTERIM / "parks.json"] + [INTERIM.parent.parent / part / "interim" / "parks.json" for part in area.PARTS]
+        by_rule = {p_["name"] for f in made if f.exists() for p_ in json.loads(f.read_text()) if p_.get("gate_by_rule") and p_["name"]}
         for i, park in enumerate(json.loads(pk.read_text())["parks"]):
             m = ra.walk & ra.mask(Polygon(park["ring"]))
             if m.sum() * RES * RES < 40:
@@ -349,6 +361,11 @@ def run() -> dict:
             if share < 0.3 and not (reach & ra.mask(Polygon(park["ring"]).buffer(8.0))).any():
                 # nothing round it is reached either: it lies in a courtyard, behind the buildings
                 issues.found("park_in_a_courtyard", f"{name} lies in a courtyard the walker does not get into", where=(c.x + ox, c.y + oy), step="pathcheck")
+            elif share < 0.3 and park["name"] in by_rule:
+                # no gate and no path is mapped on its outline, and the one set by rule looks onto a wall: a garden behind
+                # the houses, entered through a porch the maps do not draw
+                issues.found("park_behind_houses", f"{name} lies behind the houses: no gate or path into it is mapped, and none could be set that leads in",
+                             where=(c.x + ox, c.y + oy), step="pathcheck")
             elif share < 0.3:
                 issues.found("park_not_entered", f"{name}: {share:.0%} of its ground can be walked to from the street", where=(c.x + ox, c.y + oy),
                              todo="its gates do not lead in: look at them in the viewer, and at what stands behind each (interim/parks.json: gates)", step="pathcheck")

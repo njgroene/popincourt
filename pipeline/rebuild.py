@@ -13,7 +13,7 @@ otherwise go unnoticed: the old cells would stand, cut to the old shape. Two sta
   deleted, and the plan lists them as to fetch, so the run asks before fetching them again.
 
 A third rule is about time, not place (`refresh`): the later steps are made from the earlier ones' files and
-from the hand files in config/landmarks/. When one of those is newer than what was made from it, the output
+from the hand files in config/landmarks/ and config/statues.yaml. When one of those is newer than what was made from it, the output
 goes and the step makes it again: a hand file written or edited since the landmarks were stood, landmarks
 or water levels newer than the cells, cells newer than the path check, the mini map or the shadow map.
 
@@ -116,8 +116,10 @@ def _made_from(step: str):
     """(what a step is made from, what it makes) for the steps that are checked for age."""
     I, O = area.INTERIM, area.OUT
     index, collision, walked = O / "cells" / "index.json", O / "collision.json", O / "pathcheck.json"
-    if step == "landmarks":
-        return sorted((area.ROOT / "config" / "landmarks").glob("*.yaml")), [I / "landmarks.json"]
+    if step == "statues":                                 # the corrections of config/statues.yaml move a statue or leave it out
+        return [area.ROOT / "config" / "statues.yaml"], [I / "statues.json"]
+    if step == "landmarks":                               # the statues stand among the landmarks, and give way to their models
+        return sorted((area.ROOT / "config" / "landmarks").glob("*.yaml")) + [I / "statues.json"], [I / "landmarks.json"]
     if step == "export":
         made = [f for f in I.iterdir() if f.is_file() and f.name not in BOOKKEEPING and not f.name.startswith("plan")] if I.exists() else []
         return made, [index]

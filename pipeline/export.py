@@ -203,6 +203,10 @@ def ground_classes(buildings: gpd.GeoDataFrame, cut=None):
 
 
 RAILWAY = {}          # what the export made of the railway, for the index and the report
+COURT_MIN = 30.0     # m2: a hole in a landmark's footprint larger than this is a courtyard
+LAWN_POSTS, LAWN_EDGE_H = 3.2, 0.38   # m: the posts of a lawn's border stand this near one another at most; the border's height
+BANKS = {}            # and of a river's lower quays
+PARK_TREES = {}       # the street plan's symbols in gardens that were trees, not litter bins
 
 
 def _each_line(g):
@@ -1423,6 +1427,12 @@ def add_furniture(m: Mesh, kind, geom, z, height, radius, to_road, hsh):
         for line in getattr(geom, "geoms", [geom]):
             add_slab(m, line.simplify(0.05).buffer(0.03, cap_style="flat", join_style="mitre"), z + 0.2, z + height, col(METAL), bottom=True)
         return
+    if kind == "lawn_edge":         # the low border of a lawn: a thin rail a hand above the ground, on the posts the plan gives
+        for line in getattr(geom, "geoms", [geom]):
+            add_slab(m, line.simplify(0.05).buffer(0.025, cap_style="flat", join_style="mitre"), z + height - 0.06, z + height, col(METAL), bottom=True)
+            for x_, y_ in line.coords:
+                add_prism(m, x_, y_, 0.03, z, z + height, 4, col(METAL))
+        return
     c, u, v, L, S = _frame(geom.minimum_rotated_rectangle if kind != "column" else geom, away)
     if kind in ("block", "stud"):
         add_slab(m, geom, z - 0.1, z + height, col(PALE))
@@ -1602,6 +1612,8 @@ def furniture_solids(kind, geom, radius, to_road):
     """What the player walks into: ('post', x, y, r) or ('ring', polygon)."""
     if geom.geom_type == "Point":
         return [("post", geom.x, geom.y, radius)]
+    if kind == "lawn_edge":         # stepped over
+        return []
     if kind == "railing":
         return [("ring", p) for line in getattr(geom, "geoms", [geom]) for p in _polys(line.simplify(0.05).buffer(0.04, cap_style="flat"))]
     if kind == "column":
@@ -1925,7 +1937,9 @@ def run(force: bool = False) -> dict:
             continue
         gone = b.bid.isin(lm["bids"]).values
         rows = [{"bid": f"landmark:{lm['id']}:{k}", "height": landmarks.top(lm), "ground_z": lm["ground"], "height_source": "landmark",
-                 "in_test_area": bool(b.in_test_area[gone].any()) if gone.any() else True, "geometry": Polygon(g.exterior)} for k, g in enumerate(pieces)]
+                 "in_test_area": bool(b.in_test_area[gone].any()) if gone.any() else True,
+                 # a court its wings close in is open ground, drawn and walked on as any courtyard; a slit between two solids is not
+                 "geometry": Polygon(g.exterior, [r for r in g.interiors if Polygon(r).area > COURT_MIN])} for k, g in enumerate(pieces)]
         marks[rows[0]["bid"]] = lm
         b = pd.concat([b[~gone], gpd.GeoDataFrame(rows, geometry="geometry", crs=b.crs)], ignore_index=True)
     cut = passages()
@@ -1951,15 +1965,27 @@ def run(force: bool = False) -> dict:
             zbed = _facets(_on_corners(lambda x, y: tg["bed"](x, y) - z0, zone, ox, oy), ox, oy)
             shapely.prepare(zone)
             zfun = lambda x, y: np.where(shapely.contains_xy(zone, x, y), zbed(x, y), zstreet(x, y))
+        # a river's lower quays (terrain.banks): a second sheet under the streets', inside their zone
+        quays, zlow = tg["low"], zstreet
+        if not quays.is_empty:
+            zlow = _facets(_on_corners(lambda x, y: lidar.sample_dtm(tg["lowz"], x, y) - z0, quays, ox, oy), ox, oy)
+            shapely.prepare(quays)
+            zfun = (lambda up: lambda x, y: np.where(shapely.contains_xy(quays, x, y), zlow(x, y), up(x, y)))(zfun)
         ground_model = "lidar-hd"
     else:
         z0 = ground_altitude() or float(b.ground_z.mean())
-        zstreet = zbed = zfun = lambda x, y: np.zeros(np.shape(x))
+        zstreet = zbed = zfun = zlow = lambda x, y: np.zeros(np.shape(x))
+        quays = Polygon()
         ground_from = {}
         ground_model = "flat"
     roadway, pavement, ground = ground_classes(b, cut)
     tr = trees.load()
     tr = tr[~tr.intersects(zone)] if not zone.is_empty else tr          # nothing of the street stands on the bed
+    # a statue on its pedestal is a tree to the survey: what the LiDAR alone took for one on a small monument's own
+    # ground (a statue, a column, a fountain: under 150 m2) is the monument, and its model stands there already
+    small = shapely.union_all([g for g in b[(b.height_source == "landmark").values & (b.area < 150.0).values].geometry.values] or [Polygon()])
+    if not small.is_empty and len(tr):
+        tr = tr[~((tr.source == "lidar-only").values & tr.intersects(small.buffer(1.0)).values)].copy()
     tr["ix"] = np.floor((tr.geometry.x - ox) / CELL).astype(int)
     tr["iy"] = np.floor((tr.geometry.y - oy) / CELL).astype(int)
     fu = furniture.load()
@@ -1971,6 +1997,51 @@ def run(force: bool = False) -> dict:
     posts, solids = [], []
     # the parks: their railing and their hedge are not walked through; the gates are the viewer's, by the hour
     park_rows = parks_step.load()
+    # in a garden the street plan's small round symbol, read as a litter bin in a street, comes in rows two metres
+    # apart that run round every lawn and bed: the posts of its low border (the Square Louis-XIII has 340 of them
+    # round its four lawns; the aerial photograph shows the lawns, and no tree, along them). Each row is drawn as
+    # that border, a low hoop the walker steps over, and not as a line of bins
+    PARK_TREES.clear()
+    gardens = shapely.union_all([Polygon(p_["ring"]).buffer(0) for p_ in park_rows if len(p_["ring"]) >= 4] or [Polygon()])
+    if not gardens.is_empty and len(fu):
+        sym = fu[(fu.kind == "bin") & fu.geometry.representative_point().within(gardens)]
+        if len(sym) >= 3:
+            from scipy.spatial import cKDTree
+            xy = np.column_stack([sym.geometry.x, sym.geometry.y])
+            kd = cKDTree(xy)
+            rows_ = np.array([len(v) for v in kd.query_ball_point(xy, LAWN_POSTS)]) >= 3          # itself and two more
+            pairs = [(a_, b_) for a_, b_ in kd.query_pairs(LAWN_POSTS) if rows_[a_] and rows_[b_]]
+            edge_ = shapely.line_merge(shapely.union_all([LineString([xy[a_], xy[b_]]) for a_, b_ in pairs])) if pairs else LineString()
+            lines_ = [ln for ln in getattr(edge_, "geoms", [edge_]) if ln.geom_type == "LineString" and ln.length > 1.0]
+            # in stretches of a dozen posts: each stands at the height of its own ground, in its own cell
+            lines_ = [LineString(ln.coords[k:k + 13]) for ln in lines_ for k in range(0, len(ln.coords) - 1, 12)]
+            fu = fu.drop(index=sym.index[rows_])
+            if lines_:
+                add = gpd.GeoDataFrame({"kind": "lawn_edge", "height": LAWN_EDGE_H, "radius": 0.0, "road_dx": 0.0, "road_dy": 0.0, "in_test_area": True},
+                                       index=range(len(lines_)), geometry=lines_, crs=fu.crs)
+                ac = add.geometry.representative_point()
+                add["ix"], add["iy"] = np.floor((ac.x - ox) / CELL).astype(int), np.floor((ac.y - oy) / CELL).astype(int)
+                add["z"] = zfun(ac.x.values, ac.y.values)
+                fu = pd.concat([fu, add], ignore_index=True)
+            PARK_TREES.update(symbols=int(rows_.sum()), border_m=int(sum(ln.length for ln in lines_)))
+    # a garden railed in keeps none of the street's own furniture: the plan may be older than the garden (a square laid
+    # out on a former street keeps its bollards and posts in the registers), it draws hatchings that are filed as
+    # railings, and nothing of it may stand in a gateway, where it would shut the garden
+    if len(fu) and park_rows:
+        gateways = shapely.union_all([LineString([g_["a"], g_["b"]]).buffer(1.7) for p_ in park_rows for g_ in p_["gates"]] or [Polygon()])
+        railed = shapely.union_all([Polygon(p_["ring"]).buffer(0).buffer(-1.5) for p_ in park_rows if p_["fence"] and len(p_["ring"]) >= 4] or [Polygon()])
+        rp_, line_ = fu.geometry.representative_point(), (fu.geom_type != "Point").values
+        b_ = fu.geometry.bounds
+        hatching = line_ & (fu.kind == "railing").values & (fu.geometry.length.values > 6.0 * (np.hypot(b_.maxx - b_.minx, b_.maxy - b_.miny).values + 0.5))
+        streets_own = fu.kind.isin(["bollard", "post", "barrier_post", "stud", "block", "stop_pole", "shelter", "panel"]).values & rp_.within(railed).values
+        in_gate = ~line_ & fu.intersects(gateways).values
+        across_gate = line_ & ~hatching & fu.intersects(gateways).values
+        if across_gate.any():
+            fu.loc[across_gate, "geometry"] = fu[across_gate].geometry.difference(gateways)
+        fu = fu[~(hatching | streets_own | in_gate) & ~fu.geometry.is_empty.values].copy()
+        near_gate = tr.intersects(gateways.buffer(-0.7)).values if len(tr) else np.zeros(0, bool)      # a trunk in the gateway itself
+        tr = tr[~near_gate].copy() if near_gate.any() else tr
+        PARK_TREES.update(hatchings=int(hatching.sum()), streets_own=int(streets_own.sum()), in_gateways=int(in_gate.sum() + across_gate.sum() + near_gate.sum()))
     for p_ in park_rows:
         solids += [LineString(f).buffer(0.1, cap_style="flat") for f in p_["fence"] if len(f) >= 2]
         solids += [Polygon(h).buffer(0) for h in p_["hedge"] if len(h) >= 4]
@@ -2078,6 +2149,34 @@ def run(force: bool = False) -> dict:
                        under_streets_m=round(lines.length - lines.intersection(zone).length), zone_m2=round(zone.area),
                        shut_m2=round(sum(q.area for q in shut)), retaining_m=round(rail_parapets.length), retaining_mean_m=round(float(hs_.mean()), 1),
                        retaining_max_m=round(float(hs_.max()), 1), piers=len(rail_piers), mouths=len(_each_line(rail_mouths)), ground=tg["stats"])
+    # a river's banks (terrain.banks). The lower quays lie on a sheet of their own: where it meets the streets'
+    # level stands the quay wall, a stone parapet on it wherever the drop is more than a step, a barrier where a
+    # ramp or a stair goes down. For now the lower quays are closed to the walker, as railway land is: one looks
+    # down on them from the parapet and from the bridges (what was given up: docs/PIPELINE.md, "The river's banks").
+    bank_faces, bank_parapets, bank_fences, bank_closed, bank_near = LineString(), LineString(), LineString(), Polygon(), Polygon()
+    zbank = zstreet
+    BANKS.clear()
+    if not quays.is_empty:
+        standing = shapely.union_all(b.geometry.values)
+        wet_ = covers.get("water", Polygon())
+        build_edge = grid.build_area().boundary.buffer(1.5)
+        zbank = lambda x, y: np.maximum(zstreet(x, y), zlow(x, y))
+        fall = lambda x, y: zstreet(x, y) - zlow(x, y)
+        clear = lambda g_: g_.difference(standing.buffer(0.8)).difference(modelled.buffer(1.2))
+        merged = lambda g_: shapely.union_all([ln for ln in getattr(shapely.line_merge(g_), "geoms", [shapely.line_merge(g_)])
+                                               if ln.geom_type == "LineString" and ln.length > 1.5] or [LineString()])
+        edge = quays.boundary.difference(build_edge).difference(wet_.buffer(0.3))
+        bank_faces = _where(edge, lambda x, y: fall(x, y) > FACE_FROM)
+        bank_parapets = merged(clear(_where(edge, lambda x, y: fall(x, y) > PARAPET_FROM)))
+        bank_closed = quays.difference(modelled).difference(wet_)
+        bank_closed = shapely.union_all([p for p in _polys(bank_closed.buffer(-0.4, join_style="mitre").buffer(0.4, join_style="mitre"))
+                                         if p.area > 20.0] or [Polygon()]).simplify(0.2).buffer(0)
+        bank_fences = merged(clear(bank_closed.boundary.difference(build_edge).difference(wet_.buffer(0.6))).difference(bank_parapets.buffer(0.8)))
+        bank_near = quays.buffer(6.0, quad_segs=2)
+        hs_ = np.concatenate([fall(*shapely.get_coordinates(shapely.line_interpolate_point(ln, np.arange(0.0, ln.length, 2.0))).T)
+                              for ln in _each_line(bank_parapets)] or [np.zeros(1)])
+        BANKS.update(lower_quays_m2=round(quays.difference(wet_).area), closed_m2=round(bank_closed.area), wall_m=round(bank_parapets.length),
+                     wall_mean_m=round(float(hs_.mean()), 1), wall_max_m=round(float(hs_.max()), 1), barrier_m=round(bank_fences.length))
     # the street plan draws the railings of the same entrances; keep one set
     fu = fu[~fu.intersects(wells.buffer(0.6))] if not wells.is_empty else fu
     # a bridge that is still a plain deck (bridges.py): the plan's railings there follow the stairs and the arch the
@@ -2104,7 +2203,7 @@ def run(force: bool = False) -> dict:
     # the water at its own level (water.py): each stretch flat, a quay wall up to the ground round it, a gate between two levels
     stretches = []
     for o in water.load() if not wet.is_empty else []:
-        g = Polygon(o["ring"]).buffer(0).intersection(wet)
+        g = water.shape(o).intersection(wet)
         if not g.is_empty:
             stretches.append((g, float(o["level"]) - z0, o))
     levelled = shapely.union_all([g for g, _, _ in stretches] or [Polygon()])
@@ -2173,6 +2272,14 @@ def run(force: bool = False) -> dict:
     if f_.get("taken_off_bridge_decks"):
         issues.found("railings_across_decks", f"{f_['taken_off_bridge_decks']} railings and posts of the street plan stood on or across bridge decks", n=f_["taken_off_bridge_decks"],
                      fixed="taken off: they follow stairs and arches the plan knows and would close the deck", step="export")
+    if PARK_TREES.get("streets_own") or PARK_TREES.get("in_gateways") or PARK_TREES.get("hatchings"):
+        issues.found("street_furniture_in_gardens", f"{PARK_TREES.get('streets_own', 0)} bollards, posts and the like of the street plan stood inside railed-in gardens, "
+                     f"{PARK_TREES.get('in_gateways', 0)} objects in a gateway, and {PARK_TREES.get('hatchings', 0)} hatchings were filed as railings",
+                     n=PARK_TREES.get("streets_own", 0) + PARK_TREES.get("in_gateways", 0) + PARK_TREES.get("hatchings", 0),
+                     fixed="taken out: the plan is older than the garden, or the object would shut its gate", step="export")
+    if PARK_TREES.get("symbols"):
+        issues.found("garden_symbols_were_borders", f"{PARK_TREES['symbols']} small round symbols of the street plan stood in rows round the lawns of gardens", n=PARK_TREES["symbols"],
+                     fixed=f"drawn as the lawns' low borders ({PARK_TREES.get('border_m', 0)} m), not as litter bins", step="export")
     if f_.get("taken_out_of_water"):
         issues.found("furniture_in_water", f"{f_['taken_out_of_water']} objects of the street plan stood in open water", n=f_["taken_out_of_water"], fixed="left out", step="export")
     if f_.get("posts_stood_back_on_pavement"):
@@ -2447,18 +2554,36 @@ def run(force: bool = False) -> dict:
                     add_slab(m, pier, float(zbed(px, py)) - 0.25, float(zmax(px, py)) + KERB + RIM_H + 0.15, (CLASS_TREE, rh[0], rh[1], PALE))
             for p in rail_platforms:
                 add_platform(m, p, box, zbed, rh)
-        add_surface(m, plain_road, box, CLASS_ROAD, 0.0, zstreet)
-        add_surface(m, tracks, box, CLASS_ROAD, 0.0, zstreet, ROAD_TRACK)
-        add_surface(m, bands, box, CLASS_ROAD, 0.035, zstreet, ROAD_PAINT)
-        add_surface(m, pavement, box, CLASS_PAVEMENT, KERB, zstreet)
-        add_surface(m, ground, box, CLASS_GROUND, KERB, zstreet)
+        low_here = quays.intersection(box) if not quays.is_empty and box.intersects(bank_near) else Polygon()
+
+        def lay(geom, cls, dz, alpha=255, on=zstreet):
+            """A class of ground on its sheet: on a lower quay, the quay's."""
+            if low_here.is_empty or on is not zstreet:
+                return add_surface(m, geom, box, cls, dz, on, alpha)
+            part = geom.intersection(box)
+            add_surface(m, part.difference(low_here), box, cls, dz, zstreet, alpha)
+            add_surface(m, part.intersection(low_here), box, cls, dz, zlow, alpha)
+        if not low_here.is_empty:
+            bh = zlib.crc32(f"bank{ix},{iy}".encode())
+            bh = (bh & 255, (bh >> 8) & 255)
+            for ln in _each_line(bank_parapets.intersection(box)):
+                add_fence(m, ln, zbank, bh, wall=True, high=RIM_H)
+            for ln in _each_line(bank_fences.intersection(box)):
+                add_fence(m, ln, zbank, bh)
+            for ln in _each_line(bank_faces.intersection(box)):
+                add_retaining(m, ln, zlow, zstreet, ox, oy, bh)
+        lay(plain_road, CLASS_ROAD, 0.0)
+        lay(tracks, CLASS_ROAD, 0.0, ROAD_TRACK)
+        lay(bands, CLASS_ROAD, 0.035, ROAD_PAINT)
+        lay(pavement, CLASS_PAVEMENT, KERB)
+        lay(ground, CLASS_GROUND, KERB)
         for name, geom in covers.items():
             if name == "water":
                 geom = geom.difference(levelled)          # what has no measured level stays painted on the ground
-            add_surface(m, geom, box, CLASS_GROUND, KERB - (0.1 if name == "water" else 0.0), zbed if name == "rail" else zstreet, COVER[name])
+            lay(geom, CLASS_GROUND, KERB - (0.1 if name == "water" else 0.0), COVER[name], zbed if name == "rail" else zstreet)
         for geom, lvl, _ in stretches:
             add_surface(m, geom, box, CLASS_GROUND, 0.0, lambda x, y, lvl=lvl: np.full(np.shape(x), lvl), COVER["water"])
-            add_quay(m, geom, box, lvl, zstreet, levelled)
+            add_quay(m, geom, box, lvl, zfun if not low_here.is_empty else zstreet, levelled)
         for k, (leaf, lo, hi) in enumerate(gates):
             if box.contains(leaf.representative_point()):
                 add_slab(m, leaf, lo - 0.3, hi, (CLASS_TREE, k, 77, WOOD))
@@ -2473,7 +2598,7 @@ def run(force: bool = False) -> dict:
                 zp = float(zfun(c[0, 0], c[0, 1])) + KERB
                 for a2, b2 in zip(c[:-1], c[1:]):
                     add_slab(m, LineString([a2, b2]).buffer(0.06, cap_style="square"), zp - 0.05, zp + 0.12, (CLASS_TREE, k, 77, WOOD))
-        add_kerbs(m, roadway, box, zstreet)
+        add_kerbs(m, roadway, box, zfun if not low_here.is_empty else zstreet)
         name = grid.cell_name(ix, iy)
         entry = None
         if m.n:
@@ -2577,13 +2702,15 @@ def run(force: bool = False) -> dict:
         "start": start_point(ox, oy, pavement, shapely.union_all([p for p in clear_of if p.distance(here) < 200] + [g.buffer(0.5) for g in tr.geometry[tr.distance(here) < 200]]), here=(sx, sy)),
         "ground": {"file": "ground.bin", "format": "int16 little-endian, centimetres, row-major from south-west",
                    "x0": round(bx0 - ox, 3), "y0": round(by0 - oy, 3), "res": GROUND_RES, "nx": nx, "ny": ny},
-        "railway": dict(RAILWAY), "streets_sheet": dict(tg["stats"]), "gate_leaf": GATE_LEAF, "flyover": area_cfg.get("flyover") or [],
+        "railway": dict(RAILWAY), "banks": dict(BANKS), "streets_sheet": dict(tg["stats"]), "gate_leaf": GATE_LEAF, "flyover": area_cfg.get("flyover") or [],
         "shops": shops_top, "life_rows": life_rows,
         # the walkable boundary; open water, closed to the walker, who crosses by the bridges cut out of it; and railway
         # land, closed like the water
         "bounds": [rings(p) for p in _polys(area)],
         "water": [rings(p.simplify(0.2)) for p in _polys(covers.get("water", Polygon()).difference(modelled)) if p.area > 4.0],
-        "closed": [rings(p) for p in _polys(rail_closed) if p.area > 4.0],
+        "closed": [rings(p) for p in _polys(shapely.union_all([rail_closed, bank_closed])) if p.area > 4.0],
+        # of that, the lower quays of a river: closed for now, and no railway's (the mini map draws them as ground)
+        "quays": [rings(p) for p in _polys(bank_closed) if p.area > 4.0],
         # for a map that takes cells from this area (compose.py): its outline and the ground it was built on
         "outline": shapely.to_wkt(area, rounding_precision=2), "built_on": shapely.to_wkt(grid.build_area(), rounding_precision=2),
         # whose ground this area drew in its margin, and which state of it (see _one_ground)

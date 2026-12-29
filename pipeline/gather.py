@@ -88,7 +88,7 @@ def write(out: Path, interim: Path, sides: list[dict], top: dict) -> dict:
         "ground": top["ground"],
         # walked surfaces that are not the ground: inside `ring` the walker stands at the height `profile` gives
         # for the distance along `u` from `o` (metres above the origin's ground, like the heightfield)
-        "railway": top.get("railway", {}),
+        "railway": top.get("railway", {}), "banks": top.get("banks", {}),
         "streets_sheet": top.get("streets_sheet", {}),    # the streets drawn from the returns on their own axis (terrain.py)
         "decks": decks,
         **({"parts": top["parts"]} if top.get("parts") else {}),
@@ -135,6 +135,8 @@ def write(out: Path, interim: Path, sides: list[dict], top: dict) -> dict:
         "water": top["water"],
         # railway land: closed to the walker like the water, and crossed by the bridges cut out of it
         "closed": top["closed"],
+        # of the closed land, a river's lower quays (closed for now; not a railway's)
+        "quays": top.get("quays", []),
         "buildings": col["buildings"]}, separators=(",", ":")))
     (out / "cells" / "index.json").write_text(json.dumps(index, indent=1))
     return index

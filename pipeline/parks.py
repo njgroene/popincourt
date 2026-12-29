@@ -40,6 +40,8 @@ EVIDENCE = 0.25         # share of the open outline along which a barrier is map
 ALONG = 2.5             # m: a mapped barrier or gate this near the outline belongs to it
 GATE_W = 2.8            # m: the opening of a gate, two leaves
 GATES_APART = 6.0       # m: two entrances nearer than this are one gate
+GATE_ROOM = 2.0         # m: a gate moved off a corner looks onto this much open ground at least
+STRAIGHT, GATE_SLIDE = 0.93, 4.0   # a gate's opening is this share of GATE_W from pier to pier at least; one on a corner slides this far at most
 WALL = 0.6              # m: no fence where a building stands this near the outline
 HEDGE = (0.35, 1.25)    # m behind the fence: where the hedge begins and ends
 OPEN = (8 * 60, 9 * 60)                                                  # weekdays, weekends: minutes after midnight
@@ -118,15 +120,38 @@ def run() -> list[dict]:
         if len(gates) > 1 and ring.length - (gates[-1] - gates[0]) < GATES_APART:
             gates.pop()
         by_rule = not gates
+        def chord(s):
+            a, c = ring.interpolate((s - GATE_W / 2) % ring.length), ring.interpolate((s + GATE_W / 2) % ring.length)
+            return a, c, np.array([c.x - a.x, c.y - a.y])
         if by_rule and street_tree is not None:              # none mapped: one, on the side nearest a street
             cand = [ln.interpolate(f, normalized=True) for ln in free for f in np.linspace(0.1, 0.9, max(2, int(ln.length / 4)))]
-            best = min(cand, key=lambda p: streets[int(street_tree.nearest(p))].distance(p))
+            straight = [p for p in cand if np.hypot(*chord(ring.project(p))[2]) > GATE_W * STRAIGHT]
+            best = min(straight or cand, key=lambda p: streets[int(street_tree.nearest(p))].distance(p))
             gates = [ring.project(best)]
         rows, holes = [], []
         inside = g.buffer(-0.6)
         for s in gates:
-            a, c = ring.interpolate((s - GATE_W / 2) % ring.length), ring.interpolate((s + GATE_W / 2) % ring.length)
-            u = np.array([c.x - a.x, c.y - a.y])
+            # a gate stands in a straight stretch of railing: one that falls on a corner of the outline, where its two
+            # piers would stand too close for anyone to pass, slides along to the nearest straight stretch
+            # (of the stretches either side of the corner, the one that looks onto the street)
+            fits = lambda d: np.hypot(*chord(s + d)[2]) > GATE_W * STRAIGHT and any(ln.distance(ring.interpolate((s + d) % ring.length)) < 0.3 for ln in free)
+            if not fits(0.0):
+                def to_street(d):
+                    a, c, u = chord(s + d)
+                    mid, n = np.array([(a.x + c.x) / 2, (a.y + c.y) / 2]), np.array([-u[1], u[0]]) / np.hypot(*u)
+                    out_ = Point(*(mid - n * 2.0)) if inside.contains(Point(*(mid + n * 1.5))) else Point(*(mid + n * 2.0))
+                    return round(streets[int(street_tree.nearest(out_))].distance(out_)) if street_tree is not None else 0
+                def clear(d):                                    # room to come up to the gate: no wall a step outside it
+                    a, c, u = chord(s + d)
+                    mid, n = np.array([(a.x + c.x) / 2, (a.y + c.y) / 2]), np.array([-u[1], u[0]]) / np.hypot(*u)
+                    out_ = Point(*(mid - n * 2.0)) if inside.contains(Point(*(mid + n * 1.5))) else Point(*(mid + n * 2.0))
+                    k = walls.query(out_.buffer(GATE_ROOM))
+                    return not len(k) or min(b.geometry.values[int(i)].distance(out_) for i in k) >= GATE_ROOM
+                slid = [d for d in np.arange(-GATE_SLIDE, GATE_SLIDE + 0.01, 0.5) if fits(d)]
+                slid = [d for d in slid if clear(d)] or slid
+                if slid:
+                    s = (s + min(slid, key=lambda d: (to_street(d), abs(d)))) % ring.length
+            a, c, u = chord(s)
             if np.hypot(*u) < GATE_W * 0.6:                  # a gate on a sharp corner: not there
                 continue
             mid = np.array([(a.x + c.x) / 2, (a.y + c.y) / 2])

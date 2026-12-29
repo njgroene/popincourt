@@ -14,7 +14,7 @@ import { clock } from './clock';
 interface Model { file: string; triangles: number; length: number; height: number }
 interface Line { p: Float32Array; cum: Float32Array; len: number }
 interface Lane extends Line { a: number; b: number; twin: number; q: number; v: number; only: boolean; rank: number; lines: number[]; stops: [number, number[]][]; mx: number; my: number }
-interface Path extends Line { a: number; b: number; crossing: boolean; room: number; mx: number; my: number }
+interface Path extends Line { a: number; b: number; crossing: boolean; room: number; mx: number; my: number; at: number[] }   // at: points along it, to ask whether it runs through a park that is shut
 interface Turn { x0: number; y0: number; x1: number; y1: number; x2: number; y2: number; x3: number; y3: number; len: number; t: number }
 interface Vehicle {
   kind: 'car' | 'bus' | 'bike'; e: pc.Entity; lane: number; next: number; s: number; v: number; turn: Turn | null; half: number; wide: number; side: number;
@@ -86,6 +86,11 @@ export class Life {
   weather: () => string = () => 'clear';
   /** A place nobody walks just now: a park that is shut. */
   closed: (x: number, y: number) => boolean = () => false;
+  /** A path any part of which runs through a park that is shut: nobody sets out on it. */
+  private shutPath(l: Path): boolean {
+    for (let i = 0; i < l.at.length; i += 2) if (this.closed(l.at[i], l.at[i + 1])) return true;
+    return false;
+  }
   /** The hour's traffic against the week's busiest hour, for the hum of the town. */
   traffic = 0.5;
   get heard(): Vehicle[] { return this.vehicles; }
@@ -112,7 +117,9 @@ export class Life {
     }
     for (const [a, b, c, room, pts] of net.paths as [number, number, number, number, number[]][]) {
       const l = line(pts);
-      this.paths.push({ ...l, a, b, crossing: !!c, room: room / 10, mx: along(l, l.len / 2)[0], my: out4[1] });
+      const at: number[] = [];
+      for (const f of [0.15, 0.32, 0.5, 0.68, 0.85]) { along(l, l.len * f); at.push(out4[0], out4[1]); }
+      this.paths.push({ ...l, a, b, crossing: !!c, room: room / 10, mx: along(l, l.len / 2)[0], my: out4[1], at });
       (this.meeting[a] ??= []).push(this.paths.length - 1);
       (this.meeting[b] ??= []).push(this.paths.length - 1);
     }
@@ -221,7 +228,7 @@ export class Life {
 
   private addWalker(px: number, py: number, yaw: number) {
     const path = pick(this.nearPaths, (l) => (l.crossing ? 0 : l.len));
-    if (!path || this.closed(path.mx, path.my)) return;
+    if (!path || this.shutPath(path)) return;
     const s = Math.random() * path.len, [x, y, hx, hy] = along(path, s);
     if (!this.unseen(x, y, px, py, yaw, 35, 14)) return;
     const name = this.who();
@@ -407,7 +414,7 @@ export class Life {
       w.s += step * w.dir; w.walked += step;
       if (w.s > path.len || w.s < 0) {
         const node = w.s < 0 ? path.a : path.b, [, , ox, oy] = along(path, w.s < 0 ? 0 : path.len), sign = w.dir;
-        const options = (this.meeting[node] ?? []).filter((i) => i !== w.path && !this.closed(this.paths[i].mx, this.paths[i].my));
+        const options = (this.meeting[node] ?? []).filter((i) => i !== w.path && !this.shutPath(this.paths[i]));
         const to = pick(options, (i) => {
           const l = this.paths[i], d = along(l, l.a === node ? 0 : l.len), f = l.a === node ? 1 : -1;
           return (l.crossing ? 0.3 : 1) * (1.15 + (d[2] * f * ox + d[3] * f * oy) * sign);      // rather on than back, rather along than across
