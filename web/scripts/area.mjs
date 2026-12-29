@@ -13,7 +13,7 @@ const legacy = /^layout:\s*legacy\b/m.test(readFileSync(cfg, 'utf8'));
 export const DATA = legacy ? resolve(repo, 'data/out') : resolve(repo, `data/areas/${AREA}/out`);
 
 // The areas a build holds. One by default: the build's own area, which is the map. AREAS=paris11,charonne
-// holds those instead, with a menu to go from one to the other (the build's own first, if it is among them);
+// holds those instead, each at ?area=<name> (the build's own first, if it is among them: the page opens on it);
 // AREAS=all holds every area the pipeline has exported. That is for looking at test areas, not for publishing.
 export function areas() {
   const asked = process.env.AREAS || AREA;

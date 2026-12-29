@@ -49,7 +49,7 @@ The name is that of the quarter of the 11th where it began, round the Richard-Le
 - **Drawn, not photographed.** No photo textures or photogrammetry, and photographs are never
   shipped.
 - **Runs in a browser.** PlayCanvas on WebGL2 lets you walk in first person, with touch controls, a
-  mini map you can zoom, open and jump around with, and a menu of the quarters to start from.
+  mini map you can zoom, open and jump around with, and buttons for the hour, the weather and the season.
 - **The métro, to get about.** At the stairs of a station you choose a line, then a stop on the map; a
   train pulls out and you come up at that station. See [below](#the-metro).
 - **Markets on their days.** The open-air markets stand on their pitches on the days and at the
@@ -483,11 +483,13 @@ Here, on foot at the origin, without and with the look:
 ## Hour, weather and season
 
 The map has one clock: the day and the time in Paris ([web/src/clock.ts](web/src/clock.ts)). The
-button under the quarters shows it, and the light, the sun and its shadows, the moon, the season of
-the trees, the [markets](#the-markets) and the [shops](#opening-hours) all go by it. It starts on **Paris now**, running with
-the real time wherever you are. The menu can set it to an hour of today instead (Day is eleven in
-the morning, Dusk a quarter of an hour before sunset, Night eleven at night), and can choose the
-weather (clear, rain, snow) and the trees (green, autumn, bare) without touching the clock.
+button top left shows it, and the light, the sun and its shadows, the moon, the season of
+the trees, the [markets](#the-markets) and the [shops](#opening-hours) all go by it. It starts on Paris as it is, running with
+the real time wherever you are. The button opens a sheet that sets it to an hour of today instead (a
+slider, or Day at eleven in the morning, Dusk a quarter of an hour before sunset, Night at eleven at
+night). Under the button, always on screen, are the weather (clear, rain, snow) and the season
+(summer, autumn, winter: the trees in leaf, turning, bare), which change without touching the clock,
+and one button, **Now**, that puts the hour, the weather and the season back to those of Paris.
 `?when=thu-0930` in the address stops the clock at a day of this week and an hour. None of it
 changes the model: the same cells are washed differently by the shaders
 ([web/src/sky.ts](web/src/sky.ts) chooses, [web/src/look.ts](web/src/look.ts) draws).
@@ -837,7 +839,7 @@ uv run python -m pipeline.run --area charonne   # the same for another area (con
 uv run python -m pipeline.plan --area charonne --approve   # agree to an area's plan where there is no terminal to ask at
 uv run python -m pipeline.report --area charonne   # what each step made, the faults it found, what needs a look (--md for a table, --html for the page)
 cd web
-npm run dev                        # serves the map (AREA=<name> for another area, AREAS=all for every exported one with a menu)
+npm run dev                        # serves the map (AREA=<name> for another area, AREAS=all for every exported one, each at ?area=<name>)
 npm run build                      # static bundle in web/dist (cell data copied to dist/data)
 npm run screenshots                # six look screenshots into reports/look (headless Chromium)
 node scripts/smoke.mjs             # scripted check of controls, collision and gestures
@@ -878,7 +880,7 @@ checks and repairs by itself is listed [there too](docs/PIPELINE.md#faults-found
 Click to look, walk with WASD, run with Shift, and press `H` for the readout, `L` to switch between
 the look pass and grey-box shading, or `M` for the full map. On touch, your left thumb walks (push to
 the rim to run) and right thumb looks; triple tap for the readout, four-finger tap for grey-box. Hold
-the map to aim and release to jump there; the top-left button sets you down in another quarter. URL parameters
+the map to aim and release to jump there; the buttons top left set the hour, the weather and the season, and **Now** puts all three back to Paris as it is. URL parameters
 `area`, `x`, `y`, `yaw` and `pitch` pick the area and place the camera (metres east and north of the
 area's origin, degrees).
 

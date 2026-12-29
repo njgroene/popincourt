@@ -60,7 +60,7 @@ try {
   await page.screenshot({ path: resolve(out, `${phone ? 'phone_' : ''}sound_off.png`) });
   const clear = await page.evaluate(() => {
     const a = document.querySelector('#sound').getBoundingClientRect();
-    return ['#sky > button', '#minimap', '#areas'].every((q) => { const e = document.querySelector(q); if (!e) return true; const b = e.getBoundingClientRect(); return !(a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1); });
+    return ['#sky > button', '#minimap'].every((q) => { const e = document.querySelector(q); if (!e) return true; const b = e.getBoundingClientRect(); return !(a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1); });
   });
   check('the button stands clear of the others', clear);
   await open({ when: 'tue-1230', sky: 'day' }, 2500);

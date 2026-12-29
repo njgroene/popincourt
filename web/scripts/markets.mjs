@@ -74,7 +74,7 @@ try {
     for (const [q, b] of boxes) if (b.left < -1 || b.right > innerWidth + 1 || b.top < -1 || b.bottom > innerHeight + 1) hit.push(q + ' off the screen');
     return hit;
   }, sels);
-  const parts = ['#market-note', '#metro-go', '#metro-note', '#hint', '#areas', '#sky', '#minimap', '#credit'];
+  const parts = ['#market-note', '#metro-go', '#metro-note', '#hint', '#sky', '#minimap', '#credit'];
   const clear = async (what) => { const hit = await overlaps(parts); check(what, hit.length === 0, hit.join(', ')); };
   const at = { x: aisle[0].toFixed(2), y: aisle[1].toFixed(2), yaw: yawAlong.toFixed(0) };
   console.log(`${market.name}: ${market.solids.length} runs of stalls; held ${SHORT[dayOn]} ${pad(t0)}-${pad(t1)}, not on ${SHORT[dayOff]}`);

@@ -134,7 +134,7 @@ try {
   await press('#sky .quick button[data-key="clear"]');
   await page.waitForTimeout(6500);
   check('and are put away when it clears', (await umbrellas()) === 0, `${await umbrellas()} left`);
-  const lit = await page.evaluate(() => [...document.querySelectorAll('#sky .quick button.on')].map((b) => b.dataset.key).join());
+  const lit = await page.evaluate(() => [...document.querySelectorAll('#sky .quick button[data-key].on')].map((b) => b.dataset.key).join());
   check('the button of the weather shown is marked', lit === 'clear', lit);
   await press('#sky > button');
   await page.evaluate(() => { const i = document.querySelector('#sky .time input'); i.value = '1290'; i.dispatchEvent(new Event('input', { bubbles: true })); });

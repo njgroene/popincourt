@@ -62,7 +62,7 @@ try {
   check('Night: the clock stands at 23:00, it is night, no market', !s.live && s.clock.endsWith('23:00') && s.sky.night === 1 && s.m.minutes === 23 * 60 && s.m.standing.length === 0, `${s.clock}, night ${s.sky.night}, ${s.sky.button}`);
   check('the set hour on the button stands clear of the mini map', await fits(), s.sky.button);
   await shot('2_night');
-  await pick('#sky .row[data-name="weather"] a[data-key="clear"]');   // whatever the weather is in Paris today: shadows need a clear sky
+  await press('#sky .quick button[data-key="clear"]'); await page.waitForTimeout(1800);   // whatever the weather is in Paris today: shadows need a clear sky
   await pick('#sky .row[data-name="hour"] a[data-key="day"]');
   await page.waitForFunction(() => window.__state.sun.shown > 0.5, null, { timeout: 20000 }).catch(() => {});
   s = await state();
@@ -72,15 +72,28 @@ try {
   await pick('#sky .row[data-name="hour"] a[data-key="dusk"]');
   s = await state();
   check('Dusk: a quarter of an hour before sunset', s.sky.night > 0.15 && s.sky.night < 0.5 && minutesOf(s.clock) > 15 * 60 && minutesOf(s.clock) < 22 * 60, `${s.clock}, night ${s.sky.night}`);
-  await pick('#sky .now');
+  await press('#sky #live'); await page.waitForTimeout(1800);
   s = await state(); real = paris();
-  check('"Paris now": the real time again', s.live && s.sky.live && Math.abs(minutesOf(s.clock) - real.minutes) <= 1, s.clock);
+  check('"Now": the real time again', s.live && s.sky.live && Math.abs(minutesOf(s.clock) - real.minutes) <= 1, s.clock);
   // the weather chosen, the clock left alone
-  await pick('#sky .row[data-name="weather"] a[data-key="rain"]');
+  await press('#sky .quick button[data-key="rain"]'); await page.waitForTimeout(1800);
   s = await state();
   check('choosing rain leaves the clock running', s.live && !s.sky.live && s.sky.hour === 'now' && /Rain/.test(s.sky.button), s.sky.button);
   check('the button still stands clear of the mini map', await fits());
-  await pick('#sky .now');
+  // the season chosen, the clock left alone; "Now" is the one way back, and it takes hour, weather and season together
+  const lit = () => page.evaluate(() => [...document.querySelectorAll('#sky .quick button.on')].map((b) => b.id || b.dataset.key || b.dataset.season).join());
+  const month = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', month: 'numeric' }).format(new Date()));
+  const due = month >= 4 && month <= 9 ? 'green' : month >= 10 && month <= 11 ? 'autumn' : 'bare', other = due === 'autumn' ? 'green' : 'autumn';
+  await press(`#sky .seasons button[data-season="${other}"]`); await page.waitForTimeout(1800);
+  s = await state();
+  check('a season from its button: the trees change, the clock runs on, "Now" is no longer lit', s.live && !s.sky.live && s.sky.trees === other && (await lit()) === `rain,${other}`, `${s.sky.trees}; lit: ${await lit()}`);
+  await press('#sky #live'); await page.waitForTimeout(1800);
+  s = await state();
+  check('"Now" puts back the hour, the weather and the season of Paris', s.live && s.sky.live && s.sky.trees === due && (await lit()).startsWith('live,') && (await lit()).endsWith(`,${due}`), `${s.sky.trees}; lit: ${await lit()}`);
+  check('the sheet keeps one row for the hour and none for weather, season or "now"', await page.evaluate(() => [...document.querySelectorAll('#sky .sheet .row[data-name] a')].map((a) => a.dataset.key).join() === 'day,dusk,night' && !document.querySelector('#sky a.now')));
+  check('no menu of quarters or areas', await page.evaluate(() => !document.querySelector('#areas')));
+  const clear = await page.evaluate(() => [...document.querySelectorAll('#sky .quick button')].map((e) => { const b = e.getBoundingClientRect(), m = document.querySelector('#minimap').getBoundingClientRect(); return b.width > 0 && b.right <= innerWidth && !(b.left < m.right - 1 && m.left < b.right - 1 && b.top < m.bottom - 1 && m.top < b.bottom - 1); }));
+  check('every button of the two rows stands clear of the mini map', clear.length === 8 && clear.every(Boolean), JSON.stringify(clear));
 
   // ---- from the address
   // an area with no market is set to a Thursday at 11:00: the hour is checked, and that nothing stands
@@ -88,6 +101,7 @@ try {
   const stamp = `${SHORT[d]}-${String(Math.floor(h0 / 60)).padStart(2, '0')}${String(h0 % 60).padStart(2, '0')}`;
   await open({ when: stamp });
   s = await state();
+  check('an hour set from the address: "Now" is not lit', await page.evaluate(() => !document.querySelector('#sky #live').classList.contains('on')));
   check(`?when=${stamp}: the whole map at that hour`, !s.live && s.clock.toLowerCase().startsWith(SHORT[d]) && minutesOf(s.clock) === h0 && s.sky.night === 0 && (bastille ? s.m.standing.includes(bastille.id) : s.m.standing.length === 0), `${s.clock}, night ${s.sky.night}, standing ${s.m.standing.join()}`);
   await open({ when: `${SHORT[d]}-2330` });
   s = await state();

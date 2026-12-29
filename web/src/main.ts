@@ -23,60 +23,6 @@ const num = (k: string, d: number) => (params.has(k) ? Number(params.get(k)) : d
 interface AreaEntry { name: string; title: string }
 
 const slug = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const inRing = (ring: [number, number][], x: number, y: number) => {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i], [xj, yj] = ring[j];
-    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-};
-
-// The menu, top left. It shows where the walker is: the quarter, or the area when it has no quarters. A
-// tap unfolds the quarters of this area (choosing one sets the walker down there) and, under them, the
-// other areas of the build (choosing one reloads the page on it).
-function areaMenu(areas: AreaEntry[], current: AreaEntry, quarters: Quarter[], go: (q: Quarter) => void): HTMLElement & { here?: (x: number, y: number) => void } {
-  const box: HTMLElement & { here?: (x: number, y: number) => void } = document.createElement('div');
-  box.id = 'areas';
-  const head = document.createElement('button');
-  head.textContent = `${current.title} ▾`;
-  head.setAttribute('aria-haspopup', 'true');
-  const list = document.createElement('div');
-  list.className = 'list';
-  const rows = new Map<Quarter, HTMLElement>();
-  for (const q of quarters) {
-    const item = document.createElement('a');
-    item.textContent = q.name;
-    item.href = `?area=${encodeURIComponent(current.name)}&quarter=${slug(q.name)}`;
-    item.addEventListener('click', (e) => { e.preventDefault(); go(q); open(false); });
-    rows.set(q, item);
-    list.appendChild(item);
-  }
-  for (const a of areas) {
-    if (a === current && quarters.length) continue;
-    const item = document.createElement('a');
-    item.textContent = a.title;
-    if (a === current) item.className = 'here';
-    else { item.href = `?area=${encodeURIComponent(a.name)}`; if (quarters.length) item.className = 'other'; }
-    list.appendChild(item);
-  }
-  let shown: Quarter | null | undefined;
-  box.here = (x, y) => {
-    if (!quarters.length) return;
-    const q = quarters.find((v) => inRing(v.ring, x, y)) ?? null;
-    if (q === shown) return;
-    shown = q;
-    head.textContent = `${q ? q.name : current.title} ▾`;
-    for (const [v, el] of rows) el.classList.toggle('here', v === q);
-  };
-  const open = (on: boolean) => { box.classList.toggle('open', on); head.setAttribute('aria-expanded', String(on)); };
-  head.addEventListener('click', (e) => { e.stopPropagation(); open(!box.classList.contains('open')); });
-  window.addEventListener('pointerdown', (e) => { if (!box.contains(e.target as Node)) open(false); });
-  box.append(head, list);
-  document.body.appendChild(box);
-  document.getElementById('hud')!.style.top = 'calc(max(8px, env(safe-area-inset-top)) + 42px)';
-  return box;
-}
 
 declare const __BUILD__: string;
 
@@ -238,11 +184,6 @@ async function main() {
   window.addEventListener('orientationchange', onResize);
 
   // ?fly=1 plays the scripted flight in a loop; a capture script can instead set the time frame by frame
-  const menu = (areas.length > 1 || quarters.length) && !params.has('shot') ? areaMenu(areas, area, quarters, (q) => {
-    [px, py] = collision.move(q.x, q.y, 0, 0, RADIUS);
-    controls.yaw = (q.yaw * Math.PI) / 180; controls.pitch = 0;
-    world.update(px, py);
-  }) : null;
 
   const fly = params.has('fly') && setFlyKeys(await fetch(`${base}flyover.json${ver}`).then((r) => (r.ok ? r.json() : [])).catch(() => []));
   let flyClock = 0, flyManual: number | null = null;
@@ -250,7 +191,6 @@ async function main() {
   let veil: HTMLDivElement | null = null;
   if (fly) {
     minimap.hide();
-    menu?.remove();
     credit.style.display = 'none';
     hint.style.display = 'none';
     veil = document.createElement('div');
@@ -312,7 +252,6 @@ async function main() {
     parks.update(dt, px, py);
     sound.update(dt, px, py, controls.yaw, life.heard, sky.weather, sky.state.night, life.traffic);
     if (!fly) minimap.update(px, py, controls.yaw);
-    if (menu?.here && frames % 30 === 0) menu.here(px, py);
     if (metro && frames % 12 === 0) metro.update(px, py);
     if (frames % 12 === 6) { const out = markets.update(px, py); if (out) [px, py] = collision.move(out[0], out[1], 0, 0, RADIUS); }
     if (frames % 12 === 0 && hours) { const out = hours.update(px, py); if (out) [px, py] = collision.move(out[0], out[1], 0, 0, RADIUS); }

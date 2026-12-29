@@ -245,7 +245,7 @@ showing them: a street that ends in a wall, a building in the roadway, water one
 things the checks can miss.
 
 `AREA=<name> npm run dev` serves that area for the person to walk through (`AREAS=all`: every exported
-area, with a menu). Without `AREA` it is the map (`config/active_area`: `paris`). A check script
+area, each at `?area=<name>`). Without `AREA` it is the map (`config/active_area`: `paris`). A check script
 reads `web/dist`; `DIST=<folder>` points it at another build, so that the build being served to the
 person is not replaced under them (`npx vite build --outDir dist-check`, then `DIST=dist-check node scripts/...`).
 

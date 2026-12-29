@@ -17,7 +17,16 @@ interface Choice { live: boolean; hour: Hour; weather: Weather; trees: Trees }
 const HOURS: Hour[] = ['now', 'day', 'dusk', 'night'], WEATHERS: Weather[] = ['clear', 'rain', 'snow'], TREES: Trees[] = ['green', 'autumn', 'bare'];
 const FIXED: Record<string, number> = { day: 0, dusk: 0.5, night: 1 };   // the light of a picture taken by a script
 const GLYPHS: Record<string, string> = { clear: '\u2600\ufe0e', rain: '\u2602\ufe0e', snow: '\u2744\ufe0e' };
-const WORDS: Record<string, string> = { now: 'Now', day: 'Day', dusk: 'Dusk', night: 'Night', clear: 'Clear', rain: 'Rain', snow: 'Snow', green: 'Green', autumn: 'Autumn', bare: 'Bare' };
+const WORDS: Record<string, string> = { now: 'Now', day: 'Day', dusk: 'Dusk', night: 'Night', clear: 'Clear', rain: 'Rain', snow: 'Snow', green: 'Summer', autumn: 'Autumn', bare: 'Winter' };
+// the seasons' buttons: a tree in leaf, one turning with a leaf coming down, one bare. Drawn here, so that every phone shows the same
+const TRUNK = '<path d="M9 17v-6"/>';
+const CROWN = '<path d="M9 11.5c-2.6.9-5.2-.9-4.6-3.4C3 6.3 4.3 3.7 6.6 4c.8-2.3 4-2.3 4.800 0 2.3-.3 3.600 2.3 2.200 4.100.6 2.500-2 4.300-4.600 3.400z"';
+const SEASONS: Record<Trees, string> = {
+  green: `${TRUNK}${CROWN} fill="#a9c58c"/>`,
+  autumn: `${TRUNK}${CROWN} fill="#dfa25c"/><path d="M14.500 13.500l1.300 1.600M3.200 14.200l1.200 1.500"/>`,
+  bare: '<path d="M9 17V7.500M9 12.500L5.200 9M9 10.500l3.800-3.700M9 7.500L7 3.500M9 7.500l1.800-3.800M5.200 9L3 8.300M12.800 6.800l2.200-.3M6.600 10.300V7.200"/>',
+};
+const icon = (k: Trees) => `<svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SEASONS[k]}</svg>`;
 const KEY = 'popincourt-sky';
 // Paris, to two decimals: the same for every visitor and every area
 const FORECAST = 'https://api.open-meteo.com/v1/forecast?latitude=48.86&longitude=2.35&current=weather_code,temperature_2m,snow_depth,cloud_cover&timezone=Europe%2FParis';
@@ -234,7 +243,7 @@ export class Sky {
   /** For the tests: how far into the night the light is (0 day, 0.5 the sun on the horizon, 1 night), and whether it is a script's fixed light. */
   /** The weather the map shows: the real one when the menu follows it, else the one chosen. */
   get weather(): Weather { return this.choice.live && this.live ? this.live.weather : this.choice.weather; }
-  get state() { return { night: Math.round(this.night * 100) / 100, fixed: this.fixed, hour: this.choice.hour, live: this.choice.live, button: this.box?.querySelector('button')?.textContent ?? '' }; }
+  get state() { return { night: Math.round(this.night * 100) / 100, fixed: this.fixed, hour: this.choice.hour, live: this.choice.live, trees: this.choice.live ? seasonOf(clock.now().month) : this.choice.trees, button: this.box?.querySelector('button')?.textContent ?? '' }; }
   private night = 0;
 
   /** For the readout and the tests: where the shadows have the sun (degrees), how strong they are, how long they took to draw. */
@@ -287,11 +296,13 @@ export class Sky {
     this.scope.resolve('uSunTint').setValue([n[18], n[19], n[20]]);
   }
 
-  // ---- the menu: a button under the quarter menu, and a sheet with "Paris now" and three rows of choices
+  // ---- the controls, top left: the clock, which opens a sheet for the hour; under it "Now", which puts the hour,
+  // the weather and the season back to what they are in Paris; the weather; the sound; and the seasons
   private menu() {
     const box = this.box = document.createElement('div');
     box.id = 'sky';
-    box.innerHTML = '<button type="button"></button><div class="quick"></div><div class="sheet"><a class="now" href="#">Paris now<small></small></a>'
+    box.innerHTML = '<button type="button"></button><div class="quick"><button type="button" id="live" title="Paris as it is now: the hour, the weather and the season">Now</button></div>'
+      + '<div class="quick seasons"></div><div class="sheet"><div class="now"><small></small></div>'
       + '<label class="time"><input type="range" min="0" max="1435" step="5" aria-label="The hour of the day"><output></output></label></div>';
     const sheet = box.querySelector('.sheet') as HTMLElement;
     // the hour, by hand: the slider stops the clock at an hour of today, as the address can
@@ -316,6 +327,18 @@ export class Sky {
       });
       quick.appendChild(b);
     }
+    // the season, on a row of its own
+    const seasons = box.querySelector('.seasons') as HTMLElement;
+    for (const k of TREES) {
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.season = k; b.innerHTML = icon(k); b.title = WORDS[k]; b.setAttribute('aria-label', WORDS[k]);
+      b.addEventListener('click', () => {
+        if (this.choice.live) this.leaveLive();
+        this.choice.live = false; this.fixed = false;
+        this.choice.trees = k;
+        this.apply();
+      });
+      seasons.appendChild(b);
+    }
     const row = (name: string, keys: string[], pick: (k: string) => void) => {
       const r = document.createElement('div'); r.className = 'row'; r.dataset.name = name;
       for (const k of keys) {
@@ -331,13 +354,10 @@ export class Sky {
       }
       sheet.appendChild(r);
     };
-    row('hour', HOURS, (k) => { this.choice.hour = k as Hour; });
-    row('weather', WEATHERS, (k) => { this.choice.weather = k as Weather; if (k === 'snow' && this.choice.trees === 'green') this.choice.trees = 'bare'; });
-    row('trees', TREES, (k) => { this.choice.trees = k as Trees; });
-    box.querySelector('.now')!.addEventListener('click', (e) => {
-      e.preventDefault();
-      if (this.choice.live) this.leaveLive(); else { this.choice.live = true; clock.pinned = false; }
-      this.fixed = false;
+    row('hour', HOURS.filter((k) => k !== 'now'), (k) => { this.choice.hour = k as Hour; });
+    // the one way back to Paris as it is: the real hour, the weather there now, the season of the month
+    box.querySelector('#live')!.addEventListener('click', () => {
+      this.choice.live = true; clock.pinned = false; this.fixed = false;
       this.apply();
     });
     box.querySelector('button')!.addEventListener('click', () => box.classList.toggle('open'));
@@ -359,14 +379,16 @@ export class Sky {
     const weather = c.live || c.weather === 'clear' ? '' : ` · ${WORDS[c.weather]}`;
     const hour = t.live ? (weather ? t.text : `Paris · ${t.text}`) : clock.pinned ? t.text : `${WORDS[c.hour]} ${time}`;
     this.box.querySelector('button')!.textContent = `${hour}${weather} ▾`;
-    this.box.querySelector('.now')!.classList.toggle('on', c.live);
-    this.box.querySelector('small')!.textContent = c.live && t.live ? `${t.text} · ${this.live?.text ?? 'asking…'}` : 'the hour and the weather as they are';
+    this.box.querySelector('#live')!.classList.toggle('on', c.live && t.live);
+    this.box.querySelector('small')!.textContent = c.live && t.live ? `Paris now · ${t.text} · ${this.live?.text ?? 'asking…'}` : 'Set by hand. “Now” goes back to Paris as it is.';
+    const season = c.live ? seasonOf(t.month) : c.trees;
+    for (const b of Array.from(this.box.querySelectorAll('.seasons button')) as HTMLElement[]) b.classList.toggle('on', b.dataset.season === season);
     const slider = this.box.querySelector('input') as HTMLInputElement;
     if (document.activeElement !== slider || Math.abs(Number(slider.value) - t.minutes) > 5) slider.value = String(t.minutes);
     this.box.querySelector('output')!.textContent = time;
     for (const b of Array.from(this.box.querySelectorAll('.quick button[data-key]')) as HTMLElement[]) b.classList.toggle('on', b.dataset.key === this.weather);
     for (const a of Array.from(this.box.querySelectorAll('.row[data-name] a')) as HTMLElement[]) {
-      const name = a.parentElement!.dataset.name as 'hour' | 'weather' | 'trees';
+      const name = a.parentElement!.dataset.name as 'hour';
       a.classList.toggle('on', !c.live && !(name === 'hour' && clock.pinned) && c[name] === a.dataset.key);
     }
   }

@@ -59,7 +59,7 @@ try {
     return hit;
   }, sels);
   const clear = async (what, sels) => { const hit = await overlaps(sels); check(what, hit.length === 0, hit.join(', ')); };
-  const parts = ['#metro-go', '#metro-note', '#hint', '#areas', '#sky', '#minimap', '#metro', '#credit'];
+  const parts = ['#metro-go', '#metro-note', '#hint', '#sky', '#minimap', '#metro', '#credit'];
   const state = () => page.evaluate(() => ({ x: window.__state.x, y: window.__state.y, map: window.__state.map }));
   const near = (s, st) => Math.hypot(s.x - st.at[0], s.y - st.at[1]) < 3;
   const where = (s, st) => `(${s.x.toFixed(1)}, ${s.y.toFixed(1)}) for (${st.at[0]}, ${st.at[1]})`;

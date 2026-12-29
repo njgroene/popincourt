@@ -26,7 +26,7 @@ it must bring to the person (the download plan, the decision gates, hand models,
    ```
    uv run python -m pipeline.run --area <name> --plan   # what it would download, and stop
    uv run python -m pipeline.run --area <name>     # asks you to agree to that plan, then every step; each skips work already done
-   cd web && AREA=<name> npm run build              # a build holds that area alone (AREAS=all: every exported area, with a menu)
+   cd web && AREA=<name> npm run build              # a build holds that area alone (AREAS=all: every exported area, each at `?area=<name>`)
    AREA=<name> node scripts/smoke.mjs               # walking, collision, touch
    node scripts/metro.mjs <outdir> <name>           # a ride on the métro, from the button to the other station
    node scripts/markets.mjs <outdir> <name>         # the open-air markets: by the hour, always, a stall in the way, the map
@@ -47,8 +47,8 @@ it must bring to the person (the download plan, the decision gates, hand models,
    `npx vite build --outDir dist-check`), so that a build can be checked while `dist` is being served.
 
    `AREAS=name,name npm run build` holds those areas instead, and `AREAS=all` every area that has been
-   exported: the viewer then has a menu, top left, to go from one to another (choosing one reloads the page
-   with `?area=<name>`; that address can also be opened directly). Each area is its own map, closed at its
+   exported: the page opens on the first, and `?area=<name>` in the address opens another (there is no menu
+   for it: a published build holds the one map). Each area is its own map, closed at its
    outline, so two areas side by side in one build do not join: to walk from one arrondissement into the
    next, they are parts of one map. The data sits at `dist/data/<name>/` and the list at `dist/data/areas.json`.
 
@@ -57,9 +57,16 @@ it must bring to the person (the download plan, the decision gates, hand models,
    than the code it is running, it reopens the page under `?v=<number>`. A new build therefore shows
    on the next reload, although the host lets browsers keep files for ten minutes.
 
-   When an area holds whole administrative quarters (the 11th has four), the menu lists them first:
-   choosing one moves the walker to a pavement by the métro station nearest its middle, without a
-   reload, and `?quarter=<name>` starts there. The button shows the quarter being walked through.
+   When an area holds whole administrative quarters (the 11th has four), the overview outlines and
+   names them, and `?quarter=<name>` starts on a pavement by the métro station nearest that quarter's
+   middle. There is no menu of quarters: the walker gets about by the overview (hold a point and let
+   go) and by the métro.
+
+   Top left are the controls of the one clock. The button shows the day and the time and opens a sheet
+   with a slider for the hour and Day, Dusk and Night. Under it, always on screen: **Now**, the one
+   way back to Paris as it is (the real hour, the weather there, the season of the month; its dot is
+   full while the map follows all three); the weather (clear, rain, snow); the sound; and, on a row of
+   their own, the season (summer, autumn, winter: the trees in leaf, turning, bare).
 
    Near a station's stairs a button (or the key E) offers the métro: the line first, where there is
    more than one, then the stop, tapped on the overview, which shows that line across the paled
