@@ -93,6 +93,14 @@ and someone has modelled it by hand.
 
 ![The hand-built Gare du Nord seen from the forecourt](docs/stages/72_station_nord_front.png)
 
+Street doors of houses built before 1915 are drawn as joinery in a stone frame: coach doors
+under an arch or a lintel, stair doors with a light over them, their shape and paint by lot.
+The known portals of the Marais and the Île Saint-Louis are listed by hand in
+`config/doors.yaml`, each with its own head, leaves and paint, read off photographs that
+are looked at and never shipped.
+
+![A blue studded coach door with brass plates on the Île Saint-Louis, drawn from the hand list](docs/stages/85_doors_hand.png)
+
 ## How it is built
 
 The build pipeline is designed for a coding agent to run. You can start with one line.
@@ -175,6 +183,7 @@ The photo audits and visual review are optional.
 | `busyness` | Calculate typical traffic by street, weekday and hour. |
 | `life` | Build models and routes for walkers, cyclists, cars and buses. |
 | `quarters` | Choose a starting point in each administrative quarter. |
+| `doors` | Set the street doors listed by hand into their walls. |
 | `shade` | Map roofs and trees for the sun’s shadows. |
 | `review` | Show the drawn façades beside reference photos for your decision on each period. |
 

@@ -125,11 +125,14 @@ def _made_from(step: str):
         return made, [index]
     return {"pathcheck": ([collision], [walked]), "viewpoints": ([index, walked], [O / "viewpoints.json"]),
             "minimap": ([collision, walked], [O / "minimap.json"]), "transit": ([collision, walked], [O / "metro.json"]),
-            "markets": ([collision, index], [O / "markets.json"]), "shade": ([index], [O / "shade.png", O / "shade.json"])}.get(step, ([], []))
+            "markets": ([collision, index], [O / "markets.json"]), "doors": ([collision, area.ROOT / "config" / "doors.yaml"], [O / "doors.json"]), "shade": ([index], [O / "shade.png", O / "shade.json"])}.get(step, ([], []))
 
 
 def refresh(step: str) -> None:
     """Before a step runs: if what it is made from is newer than what it made, its output goes and it works again."""
+    if step == "export":                                  # where the doors drawn by hand stand: the export keeps the shops clear of them
+        from . import doors
+        doors.footing()
     sources, outputs = _made_from(step)
     have = [f for f in outputs if f.exists()]
     if not have:

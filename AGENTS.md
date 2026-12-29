@@ -261,6 +261,30 @@ every stairway down and up again. A footway over a lock, between two lower quays
 owed no crossing. A park or a garden whose lawns the street plan borders with rows of posts gets those rows as
 low borders; a garden nobody can get into is named by the path check with the reason.
 
+### Street doors
+
+Every front built before 1915 gets a door by rule: a coach door or a stair door, its arch, its paint and its
+leaves by lot (`gateRule` in `web/src/look.ts`). A door that is known (the portal of an hôtel the monuments
+list names, a famous red or blue coach door) is written by hand into `config/doors.yaml`, in the words the
+drawing has; the `doors` step sets it into its wall. Add doors when the person asks for a quarter's, as for a
+landmark; for each:
+
+- its place is the City's address plaque (`at: [lon, lat]`) and the way its wall looks (`faces`, degrees
+  clockwise from north); its `opening` is the width and the height at the crown, estimated from a person or a
+  car in the photograph;
+- what it is made of is read off photographs you look at (Wikimedia Commons, the Ministry of Culture's POP
+  base) and do not ship, and the entry's last line says what was seen. A door you have no photograph of is
+  left to the rule: do not invent one;
+- nothing is lettered; a mask, a relief or a coat of arms is a plain keystone or `cartouche`;
+- a building that has a hand model draws its own doors: its portal goes into that model, not into this file.
+
+```
+AREA=<name> uv run python -m pipeline.doors      # each door, where it was set, and those whose wall was not found
+```
+
+Then look at each from the street (`node scripts/shot.mjs`, some 8 m before the wall): it must stand in a
+wall and not across a corner, clear of a shop window, and at the house the entry names.
+
 ### 6. Read the report, and pass it on
 
 ```
@@ -282,6 +306,7 @@ found. Give the person the whole table, not a summary of it, then deal with each
 | `landmarks`: a town hall on its fitted model | tell the person; write `config/landmarks/<name>.yaml` only if they ask (examples in that folder) |
 | `parks`: gardens fenced on the register's word, gates set by rule, a garden of the register not on the map | the garden rule: "Parks and gardens" above. Settle each, or pass on what stays open |
 | `landmarks`: a railway station with no hand model | write it: "Railway stations" below. The run goes on without it, but the area is not finished |
+| `doors`: a door of `config/doors.yaml` whose wall was not found | the plaque is across a court or the building has a hand model: correct `at` or `faces`, or take the entry out and put the door into the model |
 | `stairs`: a stairway with no entry, or still a draft; `water`: a stairway not drawn | "A river" above: draft it, correct it on its plan, look at it |
 | `review`: periods wait for a decision | step 8 |
 | `pathcheck`: a target not reached, a street cut off | the outline probably runs along a street: move its edge and run again |

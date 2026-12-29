@@ -31,7 +31,7 @@ import shapely.ops
 from shapely.geometry import LineString, Polygon, Point as Point
 from shapely.geometry.polygon import orient
 
-from . import area as area_cfg, boats, bookstalls, bridges, gather, playgrounds, stairs, church, district, eras, fronts, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, parks as parks_step, infill, lettering, lidar, metro, osm, railway, roofs, shops, streetlife, terrain, test_area, trees, trades
+from . import area as area_cfg, boats, bookstalls, bridges, doors as door_list, gather, playgrounds, stairs, church, district, eras, fronts, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, parks as parks_step, infill, lettering, lidar, metro, osm, railway, roofs, shops, streetlife, terrain, test_area, trees, trades
 from .common import CELL, OUT, ROOT, ground_altitude, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -446,7 +446,7 @@ def _knots(U, Z, tol=0.05):
         if d[k] > tol:
             keep.add(a + 1 + k); stack += [(a, a + 1 + k), (a + 1 + k, b)]
     return sorted(keep)
-SHOP_PLACED = {"placed": 0, "trade_osm": 0, "trade_bdcom": 0, "no_front": 0, "low_or_short": 0, "same_bay": 0, "arcade_houses": 0, "under_arcades": 0}
+SHOP_PLACED = {"placed": 0, "trade_osm": 0, "trade_bdcom": 0, "no_front": 0, "low_or_short": 0, "same_bay": 0, "at_a_door": 0, "arcade_houses": 0, "under_arcades": 0}
 SIGN_TWO = 0.235                  # a name smaller than this on one line is set on two, at most this high
 SIGN_CAP, SIGN_MIN = 0.32, 0.17   # height of a capital on a fascia, and the least it may shrink to
 SIGN_LIGHT, SIGN_DARK, SIGN_GILT = 212, 222, 217  # COLOR_0 alpha of lettering (class 6): pale, dark and gilt letters
@@ -565,9 +565,19 @@ def _street_corner(ring, r):
     return bool(street[a] and street[p] and rid[p] != r), bool(street[b] and street[q] and rid[q] != r)
 
 
-def _shop_bays(rings, pois, hq, hsh):
-    """{(ring, run): per-bay (alpha, segment code) or None} for the places of one building."""
-    found = {}
+def _shop_bays(rings, pois, hq, hsh, doors=()):
+    """{(ring, run): per-bay (alpha, segment code) or None} for the places of one building. `doors`: the doors drawn
+    by hand that stand in its walls, (x, y, half width): no shop takes a bay that one of them, with its frame, stands in."""
+    found, shut = {}, {}
+    for dx, dy, half in doors:
+        for ri, (v, L, off, tot, rid, front, street) in enumerate(rings):
+            for i in np.where(front)[0]:
+                a, b = v[i], v[(i + 1) % len(v)]
+                t = ((dx - a[0]) * (b[0] - a[0]) + (dy - a[1]) * (b[1] - a[1])) / L[i] ** 2
+                if -0.02 <= t <= 1.02 and np.hypot(a[0] + t * (b[0] - a[0]) - dx, a[1] + t * (b[1] - a[1]) - dy) < 0.5:
+                    u = off[i] + t * L[i]
+                    shut.setdefault((ri, int(rid[i])), []).append((u - half - door_list.ROOM, u + half + door_list.ROOM))
+    free = lambda key, k, w: not any(lo < BAY_MARGIN + (k + 1) * w - 0.2 and hi > BAY_MARGIN + k * w + 0.2 for lo, hi in shut.get(key, ()))
     for x, y, kind, name, row, trade, source in pois:
         best = None
         for ri, (v, L, off, tot, rid, front, street) in enumerate(rings):
@@ -592,6 +602,12 @@ def _shop_bays(rings, pois, hq, hsh):
         if bay < 0 or bay > 127:
             SHOP_PLACED["low_or_short"] += 1
             continue
+        if not free((ri, int(rings[ri][4][i])), bay, w):   # a door drawn by hand stands there: the nearest bay clear of it
+            clear = [k for k in range(min(nb, 128)) if k != door and free((ri, int(rings[ri][4][i])), k, w)]
+            if not clear:
+                SHOP_PLACED["at_a_door"] += 1
+                continue
+            bay = min(clear, key=lambda k: (abs(k - bay), k))
         slot = found.setdefault((ri, int(rings[ri][4][i])), {})
         if bay in slot:
             SHOP_PLACED["same_bay"] += 1
@@ -609,6 +625,8 @@ def _shop_bays(rings, pois, hq, hsh):
             lo = max(bay - side, 0 if j == 0 else (bays[j - 1] + bay) // 2 + 1)
             hi = min(bay + side, nb - 1 if j == len(bays) - 1 else (bay + bays[j + 1]) // 2)
             lo, hi = (max(lo, door + 1), hi) if bay > door else (lo, min(hi, door - 1))
+            lo = next((k + 1 for k in range(bay - 1, lo - 1, -1) if not free(key, k, w)), lo)   # and stops short of a door drawn by hand
+            hi = next((k - 1 for k in range(bay + 1, hi + 1) if not free(key, k, w)), hi)
             n = min(hi - lo + 1, 15)
             for k in range(lo, lo + n):
                 arr[k] = (SHOP_CODE[slot[bay][0]] + (1 if at_start and lo == 0 else 2 if at_end and lo + n == nb else 0), lo + 128 * n, slot[bay][2])
@@ -1074,7 +1092,7 @@ def add_plaques(m: Mesh, rings, gof, hof, hsh):
             add_plaque(m, cb, db, nb_, gof(ri, B[0]) + PLAQUE_Z, name_b, hsh)
 
 
-def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, prof=None, shape=None, pois=None, zfun=None):
+def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, prof=None, shape=None, pois=None, zfun=None, doors=()):
     """Extrude a footprint from `base` to `roof`. With `soffit`, also close it underneath (a part that
     bridges a passage). With `prof` = (eave, z1, z2) the walls stop at the eave and the roof is shaped."""
     poly = orient(poly.simplify(0.05), 1.0)
@@ -1137,7 +1155,7 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, 
                         FOOT["sloping_followed"] += dev > FOOT_SLOPE
     gof = lambda ri, k: foot.get((ri, int(k)), ground)
     hof = lambda ri, k: float(np.floor((roof - gof(ri, k)) * 8) / 8)
-    coded, signs, fronts, blinds = _shop_bays(rings, pois, hof, hsh) if pois and not soffit else ({}, [], [], [])
+    coded, signs, fronts, blinds = _shop_bays(rings, pois, hof, hsh, doors) if pois and not soffit else ({}, [], [], [])
     for row, ri, r, uc in fronts:            # where each numbered front stands, and which way it faces
         v, L, off, tot, rid, front, street = rings[ri]
         for i in range(len(v)):
@@ -2569,6 +2587,13 @@ def run(force: bool = False) -> dict:
         rows = [[0, 1] if t and i < hours.MAX_ROWS else None for i, t in enumerate(sh.trade)]
     stock = {i: (t, src) for i, (t, src) in enumerate(zip(sh.trade, sh.trade_source), 1) if t}
     row_of = lambda si: si + 1 if si < len(rows) and rows[si] else 0
+    # the doors drawn by hand (doors.py), by the building each stands in: the shops of that building keep clear of them
+    hand_doors = {}
+    if door_list.FOOTING.exists():
+        polys = [g for g in b.geometry]
+        set_, _, _, which = door_list.place(door_list.config(), [np.asarray(g.simplify(0.05).exterior.coords) - (ox, oy) for g in polys])
+        for d_, k in zip(set_, which):
+            hand_doors.setdefault(b.bid.iloc[k], []).append((d_["x"] + ox, d_["y"] + oy, d_["s"][0]))
     pois = {}
     for si, bi in zip(*near):
         pois.setdefault(b.bid.iloc[bi], []).append((sh.geometry.iloc[si].x, sh.geometry.iloc[si].y, sh.kind.iloc[si], sh["name"].iloc[si] if isinstance(sh["name"].iloc[si], str) else "", row_of(si)))
@@ -2770,11 +2795,11 @@ def run(force: bool = False) -> dict:
                 continue
             prof = [g + v for v in profiles[r.bid]] if r.bid in profiles else None
             if not r.geometry.intersects(cut):
-                add_building(m, r.geometry, low, g, g + r.height, hs, prof=prof, shape=shape, pois=placed(r.bid), zfun=zfun)
+                add_building(m, r.geometry, low, g, g + r.height, hs, prof=prof, shape=shape, pois=placed(r.bid), zfun=zfun, doors=hand_doors.get(r.bid, ()))
                 continue
             # a passage runs through: the building stands either side of it and bridges it above head height
             for p in _polys(r.geometry.difference(cut)):
-                add_building(m, p, low, g, g + r.height, hs, prof=prof, shape=shape, pois=placed(r.bid), zfun=zfun)
+                add_building(m, p, low, g, g + r.height, hs, prof=prof, shape=shape, pois=placed(r.bid), zfun=zfun, doors=hand_doors.get(r.bid, ()))
             clear = float(zs.max()) + PASSAGE_CLEARANCE
             if (prof[0] if prof else g + r.height) > clear + 0.5:
                 for p in _polys(r.geometry.intersection(cut)):

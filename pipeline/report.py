@@ -197,7 +197,7 @@ def steps() -> list[dict]:
                          f"({p['trade_osm']} from OpenStreetMap, {p['trade_bdcom']} from Apur)")
             if p.get("blinds"):
                 made += f"; {p['blinds']['out']} blinds ({p['blinds']['round_a_corner']} round a corner), {p['plaques']['placed']} street plaques at {p['plaques']['corners']} corners"
-        note = f"{p['low_or_short'] + p['no_front'] + p['same_bay']} places found no front of their own" if p else "fronts are placed by the export"
+        note = f"{p['low_or_short'] + p['no_front'] + p['same_bay'] + p.get('at_a_door', 0)} places found no front of their own" if p else "fronts are placed by the export"
         return made, OK, note
 
     def eras():
@@ -399,6 +399,11 @@ def steps() -> list[dict]:
         q = _json(OUT / "quarters.json")
         return f"{len(q)} quarter(s)", OK, ("" if q else "no quarter lies four fifths inside the area: the menu has no starting points")
 
+    def doors():
+        s = _json(OUT / "doors_stats.json")
+        return (f"{s['set']} street door(s) drawn by hand set into their walls, of {s['here']} that config/doors.yaml lists in the area"
+                if s["here"] else "no door of config/doors.yaml lies in the area"), OK, ""
+
     def shade():
         s = _json(OUT / "shade.json")
         return f"shadow map {s['nx']} x {s['ny']}, {len(s.get('trees', []))} trees", OK, ""
@@ -415,7 +420,7 @@ def steps() -> list[dict]:
                "compose": (compose, INTERIM / "compose.json"),
                "pathcheck": (pathcheck, OUT / "pathcheck.json"), "viewpoints": (viewpoints, OUT / "viewpoints.json"),
                "minimap": (minimap, OUT / "minimap.json"), "transit": (transit, OUT / "metro.json"),
-               "markets": (markets, OUT / "markets.json"), "busyness": (busyness, OUT / "busyness_stats.json"), "life": (life, OUT / "life" / "stats.json"), "quarters": (quarters, OUT / "quarters.json"), "shade": (shade, OUT / "shade.json"),
+               "markets": (markets, OUT / "markets.json"), "busyness": (busyness, OUT / "busyness_stats.json"), "life": (life, OUT / "life" / "stats.json"), "quarters": (quarters, OUT / "quarters.json"), "doors": (doors, OUT / "doors.json"), "shade": (shade, OUT / "shade.json"),
                "review": (review, area.RAW_AREA / "reference" / "review" / "sheet.json")}
     for mod, _, what, audit in STEPS:
         if not mine(mod):                                 # a map of parts has the rows of its own steps; each part has its own report

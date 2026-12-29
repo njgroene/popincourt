@@ -1,0 +1,977 @@
+# Street doors of the old town drawn by hand (pipeline/doors.py): the coach doors and portals of the Marais and the
+# Île Saint-Louis that the monuments list (Mérimée) and the City's own survey name, each at its address.
+#
+# A door here replaces, on the wall it stands in, the door the rule would draw (web/src/look.ts, gateRule). It is
+# drawn, not surveyed: its place is the City's address plaque (so the number is right and the threshold is within a
+# few metres), `faces` is the way its wall looks (degrees clockwise from north), and what it is made of was read off
+# photographs on Wikimedia Commons and in the Ministry of Culture's POP base, looked at and not shipped: no picture,
+# crop or sampled colour is in the model. The last line of an entry says what was seen. Nothing is lettered; a mask,
+# a relief or a coat of arms is a plain keystone or a plain cartouche, whoever carved it.
+#
+#   opening   its width and its height at the crown, metres (estimates off the photograph, a person or a door for scale)
+#   head      lintel | segment | round
+#   surround  band (a plain moulding) | channelled (banded stone, voussoirs, a keystone) | cornice | pediment
+#   paint     green forest navy blue burgundy red oak brown grey-green black-green grey bleached teal slate honey blue-black
+#   leaves    fields (a kick board, a tall field, a small one over it) | nails (the same under nail heads) |
+#             fans (iron fan grilles low in the leaves) | round (tall fields with round heads) | planks
+#   over      what fills the head: leaves (they go up into it) | wood (a tympanum) | lattice (glass behind squared
+#             bars) | fan (glass behind an iron fan)
+#   with      guards (wheel guards of stone) hoops (of iron) knocker brass (kick plates) spy (two round lights)
+#             wicket cartouche
+#
+# Not here: the doors of buildings that have a hand model (config/landmarks), which draw their own; a gate that
+# stands open on its passage, a grille between two pavilions, a timber-framed house front: those are not doors on
+# a wall and wait for models of their own.
+
+doors:
+  - id: "per10"
+    name: "Hôtel de Percy · 10 rue de Thorigny"
+    address: "10 rue de Thorigny (3e)"
+    at: [2.3627358, 48.8596733]
+    faces: 305
+    opening: [2.8, 4.0]
+    head: segment
+    surround: band
+    paint: blue-black
+    leaves: fields
+    over: lattice
+    with: [knocker]
+    # Blue-black rectangular pair with long plain fields, brass ring on right and diagonal base boards under a glazed low arch with gridded bars. Exceptionally wide bevel to stone head.
+
+  - id: "6161"
+    name: "Hôtel de Vigny"
+    address: "10 rue du Parc-Royal (3e)"
+    at: [2.3631733, 48.8586148]
+    faces: 210
+    opening: [3.0, 4.0]
+    head: round
+    surround: cornice
+    paint: slate
+    leaves: fields
+    over: leaves
+    with: []
+    # Slate-grey pair with plain square middle panels, vertical boarding below and solid quadrant fields fitted into the half-round head. Long flat cap, rusty horizontal hinge straps on the stone and no freestanding columns.
+
+  - id: "6148"
+    name: "Hôtel Mégret de Sérilly"
+    address: "106 rue Vieille-du-Temple (3e)"
+    at: [2.3624331, 48.8607832]
+    faces: 320
+    opening: [2.8, 4.0]
+    head: round
+    surround: band
+    paint: blue
+    leaves: fields
+    over: wood
+    with: []
+    # Tall blue double gate in a pale round stone opening with plain walling to either side, low shop boxes set back into flanking bays. Keep blue head separate from leaf panels.
+
+  - id: "6215"
+    name: "Maison · 11 rue Barbette"
+    address: "11 rue Barbette (3e)"
+    at: [2.3606331, 48.8588461]
+    faces: 35
+    opening: [2.6, 4.0]
+    head: round
+    surround: band
+    paint: blue
+    leaves: round
+    over: wood
+    with: []
+    # Brilliant blue pair beneath blue semicircular solid tympanum with round medallion and triangular spandrels. Each leaf has a short upper panel, leafy scroll above long curved panel, little boss at base. Narrow stone ring and square pilasters.
+
+  - id: "6137"
+    name: "Hôtel d'Hozier"
+    address: "110 rue Vieille-du-Temple, 9 rue Debelleyme (3e)"
+    at: [2.3630412, 48.8610986]
+    faces: 320
+    opening: [3.0, 4.8]
+    head: round
+    surround: band
+    paint: red
+    leaves: round
+    over: leaves
+    with: [cartouche]
+    # Vivid deep red pair fills a round head. Mirrored curved rails rise towards the outer edges under seated martial reliefs of Mars and Minerva. Above, a pale swelling cartouche with lion head, sprays spreading along a string course. Plain cut stone and barred windows beside. Garden Medusa belongs on the reverse elevation.
+
+  - id: "6127"
+    name: "Hôtel de Croisilles"
+    address: "12 rue du Parc-Royal (3e)"
+    at: [2.3628484, 48.8587306]
+    faces: 210
+    opening: [2.9, 3.5]
+    head: segment
+    surround: band
+    paint: slate
+    leaves: fields
+    over: wood
+    with: []
+    # Blue-grey pair with small square fields beneath a shallow arched head. One near-matching barred recess each side forming three similar segmental bays under an austere triangular gable.
+
+  - id: "6146"
+    name: "Hôtel du Lude"
+    address: "13 rue Payenne (3e)"
+    at: [2.3625025, 48.8583730]
+    faces: 115
+    opening: [2.8, 4.0]
+    head: lintel
+    surround: channelled
+    paint: brown
+    leaves: fields
+    over: leaves
+    with: [cartouche]
+    # Rich medium-brown double gate in flat square stone opening, mirrored quarter-circle lines and round bosses on a horizontal rail. Short upper panels under an oversized keystone, pale cartouche above. Black hanging lanterns and framed stone tablets either side.
+
+  - id: "6226"
+    name: "Maison · 137 rue Vieille-du-Temple, 1 rue de Bretagne"
+    address: "137 rue Vieille-du-Temple, 1 rue de Bretagne (3e)"
+    at: [2.3641594, 48.8618356]
+    faces: 140
+    opening: [3.0, 4.5]
+    head: round
+    surround: channelled
+    paint: brown
+    leaves: fields
+    over: wood
+    with: []
+    # Chocolate-coloured double leaves in a full round rusticated arch. Large circular glazed opening divided into quarters at centre of ornate dark tympanum. Two small upper panels below. Barred side light and continuous straight string course above.
+
+  - id: "6142"
+    name: "Hôtel Lemarié d'Aubigny"
+    address: "15 rue Barbette (3e)"
+    at: [2.3599904, 48.8591496]
+    faces: 35
+    opening: [2.8, 4.2]
+    head: lintel
+    surround: channelled
+    paint: brown
+    leaves: fields
+    over: leaves
+    with: []
+    # Square dark brown paired gate with two tall recessed panels under a separate openwork strip containing two oval bosses and swags. Strong alternating smooth and vermiculated stone courses up each pier, square key with mask and broad straight cornice.
+
+  - id: "6133"
+    name: "Hôtel Gégault de Crisenoy"
+    address: "16 rue des Quatre-Fils (3e)"
+    at: [2.3596174, 48.8606764]
+    faces: 215
+    opening: [2.8, 4.6]
+    head: round
+    surround: pediment
+    paint: black-green
+    leaves: round
+    over: fan
+    with: [cartouche]
+    # Black pair, each leaf a heavy lower block and a tall panel under a swept short panel. Half-round glazed head with circular wrought iron tracery on a cross rail. Broad ashlar piers, hanging leafy scrolls on either side, shield and garlands intruding into triangular pediment.
+
+  - id: "6169"
+    name: "Hôtel Beaubrun"
+    address: "17, 19 rue Michel-le-Comte (3e)"
+    at: [2.3558780, 48.8622554]
+    faces: 30
+    opening: [2.8, 4.0]
+    head: round
+    surround: channelled
+    paint: red
+    leaves: fields
+    over: wood
+    with: []
+    # Oxide red pair with rectangular painted panels and round medallion in a solid arched head. Deeply grooved horizontal courses radiate around a full round opening in a low screen.
+
+  - id: "6140"
+    name: "Hôtel Le Ferron"
+    address: "20 rue des Quatre-Fils, 9 ruelle Sourdis (3e)"
+    at: [2.3591554, 48.8607991]
+    faces: 220
+    opening: [3.0, 4.0]
+    head: segment
+    surround: channelled
+    paint: oak
+    leaves: fields
+    over: wood
+    with: [brass]
+    # Rich oak double door, brass-coloured foot strips, diagonal lower boarding, one deep rectangular panel then one huge circular moulding with drop per leaf. Shallow stone segment arch with a central face and foliage, rusticated piers, twin carved consoles and projecting slab.
+
+  - id: "6158"
+    name: "Hôtel Thirioux d'Arconville"
+    address: "22 rue des Quatre-Fils (3e)"
+    at: [2.3589718, 48.8608966]
+    faces: 220
+    opening: [2.8, 4.0]
+    head: lintel
+    surround: channelled
+    paint: black-green
+    leaves: fields
+    over: leaves
+    with: []
+    # Near-black flush square-headed pair. Small upper rectangles, tall middle panels and grouped little panels at base. Flat banded stone jambs. Only stair rail named by protection.
+
+  - id: "6152"
+    name: "Hôtel Mortier de Sandreville"
+    address: "26 rue des Francs-Bourgeois (3e)"
+    at: [2.3604736, 48.8578475]
+    faces: 215
+    opening: [2.8, 4.0]
+    head: lintel
+    surround: channelled
+    paint: oak
+    leaves: fields
+    over: leaves
+    with: [cartouche]
+    # Natural oak pair with a raised swag on each square upper field. Straight rectangular opening within shallow banded stone, central blank oval cartouche with foliage. Horizontal string above. Photo crops off the base.
+
+  - id: "6117"
+    name: "Hôtel d'Almeyras"
+    address: "30 rue des Francs-Bourgeois (3e)"
+    at: [2.3599705, 48.8580855]
+    faces: 215
+    opening: [3.0, 4.5]
+    head: round
+    surround: pediment
+    paint: honey
+    leaves: round
+    over: wood
+    with: [cartouche]
+    # Honey brown pair with tightly curved shoulders. Richly carved dark red half-round tympanum with pale shield between leaves. Banded jambs, splayed voussoirs and double consoles. Broken curved pediment cups a circular recess above. Brick panels on returns.
+
+  - id: "6139"
+    name: "Hôtel Jean Bart ou Hôtel Passart"
+    address: "4 rue Chapon (3e)"
+    at: [2.3574379, 48.8630350]
+    faces: 205
+    opening: [2.8, 4.0]
+    head: round
+    surround: pediment
+    paint: green
+    leaves: fields
+    over: wood
+    with: []
+    # Green round-headed pair in narrow pale stone case between rusticated strips. Deep moulded triangular pediment nearly touches first-floor sills. Small barred lights stacked to the left.
+
+  - id: "6141"
+    name: "Hôtel Le Lièvre · 4"
+    address: "4 rue de Braque (3e)"
+    at: [2.3570081, 48.8608357]
+    faces: 220
+    opening: [3.0, 4.6]
+    head: round
+    surround: channelled
+    paint: grey-green
+    leaves: round
+    over: wood
+    with: []
+    # At number 4, Dark grey-green paired leaves beneath round head with small square opening, diagonal grille and a pierced horizontal strip. Richly framed upper panels with swags, very tall scalloped lower fields, thick stone arch, mask key and carved brackets supporting a bowed iron balcony.
+
+  - id: "6121"
+    name: "Hôtel de Bondeville"
+    address: "4 rue des Haudriettes (3e)"
+    at: [2.3578120, 48.8615136]
+    faces: 220
+    opening: [2.8, 4.0]
+    head: round
+    surround: pediment
+    paint: black-green
+    leaves: fields
+    over: wood
+    with: []
+    # Recessed dark arched entry in a long two-storey range. Sharp triangular stone pediment nearly meets the first window row. Repeated tall barred windows to either side. Use the distance view for massing only.
+
+  - id: "6108"
+    name: "Couvent de la Merci"
+    address: "45 rue des Archives (3e)"
+    at: [2.3570915, 48.8603006]
+    faces: 125
+    opening: [3.0, 4.4]
+    head: segment
+    surround: channelled
+    paint: red
+    leaves: round
+    over: leaves
+    with: [cartouche]
+    # Bright red double door. Each half has a low horizontal panel, tall rectangular field and short curved head panel. Segmental opening below a much taller round stone crown with oval oculus. Carved elongated consoles, rustication and iron ties across the side bases.
+
+  - id: "6151"
+    name: "Hôtel de Montmorency"
+    address: "5 rue de Montmorency (3e)"
+    at: [2.3567353, 48.8625698]
+    faces: 25
+    opening: [2.8, 4.0]
+    head: round
+    surround: channelled
+    paint: navy
+    leaves: fields
+    over: wood
+    with: [guards]
+    # High midnight-blue two-leaf gateway with solid roundel head, banded jambs and moulded curved top. Rounded stone guard at foot. Short concave wall links gate to house.
+
+  - id: "6107"
+    name: "Collège Pierre-Jean-de-Béranger"
+    address: "5, 5bis rue Béranger, 2 rue de la Corderie (3e)"
+    at: [2.3642550, 48.8650459]
+    faces: 70
+    opening: [3.0, 5.0]
+    head: segment
+    surround: cornice
+    paint: green
+    leaves: round
+    over: lattice
+    with: [cartouche]
+    # Oxidised green pair, one high deeply moulded panel with a swept top per leaf. Square transom contains an oval iron grille between scrolls. Shallow stone arch with a mask and foliage under a high curved cornice with central oval shield. Recessed between tall flat piers.
+
+  - id: "6134"
+    name: "Hôtel de Gourgues"
+    address: "52, 54 rue de Turenne (3e)"
+    at: [2.3646137, 48.8584222]
+    faces: 270
+    opening: [2.8, 4.0]
+    head: round
+    surround: channelled
+    paint: grey-green
+    leaves: round
+    over: leaves
+    with: []
+    # Two equal stone arches, one barred and one filled with olive double gates with arched inset panels. Carved crests at both crowns, pendants, rusticated piers and a narrow stack of rectangular lights in between.
+
+  - id: "6233"
+    name: "Pavillon (Hôtel de Sauroy)"
+    address: "58 rue Charlot, 9 rue de Normandie (3e)"
+    at: [2.3633496, 48.8634996]
+    faces: 305
+    opening: [2.8, 4.0]
+    head: lintel
+    surround: band
+    paint: grey-green
+    leaves: fields
+    over: leaves
+    with: [hoops, wicket]
+    # Pale grey-green rectangular pair covered with raised small squares in a three-tier arrangement. Right wicket open to the courtyard. Deep stepped lintel and curled iron guards.
+
+  - id: "bra6"
+    name: "Hôtel Le Lièvre de la Grange · 6 rue de Braque"
+    address: "6 rue de Braque (3e)"
+    at: [2.3568293, 48.8609322]
+    faces: 220
+    opening: [2.8, 4.0]
+    head: round
+    surround: channelled
+    paint: grey-green
+    leaves: fields
+    over: wood
+    with: [hoops]
+    # Sibling of 4. Two dark green-grey carved leaves, right open in reference. Small gridded square in semicircular tympanum. Mask and decorated console drops support sinuous balcony. Pair of iron wheel guards.
+
+  - id: "per6"
+    name: "Hôtel de Percy · 6 rue de Thorigny"
+    address: "6 rue de Thorigny (3e)"
+    at: [2.3625896, 48.8595330]
+    faces: 305
+    opening: [2.8, 4.0]
+    head: segment
+    surround: channelled
+    paint: red
+    leaves: fields
+    over: lattice
+    with: [knocker]
+    # Deep splayed low segmental arch with concentric stone courses. Red pair, two long fields with ring knockers and gridded glazed transom over both. Compare 8 and 10.
+
+  - id: "6164"
+    name: "Hôtel de Vouvray"
+    address: "6 rue du Parc-Royal (3e)"
+    at: [2.3635882, 48.8584724]
+    faces: 210
+    opening: [2.6, 3.7]
+    head: lintel
+    surround: band
+    paint: oak
+    leaves: nails
+    over: leaves
+    with: [hoops, knocker]
+    # Straight white lintel. Blond oak pair covered with regular dark nail heads and repeated small raised rectangles with cut corners in three tiers. Thick middle rail and centre stile. Wrought knocker specified by POP. Black triangular guards at feet.
+
+  - id: "6224"
+    name: "Hôtel du Grand Veneur"
+    address: "60 rue de Turenne (3e)"
+    at: [2.3646363, 48.8590625]
+    faces: 270
+    opening: [3.0, 4.5]
+    head: round
+    surround: channelled
+    paint: slate
+    leaves: fields
+    over: wood
+    with: []
+    # Slate blue double leaves under a wide round masonry arch with radial joints. Pale raised leaf band over the visible tops of two rectilinear fields. Closed half-round head has a central shell-like cartouche joined to rising sprays at both springings by slender horizontal mouldings.
+
+  - id: "6154"
+    name: "Hôtel de Pologne"
+    address: "65 rue de Turenne (3e)"
+    at: [2.3644273, 48.8590942]
+    faces: 90
+    opening: [2.8, 4.0]
+    head: round
+    surround: band
+    paint: slate
+    leaves: fields
+    over: lattice
+    with: []
+    # Grey-blue panelled gate below a tall gridded semicircular overlight. Straight stone reveals, small square side lights over adjacent shops. Wrought balcony on the centre line.
+
+  - id: "6126"
+    name: "Hôtel Cornuel"
+    address: "7 rue Charlot (3e)"
+    at: [2.3604666, 48.8611274]
+    faces: 130
+    opening: [3.0, 4.0]
+    head: round
+    surround: channelled
+    paint: teal
+    leaves: fields
+    over: wood
+    with: []
+    # Very dark teal solid pair with plain rectangles, solid divided round head, deeply grooved square surround with pronounced radiating stone joints above. Long blind wall to left.
+
+  - id: "6149"
+    name: "Hôtel de Michel Simon"
+    address: "70 rue des Archives (3e)"
+    at: [2.3593361, 48.8621236]
+    faces: 310
+    opening: [2.8, 4.0]
+    head: lintel
+    surround: channelled
+    paint: grey
+    leaves: fields
+    over: leaves
+    with: [cartouche]
+    # Two muted grey square-headed leaves under an open stone lunette with a dark circular light held in a heavy scrolling frame. Deep splayed stone soffit between rusticated piers and large slab canopy.
+
+  - id: "6132"
+    name: "Petit hôtel d'Estrées"
+    address: "70 rue des Gravilliers (3e)"
+    at: [2.3547417, 48.8644240]
+    faces: 205
+    opening: [2.8, 4.0]
+    head: segment
+    surround: channelled
+    paint: black-green
+    leaves: fields
+    over: wood
+    with: []
+    # Dark broad segment arch in a heavily banded base. Large pale face and foliage at crown under deep projecting balcony on scroll consoles. Narrow iron balcony window on axis above.
+
+  - id: "6214"
+    name: "Porte à oculus et ancienne fontaine"
+    address: "72 rue des Archives (3e)"
+    at: [2.3594401, 48.8622202]
+    faces: 310
+    opening: [3.0, 4.8]
+    head: round
+    surround: channelled
+    paint: burgundy
+    leaves: round
+    over: wood
+    with: []
+    # Square burgundy pair beneath a separate half-round stone field. Two circles high on leaves, narrow carved band, swept tall lower panels. Dark oval light in a thick wreath with branching foliage in the lunette. Deep square-cut rusticated piers support a wide projecting slab.
+
+  - id: "6118"
+    name: "Hôtel de Tallard · Amelot de Chaillou"
+    address: "78 rue des Archives, 12 rue Pastourelle (3e)"
+    at: [2.3599435, 48.8626576]
+    faces: 305
+    opening: [3.2, 4.7]
+    head: round
+    surround: band
+    paint: brown
+    leaves: fields
+    over: wood
+    with: []
+    # Long low cream enclosure returning from a slate-roofed corner pavilion. Round arch with several concentric mouldings, flat decorated cross rail. Carved brown wooden lunette, two airborne winged figures reaching towards a large central oval with drapery and crown. Lower leaf details unresolved.
+
+  - id: "6150"
+    name: "Hôtel de Montmor"
+    address: "79 rue du Temple (3e)"
+    at: [2.3561936, 48.8613724]
+    faces: 130
+    opening: [3.0, 4.7]
+    head: round
+    surround: channelled
+    paint: oak
+    leaves: fields
+    over: wood
+    with: [knocker]
+    # Warm oak pair with two tall panels, low diagonal boarding and short upper rectangles. Solid arched panel with centred ring, multiple stone archivolts in a stepped wall. Broad curved cap follows arch above a central face flanked by flourishes and hanging side consoles.
+
+  - id: "hardy"
+    name: "Hôtel Hardy du Plessis"
+    address: "8 rue Pastourelle (3e)"
+    at: [2.3606269, 48.8621819]
+    faces: 220
+    opening: [2.7, 4.0]
+    head: round
+    surround: channelled
+    paint: brown
+    leaves: round
+    over: wood
+    with: [brass]
+    # Very dark brown to black paired leaves, brass foot strips, tall panels, small arc-head panels and a broad centre seam under a full round grooved arch. Plain slab above. Stickers visible in reference are transient.
+
+  - id: "6217"
+    name: "Porte aux deux masques"
+    address: "8 rue de Braque (3e)"
+    at: [2.3567243, 48.8609888]
+    faces: 220
+    opening: [2.6, 4.0]
+    head: round
+    surround: band
+    paint: blue
+    leaves: fields
+    over: wood
+    with: []
+    # Muted blue two-leaf door. Low flat base rectangles, tall inset fields with prominent oval wreaths and faces at eye level, small upper floral panels, garlanded crossbar. Smooth dark blue blank semicircle above in unadorned cream stone.
+
+  - id: "6153"
+    name: "Hôtel de Percy · 8"
+    address: "8 rue de Thorigny (3e)"
+    at: [2.3626632, 48.8596035]
+    faces: 305
+    opening: [2.8, 4.0]
+    head: round
+    surround: band
+    paint: green
+    leaves: round
+    over: wood
+    with: [hoops]
+    # Deep curved stone reveal. Dark green leaves with almost semicircular mouldings over tall inset panels and a small mask under each upper field. Thick top rail and pair of curled iron wheel guards.
+
+  - id: "6400"
+    name: "Immeuble · 10 rue Saint-Louis-en-l'Île"
+    address: "10 rue Saint-Louis-en-l'Île (4e)"
+    at: [2.3588560, 48.8510448]
+    faces: 210
+    opening: [2.8, 4.0]
+    head: round
+    surround: channelled
+    paint: black-green
+    leaves: nails
+    over: wood
+    with: []
+    # Pair of almost black timber leaves under a round pale arch. Incised or raised diamonds and tall central oval motifs, fan wedges in head. Tall centre stile and small metal studs. Barred light under rusticated arch on left.
+
+  - id: "6325"
+    name: "Hôtel particulier · 11 rue Saint-Louis-en-l'Île"
+    address: "11 rue Saint-Louis-en-l'Île (4e)"
+    at: [2.3586405, 48.8510421]
+    faces: 30
+    opening: [2.8, 4.0]
+    head: segment
+    surround: band
+    paint: brown
+    leaves: nails
+    over: wood
+    with: []
+    # Very dark timber pair with studded raised panels and angular split fan in a shallow arch. Thin stone surround. Related motif next door at 13.
+
+  - id: "6275"
+    name: "Hôtel d'Aubray"
+    address: "12 rue Charles-V (4e)"
+    at: [2.3623672, 48.8531637]
+    faces: 215
+    opening: [3.0, 4.6]
+    head: round
+    surround: channelled
+    paint: green
+    leaves: fields
+    over: wood
+    with: []
+    # Very dark green pair with raised panels. A circle in each upper field and a central roundel in a solid arched transom. Smooth standing arch surround curves up from the wall cornice, slight relief at crown, banded jambs. Tall barred window to right.
+
+  - id: "6300"
+    name: "Hôtel Le Rebours"
+    address: "12 rue Saint-Merri (4e)"
+    at: [2.3531706, 48.8592981]
+    faces: 215
+    opening: [2.8, 4.0]
+    head: segment
+    surround: channelled
+    paint: blue
+    leaves: fields
+    over: leaves
+    with: []
+    # Broad segmental arch with large bearded stone mask, side scroll brackets and outward-curving iron balcony above the slab. Blue door folded against dark passage, small secondary barred light below a short balcony at side.
+
+  - id: "6329"
+    name: "Immeuble · 13 quai d'Anjou"
+    address: "13 quai d'Anjou (4e)"
+    at: [2.3594672, 48.8515220]
+    faces: 35
+    opening: [2.8, 4.0]
+    head: round
+    surround: band
+    paint: black-green
+    leaves: nails
+    over: fan
+    with: []
+    # Near-black leaves under semicircle of radiating open grille, upper field of upright rectangles, lower square studs picked out in lighter metal. Well is inside the west court building, never in the street.
+
+  - id: "6326"
+    name: "Hôtel particulier · 13 rue Saint-Louis-en-l'Île"
+    address: "13 rue Saint-Louis-en-l'Île (4e)"
+    at: [2.3585059, 48.8510907]
+    faces: 30
+    opening: [2.8, 3.6]
+    head: segment
+    surround: band
+    paint: slate
+    leaves: nails
+    over: wood
+    with: []
+    # Dark blue-grey pair with small knob rows enclosing stepped rectangular fields, large plain bottom boards. Chevron rays above a straight transom under a segmental stone arch. Tight to pale ashlar.
+
+  - id: "6298"
+    name: "Hôtel Le Charron"
+    address: "13-15 quai de Bourbon (4e)"
+    at: [2.3562869, 48.8526410]
+    faces: 25
+    opening: [2.8, 4.0]
+    head: round
+    surround: cornice
+    paint: red
+    leaves: nails
+    over: wood
+    with: []
+    # Deep red leaves with raised angular studded patterns and segmented fan motifs in a full round head. Above the key a small barred vertical light sits under a broad curving stone cap with garlands at its ends.
+
+  - id: "6397"
+    name: "Maison · 133 rue Saint-Antoine"
+    address: "133 rue Saint-Antoine (4e)"
+    at: [2.3598818, 48.8552464]
+    faces: 15
+    opening: [2.8, 4.0]
+    head: segment
+    surround: band
+    paint: blue
+    leaves: round
+    over: leaves
+    with: []
+    # Blue paired door on the right, short upper swept panels and shallow segmental head partly obscured. On left, larger round shop arch behind striped awning. One long black iron balcony joins the bays on heavy carved stone brackets.
+
+  - id: "6351"
+    name: "Immeuble · 14 rue Le Regrattier"
+    address: "14 rue Le Regrattier (4e)"
+    at: [2.3546860, 48.8521966]
+    faces: 300
+    opening: [2.8, 4.0]
+    head: round
+    surround: band
+    paint: navy
+    leaves: nails
+    over: leaves
+    with: [brass, spy, wicket]
+    # Strong navy pair, round arch flush in flat limestone, two small circular cross-barred spy lights high in studded fields. Repeated geometric raised rectangles picked out by nails. Wide dull brass kick plates with inset wicket outline on right.
+
+  - id: "6320"
+    name: "Hôtel particulier · 17 quai de Bourbon"
+    address: "17 quai de Bourbon (4e)"
+    at: [2.3560401, 48.8527368]
+    faces: 25
+    opening: [2.8, 4.0]
+    head: round
+    surround: band
+    paint: green
+    leaves: fields
+    over: fan
+    with: [brass]
+    # Dark green paired leaves with horizontal brass kick plates, each topped by a fan of metal rays filling a quarter circle. Half-round opening, almost flush stone jointing.
+
+  - id: "6332"
+    name: "Hôtel de Comans d'Astry"
+    address: "18 quai de Béthune (4e)"
+    at: [2.3580369, 48.8504793]
+    faces: 205
+    opening: [3.0, 4.4]
+    head: lintel
+    surround: cornice
+    paint: black-green
+    leaves: fields
+    over: leaves
+    with: []
+    # Rectangular charcoal wood gate. Two leaves with small recessed top fields, long mid panels and lower squares, in a thin pale stone case. Flat, deep console cornice, lamps either side, barred windows with shutters under a largely plain elevation.
+
+  - id: "6341"
+    name: "Mascaron et balcon"
+    address: "2 rue Charles-V (4e)"
+    at: [2.3636876, 48.8525187]
+    faces: 215
+    opening: [2.6, 3.5]
+    head: segment
+    surround: channelled
+    paint: burgundy
+    leaves: round
+    over: leaves
+    with: []
+    # Dark wine-red pair with very shallow curved tops, tall recessed panels and short solid bases. Face at crown of shallow ashlar arch, narrow drooping side consoles. Bulging black lace balcony following a bowed stone slab immediately above.
+
+  - id: "6299"
+    name: "Hôtel Lefebure de la Malmaison"
+    address: "20 quai de Béthune (4e)"
+    at: [2.3578330, 48.8505477]
+    faces: 205
+    opening: [3.0, 4.0]
+    head: lintel
+    surround: cornice
+    paint: brown
+    leaves: fields
+    over: leaves
+    with: []
+    # Brown wood pair in a squared shadow below projecting stone slab. Narrow supports each side, deep outward swelling black scroll balcony with a flat continuation across the adjoining bay. Lower door obscured in photograph.
+
+  - id: "6345"
+    name: "Hôtel du 22 · passages et chasse-roues"
+    address: "22 rue Geoffroy-l'Asnier (4e)"
+    at: [2.3565229, 48.8548457]
+    faces: 310
+    opening: [3.0, 4.3]
+    head: round
+    surround: band
+    paint: black-green
+    leaves: fields
+    over: wood
+    with: [guards]
+    # Near-black green leaves fill a round arch. Two very large ring bosses in the curved head, a horizontal carved strip and two heavy square panel frames below. Under plain stone course, narrow barred window to right. Four wheel guards along the entry, eight in second passage, not twelve along pavement.
+
+  - id: "tem22"
+    name: "Porte cloutée"
+    address: "22 rue du Temple (4e)"
+    at: [2.3536637, 48.8588191]
+    faces: 295
+    opening: [2.5, 3.5]
+    head: round
+    surround: band
+    paint: honey
+    leaves: nails
+    over: wood
+    with: [knocker]
+    # Honey coloured oak double leaves with regular black nail rows and knockers. Heavy centre post beneath a half-round head of vertical boards. Recessed rough ashlar opening between small modern shops.
+
+  - id: "6396"
+    name: "Immeuble · 23 rue des Rosiers"
+    address: "23 rue des Rosiers (4e)"
+    at: [2.3588645, 48.8574475]
+    faces: 45
+    opening: [2.7, 4.0]
+    head: round
+    surround: channelled
+    paint: teal
+    leaves: round
+    over: wood
+    with: []
+    # Dark teal paired panels with swept upper edges, a shallow rectangular tier above and a plain closed blue lunette. Double stone archivolt springs from narrow pilasters with projecting capitals. Large bearded mask fills the key above the joint.
+
+  - id: "6461"
+    name: "Maison · 24 rue Vieille-du-Temple"
+    address: "24 rue Vieille-du-Temple (4e)"
+    at: [2.3572294, 48.8570593]
+    faces: 300
+    opening: [3.0, 4.6]
+    head: round
+    surround: channelled
+    paint: blue
+    leaves: fields
+    over: fan
+    with: []
+    # Medium blue entrance under radiating channelled stone. Three large foliage-like openings in the semicircular fan above square leaf frames. Vaulted passage beyond, straight iron balcony projecting over the entire doorway on close stone brackets.
+
+  - id: "6279"
+    name: "Hôtel Brulart"
+    address: "25 rue des Écouffes (4e)"
+    at: [2.3588765, 48.8572030]
+    faces: 120
+    opening: [2.8, 4.0]
+    head: segment
+    surround: channelled
+    paint: navy
+    leaves: round
+    over: wood
+    with: [hoops, knocker]
+    # Faded navy pair in a shallow basket head. Delicate carved arches on upper and lower fields, bronze knocker on left, simple large squared key, iron guards and battered low kick boards.
+
+  - id: "6321"
+    name: "Hôtel particulier · 29 quai de Bourbon"
+    address: "29 quai de Bourbon (4e)"
+    at: [2.3545268, 48.8532214]
+    faces: 25
+    opening: [2.8, 4.0]
+    head: lintel
+    surround: cornice
+    paint: grey-green
+    leaves: fields
+    over: lattice
+    with: [cartouche]
+    # Pale sage painted pair, two small gridded overlights set in rectangular frames, garland panels above tall lower fields, strong flat ferrule mouldings, blank oval cartouche under a bracketed cornice.
+
+  - id: "6328"
+    name: "Immeuble · 3 quai d'Anjou"
+    address: "3 quai d'Anjou (4e)"
+    at: [2.3599886, 48.8511118]
+    faces: 60
+    opening: [2.8, 4.0]
+    head: segment
+    surround: band
+    paint: blue
+    leaves: round
+    over: leaves
+    with: []
+    # Saturated cobalt double door with shallow arched panels in a low segmental arch, a nearly full-width iron balcony supported on long stone brackets immediately above.
+
+  - id: "6399"
+    name: "Maison · 3 rue Saint-Louis-en-l'Île"
+    address: "3 rue Saint-Louis-en-l'Île (4e)"
+    at: [2.3596200, 48.8506928]
+    faces: 30
+    opening: [2.8, 4.0]
+    head: lintel
+    surround: band
+    paint: brown
+    leaves: fields
+    over: leaves
+    with: []
+    # Dark brown rectangular door set in a pale, nearly plain limestone wall. Leaf fields are in shade. Narrow tall barred lower lights and a low vent flank the entry.
+
+  - id: "6401"
+    name: "Immeuble · 35 rue Saint-Louis-en-l'Île, 21 rue des Deux-Ponts"
+    address: "35 rue Saint-Louis-en-l'Île, 21 rue des Deux-Ponts (4e)"
+    at: [2.3563487, 48.8518609]
+    faces: 30
+    opening: [2.4, 3.6]
+    head: segment
+    surround: cornice
+    paint: brown
+    leaves: fields
+    over: leaves
+    with: []
+    # Mid-brown narrow two-leaf gate with fielded panels and low dark base under a double segmental moulded arch. Moulding returns horizontally into shop cornices both sides.
+
+  - id: "6462"
+    name: "Maison · 36 rue Vieille-du-Temple"
+    address: "36 rue Vieille-du-Temple (4e)"
+    at: [2.3577484, 48.8576942]
+    faces: 300
+    opening: [3.0, 4.7]
+    head: segment
+    surround: cornice
+    paint: oak
+    leaves: fields
+    over: lattice
+    with: []
+    # Warm oak pair with deep recessed tall panels and low rectangles. A heavy horizontal rail and frieze separate a small square divided window flanked by huge carved wood volutes. Shallow arch, extravagant key and pendant side brackets under straight stone cornice.
+
+  - id: "6350"
+    name: "Immeuble · 4 rue Le Regrattier"
+    address: "4 rue Le Regrattier (4e)"
+    at: [2.3544382, 48.8518982]
+    faces: 300
+    opening: [2.8, 4.0]
+    head: round
+    surround: channelled
+    paint: forest
+    leaves: fans
+    over: leaves
+    with: [hoops]
+    # Forest green paired leaves under round ashlar arch with splayed joints. Two dark quarter fan grilles radiate from lower outer corners either side of solid stile. Projecting nail heads outline gable shapes in centre panels and smaller rectangles at base. Low metal hoops.
+
+  - id: "6463"
+    name: "Maison · 44 rue Vieille-du-Temple, 52 rue des Rosiers"
+    address: "44 rue Vieille-du-Temple, 52 rue des Rosiers (4e)"
+    at: [2.3580447, 48.8580279]
+    faces: 305
+    opening: [2.8, 4.5]
+    head: round
+    surround: channelled
+    paint: blue
+    leaves: round
+    over: lattice
+    with: [hoops, knocker]
+    # Bright blue double door with scalloped reliefs over tall panels, iron ring low right. Broad semicircular glazed head with square lattice and carved curled spandrels. Tall mask at crown, foliate console drops each side, iron wheel hoops at base.
+
+  - id: "tem45"
+    name: "Porte au masque"
+    address: "45 rue du Temple (4e)"
+    at: [2.3542012, 48.8598024]
+    faces: 120
+    opening: [2.6, 3.8]
+    head: lintel
+    surround: channelled
+    paint: teal
+    leaves: fields
+    over: leaves
+    with: []
+    # Pale turquoise rectangular pair in rusticated stone, three rectangular fields per side with the middle tallest. Shallow angled flat arch with face key and slender hanging brackets at either end.
+
+  - id: "6334"
+    name: "Crédit municipal de Paris"
+    address: "55 rue des Francs-Bourgeois (4e)"
+    at: [2.3576206, 48.8594728]
+    faces: 50
+    opening: [3.0, 4.2]
+    head: lintel
+    surround: pediment
+    paint: forest
+    leaves: round
+    over: leaves
+    with: []
+    # Re-erected leaves at 55 Francs-Bourgeois. Dark forest green, jointed centre stile, small swept panels over tall rectangles. Square head inside much larger blind ashlar arch. String garlands between four drops, striped piers and full triangular pediment. Preserve the relocated position.
+
+  - id: "raoul"
+    name: "Portail de l’hôtel Raoul"
+    address: "6 rue Beautreillis (4e)"
+    at: [2.3630390, 48.8523365]
+    faces: 310
+    opening: [3.0, 4.0]
+    head: segment
+    surround: pediment
+    paint: bleached
+    leaves: round
+    over: leaves
+    with: [knocker]
+    # Remnant only. Pale stone screen with weathered horizontal rustication, shallow arch and low triangular pediment. Bleached double leaves, short curved top panels, long deeply recessed mouldings with small scrolls, black kick patches, knocker on right. 2022 condition, recheck restoration.
+
+  - id: "6331"
+    name: "Immeuble · 7 rue Beautreillis"
+    address: "7 rue Beautreillis (4e)"
+    at: [2.3631475, 48.8525615]
+    faces: 130
+    opening: [2.8, 4.0]
+    head: round
+    surround: band
+    paint: burgundy
+    leaves: fields
+    over: leaves
+    with: []
+    # Deep crimson door with long bead-edged panels beneath a full stone arch cut in an otherwise nearly blank high wall. Two little square vents offset to right.
+
+  - id: "6283"
+    name: "Hôtel de Chavigny"
+    address: "7-9  rue Madame-de-Sévigné (4e)"
+    at: [2.3619285, 48.8555378]
+    faces: 130
+    opening: [2.8, 4.0]
+    head: segment
+    surround: pediment
+    paint: brown
+    leaves: fields
+    over: wood
+    with: []
+    # Deep dark entry under shallow stone arch. Grooved pilasters reach a projecting triangular pediment, a flag on the centre line. Upper storeys plain with tall brown windows.
+
+  - id: "6312"
+    name: "Hôtel Pottier de Blancmesnil"
+    address: "9 rue Saint-Merri (4e)"
+    at: [2.3530760, 48.8592555]
+    faces: 35
+    opening: [2.8, 4.0]
+    head: lintel
+    surround: channelled
+    paint: navy
+    leaves: fields
+    over: lattice
+    with: []
+    # Large flat-headed deep blue gate in a banded rectangular bay. Square upper light and pilaster strips. Low lateral shop and barred openings tucked beneath strong stone string course, lantern on corner.

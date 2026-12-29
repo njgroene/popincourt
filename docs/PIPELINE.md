@@ -375,6 +375,7 @@ viewer's frame is metres east and north of the origin.
 | `busyness` | Paris open data: the permanent traffic sensors (`comptages-routiers-permanents`, their stretches from `referentiel-comptages-routiers`) and the bicycle counters (`comptage-velo-donnees-compteurs`), the last eight weeks inside the area's box | `busyness.json`: for each counted stretch of street its line and its usual week (cars an hour for each of the 168 hours, Monday first, by the clock in Paris); the same for each bicycle counter; and the area's two mean weeks, 1.0 at the busiest hour | counted: the flows, hour by hour. By rule: an hour is the mean of that hour over the weeks; an hour never counted takes the same hour of the other days. Not counted at all: people on foot (the City publishes no count of them), and any street without a sensor, which is most side streets. It is a usual week, a day old at best, not the street as it is this minute |
 | `life` | OSM (streets with their direction and lanes, pavements and crossings as mapped, bus stops with the numbers of their lines), the shipped collision, `busyness.json`, seat positions, church models and mapped bell towers | `life/*.glb` and `models.json`: the walkers (four poses of a stride and one standing), cars, vans, cyclists, a bus; `life/net.json`: the lanes (one to the right of the axis each way, stopping short of each crossing), the pavement paths, the lines and stops of the buses, the area's usual week. Seated figures, the chairs and benches in `life/seats.json` from the export, and the ringing points and pitches in `life/bells.json` (see above) | surveyed: where the streets and pavements run, which way a street goes, where the stops are, how busy a counted street is. By rule: a street no sensor counts takes a flow by its class; a bus line is the streets between the stops that carry its number, joined the short way, not its real course; people on foot follow a curve of the day, since nobody counts them; the viewer keeps the traffic within 300 m of the walker and the people on foot within 85 m, several times busier than the counts (which give a boulevard one car every quarter of a minute) and half as fast again as the town's limit, so that a street is never dead and a car still passes someone running; nothing obeys a traffic light, a car gives way to the walker and to anyone on a crossing. One vehicle at a time goes over a crossing. A car that reaches a dead end or the area's edge is taken away there. No trains yet |
 | `quarters` | Paris open data (`quartier_paris`) | The quarters lying inside the area, each with an outline and a starting point | outline surveyed; start by rule (pavement nearest the métro station closest to the middle) |
+| `doors` (after the export, which has already kept the shops clear of them) | `config/doors.yaml` (a hand file), the shipped collision | `doors.json`: each street door the hand file lists, set into its wall: the middle of its threshold, the way the wall faces, and what it is made of in the words the drawing has (its head, its surround, its paint, its leaves, what fills the head, what goes with it). Its place is the side of a building footprint nearest the City's address plaque that faces the way the entry says, within 16 m, with the door moved along it until it stands clear of the wall's ends. A door whose wall is not found is left out and named in the report | the address and the way the wall faces are looked up by hand; **what the door looks like was read off photographs by whoever wrote the entry, and is drawn, not surveyed**: its place along the wall is right to a few metres, its sizes are estimates |
 | `shade` | heights, infill, roofs, landmarks, trees, ground model | `shade.png`: the height of the ground and of every roof on a 2 m grid, seen from above; `shade.json`: its place and scale, and the trees. The viewer works out the sun's shadows from it | heights as in the model; a landmark as a stack of its outlines; nothing thinner than 2.6 m |
 | `review` (last; with `audits: [reference]`) | the reference photographs, the viewer (`web/scripts/review.mjs`, which serves the source and the cells as they are on disk) | A page setting each photograph beside the viewer's picture from the same place and heading, period by period (`data/raw/.../reference/review/index.html`, never shipped); `config/areas/<name>.review.json`, the decisions | **decides nothing itself: each period waits for a person's `accepted` or `refine` with a note (`AREA=<name> python -m pipeline.review --accept 2`, `--refine 2 "..."`; asked at a terminal). The step is "to look at" until every period is accepted, and a decision lapses when the rules (`look.ts`) or the cells change** |
 
@@ -528,6 +529,33 @@ route in the built viewer and prints the height the walker stood at on each leg.
   and roof vertex beside the class, as class × 40 + period (0 for no period: the one old rule), so
   a cell exported before the step existed, whose byte is class × 40, is still drawn as it was. A
   landmark carries no period.
+- **Street doors.** Every front built before 1915 has its door drawn as a piece of joinery in a stone
+  frame, not as a dark panel (`gateRule` and `gatePart` in `web/src/look.ts`). Where the front has no shop
+  in its door bay and the bay is wide enough it is a coach door: two leaves 2.1 to 2.8 m across, as tall as
+  the ground floor allows, under a lintel, a segmental or a round arch; a plain moulding round it, or (before
+  1850) channelled stone with a keystone, a cornice, a pediment; leaves with a kick board and fields, under
+  nail heads, with iron fan grilles, with round-headed fields, or of planks; the head filled by the leaves,
+  by a wooden tympanum, or glazed behind a lattice or an iron fan; wheel guards of stone or iron hoops at
+  its feet, a knocker, brass kick plates, two round lights, a wicket cut into one leaf. Elsewhere it is the
+  narrow door of a stair, with a barred light over it or none. All of that is **by lot** from the
+  building's hash: an old street gets the variety of an old street, no door is the door of its house.
+  Sixteen paints, eleven of them used by lot before 1850 and six after. A front since 1915 keeps its plain door.
+  **Doors by hand**: `config/doors.yaml` lists doors that are known (68 in the Marais and on the Île
+  Saint-Louis so far: the portals of the hôtels the monuments list names, at their addresses), each in the
+  same vocabulary, with its own width and height; the `doors` step sets each into its wall and the viewer
+  draws the four nearest the walker over whatever the rule had put there (the rule's own door is not drawn
+  on that wall, and a window of the rule that the door's frame would touch is left out whole, never cut). The
+  export keeps the shops of that building clear of it: a place whose bay the door and its
+  stone frame (1.1 m either side of the opening) stand in moves to the nearest bay clear of them, and a shop
+  front stops short of it; so the export reads where the doors stand, from `interim/doors_at.json`, which is
+  written before it only when a door of the area is added, moved or made wider (a new paint does not make
+  the cells again). What was given up: a hand door is as flat as the wall
+  (no reveal, no carving: a mask, a relief or a coat of arms is a plain keystone or a plain cartouche, and
+  nothing is lettered); it is one of the drawing's shapes at about the real size and in the real paint, not a
+  portrait; a terrace the register gives that stretch of pavement still stands before it; the ground floor is
+  3.7 m high on every front, so a door by rule stops under that, a hand door of 4 to 5 m rises through the
+  band over it, and the low storey many old houses have between the two (the entresol) is not drawn; and the
+  doors of a building that has a hand model are that model's, not this file's.
 - **Floors.** Where a building has a period, the high half of its second hash byte (the colour's blue)
   is its number of upper floors: IGN's `nombre_d_etages` (levels: the ground floor and the floors in
   the roof count) less the ground floor and the levels the roof profile makes room for (none under a

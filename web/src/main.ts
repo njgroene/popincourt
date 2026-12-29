@@ -87,6 +87,7 @@ async function main() {
   if (world.index.title) document.title = world.index.title;   // the area names the page
   const mapData: MapData = await fetch(`${base}minimap.json${ver}`).then((r) => r.json());
   fetch(`${base}lettering.json${ver}`).then((r) => (r.ok ? r.json() : null)).then((f) => f && look.setLettering(f)).catch(() => {});
+  fetch(`${base}doors.json${ver}`).then((r) => (r.ok ? r.json() : null)).then((d) => d && look.setDoors(d)).catch(() => {});
   const minimap = new MiniMap(mapData, collision.shapes);
   const quarters: Quarter[] = await fetch(`${base}quarters.json${ver}`).then((r) => (r.ok ? r.json() : [])).catch(() => []);
   minimap.setQuarters(quarters);
@@ -269,6 +270,7 @@ async function main() {
     sound.update(dt, px, py, controls.yaw, life.heard, sky.weather, sky.state.night, life.traffic);
     if (!fly) minimap.update(px, py, controls.yaw);
     if (metro && frames % 12 === 0) metro.update(px, py);
+    if (frames % 10 === 3) { const cp = camera.getPosition(); look.doorsNear(cp.x, -cp.z); }
     if (frames % 12 === 6) { const out = markets.update(px, py); if (out) [px, py] = collision.move(out[0], out[1], 0, 0, RADIUS, down()); }
 
     streamTimer -= fly && flyManual !== null ? 0.05 : dt;      // a flight set frame by frame streams by the frame, whatever the film's time
