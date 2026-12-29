@@ -1,0 +1,395 @@
+# Tribunal de commerce de Paris, 1 quai de la Corse. Antoine-Nicolas Bailly, 1860–1865.
+# The origin is under the dome over the double stair. Positive a looks across the Seine.
+#
+# IGN LiDAR above 34.64 m. The river cornice lies at a = 33, the boulevard edge at
+# c = 17, the opposite sides fall away to the SE corner near [-40, -41]. The dome
+# is some 14 m west of the middle of the block. The projecting bands on the two
+# principal elevations read 2.3, 10.1–10.3, 11.3 and 19.5 m. The upper edge is at
+# 23.3, the shallow ridges at 24.5–25.3 and the stacks at about 26 m. Over the atrium
+# the returns rise from 17.2 to 19 m. The smaller court is covered at 6.4 m.
+# Around the stair the survey gives a square-sided envelope about 20 m across,
+# ledges at 33, 35, 37, 39, 41 and a great platform at 43–45 m. This looks like the
+# scaffolding described by Olivia Dufour in Actu-Juridique, 31 October 2022.
+# I left it out. Inside it, returns at radius 5.3 m reach 40.6 m, at 3.9 m 42.2,
+# at 1.9 m 45 and near the axis 45.8 m. A few central points reach 48.4 m.
+#
+# The tribunal's Histoire et patrimoine gives the dates, stair and four allegories.
+# APUR, Île Saint-Louis et île de la Cité, Diagnostic urbain et patrimonial, p. 59,
+# and Paris Promeneurs, Le Tribunal de commerce, give the sight line from Sébastopol,
+# the three arches with columns on the quay and five towards the Palais de Justice.
+# French Wikipedia, Tribunal de commerce de Paris, gives 45 m for the eight-sided
+# dome. APUR says 42. I followed the inner returns up to a small finial. Sylvie
+# Regnard mentions new dome lighting in the CNGTC congress proceedings of 2021.
+# The viewer applies the switch to the whole building.
+# Panoramax, CC BY-SA 4.0, used only for the openings, attic, string courses and
+# shallow projecting centre on the south. The north is poorly seen from the road.
+#   975b317c-9266-4b24-a1b0-13b8341ea4a1.jpg   17a6325c-dca6-4daa-a194-c371e77a2a3a.jpg
+#   5c9f38fe-e03d-4ba9-b4c9-47c40c5c7732.jpg
+#
+# The octagon follows IGN's stair footprint. The drum behind the scaffolding, its
+# lights and pilasters, the ribs, metalwork, tips of the roofs, outer bays and
+# glazing bars are estimates. The figures above the entrance are plain stand-ins.
+# Flat panels take the place of reliefs. All doors are closed.
+name: Tribunal de commerce
+place: [652061.84, 6861942.18]
+axis_deg: 69
+ground: 34.64
+clear: 0
+site: [[-35, 19], [-42, -42], [34, -45], [35, 17]]
+stone: cream
+lit: true
+parts:
+
+  # The river front. A low well behind the attic, over the three arches.
+  - box: {ring: [[11.63, -39.55], [32, -40.3], [32, -3], [11.75, -3]], z: [0, 23.12], roof: gable, top: 25.06, roof_material: roof}
+  - box: {ring: [[10.8, 3], [32, 3], [32, 15.54], [10.8, 16.3]], z: [0, 23.32], roof: gable, top: 24.37, roof_material: roof}
+  - box: {rect: [10.8, -3, 32, 3], z: [0, 20.35], roof_material: glass}
+  - box: {rect: [13.38, -3, 20.87, 3], z: [20.2, 25.12], material: roof}
+  - box: {rect: [26, -3, 32, 3], z: [20.2, 23.96], material: roof}
+
+  # The western range and the second low well.
+  - box: {ring: [[-33.8, 2.55], [11.3, 1.55], [11.3, 16.25], [-33.8, 17.55]], z: [0, 23.35], roof: gable, top: 24.54, roof_material: roof}
+  - box: {rect: [-34.1, -3, -9.6, 2.7], z: [0, 20.45], roof_material: glass}
+  - box: {rect: [-24.55, -3, -13.68, 2.8], z: [20.4, 24.56], material: roof}
+
+  # Rue Aubé, the skew south side and the saddle roofs between the two courts.
+  - box: {ring: [[-40.1, -40.3], [12, -42.25], [12, -28.62], [-38.8, -28.62]], z: [0, 23.22], roof: gable, top: 25.12, roof_material: roof}
+  - box: {ring: [[-38.91, -28.88], [-28.85, -28.88], [-28.85, 3.6], [-35.45, 4.2]], z: [0, 23.22], roof: gable, top: 24.61, roof_material: roof}
+  - box: {rect: [-29.2, -12.1, -11.9, -2.85], z: [0, 23.93], walls: civic, roof: gable, top: 24.96, roof_material: roof}
+  - box: {rect: [-29.25, -28.95, -11.8, -24.27], z: [0, 24.45], walls: civic, roof_material: roof}
+  - box: {rect: [-29.25, -16.6, -11.7, -12], z: [0, 24.01], walls: civic, roof_material: roof}
+  - box: {rect: [-12.1, -11.75, 11.2, 2.1], z: [0, 23.25], walls: civic, roof: gable, top: 25, roof_material: roof}
+
+  # The atrium skylight and its glazing bars. The other court has a low floor.
+  - box: {rect: [-29.25, -24.32, -17.28, -16.49], z: [0, 6.42], roof_material: roof}
+  - box: {rect: [-17.29, -24.3, -11.8, -16.2], z: [0, 25.3], walls: civic, roof_material: roof}
+  - box: {rect: [-12.45, -28.8, 11.65, -11.8], z: [0, 17.16], roof: hip, steps: [[2.9, 18.1], [6.8, 18.78]], roof_material: glass}
+  - row:
+      from: [-8, 0]
+      to: [7.2, 0]
+      n: 6
+      parts:
+        - limb: {from: [0, -28.5, 17.3], to: [0, -20.3, 19.09], r: 0.08, sides: 6, material: metal}
+        - limb: {from: [0, -20.3, 19.09], to: [0, -12, 17.3], r: 0.08, sides: 6, material: metal}
+  - limb: {from: [-10, -20.3, 19.09], to: [9.4, -20.3, 19.09], r: 0.12, sides: 6, material: metal}
+
+  # The drum, eight lights with paired jambs and a stepped cornice. The ribs stand over the arrises.
+  - spindle: {at: [0, 0], profile: [[23, 7.95], [26, 7.95], [26, 7.6], [26.45, 7.6], [26.55, 7.86], [26.85, 7.86], [26.85, 7.48], [33.65, 7.48], [33.78, 7.7], [34.36, 7.7], [34.68, 8.12], [35.1, 8.12], [35.1, 7.9], [35.4, 7.9]], material: stone, sides: 8}
+  - ring:
+      n: 8
+      parts:
+        - box: {rect: [7.37, -1.38, 7.55, 1.38], z: [27.15, 32.66], material: metal}
+        - ribbon: {across: true, a: [7.5, 7.7], along: [[-1.38, 31.28], [-1.195, 31.97], [-0.69, 32.475], [-0, 32.66], [0.69, 32.475], [1.195, 31.97], [1.38, 31.28]], dz: [0, 0.24], up_to: 32.88}
+        - box: {rect: [7.54, -1.38, 7.62, 1.38], z: [31.16, 31.3], material: pale}
+        - box: {rect: [7.54, -0.06, 7.62, 0.06], z: [27.15, 32.66], material: pale}
+        - ribbon: {across: true, a: [7.5, 7.86], along: [[-1.53, 31.28], [-1.414, 31.881], [-1.082, 32.39], [-0.586, 32.73], [-0, 32.85], [0.586, 32.73], [1.082, 32.39], [1.414, 31.881], [1.53, 31.28]], dz: [0, 0.24]}
+        - box: {rect: [7, -1.85, 7.92, 1.85], z: [27, 27.22]}
+        - mirror:
+            parts:
+              - box: {rect: [7.35, 1.36, 7.84, 1.61], z: [27.2, 31.3]}
+              - box: {rect: [7.21, 2.06, 7.85, 2.8], z: [26.8, 33.38]}
+              - box: {rect: [7.33, 1.94, 7.99, 2.92], z: [32.96, 33.5]}
+              - box: {rect: [7.33, 1.94, 7.99, 2.92], z: [26.8, 27.5]}
+  - spindle: {at: [0, 0], profile: [[35.4, 8], [37, 7.45], [39, 6.45], [40.6, 5.25], [42.2, 3.9], [43.5, 2.6], [44.2, 2.28], [45, 1.88], [45.8, 0.7]], material: roof, sides: 8}
+  - ring:
+      n: 8
+      start_deg: 22.5
+      parts:
+        - limb: {from: [8.68, 0, 35.42], to: [8.12, 0, 37], r: 0.14, sides: 5, material: metal}
+        - limb: {from: [8.12, 0, 37], to: [7, 0, 39], r: 0.14, sides: 5, material: metal}
+        - limb: {from: [7, 0, 39], to: [5.72, 0, 40.6], r: 0.14, sides: 5, material: metal}
+        - limb: {from: [5.72, 0, 40.6], to: [4.25, 0, 42.2], r: 0.14, sides: 5, material: metal}
+        - limb: {from: [4.25, 0, 42.2], to: [2.83, 0, 43.5], r: 0.14, sides: 5, material: metal}
+  - spindle: {at: [0, 0], profile: [[43.36, 2.72], [43.63, 2.72], [43.68, 2.55], [44.35, 2.34]], material: metal, sides: 8}
+  - spindle: {at: [0, 0], profile: [[45.72, 0.8], [46, 0.78], [46.3, 0.28], [48.3, 0.06]], material: metal, sides: 8}
+
+  # Quai de la Corse. The entrance aligns with the stair, well west of the centre of this wall.
+  - group:
+      about_deg: 0
+      parts:
+        - row:
+            from: [32.22, 0]
+            to: [32.22, 0]
+            n: 1
+            parts:
+              - row:
+                  from: [0, -4.9]
+                  to: [0, 4.9]
+                  n: 3
+                  parts: &court1
+                    - box: {rect: [-0.05, -1.72, 0.13, 1.72], z: [1.05, 8.6], material: metal}
+                    - ribbon: {across: true, a: [0.08, 0.28], along: [[-1.72, 6.88], [-1.49, 7.74], [-0.86, 8.37], [-0, 8.6], [0.86, 8.37], [1.49, 7.74], [1.72, 6.88]], dz: [0, 0.24], up_to: 8.82}
+                    - box: {rect: [0.12, -1.72, 0.2, 1.72], z: [6.76, 6.9], material: pale}
+                    - box: {rect: [0.12, -0.06, 0.2, 0.06], z: [1.05, 8.6], material: pale}
+                    - ribbon: {across: true, a: [0.15, 0.55], along: [[-1.79, 6.9], [-1.654, 7.608], [-1.266, 8.208], [-0.685, 8.609], [-0, 8.75], [0.685, 8.609], [1.266, 8.208], [1.654, 7.608], [1.79, 6.9]], dz: [0, 0.33]}
+                    - row:
+                        from: [0, -1.3]
+                        to: [0, 1.3]
+                        n: 9
+                        parts:
+                          - box: {rect: [0.17, -0.034, 0.23, 0.034], z: [1, 6.8], material: bronze}
+                    - box: {rect: [0.15, -1.72, 0.24, 1.72], z: [4.3, 4.45], material: pale}
+                    - box: {rect: [-0.06, -1.22, 0.14, 1.22], z: [11.6, 17.15], material: metal}
+                    - box: {rect: [-0.02, -1.4, 0.31, 1.4], z: [11.46, 11.64]}
+                    - box: {rect: [0.12, -0.045, 0.2, 0.045], z: [11.6, 17.15], material: pale}
+                    - box: {rect: [0.12, -1.22, 0.2, 1.22], z: [16.31, 16.39], material: pale}
+                    - box: {rect: [0, -1.48, 0.31, 1.48], z: [17.3, 17.49]}
+                    - box: {rect: [-0.07, -0.9, 0.13, 0.9], z: [20.08, 21.97], material: metal}
+                    - box: {rect: [-0.03, -1.08, 0.3, 1.08], z: [19.94, 20.12]}
+              - row:
+                  from: [0, -7.35]
+                  to: [0, 7.35]
+                  n: 4
+                  parts: &court2
+                    - box: {rect: [-0.15, -0.83, 1.05, 0.83], z: [0, 2.35]}
+                    - spindle: {at: [0.43, 0], profile: [[2.35, 0.76], [2.65, 0.76], [2.86, 0.62], [8.65, 0.52], [8.8, 0.68], [9.42, 0.79], [9.64, 0.8]], material: stone, sides: 10}
+                    - box: {rect: [-0.2, -0.91, 1.22, 0.91], z: [9.56, 10.38]}
+                    - box: {rect: [-0.23, -0.52, 0.42, 0.52], z: [10.38, 18.9]}
+                    - box: {rect: [-0.06, -0.76, 0.68, 0.76], z: [18.31, 18.81]}
+              - row:
+                  from: [0, -7.35]
+                  to: [0, 7.35]
+                  n: 4
+                  parts:
+                    - box: {rect: [-0.25, -0.72, 1.26, 0.72], z: [10.37, 11.45]}
+                    - figure: {at: [0.79, 0], height: 3.54, z: 11.45, robe: true, material: stone}
+              - box: {rect: [-0.25, -8.32, 0.58, 8.32], z: [19.68, 22.94]}
+              - box: {rect: [0.55, -6.43, 0.67, 6.43], z: [20.2, 22.53], material: pale}
+              - ribbon: {across: true, a: [-0.29, 0.89], along: [[-8.52, 23.36], [0, 26.16], [8.52, 23.36]], dz: [0, 0.34]}
+              - box: {rect: [-0.7, -8.37, 0.54, 8.37], z: [22.95, 23.35], roof: gable, top: 26.05, roof_material: stone}
+  - group:
+      about_deg: 0
+      parts:
+        - row:
+            from: [32.11, -13.75]
+            to: [32.11, -13.75]
+            n: 1
+            parts:
+              - box: {rect: [-1.42, -29.05, 0, 29.05], z: [0, 22.9]}
+              - box: {rect: [-0.55, -29.05, 0.22, 29.05], z: [2.12, 2.4]}
+              - box: {rect: [-0.55, -29.05, 0.22, 29.05], z: [9.59, 9.82]}
+              - box: {rect: [-0.55, -29.05, 0.47, 29.05], z: [9.9, 10.32]}
+              - box: {rect: [-0.55, -29.05, 0.21, 29.05], z: [11.23, 11.45]}
+              - box: {rect: [-0.55, -29.05, 0.25, 29.05], z: [18.52, 18.74]}
+              - box: {rect: [-0.55, -29.05, 0.67, 29.05], z: [19.02, 19.56]}
+              - box: {rect: [-0.55, -29.05, 0.28, 29.05], z: [22.63, 22.91]}
+              - box: {rect: [-0.55, -29.05, 0.42, 29.05], z: [22.91, 23.32]}
+              - row:
+                  from: [0, -28.6]
+                  to: [0, 28.6]
+                  n: 69
+                  parts:
+                    - box: {rect: [-0.1, -0.14, 0.42, 0.14], z: [18.75, 19.16]}
+              - row:
+                  from: [0, -26.86]
+                  to: [0, 3.4]
+                  n: 8
+                  parts: &court3
+                    - box: {rect: [-0.12, -1.1, 0.08, 1.1], z: [2.51, 8.42], material: metal}
+                    - box: {rect: [-0.08, -1.28, 0.25, 1.28], z: [2.37, 2.55]}
+                    - box: {rect: [0.06, -0.045, 0.14, 0.045], z: [2.51, 8.42], material: pale}
+                    - box: {rect: [0.06, -1.1, 0.14, 1.1], z: [7.58, 7.66], material: pale}
+                    - box: {rect: [-0.06, -1.36, 0.25, 1.36], z: [8.57, 8.76]}
+                    - box: {rect: [-0.12, -1, 0.08, 1], z: [11.96, 16.6], material: metal}
+                    - box: {rect: [-0.08, -1.18, 0.25, 1.18], z: [11.82, 12]}
+                    - box: {rect: [0.06, -0.045, 0.14, 0.045], z: [11.96, 16.6], material: pale}
+                    - box: {rect: [0.06, -1, 0.14, 1], z: [15.76, 15.84], material: pale}
+                    - box: {rect: [-0.06, -1.26, 0.25, 1.26], z: [16.75, 16.94]}
+                    - ribbon: {across: true, a: [-0.08, 0.38], along: [[-1.56, 17.04], [0, 17.49], [1.56, 17.04]], dz: [0, 0.2]}
+                    - box: {rect: [-0.12, -0.82, 0.08, 0.82], z: [20.06, 21.6], material: metal}
+                    - box: {rect: [-0.08, -1, 0.25, 1], z: [19.92, 20.1]}
+              - row:
+                  from: [0, 24.2]
+                  to: [0, 27.28]
+                  n: 2
+                  parts: *court3
+
+  # Five great openings facing the Palais de Justice.
+  - group:
+      about_deg: 88.25
+      parts:
+        - row:
+            from: [16.59, 1.41]
+            to: [16.59, 1.41]
+            n: 1
+            parts:
+              - box: {rect: [-1.42, -32.935, 0, 32.935], z: [0, 22.9]}
+              - box: {rect: [-0.55, -32.935, 0.22, 32.935], z: [2.12, 2.4]}
+              - box: {rect: [-0.55, -32.935, 0.22, 32.935], z: [9.59, 9.82]}
+              - box: {rect: [-0.55, -32.935, 0.47, 32.935], z: [9.9, 10.32]}
+              - box: {rect: [-0.55, -32.935, 0.21, 32.935], z: [11.23, 11.45]}
+              - box: {rect: [-0.55, -32.935, 0.25, 32.935], z: [18.52, 18.74]}
+              - box: {rect: [-0.55, -32.935, 0.67, 32.935], z: [19.02, 19.56]}
+              - box: {rect: [-0.55, -32.935, 0.28, 32.935], z: [22.63, 22.91]}
+              - box: {rect: [-0.55, -32.935, 0.42, 32.935], z: [22.91, 23.32]}
+              - row:
+                  from: [0, -32.485]
+                  to: [0, 32.485]
+                  n: 78
+                  parts:
+                    - box: {rect: [-0.1, -0.14, 0.42, 0.14], z: [18.75, 19.16]}
+              - row:
+                  from: [0, -9.84]
+                  to: [0, 9.84]
+                  n: 5
+                  parts: *court1
+              - row:
+                  from: [0, -12.3]
+                  to: [0, 12.3]
+                  n: 6
+                  parts: *court2
+              - mirror:
+                  parts:
+                    - row:
+                        from: [0, 14.55]
+                        to: [0, 30.96]
+                        n: 5
+                        parts: *court3
+                    - box: {rect: [-0.15, 12.86, 0.38, 13.43], z: [0.4, 18.72]}
+                    - box: {rect: [-0.18, 32.32, 0.32, 33.1], z: [0.4, 18.72]}
+
+  # The south break with its three close lights and attic panel, then the narrow eastern street.
+  - group:
+      about_deg: 173.55
+      parts:
+        - row:
+            from: [36.03, 15.45]
+            to: [36.03, 15.45]
+            n: 1
+            parts:
+              - box: {rect: [-1.42, -28.825, 0, 28.825], z: [0, 22.9]}
+              - box: {rect: [-0.55, -28.825, 0.22, 28.825], z: [2.12, 2.4]}
+              - box: {rect: [-0.55, -28.825, 0.22, 28.825], z: [9.59, 9.82]}
+              - box: {rect: [-0.55, -28.825, 0.47, 28.825], z: [9.9, 10.32]}
+              - box: {rect: [-0.55, -28.825, 0.21, 28.825], z: [11.23, 11.45]}
+              - box: {rect: [-0.55, -28.825, 0.25, 28.825], z: [18.52, 18.74]}
+              - box: {rect: [-0.55, -28.825, 0.67, 28.825], z: [19.02, 19.56]}
+              - box: {rect: [-0.55, -28.825, 0.28, 28.825], z: [22.63, 22.91]}
+              - box: {rect: [-0.55, -28.825, 0.42, 28.825], z: [22.91, 23.32]}
+              - row:
+                  from: [0, -28.375]
+                  to: [0, 28.375]
+                  n: 69
+                  parts:
+                    - box: {rect: [-0.1, -0.14, 0.42, 0.14], z: [18.75, 19.16]}
+              - mirror:
+                  parts:
+                    - row:
+                        from: [0, 8.7]
+                        to: [0, 27.8]
+                        n: 5
+                        parts: *court3
+                    - box: {rect: [-0.2, 5.4, 0.35, 6.5], z: [0.4, 18.8]}
+              - row:
+                  from: [0, -3.3]
+                  to: [0, 3.3]
+                  n: 3
+                  parts:
+                    - box: {rect: [-0.04, -1.19, 0.16, 1.19], z: [2.45, 8.7], material: metal}
+                    - box: {rect: [0, -1.37, 0.33, 1.37], z: [2.31, 2.49]}
+                    - box: {rect: [0.14, -0.045, 0.22, 0.045], z: [2.45, 8.7], material: pale}
+                    - box: {rect: [0.14, -1.19, 0.22, 1.19], z: [7.86, 7.94], material: pale}
+                    - box: {rect: [0.02, -1.45, 0.33, 1.45], z: [8.85, 9.04]}
+                    - box: {rect: [-0.04, -1.15, 0.16, 1.15], z: [11.63, 17.35], material: metal}
+                    - box: {rect: [0, -1.33, 0.33, 1.33], z: [11.49, 11.67]}
+                    - box: {rect: [0.14, -0.045, 0.22, 0.045], z: [11.63, 17.35], material: pale}
+                    - box: {rect: [0.14, -1.15, 0.22, 1.15], z: [16.51, 16.59], material: pale}
+                    - box: {rect: [0.02, -1.41, 0.33, 1.41], z: [17.5, 17.69]}
+              - box: {rect: [-0.18, -6.7, 0.67, 6.7], z: [19.58, 23.47]}
+              - box: {rect: [0.59, -5.45, 0.75, 5.45], z: [20.24, 22.71], material: pale}
+  - group:
+      about_deg: -92.2
+      parts:
+        - row:
+            from: [42.02, -2.31]
+            to: [42.02, -2.31]
+            n: 1
+            parts:
+              - box: {rect: [-1.42, -35.25, 0, 35.25], z: [0, 22.9]}
+              - box: {rect: [-0.55, -35.25, 0.22, 35.25], z: [2.12, 2.4]}
+              - box: {rect: [-0.55, -35.25, 0.22, 35.25], z: [9.59, 9.82]}
+              - box: {rect: [-0.55, -35.25, 0.47, 35.25], z: [9.9, 10.32]}
+              - box: {rect: [-0.55, -35.25, 0.21, 35.25], z: [11.23, 11.45]}
+              - box: {rect: [-0.55, -35.25, 0.25, 35.25], z: [18.52, 18.74]}
+              - box: {rect: [-0.55, -35.25, 0.67, 35.25], z: [19.02, 19.56]}
+              - box: {rect: [-0.55, -35.25, 0.28, 35.25], z: [22.63, 22.91]}
+              - box: {rect: [-0.55, -35.25, 0.42, 35.25], z: [22.91, 23.32]}
+              - row:
+                  from: [0, -34.8]
+                  to: [0, 34.8]
+                  n: 84
+                  parts:
+                    - box: {rect: [-0.1, -0.14, 0.42, 0.14], z: [18.75, 19.16]}
+              - row:
+                  from: [0, -32.8]
+                  to: [0, 32.8]
+                  n: 16
+                  parts: *court3
+
+  # High strip along the south of the atrium and the stacks on the shallow roofs.
+  - box: {rect: [-16.76, -40.85, -13.12, -5.62], z: [22.75, 25.57], material: roof}
+  - row:
+      from: [1.42, -37.5]
+      to: [22.6, -38.2]
+      n: 3
+      parts:
+        - box: {rect: [-0.74, -1.92, 0.74, 1.92], z: [22.9, 25.9]}
+  - row:
+      from: [22.5, -25.4]
+      to: [22.5, -20.4]
+      n: 2
+      parts:
+        - box: {rect: [-0.72, -1.6, 0.72, 1.6], z: [23.77, 26]}
+  - row:
+      from: [-34.2, -33.4]
+      to: [-33.2, -25]
+      n: 2
+      parts:
+        - box: {rect: [-2, -0.68, 2, 0.68], z: [23.24, 26.05]}
+  - row:
+      from: [0, -7.2]
+      to: [0, 7.4]
+      n: 2
+      parts:
+        - box: {rect: [-24.9, -0.65, -19.46, 0.65], z: [23.8, 25.94]}
+  - box: {rect: [-10.6, -38.7, -8.4, -34.85], z: [23.3, 25.86]}
+  - box: {rect: [18.55, -33.64, 21.7, -30.1], z: [23.5, 25.92]}
+  - box: {rect: [26, -15.19, 29.3, -13.76], z: [23.54, 25.89]}
+  - box: {rect: [25.9, 8.36, 27.14, 11.98], z: [23.6, 25.88]}
+
+  # Shallow round heads on the attic along rue Aubé.
+  - group:
+      about_deg: -92.2
+      parts:
+        - row:
+            from: [42.02, -2.31]
+            to: [42.02, -2.31]
+            n: 1
+            parts:
+              - row:
+                  from: [0, -32.8]
+                  to: [0, 32.8]
+                  n: 16
+                  parts:
+                    - box: {rect: [-0.55, -1.12, 0.28, 1.12], z: [22.86, 23.56]}
+                    - ribbon: {across: true, a: [-0.7, 0.34], along: [[-1.18, 23.5], [-1.022, 23.7], [-0.59, 23.846], [-0, 23.9], [0.59, 23.846], [1.022, 23.7], [1.18, 23.5]], dz: [0, 0.25]}
+                    - box: {rect: [0.2, -0.65, 0.38, 0.65], z: [22.95, 23.48], material: metal}
+
+  # Hips at the eastern return and behind the boulevard attic.
+  - box: {ring: [[11.48, -42.2], [32.01, -43.05], [32.01, -39], [11.48, -38.7]], z: [0, 23], roof: gable, top: 23.91, roof_material: roof}
+  - box: {rect: [10.7, -3.15, 11.86, -2.65], z: [0, 22.97], roof_material: roof}
+  - box: {rect: [-35.9, 2.3, -33.5, 5], z: [0, 23.28], roof_material: roof}
+  - box: {rect: [16.65, -10.93, 24.4, -7.48], z: [23.43, 25.64], material: roof}
+  - box: {rect: [-31.35, -28.85, -29.12, -17], z: [23.14, 25.03], material: roof}
+  - box: {rect: [-23.2, -37.72, -21.38, -33.22], z: [23.23, 25.97]}
+  - box: {rect: [10.95, 2.12, 13.07, 6.1], z: [23, 24.52], material: roof}
+
+  # Short return above the lightwell and the lower parts of the north roof.
+  - box: {rect: [-31.12, -16.37, -27.94, -4.41], z: [23.25, 24.77], material: roof}
+  - box: {rect: [11.28, -37.4, 16.2, -28.41], z: [22.6, 24.67], material: roof}
+  - box: {rect: [13.14, -10.51, 20.47, -3.3], z: [23.03, 24.89], material: roof}
+  - box: {rect: [-13.06, -11.37, -10.87, -5.27], z: [23.1, 25.47], material: roof}
+  - box: {rect: [-13, -16.7, -12.1, -11.84], z: [23.04, 24.7], material: roof}
+
+  # Junction behind the quay range.
+  - box: {rect: [10.84, -11.99, 11.86, -2.61], z: [0, 23.53], roof_material: roof}

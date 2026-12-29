@@ -1,0 +1,723 @@
+# Hôtel-Dieu de Paris, between the parvis of Notre-Dame and quai de la Corse.
+# Émile-Jacques Gilbert and Arthur-Stanislas Diet. Built in 1866–1877.
+# Positive a points out of the entrance, positive c towards rue d’Arcole.
+#
+# IGN LiDAR above 34.91 m. The hospital runs from a = -77 to 95. The wards
+# form two combs, their spines centred at c = -22.3 and 21, the three long
+# cross arms on either side at about a = -46, 1 and 50. The wards rise from
+# 22.7 m at the cornice to 25.9 m at the ridge. Pairs of stacks at about
+# 26.6 m recur every 9–10 m. The six wider caps at the crossings reach 27–28 m.
+# The lower ranges under 18.6–19 m ridges have eaves near 15.8 m. The entrance
+# roof stands 9.9 m high between the taller ends. The upper galleries are
+# 4.4 m deep under flat roofs at 15.4 m. The transverse gallery at a = 46–53
+# stands 9.9 m high. The main court at 1.8 m rises to the chapel at 6.5 m.
+# The chapel ridge is about 20.5 m high and the roof runs back to the quai
+# range from a = -34. Low additions in the western courts rise 3–10 m.
+#
+# Commission du Vieux Paris, 31 May 2018, 1 place du Parvis Notre-Dame, for
+# the architects, construction dates, chapel without the proposed dome, glazed
+# lower and open upper arcades, cross gallery and stairs. APUR, Île Saint-Louis
+# et île de la Cité, Diagnostic urbain et patrimonial, p. 60, for the two courts
+# and ten pavilions. The City's Projet d’aménagement des abords de Notre-Dame
+# (2021) describes projectors here lighting the cathedral. I found no evidence
+# of regular floodlighting of the hospital itself.
+# Panoramax, CC BY-SA 4.0, reference only. The seven parvis arches, column pairs,
+# gate, three-bay ends, tiers of windows, low arcades and pierced street walls:
+#   40dbab73-a5e8-44cc-8ffa-9da012b9450f.jpg   546d4231-8e81-4abb-a8f8-9660c3540fc7.jpg
+#   746a09cb-8faa-4de9-b64a-42e04f6267f7.jpg   24739968-29eb-4e09-b903-f141bf0b48cb.jpg
+#   86bdc3e0-642c-4f77-ba3e-1e1c7dc376cf.jpg   40084ad0-802d-4961-8d73-4272e8705e9f.jpg
+#   27f038d2-9902-45ea-9e23-909ff926163a.jpg
+#
+# The spacing of the inner arches, their springing heights, the chapel front,
+# railings, minor service roofs, stack sections and most side bays are estimates.
+# The narrow basement trenches and planting are omitted. I kept the courts open
+# to the sky, with the entrances and all street boundaries closed to the walker.
+name: Hôtel-Dieu
+place: [652222.1, 6861825]
+axis_deg: -114
+ground: 34.91
+clear: 0
+site: [[-78, -71], [94, -63], [97, 62], [-76, 70]]
+stone: cream
+lit: false
+parts:
+
+  # The two long ward ranges. The wider ends overlook the parvis.
+  - box: {rect: [-71, -27.9, 80, -16.7], z: [0, 22.7], walls: front, roof: gable, top: 25.92, roof_material: roof}
+  - box: {rect: [-71, 15.35, 80, 26.6], z: [0, 22.7], walls: front, roof: gable, top: 25.93, roof_material: roof}
+  - box: {rect: [78, -27.85, 93.65, -11.9], z: [0, 22.7], walls: front, roof: hip, steps: [[3.65, 24.7], [7, 26]], roof_material: roof}
+  - box: {rect: [78, 10.87, 94.9, 26.75], z: [0, 22.7], walls: front, roof: hip, steps: [[3.65, 25], [7, 26.1]], roof_material: roof}
+
+  # The six transverse wards, the western three splayed towards rue de la Cité.
+  - box: {ring: [[-51.45, 21], [-39.45, 21], [-39, 66.8], [-51, 66.8]], z: [0, 22.72], walls: front, roof: gable, top: 25.92, roof_material: roof}
+  - box: {rect: [-44.16, 17.46, -39.4, 24.54], z: [23.53, 27.56], roof_material: roof}
+  - box: {ring: [[-3.65, 21], [8.35, 21], [9.35, 64.7], [-2.65, 64.7]], z: [0, 22.72], walls: front, roof: gable, top: 25.92, roof_material: roof}
+  - box: {rect: [3.64, 17.46, 8.4, 24.54], z: [23.53, 27.56], roof_material: roof}
+  - box: {ring: [[44.5, 21], [56.5, 21], [57.4, 62.6], [45.4, 62.6]], z: [0, 22.72], walls: front, roof: gable, top: 25.92, roof_material: roof}
+  - box: {rect: [45.02, 17.46, 49.78, 24.54], z: [23.53, 27.56], roof_material: roof}
+  - box: {ring: [[-52.6, -22], [-40.6, -22], [-41, -68.5], [-53, -68.5]], z: [0, 22.72], walls: front, roof: gable, top: 25.92, roof_material: roof}
+  - box: {rect: [-45.31, -25.54, -40.55, -18.46], z: [23.53, 27.56], roof_material: roof}
+  - box: {ring: [[-5.25, -22], [6.75, -22], [4.35, -66.15], [-7.65, -66.15]], z: [0, 22.72], walls: front, roof: gable, top: 25.92, roof_material: roof}
+  - box: {rect: [2.04, -25.54, 6.8, -18.46], z: [23.53, 27.56], roof_material: roof}
+  - box: {ring: [[42.5, -22], [54.5, -22], [51.05, -63.9], [39.05, -63.9]], z: [0, 22.72], walls: front, roof: gable, top: 25.92, roof_material: roof}
+  - box: {rect: [43.02, -25.54, 47.78, -18.46], z: [23.53, 27.56], roof_material: roof}
+
+  # Parvis and quai ranges, lower either side of the centre.
+  - box: {ring: [[81.56, -62.2], [91.9, -62.2], [93, -27.7], [82.4, -27.7]], z: [0, 15.8], walls: civic, roof: gable, top: 18.55, roof_material: roof}
+  - box: {ring: [[83.45, 26.45], [94.45, 26.45], [95.45, 60.9], [84.25, 60.9]], z: [0, 15.8], walls: civic, roof: gable, top: 18.95, roof_material: roof}
+  - box: {rect: [78, -12, 92.35, 11], z: [0, 9.88], roof_material: roof}
+  - box: {ring: [[-76.2, -69.15], [-65.3, -69.15], [-64.4, -27.6], [-75.8, -27.6]], z: [0, 15.6], walls: civic, roof: gable, top: 18.7, roof_material: roof}
+  - box: {ring: [[-74.95, 26.45], [-63.8, 26.45], [-63.55, 67.8], [-74.4, 67.8]], z: [0, 15.6], walls: civic, roof: gable, top: 18.7, roof_material: roof}
+  - box: {ring: [[-76.9, -28], [-63, -28], [-62.8, 26.65], [-76.15, 26.65]], z: [0, 22.55], walls: front, roof: gable, top: 25.63, roof_material: roof}
+
+  # Chapel and its links to the wards. The cross passage separates the two courts.
+  - box: {rect: [-63.2, -7.55, -33.8, 5.9], z: [0, 18.35], walls: bays, roof: gable, top: 20.73, roof_material: roof}
+  - box: {rect: [-52.8, -12.7, -42.5, -7.55], z: [0, 17.55], walls: civic, roof_material: roof}
+  - box: {rect: [-52.8, 5.85, -42.5, 11.45], z: [0, 17.55], walls: civic, roof_material: roof}
+  - box: {rect: [46.4, -12.8, 52.65, 11.45], z: [0, 9.85], walls: glazed, roof_material: roof}
+
+  # Low roofs and links within the side courts.
+  - box: {ring: [[-34, -66.8], [-13, -65.2], [-11.75, -27.8], [-34, -27.8]], z: [0, 5.18], walls: glazed, roof_material: roof}
+  - box: {rect: [-27, -56, -16.6, -38], z: [5, 6.55], material: glass}
+  - box: {ring: [[7.9, -59.6], [20, -59.2], [20, -54], [39, -54], [39.35, -31.6], [9, -31.6]], z: [0, 3.35], walls: glazed, roof_material: roof}
+  - box: {rect: [15.48, -44.75, 33.24, -32.78], z: [3.3, 7.85], walls: glazed, roof: hip, steps: [[4.4, 9.92]], roof_material: roof}
+  - box: {rect: [20, -48.3, 29, -44], z: [3.3, 8.12], walls: glazed, roof_material: glass}
+  - box: {ring: [[54, -55.65], [79.2, -55.1], [79.2, -31], [56.1, -31]], z: [0, 4.15], walls: glazed, roof_material: roof}
+  - box: {ring: [[-64.6, -68.75], [-52, -68.4], [-52, -63.4], [-64.6, -63.5]], z: [0, 8.75], walls: civic}
+  - box: {rect: [-64, 61, -51.4, 67.4], z: [0, 8.75], walls: civic}
+  - box: {ring: [[51, -62.85], [82, -61.75], [82, -55.4], [51, -56.6]], z: [0, 8.85], walls: civic}
+  - box: {ring: [[57.25, 55.4], [84.55, 54.1], [84.55, 60.94], [57.25, 62.25]], z: [0, 8.85], walls: civic}
+
+  # Two tiers of galleries on either side of the court. A pier between arches, glazing below, open above.
+  - group:
+      about_deg: 90
+      parts:
+        - row:
+            from: [-12.5, -12.55]
+            to: [-12.5, -12.55]
+            n: 1
+            parts: &hospital1
+              - box: {rect: [-4.4, -65.5, 0, 65.5], z: [8.29, 8.65]}
+              - box: {rect: [-4.4, -65.5, 0, 65.5], z: [14.93, 15.46], roof_material: roof}
+              - box: {rect: [-0.8, -65.5, -0.65, 65.5], z: [0, 8.3], material: glass}
+              - row:
+                  from: [0, -65.5]
+                  to: [0, 65.5]
+                  n: 34
+                  parts: &hospital2
+                    - box: {rect: [-0.61, -0.39, 0.03, 0.39], z: [0, 8.31]}
+                    - box: {rect: [-0.7, -0.5, 0.14, 0.5], z: [1, 2.4]}
+                    - box: {rect: [-0.63, -0.52, 0.17, 0.52], z: [5.3, 5.63]}
+                    - spindle: {at: [-0.32, 0], profile: [[8.62, 0.45], [9.15, 0.45], [9.24, 0.32], [12.33, 0.29], [12.51, 0.45], [12.74, 0.45]], material: stone, sides: 6}
+              - row:
+                  from: [0, -63.515]
+                  to: [0, 63.515]
+                  n: 33
+                  parts: &hospital3
+                    - ribbon: {across: true, a: [-0.57, 0.01], along: [[-1.61, 5.5], [-1.394, 6.31], [-0.805, 6.903], [-0, 7.12], [0.805, 6.903], [1.394, 6.31], [1.61, 5.5]], dz: [0, 0.24], up_to: 8.35}
+                    - ribbon: {across: true, a: [-0.6, 0.02], along: [[-1.71, 12.54], [-1.481, 13.39], [-0.855, 14.012], [-0, 14.24], [0.855, 14.012], [1.481, 13.39], [1.71, 12.54]], dz: [0, 0.24], up_to: 14.98}
+                    - box: {rect: [-0.73, -1.7, -0.52, 1.7], z: [5.39, 5.53], material: metal}
+                    - box: {rect: [-0.73, -0.04, -0.53, 0.04], z: [1.85, 7.13], material: metal}
+              - box: {rect: [-0.55, -65.5, 0.18, 65.5], z: [8.45, 8.71]}
+              - box: {rect: [-0.55, -65.5, 0.08, 65.5], z: [9.54, 9.71]}
+              - box: {rect: [-0.55, -65.5, 0.12, 65.5], z: [15.27, 15.56]}
+              - box: {rect: [-0.28, -65.5, -0.15, 65.5], z: [8.63, 9.58]}
+              - box: {rect: [-0.2, -65.5, 0, 65.5], z: [15.4, 15.95]}
+  - group:
+      about_deg: -90
+      parts:
+        - row:
+            from: [-11.2, 12.55]
+            to: [-11.2, 12.55]
+            n: 1
+            parts: *hospital1
+
+  # A raised open court, narrow at the stair. Its floor has no collision. The closed entrance and street walls enclose it.
+  - box: {rect: [-18.3, -8.6, 46.6, 7.1], z: [1.52, 1.82], material: pale}
+  - stairs: {from: [-33.83, 6.53], to: [-18.15, 1.82], c: [-6.3, 4.62], down_to: 1.39}
+
+  # The chapel. Shallow porch, high middle opening and a plain pediment.
+  - group:
+      about_deg: 0
+      parts:
+        - row:
+            from: [-33.64, -0.83]
+            to: [-33.64, -0.83]
+            n: 1
+            parts:
+              - box: {rect: [-0.38, -6.69, 0, 6.69], z: [0, 18.24]}
+              - box: {rect: [-0.05, -1.61, 0.13, 1.61], z: [6.45, 11.78], material: wood}
+              - ribbon: {across: true, a: [0.08, 0.28], along: [[-1.61, 10.18], [-1.394, 10.98], [-0.805, 11.566], [-0, 11.78], [0.805, 11.566], [1.394, 10.98], [1.61, 10.18]], dz: [0, 0.24], up_to: 12}
+              - box: {rect: [0.12, -1.61, 0.2, 1.61], z: [10.06, 10.2], material: pale}
+              - box: {rect: [0.12, -0.06, 0.2, 0.06], z: [6.45, 11.78], material: pale}
+              - row:
+                  from: [0, -4.75]
+                  to: [0, 4.75]
+                  n: 2
+                  parts:
+                    - box: {rect: [-0.06, -0.85, 0.12, 0.85], z: [7.4, 11.16], material: metal}
+                    - ribbon: {across: true, a: [0.07, 0.27], along: [[-0.85, 10.3], [-0.736, 10.73], [-0.425, 11.045], [-0, 11.16], [0.425, 11.045], [0.736, 10.73], [0.85, 10.3]], dz: [0, 0.24], up_to: 11.38}
+                    - box: {rect: [0.11, -0.85, 0.19, 0.85], z: [10.18, 10.32], material: pale}
+                    - box: {rect: [0.11, -0.06, 0.19, 0.06], z: [7.4, 11.16], material: pale}
+              - row:
+                  from: [0, -6]
+                  to: [0, 6]
+                  n: 4
+                  parts:
+                    - spindle: {at: [0.43, 0], profile: [[6.24, 0.55], [6.93, 0.55], [7.05, 0.42], [12.42, 0.34], [12.91, 0.56]], material: stone, sides: 8}
+              - box: {rect: [-0.22, -6.94, 1.14, 6.94], z: [12.86, 13.43]}
+              - box: {rect: [-0.22, -6.94, 0.85, 6.94], z: [17.91, 18.39]}
+              - row:
+                  from: [0, -3.85]
+                  to: [0, 3.85]
+                  n: 3
+                  parts:
+                    - box: {rect: [-0.07, -0.85, 0.11, 0.85], z: [14.08, 17.05], material: metal}
+                    - ribbon: {across: true, a: [0.06, 0.26], along: [[-0.85, 16.19], [-0.736, 16.62], [-0.425, 16.935], [-0, 17.05], [0.425, 16.935], [0.736, 16.62], [0.85, 16.19]], dz: [0, 0.24], up_to: 17.27}
+                    - box: {rect: [0.1, -0.85, 0.18, 0.85], z: [16.07, 16.21], material: pale}
+                    - box: {rect: [0.1, -0.06, 0.18, 0.06], z: [14.08, 17.05], material: pale}
+              - ribbon: {across: true, a: [-0.8, 1], along: [[-6.98, 18.3], [0, 20.75], [6.98, 18.3]], dz: [0, 0.34]}
+
+  # A lower cross gallery. The two flights meet it on the garden side.
+  - group:
+      about_deg: 180
+      parts:
+        - row:
+            from: [-46.23, 0.7]
+            to: [-46.23, 0.7]
+            n: 1
+            parts:
+              - box: {rect: [-0.25, -11.83, 0.04, 11.83], z: [8.95, 9.9]}
+              - row:
+                  from: [0, -9.7]
+                  to: [0, 9.7]
+                  n: 6
+                  parts:
+                    - box: {rect: [-0.05, -1.52, 0.13, 1.52], z: [1.64, 7.63], material: metal}
+                    - ribbon: {across: true, a: [0.08, 0.28], along: [[-1.52, 6.11], [-1.316, 6.87], [-0.76, 7.426], [-0, 7.63], [0.76, 7.426], [1.316, 6.87], [1.52, 6.11]], dz: [0, 0.24], up_to: 7.85}
+                    - box: {rect: [0.12, -1.52, 0.2, 1.52], z: [5.99, 6.13], material: pale}
+                    - box: {rect: [0.12, -0.06, 0.2, 0.06], z: [1.64, 7.63], material: pale}
+
+  # The parvis entrance. Seven arches on paired shafts, with iron gates before them.
+  - group:
+      about_deg: 0
+      parts:
+        - row:
+            from: [92.45, -0.5]
+            to: [92.45, -0.5]
+            n: 1
+            parts:
+              - box: {rect: [-0.29, -11.48, 0, 11.48], z: [0, 9.86]}
+              - row:
+                  from: [0, -9.6]
+                  to: [0, 9.6]
+                  n: 7
+                  parts:
+                    - box: {rect: [-0.04, -1.35, 0.14, 1.35], z: [0.17, 6.85], material: metal}
+                    - ribbon: {across: true, a: [0.09, 0.29], along: [[-1.35, 5.47], [-1.169, 6.16], [-0.675, 6.665], [-0, 6.85], [0.675, 6.665], [1.169, 6.16], [1.35, 5.47]], dz: [0, 0.24], up_to: 7.07}
+                    - ribbon: {across: true, a: [0.13, 0.5], along: [[-1.47, 5.47], [-1.358, 6.048], [-1.039, 6.538], [-0.563, 6.865], [-0, 6.98], [0.563, 6.865], [1.039, 6.538], [1.358, 6.048], [1.47, 5.47]], dz: [0, 0.32]}
+                    - row:
+                        from: [0, -1.19]
+                        to: [0, 1.19]
+                        n: 9
+                        parts:
+                          - box: {rect: [0.25, -0.032, 0.39, 0.032], z: [0.23, 5.19], material: bronze}
+                    - box: {rect: [0.26, -1.37, 0.46, 1.37], z: [4.9, 5.14], material: bronze}
+              - row:
+                  from: [0, -11.2]
+                  to: [0, 11.2]
+                  n: 8
+                  parts:
+                    - mirror:
+                        parts:
+                          - spindle: {at: [0.33, 0.16], profile: [[0, 0.19], [0.77, 0.19], [0.9, 0.13], [4.98, 0.12], [5.35, 0.21], [5.57, 0.21]], material: stone, sides: 6}
+                    - box: {rect: [0.08, -0.41, 0.63, 0.41], z: [5.33, 5.58]}
+              - box: {rect: [-0.55, -11.5, 0.27, 11.5], z: [7.45, 7.63]}
+              - box: {rect: [-0.55, -11.5, 0.38, 11.5], z: [9.24, 9.56]}
+              - box: {rect: [-0.55, -11.5, 0.64, 11.5], z: [9.75, 10.1]}
+              - box: {rect: [-0.25, -3.69, 0.13, 3.69], z: [7.85, 9.28], material: pale}
+              - row:
+                  from: [0, -10.95]
+                  to: [0, 10.95]
+                  n: 23
+                  parts:
+                    - box: {rect: [-0.11, -0.13, 0.53, 0.13], z: [9.35, 9.86]}
+
+  # The two ends projecting either side of the entrance. Three bays over the string courses.
+  - group:
+      about_deg: 0
+      parts:
+        - row:
+            from: [93.81, -19.88]
+            to: [93.81, -19.88]
+            n: 1
+            parts:
+              - box: {rect: [-0.55, -7.98, 0, 7.98], z: [0, 22.61]}
+              - box: {rect: [-0.55, -7.98, 0.25, 7.98], z: [1.68, 1.94]}
+              - box: {rect: [-0.55, -7.98, 0.47, 7.98], z: [9.48, 9.93]}
+              - box: {rect: [-0.55, -7.98, 0.45, 7.98], z: [15.44, 15.86]}
+              - box: {rect: [-0.55, -7.98, 0.52, 7.98], z: [22.27, 22.75]}
+              - row:
+                  from: [0, -5.32]
+                  to: [0, 5.32]
+                  n: 3
+                  parts: &hospital4
+                    - box: {rect: [-0.07, -0.94, 0.11, 0.94], z: [2.45, 7.5], material: metal}
+                    - ribbon: {across: true, a: [0.06, 0.26], along: [[-0.94, 6.51], [-0.814, 7.005], [-0.47, 7.367], [-0, 7.5], [0.47, 7.367], [0.814, 7.005], [0.94, 6.51]], dz: [0, 0.24], up_to: 7.72}
+                    - box: {rect: [0.1, -0.94, 0.18, 0.94], z: [6.39, 6.53], material: pale}
+                    - box: {rect: [0.1, -0.06, 0.18, 0.06], z: [2.45, 7.5], material: pale}
+                    - box: {rect: [-0.1, -0.88, 0.1, 0.88], z: [10.7, 14.01], material: metal}
+                    - box: {rect: [-0.06, -1.06, 0.27, 1.06], z: [10.56, 10.74]}
+                    - box: {rect: [0.08, -0.045, 0.16, 0.045], z: [10.7, 14.01], material: pale}
+                    - box: {rect: [0.08, -0.88, 0.16, 0.88], z: [13.17, 13.25], material: pale}
+                    - box: {rect: [-0.04, -1.14, 0.27, 1.14], z: [14.16, 14.35]}
+                    - ribbon: {across: true, a: [-0.03, 0.41], along: [[-1.36, 14.32], [0, 14.74], [1.36, 14.32]], dz: [0, 0.2]}
+                    - box: {rect: [-0.06, -1.09, 0.12, 1.09], z: [16.84, 20.84], material: metal}
+                    - ribbon: {across: true, a: [0.07, 0.27], along: [[-1.09, 19.75], [-0.944, 20.295], [-0.545, 20.694], [-0, 20.84], [0.545, 20.694], [0.944, 20.295], [1.09, 19.75]], dz: [0, 0.24], up_to: 21.06}
+                    - box: {rect: [0.11, -1.09, 0.19, 1.09], z: [19.63, 19.77], material: pale}
+                    - box: {rect: [0.11, -0.06, 0.19, 0.06], z: [16.84, 20.84], material: pale}
+              - mirror:
+                  parts:
+                    - box: {rect: [-0.14, 7.16, 0.13, 7.98], z: [0.4, 22.43]}
+                    - box: {rect: [0.08, 6.98, 0.27, 8.08], z: [2, 2.45]}
+                    - box: {rect: [0.08, 6.98, 0.27, 8.08], z: [3.25, 3.7]}
+                    - box: {rect: [0.08, 6.98, 0.27, 8.08], z: [4.5, 4.95]}
+                    - box: {rect: [0.08, 6.98, 0.27, 8.08], z: [5.75, 6.2]}
+                    - box: {rect: [0.08, 6.98, 0.27, 8.08], z: [7, 7.45]}
+                    - box: {rect: [0.08, 6.98, 0.27, 8.08], z: [8.25, 8.7]}
+                    - box: {rect: [0.08, 6.98, 0.27, 8.08], z: [9.5, 9.95]}
+                    - box: {rect: [0.08, 6.98, 0.27, 8.08], z: [10.75, 11.2]}
+                    - box: {rect: [0.08, 6.98, 0.27, 8.08], z: [12, 12.45]}
+                    - box: {rect: [0.08, 6.98, 0.27, 8.08], z: [13.25, 13.7]}
+                    - box: {rect: [0.08, 6.98, 0.27, 8.08], z: [14.5, 14.95]}
+                    - box: {rect: [0.08, 6.98, 0.27, 8.08], z: [15.75, 16.2]}
+                    - box: {rect: [0.08, 6.98, 0.27, 8.08], z: [17, 17.45]}
+                    - box: {rect: [0.08, 6.98, 0.27, 8.08], z: [18.25, 18.7]}
+                    - box: {rect: [0.08, 6.98, 0.27, 8.08], z: [19.5, 19.95]}
+                    - box: {rect: [0.08, 6.98, 0.27, 8.08], z: [20.75, 21.2]}
+  - group:
+      about_deg: 0
+      parts:
+        - row:
+            from: [95.03, 18.8]
+            to: [95.03, 18.8]
+            n: 1
+            parts:
+              - box: {rect: [-0.55, -7.97, 0, 7.97], z: [0, 22.61]}
+              - box: {rect: [-0.55, -7.97, 0.25, 7.97], z: [1.68, 1.94]}
+              - box: {rect: [-0.55, -7.97, 0.47, 7.97], z: [9.48, 9.93]}
+              - box: {rect: [-0.55, -7.97, 0.45, 7.97], z: [15.44, 15.86]}
+              - box: {rect: [-0.55, -7.97, 0.52, 7.97], z: [22.27, 22.75]}
+              - row:
+                  from: [0, -5.313]
+                  to: [0, 5.313]
+                  n: 3
+                  parts: *hospital4
+              - mirror:
+                  parts:
+                    - box: {rect: [-0.14, 7.15, 0.13, 7.97], z: [0.4, 22.43]}
+                    - box: {rect: [0.08, 6.97, 0.27, 8.07], z: [2, 2.45]}
+                    - box: {rect: [0.08, 6.97, 0.27, 8.07], z: [3.25, 3.7]}
+                    - box: {rect: [0.08, 6.97, 0.27, 8.07], z: [4.5, 4.95]}
+                    - box: {rect: [0.08, 6.97, 0.27, 8.07], z: [5.75, 6.2]}
+                    - box: {rect: [0.08, 6.97, 0.27, 8.07], z: [7, 7.45]}
+                    - box: {rect: [0.08, 6.97, 0.27, 8.07], z: [8.25, 8.7]}
+                    - box: {rect: [0.08, 6.97, 0.27, 8.07], z: [9.5, 9.95]}
+                    - box: {rect: [0.08, 6.97, 0.27, 8.07], z: [10.75, 11.2]}
+                    - box: {rect: [0.08, 6.97, 0.27, 8.07], z: [12, 12.45]}
+                    - box: {rect: [0.08, 6.97, 0.27, 8.07], z: [13.25, 13.7]}
+                    - box: {rect: [0.08, 6.97, 0.27, 8.07], z: [14.5, 14.95]}
+                    - box: {rect: [0.08, 6.97, 0.27, 8.07], z: [15.75, 16.2]}
+                    - box: {rect: [0.08, 6.97, 0.27, 8.07], z: [17, 17.45]}
+                    - box: {rect: [0.08, 6.97, 0.27, 8.07], z: [18.25, 18.7]}
+                    - box: {rect: [0.08, 6.97, 0.27, 8.07], z: [19.5, 19.95]}
+                    - box: {rect: [0.08, 6.97, 0.27, 8.07], z: [20.75, 21.2]}
+
+  # The two lower ranges and rows of chimneys on both long fronts.
+  - group:
+      about_deg: -1.74
+      parts:
+        - row:
+            from: [93.94, -42.2]
+            to: [93.94, -42.2]
+            n: 1
+            parts:
+              - box: {rect: [-1.52, -17.075, 0, 17.075], z: [0, 15.54]}
+              - box: {rect: [-0.55, -17.075, 0.21, 17.075], z: [1.58, 1.8]}
+              - box: {rect: [-0.55, -17.075, 0.42, 17.075], z: [9.5, 9.88]}
+              - box: {rect: [-0.55, -17.075, 0.49, 17.075], z: [15.52, 15.88]}
+              - row:
+                  from: [0, -14.895]
+                  to: [0, 14.895]
+                  n: 8
+                  parts: &hospital5
+                    - box: {rect: [-0.07, -0.94, 0.11, 0.94], z: [2.45, 7.38], material: metal}
+                    - ribbon: {across: true, a: [0.06, 0.26], along: [[-0.94, 6.36], [-0.814, 6.87], [-0.47, 7.243], [-0, 7.38], [0.47, 7.243], [0.814, 6.87], [0.94, 6.36]], dz: [0, 0.24], up_to: 7.6}
+                    - box: {rect: [0.1, -0.94, 0.18, 0.94], z: [6.24, 6.38], material: pale}
+                    - box: {rect: [0.1, -0.06, 0.18, 0.06], z: [2.45, 7.38], material: pale}
+                    - box: {rect: [-0.1, -0.84, 0.1, 0.84], z: [10.76, 14.13], material: metal}
+                    - box: {rect: [-0.06, -1.02, 0.27, 1.02], z: [10.62, 10.8]}
+                    - box: {rect: [0.08, -0.045, 0.16, 0.045], z: [10.76, 14.13], material: pale}
+                    - box: {rect: [0.08, -0.84, 0.16, 0.84], z: [13.29, 13.37], material: pale}
+                    - box: {rect: [-0.04, -1.1, 0.27, 1.1], z: [14.28, 14.47]}
+                    - ribbon: {across: true, a: [0, 0.27], along: [[-1.22, 14.39], [0, 14.79], [1.22, 14.39]], dz: [0, 0.2]}
+  - group:
+      about_deg: -1.65
+      parts:
+        - row:
+            from: [93.93, 46.48]
+            to: [93.93, 46.48]
+            n: 1
+            parts:
+              - box: {rect: [-1.52, -16.865, 0, 16.865], z: [0, 15.54]}
+              - box: {rect: [-0.55, -16.865, 0.21, 16.865], z: [1.58, 1.8]}
+              - box: {rect: [-0.55, -16.865, 0.42, 16.865], z: [9.5, 9.88]}
+              - box: {rect: [-0.55, -16.865, 0.49, 16.865], z: [15.52, 15.88]}
+              - row:
+                  from: [0, -14.685]
+                  to: [0, 14.685]
+                  n: 8
+                  parts: *hospital5
+  - row:
+      from: [87.76, -54.4]
+      to: [88.39, -32.1]
+      n: 4
+      parts:
+        - box: {rect: [-1, -0.53, 1, 0.53], z: [17.22, 19.46]}
+        - box: {rect: [-1.18, -0.67, 1.18, 0.67], z: [19.37, 19.73], material: roof}
+  - row:
+      from: [89.58, 32.2]
+      to: [90.23, 54.44]
+      n: 4
+      parts:
+        - box: {rect: [-1, -0.53, 1, 0.53], z: [17.22, 19.46]}
+        - box: {rect: [-1.18, -0.67, 1.18, 0.67], z: [19.37, 19.73], material: roof}
+  - mirror:
+      parts:
+        - row:
+            from: [0, 32.4]
+            to: [0, 62.2]
+            n: 5
+            parts:
+              - box: {rect: [-70.91, -0.64, -69.4, 0.64], z: [17, 19.47]}
+              - box: {rect: [-71.1, -0.77, -69.21, 0.77], z: [19.39, 19.67], material: roof}
+
+  # The quai, with a higher middle range and the three large arches.
+  - group:
+      about_deg: 180
+      parts:
+        - row:
+            from: [76.68, 0.7]
+            to: [76.68, 0.7]
+            n: 1
+            parts:
+              - box: {rect: [-0.82, -11, 0, 11], z: [0, 22.47]}
+              - row:
+                  from: [0, -5.09]
+                  to: [0, 5.09]
+                  n: 3
+                  parts:
+                    - box: {rect: [-0.07, -1.79, 0.11, 1.79], z: [1.6, 8.01], material: metal}
+                    - ribbon: {across: true, a: [0.06, 0.26], along: [[-1.79, 6.21], [-1.55, 7.11], [-0.895, 7.769], [-0, 8.01], [0.895, 7.769], [1.55, 7.11], [1.79, 6.21]], dz: [0, 0.24], up_to: 8.23}
+                    - box: {rect: [0.1, -1.79, 0.18, 1.79], z: [6.09, 6.23], material: pale}
+                    - box: {rect: [0.1, -0.06, 0.18, 0.06], z: [1.6, 8.01], material: pale}
+                    - ribbon: {across: true, a: [0.09, 0.48], along: [[-1.96, 6.24], [-1.811, 7.021], [-1.386, 7.682], [-0.75, 8.125], [-0, 8.28], [0.75, 8.125], [1.386, 7.682], [1.811, 7.021], [1.96, 6.24]], dz: [0, 0.3]}
+                    - box: {rect: [-0.11, -0.95, 0.09, 0.95], z: [10.78, 14.57], material: metal}
+                    - box: {rect: [-0.07, -1.13, 0.26, 1.13], z: [10.64, 10.82]}
+                    - box: {rect: [0.07, -0.045, 0.15, 0.045], z: [10.78, 14.57], material: pale}
+                    - box: {rect: [0.07, -0.95, 0.15, 0.95], z: [13.73, 13.81], material: pale}
+                    - box: {rect: [-0.05, -1.21, 0.26, 1.21], z: [14.72, 14.91]}
+                    - box: {rect: [-0.08, -1.09, 0.1, 1.09], z: [17.1, 21.04], material: metal}
+                    - ribbon: {across: true, a: [0.05, 0.25], along: [[-1.09, 19.94], [-0.944, 20.49], [-0.545, 20.893], [-0, 21.04], [0.545, 20.893], [0.944, 20.49], [1.09, 19.94]], dz: [0, 0.24], up_to: 21.26}
+                    - box: {rect: [0.09, -1.09, 0.17, 1.09], z: [19.82, 19.96], material: pale}
+                    - box: {rect: [0.09, -0.06, 0.17, 0.06], z: [17.1, 21.04], material: pale}
+              - box: {rect: [-0.55, -11, 0.45, 11], z: [9.56, 9.93]}
+              - box: {rect: [-0.55, -11, 0.37, 11], z: [15.56, 15.85]}
+              - box: {rect: [-0.55, -11, 0.43, 11], z: [22.16, 22.58]}
+              - row:
+                  from: [0, -7.65]
+                  to: [0, 7.65]
+                  n: 4
+                  parts:
+                    - box: {rect: [-0.12, -0.46, 0.53, 0.46], z: [0, 9.54]}
+
+  # Each street end has one great window at the stair.
+  - group:
+      about_deg: 90
+      parts:
+        - row:
+            from: [66.85, 45]
+            to: [66.85, 45]
+            n: 1
+            parts: &hospital6
+              - box: {rect: [-0.51, -5.99, 0, 5.99], z: [0, 22.53]}
+              - box: {rect: [-0.05, -1.55, 0.13, 1.55], z: [2.18, 7.74], material: metal}
+              - ribbon: {across: true, a: [0.08, 0.28], along: [[-1.55, 6.16], [-1.342, 6.95], [-0.775, 7.528], [-0, 7.74], [0.775, 7.528], [1.342, 6.95], [1.55, 6.16]], dz: [0, 0.24], up_to: 7.96}
+              - box: {rect: [0.12, -1.55, 0.2, 1.55], z: [6.04, 6.18], material: pale}
+              - box: {rect: [0.12, -0.06, 0.2, 0.06], z: [2.18, 7.74], material: pale}
+              - box: {rect: [-0.05, -1.55, 0.13, 1.55], z: [10.58, 14.65], material: metal}
+              - ribbon: {across: true, a: [0.08, 0.28], along: [[-1.55, 13.07], [-1.342, 13.86], [-0.775, 14.438], [-0, 14.65], [0.775, 14.438], [1.342, 13.86], [1.55, 13.07]], dz: [0, 0.24], up_to: 14.87}
+              - box: {rect: [0.12, -1.55, 0.2, 1.55], z: [12.95, 13.09], material: pale}
+              - box: {rect: [0.12, -0.06, 0.2, 0.06], z: [10.58, 14.65], material: pale}
+              - box: {rect: [-0.05, -1.43, 0.13, 1.43], z: [16.78, 20.91], material: metal}
+              - ribbon: {across: true, a: [0.08, 0.28], along: [[-1.43, 19.46], [-1.238, 20.185], [-0.715, 20.716], [-0, 20.91], [0.715, 20.716], [1.238, 20.185], [1.43, 19.46]], dz: [0, 0.24], up_to: 21.13}
+              - box: {rect: [0.12, -1.43, 0.2, 1.43], z: [19.34, 19.48], material: pale}
+              - box: {rect: [0.12, -0.06, 0.2, 0.06], z: [16.78, 20.91], material: pale}
+              - box: {rect: [-0.55, -6, 0.29, 6], z: [1.66, 2]}
+              - box: {rect: [-0.55, -6, 0.37, 6], z: [9.57, 9.94]}
+              - box: {rect: [-0.55, -6, 0.43, 6], z: [15.55, 15.85]}
+              - box: {rect: [-0.55, -6, 0.49, 6], z: [22.3, 22.74]}
+              - mirror:
+                  parts:
+                    - box: {rect: [-0.37, 5.06, 0.22, 6], z: [0, 22.47]}
+  - box: {rect: [-47.4, 62.97, -42.6, 64.61], z: [24.65, 26.65]}
+  - group:
+      about_deg: 90
+      parts:
+        - row:
+            from: [64.82, -3.35]
+            to: [64.82, -3.35]
+            n: 1
+            parts: *hospital6
+  - box: {rect: [0.95, 60.94, 5.75, 62.58], z: [24.65, 26.65]}
+  - group:
+      about_deg: 90
+      parts:
+        - row:
+            from: [62.74, -51.4]
+            to: [62.74, -51.4]
+            n: 1
+            parts: *hospital6
+  - box: {rect: [49, 58.86, 53.8, 60.5], z: [24.65, 26.65]}
+  - group:
+      about_deg: -90
+      parts:
+        - row:
+            from: [68.58, -47]
+            to: [68.58, -47]
+            n: 1
+            parts: *hospital6
+  - box: {rect: [-49.4, -66.34, -44.6, -64.7], z: [24.65, 26.65]}
+  - group:
+      about_deg: -90
+      parts:
+        - row:
+            from: [66.24, -1.65]
+            to: [66.24, -1.65]
+            n: 1
+            parts: *hospital6
+  - box: {rect: [-4.05, -64, 0.75, -62.36], z: [24.65, 26.65]}
+  - group:
+      about_deg: -90
+      parts:
+        - row:
+            from: [63.99, 45.05]
+            to: [63.99, 45.05]
+            n: 1
+            parts: *hospital6
+  - box: {rect: [42.65, -61.75, 47.45, -60.11], z: [24.65, 26.65]}
+
+  # The one-storey links at the parvis end. Eight arches on rue de la Cité, and the gate on rue d’Arcole.
+  - group:
+      about_deg: -87.9
+      parts:
+        - row:
+            from: [65, 63.75]
+            to: [65, 63.75]
+            n: 1
+            parts:
+              - box: {rect: [-0.83, -15.31, 0, 15.31], z: [0, 8.64]}
+              - row:
+                  from: [0, -13.31]
+                  to: [0, 13.31]
+                  n: 8
+                  parts:
+                    - box: {rect: [-0.07, -1.18, 0.11, 1.18], z: [1.4, 6.4], material: metal}
+                    - ribbon: {across: true, a: [0.06, 0.26], along: [[-1.18, 5.17], [-1.022, 5.785], [-0.59, 6.235], [-0, 6.4], [0.59, 6.235], [1.022, 5.785], [1.18, 5.17]], dz: [0, 0.24], up_to: 6.62}
+                    - box: {rect: [0.1, -1.18, 0.18, 1.18], z: [5.05, 5.19], material: pale}
+                    - box: {rect: [0.1, -0.06, 0.18, 0.06], z: [1.4, 6.4], material: pale}
+                    - ribbon: {across: true, a: [0.09, 0.33], along: [[-1.39, 5.16], [-1.284, 5.707], [-0.983, 6.171], [-0.532, 6.481], [-0, 6.59], [0.532, 6.481], [0.983, 6.171], [1.284, 5.707], [1.39, 5.16]], dz: [0, 0.3]}
+              - box: {rect: [-0.55, -15.31, 0.26, 15.31], z: [1.12, 1.34]}
+              - box: {rect: [-0.55, -15.31, 0.37, 15.31], z: [8.5, 8.86]}
+  - group:
+      about_deg: 87.4
+      parts:
+        - row:
+            from: [65, -71]
+            to: [65, -71]
+            n: 1
+            parts:
+              - box: {rect: [-0.88, -13.7, 0, 13.7], z: [0, 8.68]}
+              - mirror:
+                  parts:
+                    - row:
+                        from: [0, 4.79]
+                        to: [0, 12.02]
+                        n: 3
+                        parts:
+                          - box: {rect: [-0.07, -1.16, 0.11, 1.16], z: [1.82, 6.58], material: metal}
+                          - ribbon: {across: true, a: [0.06, 0.26], along: [[-1.16, 5.4], [-1.005, 5.99], [-0.58, 6.422], [-0, 6.58], [0.58, 6.422], [1.005, 5.99], [1.16, 5.4]], dz: [0, 0.24], up_to: 6.8}
+                          - box: {rect: [0.1, -1.16, 0.18, 1.16], z: [5.28, 5.42], material: pale}
+                          - box: {rect: [0.1, -0.06, 0.18, 0.06], z: [1.82, 6.58], material: pale}
+              - box: {rect: [-0.55, -13.74, 0.38, 13.74], z: [1.12, 1.4]}
+              - box: {rect: [-0.55, -13.74, 0.48, 13.74], z: [8.47, 8.86]}
+              - box: {rect: [0.03, -2.04, 0.21, 2.04], z: [0.22, 8.35], material: metal}
+              - ribbon: {across: true, a: [0.16, 0.36], along: [[-2.04, 6.28], [-1.767, 7.315], [-1.02, 8.073], [-0, 8.35], [1.02, 8.073], [1.767, 7.315], [2.04, 6.28]], dz: [0, 0.24], up_to: 8.57}
+              - box: {rect: [0.2, -2.04, 0.28, 2.04], z: [6.16, 6.3], material: pale}
+              - box: {rect: [0.2, -0.06, 0.28, 0.06], z: [0.22, 8.35], material: pale}
+              - ribbon: {across: true, a: [0.23, 0.62], along: [[-2.23, 6.27], [-2.06, 7.131], [-1.577, 7.861], [-0.853, 8.349], [-0, 8.52], [0.853, 8.349], [1.577, 7.861], [2.06, 7.131], [2.23, 6.27]], dz: [0, 0.34]}
+              - ribbon: {across: true, a: [-0.9, 0.48], along: [[-3.88, 8.73], [0, 10.21], [3.88, 8.73]], dz: [0, 0.2]}
+
+  # Boundary walls and their pierced parapets close all four gaps between the ward ends.
+  - box: {ring: [[-40, 66.15], [-2.46, 64.32], [-2.46, 63.65], [-40, 65.48]], z: [0, 3.68]}
+  - box: {ring: [[-40, 66.19], [-2.46, 64.36], [-2.46, 63.62], [-40, 65.45]], z: [4.32, 4.5]}
+  - row:
+      from: [-40, 65.84]
+      to: [-2.46, 64.01]
+      n: 55
+      parts:
+        - box: {rect: [-0.15, -0.17, 0.15, 0.17], z: [3.64, 4.35]}
+  - box: {ring: [[9, 63.82], [46, 62.1], [46, 61.43], [9, 63.15]], z: [0, 3.68]}
+  - box: {ring: [[9, 63.86], [46, 62.14], [46, 61.4], [9, 63.12]], z: [4.32, 4.5]}
+  - row:
+      from: [9, 63.51]
+      to: [46, 61.79]
+      n: 54
+      parts:
+        - box: {rect: [-0.15, -0.17, 0.15, 0.17], z: [3.64, 4.35]}
+  - box: {ring: [[-41.6, -68.04], [-6.91, -66.1], [-6.91, -65.43], [-41.6, -67.37]], z: [0, 3.68]}
+  - box: {ring: [[-41.6, -68], [-6.91, -66.06], [-6.91, -65.4], [-41.6, -67.34]], z: [4.32, 4.5]}
+  - row:
+      from: [-41.6, -67.73]
+      to: [-6.91, -65.79]
+      n: 51
+      parts:
+        - box: {rect: [-0.15, -0.17, 0.15, 0.17], z: [3.64, 4.35]}
+  - box: {ring: [[3.65, -65.76], [40.13, -63.58], [40.13, -62.91], [3.65, -65.09]], z: [0, 3.68]}
+  - box: {ring: [[3.65, -65.72], [40.13, -63.54], [40.13, -62.88], [3.65, -65.06]], z: [4.32, 4.5]}
+  - row:
+      from: [3.65, -65.45]
+      to: [40.13, -63.27]
+      n: 54
+      parts:
+        - box: {rect: [-0.15, -0.17, 0.15, 0.17], z: [3.64, 4.35]}
+
+  # The backs of the low links and the last walls behind the chapel.
+  - box: {rect: [-65.6, -17, -52.6, -12.6], z: [0, 3.1]}
+  - box: {rect: [-65, 11.2, -52.5, 15.46], z: [0, 3.1]}
+  - box: {rect: [-64.9, -68, -51.2, -66.6], z: [0, 4]}
+  - box: {rect: [-64.8, 65.18, -50.73, 66.88], z: [0, 4]}
+  - box: {rect: [50.15, -62.2, 82.6, -60.9], z: [0, 4]}
+  - box: {rect: [55.3, 59.7, 84.6, 61], z: [0, 4]}
+
+  # Pairs of broad stacks along the two ridges. The spacing changes near each crossing.
+  - row:
+      from: [-64.8, -22.25]
+      to: [-55.1, -22.25]
+      n: 2
+      parts: &hospital7
+        - mirror:
+            parts:
+              - box: {rect: [-0.8, 0.58, 0.8, 3.27], z: [23.72, 26.44]}
+              - box: {rect: [-0.9, 0.48, 0.9, 3.37], z: [26.39, 26.65], material: roof}
+  - row:
+      from: [-37.6, -22.25]
+      to: [-7.4, -22.25]
+      n: 4
+      parts: *hospital7
+  - row:
+      from: [9.9, -22.25]
+      to: [40.2, -22.25]
+      n: 4
+      parts: *hospital7
+  - row:
+      from: [57.9, -22.25]
+      to: [65, -22.25]
+      n: 2
+      parts: *hospital7
+  - row:
+      from: [75.2, -22.25]
+      to: [75.2, -22.25]
+      n: 1
+      parts: *hospital7
+  - row:
+      from: [-64.1, 20.96]
+      to: [-54.5, 20.96]
+      n: 2
+      parts: *hospital7
+  - row:
+      from: [-37, 20.96]
+      to: [-6.4, 20.96]
+      n: 4
+      parts: *hospital7
+  - row:
+      from: [11.1, 20.96]
+      to: [41.55, 20.96]
+      n: 4
+      parts: *hospital7
+  - row:
+      from: [59.55, 20.96]
+      to: [66.5, 20.96]
+      n: 2
+      parts: *hospital7
+  - row:
+      from: [76.6, 20.96]
+      to: [76.6, 20.96]
+      n: 1
+      parts: *hospital7
+  - row:
+      from: [-48.75, -32.6]
+      to: [-44.05, -32.6]
+      n: 2
+      parts:
+        - box: {rect: [-1.15, -0.76, 1.15, 0.76], z: [23.65, 26.69]}
+  - row:
+      from: [-1.6, -32.1]
+      to: [3.1, -32.1]
+      n: 2
+      parts:
+        - box: {rect: [-1.15, -0.76, 1.15, 0.76], z: [23.65, 26.69]}
+  - row:
+      from: [46.01, -31.6]
+      to: [50.71, -31.6]
+      n: 2
+      parts:
+        - box: {rect: [-1.15, -0.76, 1.15, 0.76], z: [23.65, 26.69]}
+  - row:
+      from: [-47.55, 30.9]
+      to: [-42.85, 30.9]
+      n: 2
+      parts:
+        - box: {rect: [-1.15, -0.76, 1.15, 0.76], z: [23.65, 26.69]}
+  - row:
+      from: [0.2, 30.9]
+      to: [4.9, 30.9]
+      n: 2
+      parts:
+        - box: {rect: [-1.15, -0.76, 1.15, 0.76], z: [23.65, 26.69]}
+  - row:
+      from: [48.31, 30.63]
+      to: [53.01, 30.63]
+      n: 2
+      parts:
+        - box: {rect: [-1.15, -0.76, 1.15, 0.76], z: [23.65, 26.69]}
+
+  # The four higher shafts at the front. Two more against the quay.
+  - row:
+      from: [81.8, -17.9]
+      to: [90.1, -17.9]
+      n: 2
+      parts:
+        - box: {rect: [-1.4, -0.78, 1.4, 0.78], z: [23.34, 26.6]}
+  - row:
+      from: [83, 16.75]
+      to: [91.1, 16.75]
+      n: 2
+      parts:
+        - box: {rect: [-1.4, -0.78, 1.4, 0.78], z: [23.34, 26.6]}
+  - row:
+      from: [-73.5, -18.2]
+      to: [-73, 16.4]
+      n: 2
+      parts:
+        - box: {rect: [-1.35, -0.78, 1.35, 0.78], z: [23.34, 26.6]}

@@ -1,0 +1,163 @@
+# Tour Saint-Jacques, bell tower of Saint-Jacques-la-Boucherie (Jean de Felin, Julien Ménart
+# and Jean de Revier, 1509–1523). The base was rebuilt and the tower restored in the 1850s.
+#
+# IGN LiDAR, measured from the median ground in a 15 m radius. The path at the foot is already
+# 2.1 m above that datum. The arcade floor is at 2.5, its shoulders at 8.8 and the ledges above
+# at 12.2 and 13.2. The piers project about 6 m from the axis. The square above narrows from
+# about 8.4 m across to 7.6, with setbacks and ledges at 15.7, 19.4, 25.8, 28.5, 36, 39.4,
+# 45.5 and 49.3 m. Eight projections reach out to 7 m at 53.1. The middle of the roof rises
+# from 53.5 to 54.7 within a balustrade at 54.4. Three corners reach 57.2–57.5 and the fourth,
+# over the stair turret on the north-west, reaches 62.0 m.
+#
+# French Wikipedia, “Tour Saint-Jacques”, for the builders, rebuilding, four arcades, Pascal
+# beneath the vault, Saint James and the evangelists' emblems. The pointed opening, blank lower
+# stages, two registers of paired lights and the turret's bands are read from Panoramax
+# 63bbbd63-da19-4319-a955-ece0ae4c070e.jpg (CC BY-SA 4.0), seen from rue de Rivoli.
+#
+# The recesses, bars, cusps and pinnacles are simplified by eye. The other faces repeat this
+# order where I could not see them. The projections are bare spouts. All figures are stand-ins,
+# including one generic beast for each smaller corner. The floor closes the entire foot to walkers.
+name: Tour Saint-Jacques
+place: [652229.78, 6862192.69]
+axis_deg: 156.86
+ground: 35.97
+clear: 0
+site: [[-7, -7], [7, -7], [7, 7], [-7, 7]]
+stone: cream
+lit: true
+parts:
+  # Raised floor, four great piers and a clear view through the tower past the central pedestal.
+  - box: {rect: [-5.92, -5.92, 5.92, 5.92], z: [0, 2.49]}
+  - box: {rect: [-0.9, -0.9, 0.9, 0.9], z: [2.49, 2.86]}
+  - box: {rect: [-0.68, -0.68, 0.68, 0.68], z: [2.86, 4.24]}
+  - box: {rect: [-0.78, -0.78, 0.78, 0.78], z: [4.24, 4.45]}
+  - figure: {pose: standing, z: 4.45, at: [0, 0], height: 2.48, robe: true, material: stone}
+  - ring:
+      n: 4
+      parts:
+        - box: {ring: [[2.28, 2.28], [5.96, 2.28], [5.96, 4.14], [4.14, 5.96], [2.28, 5.96]], z: [0, 12.24]}
+        - box: {ring: [[2.23, 2.23], [5.99, 2.23], [5.99, 4.22], [4.22, 5.99], [2.23, 5.99]], z: [2.48, 3.04]}
+        - box: {ring: [[2.19, 2.19], [5.98, 2.19], [5.98, 4.2], [4.2, 5.98], [2.19, 5.98]], z: [8.58, 8.85]}
+        - ribbon: {across: true, a: [2.28, 5.85], along: &portal [[-2.28, 8.8], [-2.16, 9.41], [-1.77, 10.1], [-1.08, 10.81], [0, 11.47], [1.08, 10.81], [1.77, 10.1], [2.16, 9.41], [2.28, 8.8]], dz: [0, 0], up_to: 12.26}
+        - ribbon: {across: true, a: [5.82, 5.98], along: *portal, dz: [-0.08, 0.24]}
+        - ribbon: {across: true, a: [5.83, 5.94], along: *portal, dz: [0.34, 0.47]}
+        - mirror:
+            parts:
+              - spindle: {at: [5.84, 2.31], profile: [[2.5, 0.22], [3.05, 0.22], [3.22, 0.14], [8.59, 0.14], [8.83, 0.22]], sides: 8}
+        - box: {rect: [4.1, -2.35, 5.97, 2.35], z: [12.13, 12.31]}
+        - railing: {across: true, a: 5.88, along: [[-2.3, 12.21], [2.3, 12.21]], every: 0.52, post: 0.065, bar: 0.055, chord: 0.15}
+  - box: {rect: [-4.25, -4.25, 4.25, 4.25], z: [11.84, 25.8]}
+  - box: {rect: [-4.38, -4.38, 4.38, 4.38], z: [15.55, 15.78]}
+  - box: {rect: [-4.36, -4.36, 4.36, 4.36], z: [19.25, 19.46]}
+  - box: {rect: [-4.39, -4.39, 4.39, 4.39], z: [25.47, 25.83]}
+  # Two buttresses at right angles to one another at each corner.
+  - ring:
+      n: 4
+      parts:
+        - mirror:
+            parts:
+              - box: {rect: [3.35, 2.32, 5.97, 4.12], z: [12.2, 15.65], roof: taper, cap_rect: [3.35, 2.39, 5.91, 4.26], top: 16.02}
+              - box: {rect: [3.34, 2.39, 5.91, 4.26], z: [15.9, 19.37], roof: taper, cap_rect: [3.34, 2.45, 5.68, 4.12], top: 19.87}
+              - box: {rect: [3.3, 2.45, 5.68, 4.12], z: [19.8, 25.8], roof: taper, cap_rect: [3.3, 2.43, 5.49, 4.09], top: 26.42}
+              - box: {rect: [3.29, 2.43, 5.49, 4.09], z: [26.3, 35.9], roof: taper, cap_rect: [3.29, 2.61, 5, 3.82], top: 36.54}
+              - box: {rect: [3.18, 2.61, 5, 3.82], z: [36.5, 45.46], roof: taper, cap_rect: [3.18, 2.73, 4.59, 3.72], top: 46.18}
+              - box: {rect: [3.11, 2.73, 4.59, 3.72], z: [46.1, 52.89]}
+              - box: {rect: [4.1, 2.37, 5.78, 4.18], z: [25.61, 25.86]}
+              - box: {rect: [3.8, 2.44, 5.8, 4.18], z: [35.79, 36.05]}
+              - box: {rect: [3.7, 2.54, 5.11, 4.03], z: [39.1, 39.42]}
+              - box: {rect: [3.52, 2.63, 4.78, 3.96], z: [49.05, 49.34]}
+              - limb: {from: [3.84, 3.13, 52.94], to: [6.95, 3.16, 53.17], r: [0.39, 0.12], sides: 5}
+  # Bell chamber, cornice and parapet
+  - box: {rect: [-3, -3, 3, 3], z: [25.8, 52.94]}
+  - ring:
+      n: 4
+      parts:
+        - box: {rect: [2.9, -3.08, 3.84, 3.08], z: [25.82, 28.48]}
+        - box: {rect: [2.9, -3.08, 3.84, 3.08], z: [38.02, 39.26]}
+        - box: {rect: [2.9, -3.08, 3.84, 3.08], z: [48.82, 52.93]}
+        - box: {rect: [3.38, -3.8, 4.07, 3.8], z: [28.22, 28.58]}
+        - box: {rect: [3.38, -3.8, 4.07, 3.8], z: [38.98, 39.42]}
+        - box: {rect: [3.38, -3.8, 4.07, 3.8], z: [49.04, 49.39]}
+  - box: {rect: [-4.21, -4.21, 4.21, 4.21], z: [52.75, 53.49]}
+  - box: {rect: [-3.78, -3.78, 3.78, 3.78], z: [53.49, 53.54], roof: pyramid, top: 54.68, roof_material: roof}
+  - ring:
+      n: 4
+      parts:
+        - railing: {across: true, a: 3.82, along: [[-3.85, 53.2], [3.85, 53.2]], every: 0.64, post: 0.07, bar: 0.06, chord: 0.16, height: 1.24}
+  # Little stone hoods over the blank faces and paired ribs to the lower belfry.
+  - ring:
+      n: 4
+      parts:
+        - mirror:
+            parts:
+              - box: {rect: [4.1, 2.28, 4.48, 2.51], z: [19.42, 25.76]}
+              - box: {rect: [5.56, 2.64, 5.8, 3.85], z: [20.24, 20.65]}
+              - box: {rect: [5.58, 2.58, 5.87, 3.9], z: [24.99, 25.2], roof: pyramid, top: 26.55}
+              - spindle: {at: [5.41, 2.67], sides: 5, profile: [[26.23, 0.18], [28.48, 0.18], [28.68, 0.12], [35.34, 0.12], [35.79, 0.19], [36.83, 0]]}
+              - spindle: {at: [5.41, 3.85], sides: 5, profile: [[26.23, 0.18], [28.48, 0.18], [28.68, 0.12], [35.34, 0.12], [35.79, 0.19], [36.83, 0]]}
+              - spindle: {at: [4.21, 2.8], sides: 5, profile: [[49.34, 0.19], [51.72, 0.14], [52.13, 0.24], [53.32, 0.16], [53.89, 0]]}
+        - box: {rect: [3.69, -2.54, 4.13, 2.54], z: [52.12, 52.31]}
+        - ribbon: {across: true, a: [4.21, 4.46], along: [[-2.28, 24.11], [-1.6, 24.42], [-0.8, 24.55], [0, 25.41], [0.8, 24.55], [1.6, 24.42], [2.28, 24.11]], dz: [0, 0.17]}
+  # The stair rises through the fourth corner and carries the highest plinth.
+  - spindle: {at: [4.33, -4.1], sides: 8, profile: [[0, 1.93], [12.2, 1.93], [12.2, 2.04], [12.46, 2.04], [12.63, 1.84], [25.75, 1.84], [26.4, 1.68], [39.4, 1.68], [40, 1.51], [52.74, 1.51], [53.18, 1.73], [54.4, 1.73], [54.52, 1.49], [56.76, 1.49], [57.35, 1.19], [58.1, 0.97]]}
+  - figure: {at: [4.4, -4.12], z: 58.1, height: 3.9, pose: standing, robe: true, material: stone, face_deg: -45}
+  - group:
+      about_deg: [0, 90, 180]
+      parts:
+        - spindle: {at: [3.24, 3.24], sides: 8, profile: [[53.23, 0.83], [54.45, 0.83], [54.64, 0.81], [55.74, 0.69], [55.96, 0.78]]}
+        - figure: {at: [3.24, 3.24], z: 55.96, height: 1.33, pose: lion, face_deg: 45, material: stone}
+  # Two pairs of deeply set lights per face. Forked mullions, smaller pointed heads below
+  # the main arch and a stone lozenge in the space between. Heights in metres above the path datum.
+  - ring:
+      n: 4
+      parts:
+        - box: {rect: [2.91, -0.22, 3.92, 0.22], z: [28.48, 49.17]}
+        - mirror:
+            parts:
+              - box: {rect: [2.95, 2.32, 3.89, 2.83], z: [28.52, 49.11]}
+              - box: {rect: [3.01, 0.22, 3.13, 2.34], z: [28.52, 38.13], material: metal}
+              - box: {rect: [3.01, 0.22, 3.13, 2.34], z: [39.34, 48.91], material: metal}
+              - ribbon: {across: true, a: [3.08, 3.84], along: &lower [[0.2, 35.64], [0.31, 36.28], [0.62, 36.86], [1.27, 37.56], [1.92, 36.86], [2.23, 36.28], [2.34, 35.64]], dz: [0, 0], up_to: 38.08}
+              - ribbon: {across: true, a: [3.08, 3.84], along: &upper [[0.2, 46.44], [0.31, 47.08], [0.62, 47.66], [1.27, 48.36], [1.92, 47.66], [2.23, 47.08], [2.34, 46.44]], dz: [0, 0], up_to: 48.88}
+              - ribbon: {across: true, a: [3.8, 3.98], along: *lower, dz: [-0.08, 0.13]}
+              - ribbon: {across: true, a: [3.8, 3.98], along: *upper, dz: [-0.08, 0.13]}
+              - box: {rect: [3.13, 1.18, 3.66, 1.36], z: [28.53, 35.39]}
+              - box: {rect: [3.13, 1.18, 3.66, 1.36], z: [39.38, 46.19]}
+              - row:
+                  from: [0, 0.74]
+                  to: [0, 1.8]
+                  n: 2
+                  parts:
+                    - ribbon: {across: true, a: [3.43, 3.69], along: [[-0.54, 35.28], [-0.41, 35.74], [0, 36.15], [0.41, 35.74], [0.54, 35.28]], dz: [-0.08, 0.08]}
+                    - ribbon: {across: true, a: [3.43, 3.69], along: [[-0.54, 45.97], [-0.41, 46.54], [0, 46.95], [0.41, 46.54], [0.54, 45.97]], dz: [-0.08, 0.08]}
+              - ribbon: {across: true, a: [3.43, 3.63], along: [[0.76, 36.12], [1.27, 36.81], [1.78, 36.12]], dz: [-0.07, 0.07]}
+              - ribbon: {across: true, a: [3.43, 3.63], along: [[0.76, 46.92], [1.27, 47.61], [1.78, 46.92]], dz: [-0.07, 0.07]}
+              - box: {rect: [3.11, 0.21, 3.51, 2.34], z: [31.63, 31.77]}
+              - box: {rect: [3.11, 0.21, 3.51, 2.34], z: [34.07, 34.21]}
+              - box: {rect: [3.11, 0.21, 3.51, 2.34], z: [42.43, 42.57]}
+              - box: {rect: [3.11, 0.21, 3.51, 2.34], z: [44.87, 45.01]}
+              # Upright shafts on the buttresses, each ending in a small faceted pinnacle.
+              - spindle: {at: [5.26, 3.21], sides: 6, profile: [[26.38, 0.31], [27.1, 0.34], [27.45, 0.23], [34.91, 0.23], [35.12, 0.35], [35.46, 0.35], [35.97, 0.18], [37.49, 0]]}
+              - spindle: {at: [4.92, 3.21], sides: 6, profile: [[36.28, 0.31], [38.9, 0.27], [39.37, 0.36], [39.62, 0.21], [45.37, 0.21], [45.57, 0.32], [46.65, 0]]}
+              - spindle: {at: [4.52, 3.21], sides: 6, profile: [[46.1, 0.28], [48.89, 0.23], [49.34, 0.31], [51.89, 0.22], [52.33, 0.34], [53.29, 0.31], [53.58, 0.21], [54.21, 0.08], [54.44, 0]]}
+              - box: {rect: [4.22, 1.23, 4.29, 1.67], z: [20.68, 23.8], material: metal}
+              - box: {rect: [4.19, 1.09, 4.41, 1.81], z: [23.8, 23.98], roof: pyramid, top: 24.62}
+        - row:
+            from: [0, -2.25]
+            to: [0, 2.25]
+            n: 6
+            parts:
+              - box: {rect: [3.78, -0.17, 4.05, 0.17], z: [52.2, 52.81], roof: taper, cap_rect: [3.77, -0.26, 4.24, 0.26], top: 52.95}
+  # Bands following the stair. A narrow opening at each turn.
+  - spindle: {at: [4.33, -4.1], sides: 8, profile: [[15.44, 1.83], [15.61, 1.97], [15.78, 1.97], [15.88, 1.83]]}
+  - spindle: {at: [4.33, -4.1], sides: 8, profile: [[19.2, 1.83], [19.34, 1.97], [19.55, 1.97], [19.64, 1.83]]}
+  - spindle: {at: [4.33, -4.1], sides: 8, profile: [[28.17, 1.67], [28.4, 1.81], [28.6, 1.81], [28.71, 1.67]]}
+  - spindle: {at: [4.33, -4.1], sides: 8, profile: [[35.64, 1.67], [35.98, 1.82], [36.13, 1.82], [36.3, 1.67]]}
+  - spindle: {at: [4.33, -4.1], sides: 8, profile: [[45.17, 1.5], [45.4, 1.65], [45.6, 1.65], [45.7, 1.5]]}
+  - box: {rect: [6.13, -4.33, 6.21, -3.87], z: [3.32, 5.6], material: wood}
+  - box: {rect: [6.13, -4.26, 6.2, -3.94], z: [16.54, 17.69], material: metal}
+  - box: {rect: [6.13, -4.26, 6.2, -3.94], z: [21.64, 22.79], material: metal}
+  - box: {rect: [5.97, -4.26, 6.04, -3.94], z: [30.64, 31.79], material: metal}
+  - box: {rect: [5.97, -4.26, 6.04, -3.94], z: [37.24, 38.39], material: metal}
+  - box: {rect: [5.8, -4.26, 5.87, -3.94], z: [41.64, 42.79], material: metal}
+  - box: {rect: [5.8, -4.26, 5.87, -3.94], z: [47.34, 48.49], material: metal}

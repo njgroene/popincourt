@@ -1,0 +1,69 @@
+# Petit-Pont – Cardinal Lustiger. Michal and Gariel, built 1852–53.
+# IGN LiDAR HD gives a = 6 to 36 on the classified deck, +0.20 m at the crown
+# above 35.96 m. The stone copings stand near c = -12.6 and +7.8, 1.2–1.5 m up.
+# AFGC, Petit Pont à Paris (history-heritage/petit-pont-a-paris/), specifies a
+# 32 m circular stone arch lowered to 1/10, 12 m road and two 4 m pavements.
+# Its account also says 31 m, as does M. Drogue, Ponts et quais de Paris p. 107.
+# The model uses the technical entry, 32 m with 3.2 m rise. Histoires de Paris,
+# Les parapets des ponts, and Panoramax 622f111e-5a3f-4699-b767-a3ba98b979db.jpg
+# (CC BY-SA 4.0), looking back from the island, show the solid parapet.
+# Ring depth, coping courses and buried abutment lengths are estimates.
+# The nearby stairs start outside the bridge, along the quay walls.
+# Lamp positions from the local Ville de Paris public lighting register, rounded.
+# 5.5 and 3.85 m supports, 5.5 assumed where unspecified. Lanterns are plain substitutes.
+# Way 78328159. From the west, a runs along the OSM frame and c to the left.
+# The walk retains the survey heights. Widths follow the long edges clear of the rails.
+bridge: Petit-Pont - Cardinal Lustiger
+ground: 35.96
+stone: white
+lit: true
+walk:
+  - {along: [[-5, -0.01], [-1, 0.02], [3, 0.05], [6, 0.12], [17, 0.179]], c: [-12.399, 7.275]}
+  - {along: [[17, 0.179], [21, 0.2], [36, -0.02], [39, -0.07]], c: [-12.113, 7.561]}
+parts:
+  # Below grade the masonry uses ribbons and pale cutwaters. A stone box would start at bank level.
+  - group:
+      about_deg: 0.745
+      parts:
+        - row:
+            from: [0, -2.64]
+            to: [0, -2.64]
+            n: 1
+            parts:
+              - ribbon: {along: [[-5, -0.01], [-1, 0.02], [3, 0.05], [6, 0.12], [21, 0.2], [36, -0.02], [39, -0.07]], c: [-10.48, 10.48], dz: [-0.66, -0.02]}
+              - mirror:
+                  parts:
+                    - ribbon: {along: [[-5, -0.01], [-1, 0.02], [3, 0.05], [6, 0.12], [21, 0.2], [36, -0.02], [39, -0.07]], c: [6, 10.355], dz: [-0.025, 0.115], material: pale}
+                    - ribbon: {along: [[-5, -0.01], [-1, 0.02], [3, 0.05], [6, 0.12], [21, 0.2], [36, -0.02], [39, -0.07]], c: [10.2, 10.555], dz: [-0.48, 0.155]}
+                    - ribbon: {along: [[-5, -0.01], [-1, 0.02], [3, 0.05], [6, 0.12], [21, 0.2], [36, -0.02], [39, -0.07]], c: [10.23, 10.64], dz: [-0.24, -0.095], material: pale}
+                    - ribbon: {along: [[-5, -0.01], [-1, 0.02], [3, 0.05], [6, 0.12], [21, 0.2], [36, -0.02], [39, -0.07]], c: [10.29, 10.505], dz: [0.154, 0.222], material: pale}
+              - ribbon: {along: [[-5, 0], [4.59, 0]], c: [-10.03, 10.03], dz: [-11, -0.23]}
+              - ribbon: {along: [[36.59, 0], [42.4, 0]], c: [-10.03, 10.03], dz: [-11, -0.29]}
+              # Masonry vault, projecting arch rings and keystones.
+              - ribbon: {along: [[4.59, -4.582], [6.19, -3.954], [7.79, -3.4], [9.39, -2.918], [10.99, -2.505], [12.59, -2.159], [14.19, -1.877], [15.79, -1.66], [17.39, -1.505], [18.99, -1.413], [20.59, -1.382], [22.19, -1.413], [23.79, -1.505], [25.39, -1.66], [26.99, -1.877], [28.59, -2.159], [30.19, -2.505], [31.79, -2.918], [33.39, -3.4], [34.99, -3.954], [36.59, -4.582]], c: [-10.03, 10.03], dz: [0, 0], up_to: -0.27}
+              - mirror:
+                  parts:
+                    - ribbon: {along: [[4.59, -4.582], [6.19, -3.954], [7.79, -3.4], [9.39, -2.918], [10.99, -2.505], [12.59, -2.159], [14.19, -1.877], [15.79, -1.66], [17.39, -1.505], [18.99, -1.413], [20.59, -1.382], [22.19, -1.413], [23.79, -1.505], [25.39, -1.66], [26.99, -1.877], [28.59, -2.159], [30.19, -2.505], [31.79, -2.918], [33.39, -3.4], [34.99, -3.954], [36.59, -4.582]], c: [9.99, 10.145], dz: [0.012, 0.98], material: pale}
+                    - ribbon: {along: [[4.232, -3.67], [5.85, -3.035], [7.488, -2.468], [9.126, -1.974], [10.764, -1.552], [12.401, -1.197], [14.039, -0.909], [15.677, -0.687], [17.315, -0.528], [18.952, -0.434], [20.59, -0.402], [22.228, -0.434], [23.865, -0.528], [25.503, -0.687], [27.141, -0.909], [28.779, -1.197], [30.416, -1.552], [32.054, -1.974], [33.692, -2.468], [35.33, -3.035], [36.948, -3.67]], c: [9.925, 10.19], dz: [-0.065, 0.07]}
+                    - ribbon: {along: [[20.26, 0], [20.92, 0]], c: [10.01, 10.24], dz: [-1.437, -0.282]}
+              - mirror:
+                  parts:
+                    - ribbon: {along: [[4.6, 0.087], [6, 0.12], [21, 0.2], [36, -0.02], [36.6, -0.03]], c: [10.02, 10.46], dz: [0.136, 1.063]}
+                    - ribbon: {along: [[4.6, 0.087], [6, 0.12], [21, 0.2], [36, -0.02], [36.6, -0.03]], c: [9.96, 10.52], dz: [1.06, 1.223], material: pale}
+                    - box: {rect: [4.235, 9.925, 4.965, 10.55], z: [0.212, 1.372]}
+                    - box: {rect: [4.21, 9.885, 4.99, 10.595], z: [1.367, 1.477], material: pale}
+                    - box: {rect: [36.235, 9.925, 36.965, 10.55], z: [0.095, 1.255]}
+                    - box: {rect: [36.21, 9.885, 36.99, 10.595], z: [1.25, 1.36], material: pale}
+              # Standards and lanterns. Heights are relative to the deck here.
+              - spindle: {at: [5.452, 6.569], sides: 8, material: metal, profile: [[0.087, 0.215], [0.387, 0.215], [0.457, 0.153], [1.047, 0.141], [1.197, 0.097], [5.527, 0.065], [5.607, 0.139], [5.707, 0.132]]}
+              - limb: {from: [5.452, 6.569, 5.707], to: [5.452, 6.569, 6.252], r: [0.145, 0.257], sides: 6, material: lamp}
+              - spindle: {at: [5.452, 6.569], sides: 6, material: metal, profile: [[6.237, 0.284], [6.297, 0.284], [6.457, 0.065], [6.567, 0.026]]}
+              - spindle: {at: [34.284, -6.506], sides: 8, material: metal, profile: [[-0.015, 0.215], [0.285, 0.215], [0.355, 0.153], [0.945, 0.141], [1.095, 0.097], [3.775, 0.065], [3.855, 0.139], [3.955, 0.132]]}
+              - limb: {from: [34.284, -6.506, 3.955], to: [34.284, -6.506, 4.5], r: [0.145, 0.257], sides: 6, material: lamp}
+              - spindle: {at: [34.284, -6.506], sides: 6, material: metal, profile: [[4.485, 0.284], [4.545, 0.284], [4.705, 0.065], [4.815, 0.026]]}
+              - spindle: {at: [36.255, 6.669], sides: 8, material: metal, profile: [[-0.044, 0.215], [0.256, 0.215], [0.326, 0.153], [0.916, 0.141], [1.066, 0.097], [5.396, 0.065], [5.476, 0.139], [5.576, 0.132]]}
+              - limb: {from: [36.255, 6.669, 5.576], to: [36.255, 6.669, 6.121], r: [0.145, 0.257], sides: 6, material: lamp}
+              - spindle: {at: [36.255, 6.669], sides: 6, material: metal, profile: [[6.106, 0.284], [6.166, 0.284], [6.326, 0.065], [6.436, 0.026]]}
+              - spindle: {at: [5.481, -6.532], sides: 8, material: metal, profile: [[0.088, 0.215], [0.388, 0.215], [0.458, 0.153], [1.048, 0.141], [1.198, 0.097], [5.528, 0.065], [5.608, 0.139], [5.708, 0.132]]}
+              - limb: {from: [5.481, -6.532, 5.708], to: [5.481, -6.532, 6.253], r: [0.145, 0.257], sides: 6, material: lamp}
+              - spindle: {at: [5.481, -6.532], sides: 6, material: metal, profile: [[6.238, 0.284], [6.298, 0.284], [6.458, 0.065], [6.568, 0.026]]}

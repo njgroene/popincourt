@@ -1,0 +1,628 @@
+# Cathédrale Notre-Dame de Paris, on the Île de la Cité. Begun in 1163, with work on the chevet
+# continuing into the 14th century. The first master builders are unknown. Jean de Chelles and
+# Pierre de Montreuil worked on the transepts in the 13th century. Lassus and Viollet-le-Duc
+# restored the church and built the sacristy in the 19th. The roof and Viollet-le-Duc's flèche
+# are drawn here as rebuilt after the fire of 15 April 2019.
+#
+# Measured from the IGN LiDAR, heights above 34.43 m. The fronts of the four west piers come
+# to a = 67 to 68, at c about -20, -6, 8 and 21. The ledges across the front are at 16.9,
+# 21.3, 35.6 and 44.7 m, the top rail at about 47. The two towers stand some 27.5 m apart
+# on centres at a = 57.7. Their upper cornices are at 65 to 66 m, the parapets near 67.1,
+# the low pyramids reach 69.3 and the two stair heads reach 71.2.
+#
+# The high vessel runs between c about -6.3 and 8. The crossing is near [-3.35, 0.85].
+# The chapel roofs reach c = -23.5 and 25.3, rising inwards from 12 to 15.5 m. The galleries
+# behind stand at 22.1 m in the nave and 21.5 in the choir. The upper string course is at 33.4.
+# Seven flights on either side of the nave, 5.7 m apart, climb from about 23 m on the south
+# and 26 on the north to 31.5 at the wall. The north pinnacles rise to about 31, the south to 26.
+# The choir flights reach 30 m. The outer chapels turn about [-42.8, 0.5] at a radius of 24.4 m,
+# with four long flights and shorter struts between. Two low links at 6.4 to 7.1 m lead south
+# to the sacristy, with roofs at 8.3, 11.6 to 13 and 13.4 to 20 m and a small spire to about 20.
+#
+# The flight caught the works. There are shallow covers to 40.8 and 41 m above nave and choir,
+# a hollow at the crossing, staging up to 52 m at the transept, platforms across the aisles and
+# cranes over the chevet and parvis. None of those heights is taken for the finished roof.
+#
+# From Notre-Dame's own accounts at notredamedeparis.fr, under Architecture, Les architectes,
+# Plans et élévations, Façade occidentale and Architecture extérieure give the builders, order of
+# the front, three unequal portals, royal gallery and roses (9.6 m west, about 13 m across the
+# transept). La charpente gives lead covering, 55 degrees and about 10 m of rise. I put the ridge
+# at 45 m by adding 9.8 m to the estimated 35.2 m wall head. La flèche gives the octagonal foot
+# and 96 m to the top. Le trésor describes the sacristy. The paired openings of the towers and
+# four lights of the chapel windows follow the descriptions in Cathédrale Notre-Dame de Paris
+# on French Wikipedia.
+# Two Panoramax views looked at only as reference, both CC BY-SA 4.0, from rue du Cloître-Notre-Dame.
+# 4112a519-88e9-46e7-893d-02aae2dac3f7.jpg shows the chapel sills, pointed hoods and mullions.
+# e70f073d-87ed-48e7-a384-819abbdbfe71.jpg shows the pinnacles and ribs at the chevet.
+#
+# Guesses include the depth and curves of the portal orders, window divisions, folds of the
+# belfry louvres, parapet spacing, details of the gables under scaffolding, the stages and ribs
+# of the spire, and the sacristy doors and windows. I regularised the bay spacing, the angles
+# round the apse and the two transept ends. The undersides of the flights are drawn by eye.
+# The roses are plain discs, the niches empty, the tympana plain and the finial a bead.
+# a points out to the parvis and c towards the river. The portals are recessed up to closed
+# doors. The two links enclose a little court with no public way through it.
+match: Cathédrale Notre-Dame
+replace: true
+origin: [652298.77, 6861637.48]
+axis_deg: 154
+ground: 34.43
+stone: cream
+# The three extra strips across the portals, and the sacristy beside the choir.
+site:
+  - [[63, -22], [68, -22], [68, 23], [63, 23]]
+  # the worksite's huts by the river (IGN BATIMENT0000002496152967, 374 m2, 7.8 m), there while the cathedral was
+  # being rebuilt: the footprint gives way and nothing is drawn in its place, the garden is the square's again
+  - [[-22.5, 73.9], [4.2, 71.8], [2.9, 54.7], [-23.8, 56.7]]
+  - [[-15, 29], [-15, 46], [-28, 46], [-28, 54], [-41, 54], [-41, 46], [-46, 46], [-46, 33], [-40, 33], [-40, 24], [-20, 24], [-20, 29]]
+parts:
+  # The high roof. The lead rolls over the ridge and a narrow crest stands on it.
+  - box: {rect: [-42.8, -6.25, 57, 7.95], z: [0, 35.2], roof: gable, top: 45, roof_material: roof}
+  - box: {rect: [-42.9, 0.7, 57.1, 1], z: [44.8, 45.75], material: metal}
+  - box: {rect: [-10.45, -21.52, 3.75, 23.12], z: [0, 35.25], roof: gable, top: 45, roof_material: roof}
+  - box: {rect: [-3.5, -23.68, -3.2, 25.28], z: [44.85, 45.8], material: metal}
+  - spindle: {at: [-42.8, 0.85], sides: 10, profile: [[0, 7.1], [34.4, 7.1], [34.65, 7.45], [35.2, 7.45]]}
+  - spindle: {at: [-42.8, 0.85], sides: 10, profile: [[35.2, 7.14], [45, 0]], material: roof}
+
+  # The two aisles and the chapels against them. The choir bends back a little to the north.
+  - box: {rect: [3.7, -12.45, 50.2, 14.15], z: [0, 22.1], roof_material: roof}
+  - box: {rect: [3.6, -23.45, 50.4, -12.3], z: [0, 12.65], roof: taper, cap_rect: [3.6, -12.3, 50.4, -12.3], top: 15.65, roof_material: roof}
+  - box: {rect: [3.6, 14, 50.4, 25.25], z: [0, 11.85], roof: taper, cap_rect: [3.6, 14, 50.4, 14], top: 15.25, roof_material: roof}
+  - box: {rect: [-42.85, -12.7, -10.3, 13.9], z: [0, 21.54], roof_material: roof}
+  - box: {rect: [-42.85, -23.9, -10.3, -12.5], z: [0, 12.2], roof: taper, cap_rect: [-42.85, -12.5, -10.3, -12.5], top: 15.35, roof_material: roof}
+  - box: {rect: [-42.85, 13.8, -10.3, 24.9], z: [0, 12.1], roof: taper, cap_rect: [-42.85, 13.8, -10.3, 13.8], top: 15.35, roof_material: roof}
+  # Half-round east end. Only the half beyond the straight walls is drawn at the low levels.
+  - box:
+      ring: [[-42.8, -23.9], [-47.87, -23.37], [-52.72, -21.79], [-57.14, -19.24], [-60.93, -15.83], [-63.93, -11.7], [-66.01, -7.04], [-67.07, -2.05], [-67.07, 3.05], [-66.01, 8.04], [-63.93, 12.7], [-60.93, 16.83], [-57.14, 20.24], [-52.72, 22.79], [-47.87, 24.37], [-42.8, 24.9]]
+      z: [0, 11.55]
+      roof: taper
+      cap: [[-42.8, -12.5], [-45.5, -12.22], [-48.09, -11.38], [-50.44, -10.02], [-52.46, -8.2], [-54.06, -6], [-55.16, -3.52], [-55.73, -0.86], [-55.73, 1.86], [-55.16, 4.52], [-54.06, 7], [-52.46, 9.2], [-50.44, 11.02], [-48.09, 12.38], [-45.5, 13.22], [-42.8, 13.5]]
+      top: 13.25
+      roof_material: roof
+  - spindle: {at: [-42.8, 0.5], sides: 20, profile: [[0, 13.05], [21.1, 13.05], [21.5, 13.25]]}
+
+  # The sacristy. Two low walks back to the church enclose a small court.
+  - box: {rect: [-24.05, 24.6, -19.2, 35.05], z: [0, 6.35], roof: gable, top: 7.15, roof_material: roof, walls: bays}
+  - box: {rect: [-35.63, 24.65, -30.4, 35.15], z: [0, 6.35], roof: gable, top: 7.15, roof_material: roof, walls: bays}
+  - box: {rect: [-23.94, 30.15, -14.47, 45.4], z: [0, 8.35], walls: bays, roof_material: roof}
+  - box: {rect: [-43.7, 34.5, -23.3, 45.8], z: [0, 11.63], roof: taper, cap_rect: [-37.95, 39.9, -29, 40.55], top: 12.98, roof_material: roof, walls: bays}
+  - box: {rect: [-38.15, 39.6, -28.6, 52.24], z: [0, 13.4], roof: taper, cap_rect: [-33.37, 44, -33.37, 48], top: 19.98, roof_material: roof, walls: bays}
+  - box: {rect: [-38.6, 51.98, -28.15, 52.55], z: [0, 14.1]}
+  - row:
+      from: [-38.1, 52.45]
+      to: [-28.65, 52.45]
+      n: 2
+      parts:
+        - box: {rect: [-0.52, -0.95, 0.52, 1.05], z: [0, 14.6], roof: pyramid, top: 15.85}
+  - spindle: {at: [-22.4, 44.65], sides: 8, profile: [[0, 1.4], [13.7, 1.4], [14.2, 1.6]]}
+  - spindle: {at: [-22.4, 44.65], sides: 8, profile: [[14.2, 1.55], [19.9, 0]], material: roof}
+
+  # Narrow windows and string courses on the river front of the treasury.
+  - box: {rect: [-38.8, 52.32, -28, 52.81], z: [13.82, 14.27]}
+  - box: {rect: [-38.75, 52.44, -28.15, 52.9], z: [5.06, 5.41]}
+  - row:
+      from: [-36.29, 52.5]
+      to: [-30.46, 52.5]
+      n: 3
+      parts:
+        - box: {rect: [-1.05, -0.02, 1.05, 0.21], z: [6.25, 12.06], material: metal}
+        - box: {rect: [-0.09, 0.16, 0.09, 0.37], z: [6.22, 10.77]}
+        - ribbon: {c: [0.18, 0.44], along: [[-1.11, 10.46], [-0.88, 11.28], [0, 12.39], [0.88, 11.28], [1.11, 10.46]], up_to: 12.71}
+        - box: {rect: [-1.21, -0.05, 1.21, 0.47], z: [5.99, 6.29]}
+        - box: {rect: [-0.64, -0.06, 0.64, 0.27], z: [1.47, 4.12], material: bronze}
+  - row:
+      from: [-43.37, 45.72]
+      to: [-23.61, 45.72]
+      n: 5
+      parts:
+        - box: {rect: [-0.35, -0.34, 0.35, 0.8], z: [0, 9.16], roof: pyramid, top: 10.08}
+  - box: {rect: [-43.9, 45.58, -23.06, 46.08], z: [9.07, 9.54]}
+  - box: {rect: [-23.82, 45.27, -14.27, 45.75], z: [8.14, 8.59]}
+  - box: {rect: [-15.62, 36.87, -13.91, 40.1], z: [0, 9.77], roof: pyramid, top: 10.38}
+  - box: {rect: [-14.04, 37.6, -13.78, 39.38], z: [0, 4.65], material: wood}
+  - limb: {from: [-14, 38.49, 4.62], to: [-13.78, 38.49, 4.62], r: 0.89, sides: 12, material: wood}
+
+  # The westwork. The wall stops short of the portal mouths. Above the rose the middle is open.
+  - box: {rect: [49.3, -20.85, 63.25, 22.55], z: [0, 17]}
+  - box: {rect: [49.25, -20.84, 65.1, 22.54], z: [16.95, 35.45]}
+  - row:
+      from: [57.7, -12.9]
+      to: [57.7, 14.6]
+      n: 2
+      parts:
+        - box: {rect: [-8.35, -7.75, 7.15, 7.75], z: [35.4, 44.6]}
+        - box: {rect: [-8.85, -8.2, 8, 8.2], z: [44.35, 44.9]}
+        - box: {rect: [-6.6, -6.85, 6.6, 6.85], z: [44.88, 65.4]}
+        - box: {rect: [-7.2, -7.62, 7.2, 7.62], z: [65.3, 66.15]}
+        - box: {rect: [-5.65, -5.95, 5.65, 5.95], z: [66.15, 66.9], roof: pyramid, top: 69.25, roof_material: roof}
+  - box: {rect: [63, -21.95, 65.95, 23.65], z: [44.45, 44.98]}
+  - box: {rect: [49.35, -5.2, 51.45, 6.9], z: [44.26, 44.85]}
+
+  # Four projecting piers and their returns along the flanks of the towers.
+  - row:
+      from: [0, 0.85]
+      to: [0, 0.85]
+      n: 1
+      parts:
+        - mirror:
+            parts:
+              - row:
+                  from: [0, 7.05]
+                  to: [0, 20.65]
+                  n: 2
+                  parts:
+                    - box: {rect: [62.9, -1.35, 67.65, 1.35], z: [0, 5.7]}
+                    - box: {rect: [63, -1.47, 67.8, 1.47], z: [5.65, 6.05]}
+                    - box: {rect: [63, -1.14, 67.32, 1.14], z: [6, 16.95]}
+                    - spindle: {at: [67.27, 0], sides: 6, profile: [[6, 0.31], [6.42, 0.37], [12.4, 0.24], [12.85, 0.43], [14.75, 0]]}
+                    - box: {rect: [64.5, -1.05, 66.93, 1.05], z: [21, 35.6]}
+                    - box: {rect: [64.7, -1.22, 67.05, 1.22], z: [25.9, 26.35]}
+                    - spindle: {at: [66.87, 0], sides: 6, profile: [[26.31, 0.4], [26.83, 0.33], [32.29, 0.24], [32.75, 0.42], [34.85, 0]]}
+                    - box: {rect: [64.6, -0.88, 66.3, 0.88], z: [35.55, 44.65]}
+                    - box: {rect: [64.6, -1.06, 66.55, 1.06], z: [41.65, 42.12]}
+                    - box: {rect: [64.4, -1.33, 67.15, 1.33], z: [44.5, 45.7]}
+                    - box: {rect: [64.35, -1.46, 67.34, 1.46], z: [45.55, 45.98]}
+              - row:
+                  from: [50.75, 0]
+                  to: [62.8, 0]
+                  n: 2
+                  parts:
+                    - box: {rect: [-1.25, 21, 1.25, 24.7], z: [0, 26.1]}
+                    - box: {rect: [-1.36, 21, 1.36, 24.85], z: [25.85, 26.28]}
+                    - box: {rect: [-1.12, 21.3, 1.12, 23.88], z: [26.24, 35.6]}
+                    - box: {rect: [-1.01, 21.45, 1.01, 23.55], z: [35.55, 44.75]}
+                    - box: {rect: [-1.22, 21.4, 1.22, 23.95], z: [44.5, 45.9]}
+              - spindle: {at: [56.45, 21.3], sides: 8, profile: [[0, 2.4], [25.8, 2.4], [26.25, 2.55], [26.5, 2], [35.3, 2], [35.7, 2.25], [36, 1.6], [44.75, 1.6]]}
+
+  # Portal of the Last Judgement. Each order recedes to a second, narrower pointed arch.
+  - row:
+      from: [0, 0.85]
+      to: [0, 0.85]
+      n: 1
+      parts:
+        - box: {rect: [63.12, -3.58, 63.48, 3.58], z: [0, 6.6], material: bronze}
+        - box: {rect: [63.28, -0.25, 64.07, 0.25], z: [0, 6.9]}
+        - box: {rect: [63.2, -3.65, 63.83, 3.65], z: [6.45, 6.9]}
+        - box: {rect: [63.2, -3.5, 63.59, 3.5], z: [6.92, 11.6], material: pale}
+        - box: {rect: [63.28, -3.38, 63.75, 3.38], z: [8.44, 8.66]}
+        - mirror:
+            parts:
+              - box: {rect: [63.08, 3.24, 64.33, 5.95], z: [0, 6.9]}
+              - box: {rect: [64.3, 3.86, 65.07, 5.95], z: [0, 6.9]}
+              - box: {rect: [65, 4.5, 65.85, 5.95], z: [0, 6.9]}
+              - box: {rect: [65.8, 5.13, 66.62, 5.95], z: [0, 6.9]}
+              - row:
+                  from: [64.29, 3.24]
+                  to: [66.58, 5.13]
+                  n: 4
+                  parts:
+                    - spindle: {sides: 8, profile: [[0, 0.23], [1.15, 0.23], [1.42, 0.155], [6.45, 0.155], [6.65, 0.26], [6.9, 0.26]], material: pale}
+        - ribbon: {across: true, a: [63.24, 64.34], along: [[-5.93, 6.8], [-3.23, 6.8], [-3.1, 8.25], [-2.4, 9.8], [-1.35, 11.1], [0, 12.15], [1.35, 11.1], [2.4, 9.8], [3.1, 8.25], [3.23, 6.8], [5.93, 6.8]], dz: [0, 0], up_to: 17}
+        - ribbon: {across: true, a: [64.3, 65.1], along: [[-5.93, 6.8], [-3.85, 6.8], [-3.65, 8.45], [-2.93, 10.25], [-1.5, 11.95], [0, 13.17], [1.5, 11.95], [2.93, 10.25], [3.65, 8.45], [3.85, 6.8], [5.93, 6.8]], dz: [0, 0], up_to: 17}
+        - ribbon: {across: true, a: [65.05, 65.86], along: [[-5.93, 6.8], [-4.5, 6.8], [-4.26, 8.75], [-3.38, 10.86], [-1.83, 12.76], [0, 14.15], [1.83, 12.76], [3.38, 10.86], [4.26, 8.75], [4.5, 6.8], [5.93, 6.8]], dz: [0, 0], up_to: 17}
+        - ribbon: {across: true, a: [65.8, 66.61], along: [[-5.93, 6.8], [-5.13, 6.8], [-4.84, 9.15], [-3.9, 11.47], [-2.1, 13.5], [0, 15.18], [2.1, 13.5], [3.9, 11.47], [4.84, 9.15], [5.13, 6.8], [5.93, 6.8]], dz: [0, 0], up_to: 17}
+        - ribbon: {across: true, a: [66.57, 66.91], along: [[-5.3, 6.87], [-5.01, 9.23], [-4.04, 11.56], [-2.18, 13.68], [0, 15.38], [2.18, 13.68], [4.04, 11.56], [5.01, 9.23], [5.3, 6.87]], dz: [-0.12, 0.32], material: pale}
+
+  # The Virgin and Saint Anne. Narrower doors with a trumeau and a plain tympanum.
+  - row:
+      from: [0, -13]
+      to: [0, 14.7]
+      n: 2
+      parts: &side_portal
+        - box: {rect: [63.1, -3.16, 63.48, 3.16], z: [0, 5.95], material: bronze}
+        - box: {rect: [63.29, -0.21, 64.05, 0.21], z: [0, 6.05]}
+        - box: {rect: [63.15, -3.3, 63.82, 3.3], z: [5.85, 6.26]}
+        - box: {rect: [63.2, -3.1, 63.56, 3.1], z: [6.25, 10.7], material: pale}
+        - box: {rect: [63.25, -3.1, 63.75, 3.1], z: [7.85, 8.05]}
+        - mirror:
+            parts:
+              - box: {rect: [63.2, 2.92, 64.4, 5.7], z: [0, 6.3]}
+              - box: {rect: [64.35, 3.66, 65.37, 5.7], z: [0, 6.3]}
+              - box: {rect: [65.3, 4.43, 66.32, 5.7], z: [0, 6.3]}
+              - row:
+                  from: [64.38, 2.93]
+                  to: [66.28, 4.43]
+                  n: 3
+                  parts:
+                    - spindle: {sides: 8, profile: [[0, 0.23], [1.1, 0.23], [1.42, 0.16], [5.88, 0.16], [6.08, 0.28], [6.3, 0.28]], material: pale}
+        - ribbon: {across: true, a: [63.2, 64.41], along: [[-5.7, 6.2], [-2.93, 6.2], [-2.74, 7.68], [-2.2, 9.05], [-1.19, 10.25], [0, 11.15], [1.19, 10.25], [2.2, 9.05], [2.74, 7.68], [2.93, 6.2], [5.7, 6.2]], dz: [0, 0], up_to: 17}
+        - ribbon: {across: true, a: [64.39, 65.38], along: [[-5.7, 6.2], [-3.66, 6.2], [-3.49, 8.05], [-2.74, 9.65], [-1.55, 11.13], [0, 12.35], [1.55, 11.13], [2.74, 9.65], [3.49, 8.05], [3.66, 6.2], [5.7, 6.2]], dz: [0, 0], up_to: 17}
+        - ribbon: {across: true, a: [65.33, 66.33], along: [[-5.7, 6.2], [-4.43, 6.2], [-4.18, 8.27], [-3.3, 10.32], [-1.8, 12.12], [0, 13.55], [1.8, 12.12], [3.3, 10.32], [4.18, 8.27], [4.43, 6.2], [5.7, 6.2]], dz: [0, 0], up_to: 17}
+        - ribbon: {across: true, a: [66.27, 66.62], along: [[-4.58, 6.25], [-4.33, 8.35], [-3.44, 10.44], [-1.87, 12.27], [0, 13.76], [1.87, 12.27], [3.44, 10.44], [4.33, 8.35], [4.58, 6.25]], dz: [-0.11, 0.3], material: pale}
+
+  # Twenty-eight empty niches under the terrace of the Virgin.
+  - box: {rect: [64.9, -21.15, 67.92, 22.85], z: [16.59, 17.12]}
+  - box: {rect: [65, -20.9, 66.32, 22.6], z: [17.12, 21.15]}
+  - row:
+      from: [0, -20.75]
+      to: [0, 22.45]
+      n: 29
+      parts:
+        - box: {rect: [66.25, -0.14, 67.52, 0.14], z: [17.05, 20.09]}
+        - box: {rect: [66.24, -0.23, 67.65, 0.23], z: [19.9, 20.14]}
+  - row:
+      from: [0, -19.98]
+      to: [0, 21.68]
+      n: 28
+      parts:
+        - ribbon: {across: true, a: [66.25, 67.58], along: [[-0.78, 20], [-0.59, 20], [-0.45, 20.39], [0, 20.78], [0.45, 20.39], [0.59, 20], [0.78, 20]], dz: [0, 0], up_to: 21.05}
+  - box: {rect: [64.9, -21.25, 67.98, 22.95], z: [20.98, 21.48]}
+  - railing: {across: true, a: 67.59, along: [[-20.95, 21.42], [22.65, 21.42]], height: 1.32, chord: 0.22, post: 0.105, every: 0.76, fill: none}
+
+  # Rose in a stepped reveal. A pair of lancets with a small oculus above on either hand.
+  - limb: {from: [65.04, 0.85, 28.12], to: [65.39, 0.85, 28.12], r: 5.98, sides: 32, material: pale}
+  - limb: {from: [65.3, 0.85, 28.12], to: [65.51, 0.85, 28.12], r: 5.54, sides: 32}
+  - limb: {from: [65.44, 0.85, 28.12], to: [65.62, 0.85, 28.12], r: 5.07, sides: 32, material: bronze}
+  - limb: {from: [65.54, 0.85, 28.12], to: [65.69, 0.85, 28.12], r: 4.8, sides: 32, material: metal}
+  - row:
+      from: [0, -13]
+      to: [0, 14.7]
+      n: 2
+      parts:
+        - ribbon: {across: true, a: [65, 65.68], along: [[-5.51, 29], [-4.7, 29], [-4.28, 30.44], [-3.45, 31.7], [-2, 32.9], [0, 33.85], [2, 32.9], [3.45, 31.7], [4.28, 30.44], [4.7, 29], [5.51, 29]], up_to: 35.5}
+        - limb: {from: [65.04, 0, 31.6], to: [65.34, 0, 31.6], r: 1.42, sides: 16, material: pale}
+        - limb: {from: [65.27, 0, 31.6], to: [65.44, 0, 31.6], r: 1.14, sides: 16, material: metal}
+        - mirror:
+            parts:
+              - box: {rect: [65, 4.64, 65.69, 5.72], z: [21.37, 29.05]}
+              - box: {rect: [65.02, 0.37, 65.25, 4.29], z: [22.05, 28.52], material: metal}
+              - limb: {from: [65.02, 2.33, 28.47], to: [65.25, 2.33, 28.47], r: 1.96, sides: 16, material: metal}
+              - box: {rect: [65.17, 2.23, 65.52, 2.43], z: [22, 30.45]}
+        - spindle: {at: [65.48, 0], sides: 8, profile: [[21.3, 0.4], [22.2, 0.4], [22.6, 0.26], [28.55, 0.26], [29.12, 0.45]]}
+
+  # The open screen across the front of the upper gallery, carried round its two ends.
+  - box: {rect: [63.45, -22.2, 66.61, 23.9], z: [35.34, 35.88]}
+  - row:
+      from: [65.5, -18]
+      to: [65.5, -8]
+      n: 6
+      parts: &arcade
+        - box: {rect: [-0.31, -1.14, 0.37, -0.86], z: [35.6, 41.24]}
+        - box: {rect: [-0.39, -1.22, 0.45, -0.78], z: [40.91, 41.3]}
+        - ribbon: {across: true, a: [-0.33, 0.38], along: [[-1.01, 41.2], [-0.84, 41.2], [-0.72, 41.87], [-0.49, 42.24], [0, 42.76], [0.49, 42.24], [0.72, 41.87], [0.84, 41.2], [1.01, 41.2]], dz: [0, 0], up_to: 44.6}
+        - limb: {from: [0.32, 0, 43.55], to: [0.49, 0, 43.55], r: 0.41, sides: 8, material: metal}
+  - group:
+      about_deg: 90
+      parts:
+        - row:
+            from: [23.06, -63.85]
+            to: [23.06, -49.85]
+            n: 8
+            parts: *arcade
+        - row:
+            from: [-21.36, -63.85]
+            to: [-21.36, -49.85]
+            n: 8
+            parts: *arcade
+  - railing: {across: true, a: 65.63, along: [[-21.7, 44.94], [23.4, 44.94]], height: 1.65, chord: 0.25, post: 0.135, every: 0.91, fill: none}
+  - railing: {across: true, a: 50, along: [[-6, 44.8], [7.7, 44.8]], height: 1.55, chord: 0.23, post: 0.14, every: 0.9, fill: none}
+
+  # Paired louvred openings on the four faces of each belfry. Local a points out.
+  - row:
+      from: [57.7, -12.9]
+      to: [57.7, 14.6]
+      n: 2
+      parts: &bells
+        - mirror:
+            parts:
+              - box: {rect: [6.27, 0.38, 6.97, 4.65], z: [46.45, 63.53], material: bronze}
+              - box: {rect: [6.92, 0.48, 7.16, 4.38], z: [49.65, 49.86], material: metal}
+              - box: {rect: [6.92, 0.48, 7.16, 4.38], z: [53.2, 53.41], material: metal}
+              - box: {rect: [6.92, 0.48, 7.16, 4.38], z: [56.76, 56.97], material: metal}
+              - box: {rect: [6.91, 2.4, 7.24, 2.63], z: [46.37, 61.2], material: metal}
+              - box: {rect: [6.54, 4.33, 7.94, 6.72], z: [44.82, 62.68]}
+              - box: {rect: [6.38, 4.22, 8.04, 6.84], z: [60.75, 61.16]}
+              - box: {rect: [6.38, 4.12, 8.08, 6.92], z: [62.5, 63.02]}
+              - box: {rect: [6.35, 4.24, 7.34, 6.85], z: [63, 65.49]}
+              - spindle: {at: [7.96, 4.57], sides: 6, profile: [[45.6, 0.21], [59.95, 0.21], [60.5, 0.31], [61, 0.31]]}
+              - ribbon: {across: true, a: [6.88, 7.56], along: [[0, 59.4], [0.62, 59.4], [0.88, 60.87], [1.54, 62.14], [2.46, 63.07], [3.47, 62.14], [4.07, 60.87], [4.34, 59.4], [4.7, 59.4]], dz: [0, 0], up_to: 65.36}
+              - ribbon: {across: true, a: [7.49, 7.81], along: [[0.38, 59.55], [0.64, 60.98], [1.32, 62.29], [2.46, 63.48], [3.65, 62.29], [4.26, 60.98], [4.53, 59.55]], dz: [-0.22, 0.23], material: pale}
+        - box: {rect: [6.53, -0.66, 7.55, 0.66], z: [45, 59.49]}
+        - box: {rect: [6.52, -0.8, 7.7, 0.8], z: [59, 59.55]}
+        - box: {rect: [6.36, -5, 7.5, 5], z: [44.81, 46.57]}
+        - box: {rect: [6.45, -7.49, 7.6, 7.49], z: [65.3, 66.18]}
+        - railing: {across: true, a: 7.1, along: [[-7.15, 66.12], [7.15, 66.12]], height: 1.07, chord: 0.18, post: 0.12, every: 0.87, fill: none}
+  - group:
+      about_deg: 90
+      parts:
+        - row: {from: [-12.9, -57.7], to: [14.6, -57.7], n: 2, parts: *bells}
+  - group:
+      about_deg: 180
+      parts:
+        - row: {from: [-57.7, 12.9], to: [-57.7, -14.6], n: 2, parts: *bells}
+  - group:
+      about_deg: -90
+      parts:
+        - row: {from: [12.9, 57.7], to: [-14.6, 57.7], n: 2, parts: *bells}
+  - row:
+      from: [62.85, -18.3]
+      to: [62.85, 20]
+      n: 2
+      parts:
+        - spindle: {sides: 8, profile: [[65.8, 1.24], [68.43, 1.24], [68.72, 1.38], [68.98, 1.38]]}
+        - spindle: {sides: 8, material: roof, profile: [[68.97, 1.26], [70.32, 0.15], [71.25, 0]]}
+  - row: {from: [65.5, -4.15], to: [65.5, 5.85], n: 6, parts: *arcade}
+  - row: {from: [65.5, 9.7], to: [65.5, 19.7], n: 6, parts: *arcade}
+  - row:
+      from: [65, -13]
+      to: [65, 14.7]
+      n: 2
+      parts:
+        - box: {rect: [-0.2, -5.9, 0.04, 5.9], z: [35.82, 43.06], material: metal}
+
+  # The transept portals face the rue du Cloître and the Seine. The rose sits over a strip of lancets.
+  - group:
+      about_deg: 90
+      parts:
+        - row: {from: [-40.1, 3.35], to: [-40.1, 3.35], n: 1, parts: *side_portal}
+        - row:
+            from: [25.4, 3.35]
+            to: [25.4, 3.35]
+            n: 1
+            parts: &transept
+              - box: {rect: [-2.4, -7.3, 0, 7.3], z: [16.95, 35.6], roof: taper, cap_rect: [-2.4, 0, 0, 0], top: 46.5}
+              - box: {rect: [-1.22, -7.5, 1.16, 7.5], z: [16.65, 17.22]}
+              - box: {rect: [-0.12, -6.68, 0.23, 6.68], z: [17.28, 21.5], material: metal}
+              - row:
+                  from: [0.25, -6.65]
+                  to: [0.25, 6.65]
+                  n: 13
+                  parts:
+                    - box: {rect: [-0.15, -0.119, 0.29, 0.119], z: [17.14, 21.67]}
+              - box: {rect: [-0.2, -7.42, 0.73, 7.42], z: [21.4, 21.78]}
+              - limb: {from: [-0.15, 0, 28.45], to: [0.28, 0, 28.45], r: 7.12, sides: 32, material: pale}
+              - limb: {from: [0.22, 0, 28.45], to: [0.47, 0, 28.45], r: 6.78, sides: 32, material: bronze}
+              - limb: {from: [0.4, 0, 28.45], to: [0.54, 0, 28.45], r: 6.5, sides: 32, material: metal}
+              - box: {rect: [-0.29, -7.52, 0.73, 7.52], z: [35.45, 35.91]}
+              - ribbon: {across: true, a: [-0.25, 0.62], along: [[-7.57, 35.56], [0, 46.85], [7.57, 35.56]], dz: [-0.44, 0.26]}
+              - limb: {from: [-0.25, 0, 39.5], to: [0.13, 0, 39.5], r: 2.45, sides: 20, material: pale}
+              - limb: {from: [0.1, 0, 39.5], to: [0.28, 0, 39.5], r: 2.11, sides: 20, material: metal}
+              - spindle: {at: [0, 0], sides: 6, profile: [[45.74, 0.35], [46.9, 0.35], [47.24, 0.48], [48.36, 0]]}
+              - mirror:
+                  parts:
+                    - box: {rect: [-3.35, 5.68, 1.17, 9.95], z: [0, 16.95]}
+                    - box: {rect: [-4.56, 7.16, 1.48, 9.7], z: [16.9, 33.65]}
+                    - box: {rect: [-4.66, 6.99, 1.67, 9.88], z: [33.45, 33.98]}
+                    - box: {rect: [-2.23, 7.2, 1.1, 9.52], z: [33.92, 35.7]}
+                    - spindle: {at: [-0.32, 8.29], sides: 8, profile: [[35.64, 1.2], [36.22, 1.31], [36.55, 0.89], [39.34, 0.89], [39.7, 1.07], [43.65, 0.13], [44.3, 0]]}
+                    - spindle: {at: [1.32, 8.4], sides: 6, profile: [[0, 0.63], [16.47, 0.63], [17.2, 0.81], [18, 0.42], [30.74, 0.42], [31, 0.58], [34, 0]]}
+                    - box: {rect: [-3.34, 9.5, 0.08, 10.77], z: [0, 19], roof: pyramid, top: 22.26}
+  - group:
+      about_deg: -90
+      parts:
+        - row: {from: [-41.7, -3.35], to: [-41.7, -3.35], n: 1, parts: *side_portal}
+        - row: {from: [23.8, -3.35], to: [23.8, -3.35], n: 1, parts: *transept}
+
+  - row:
+      from: [-3.35, -18.3]
+      to: [-3.35, 10.1]
+      n: 2
+      parts:
+        - box: {rect: [-8.65, -0.84, 8.65, 0.84], z: [21.37, 33.44]}
+        - box: {rect: [-8.93, -0.94, 8.93, 0.94], z: [33.12, 33.76]}
+  - row:
+      from: [-3.35, -20.6]
+      to: [-3.35, 8.4]
+      n: 2
+      parts:
+        - box: {rect: [-7.58, 0, 7.58, 13.85], z: [33.15, 33.57]}
+  # The lead-covered flèche. Two open stages on the spreading foot, then eight ribs to the cross.
+  - spindle: {at: [-3.35, 0.85], sides: 8, material: roof, profile: [[37.4, 6.45], [45.3, 4.65], [47.65, 4], [48, 4.35], [48.65, 4.35], [48.8, 2.37], [54.6, 2.37], [55.15, 3.92], [55.66, 3.92], [56.12, 1.94], [62.9, 1.94], [63.45, 3.14], [64.36, 3.14], [65.8, 2.62], [83.7, 0.98], [91.43, 0.27], [92, 0.36], [92.55, 0.13]]}
+  - spindle: {at: [-3.35, 0.85], sides: 8, material: metal, profile: [[92.28, 0.135], [95.42, 0.085]]}
+  - limb: {from: [-3.35, -0.1, 94.24], to: [-3.35, 1.8, 94.24], r: 0.105, material: metal}
+  - spindle: {at: [-3.35, 0.85], sides: 8, material: gilt, profile: [[95.37, 0.08], [95.64, 0.33], [95.89, 0.22], [96, 0]]}
+  - row:
+      from: [-3.35, 0.85]
+      to: [-3.35, 0.85]
+      n: 1
+      parts: &spire_rib
+        - limb: {from: [6.45, 0, 39], to: [4.1, 0, 48.77], r: [0.54, 0.28], material: metal}
+        - spindle: {at: [4.03, 0], sides: 6, material: metal, profile: [[48.4, 0.39], [48.96, 0.29], [54.33, 0.24], [55.29, 0.44], [55.74, 0.46], [60.2, 0.12], [61.1, 0]]}
+        - spindle: {at: [3.06, 0], sides: 6, material: metal, profile: [[55.3, 0.29], [62.52, 0.21], [63.09, 0.39], [64.26, 0.39], [68.62, 0.09], [69.26, 0]]}
+        - limb: {from: [3.17, 0, 63.95], to: [0.3, 0, 91.66], r: [0.145, 0.045], sides: 4, material: metal}
+        - limb: {from: [4, 0, 52.3], to: [3.51, 1.54, 55.26], r: 0.17, sides: 4, material: metal}
+        - limb: {from: [4, 0, 52.3], to: [3.51, -1.54, 55.26], r: 0.17, sides: 4, material: metal}
+        - limb: {from: [3.05, 0, 60.84], to: [2.78, 1.24, 63.4], r: 0.145, sides: 4, material: metal}
+        - limb: {from: [3.05, 0, 60.84], to: [2.78, -1.24, 63.4], r: 0.145, sides: 4, material: metal}
+  - group: {about_deg: 45, parts: [{row: {from: [-1.7678, 2.9698], to: [-1.7678, 2.9698], n: 1, parts: *spire_rib}}]}
+  - group: {about_deg: 90, parts: [{row: {from: [0.85, 3.35], to: [0.85, 3.35], n: 1, parts: *spire_rib}}]}
+  - group: {about_deg: 135, parts: [{row: {from: [2.9698, 1.7678], to: [2.9698, 1.7678], n: 1, parts: *spire_rib}}]}
+  - group: {about_deg: 180, parts: [{row: {from: [3.35, -0.85], to: [3.35, -0.85], n: 1, parts: *spire_rib}}]}
+  - group: {about_deg: 225, parts: [{row: {from: [1.7678, -2.9698], to: [1.7678, -2.9698], n: 1, parts: *spire_rib}}]}
+  - group: {about_deg: 270, parts: [{row: {from: [-0.85, -3.35], to: [-0.85, -3.35], n: 1, parts: *spire_rib}}]}
+  - group: {about_deg: 315, parts: [{row: {from: [-2.9698, -1.7678], to: [-2.9698, -1.7678], n: 1, parts: *spire_rib}}]}
+
+  # Nave. The flights are strips of masonry, with a second, steeper arch below.
+  # The drain and the pinnacle over the outer pier differ on the two sides.
+  - row:
+      from: [11.1, 0.85]
+      to: [45.28, 0.85]
+      n: 7
+      parts:
+        - box: {rect: [-0.74, 20.48, 0.74, 25.24], z: [0, 21.87]}
+        - box: {rect: [-0.82, 20.22, 0.82, 25.44], z: [21.64, 22.27]}
+        - box: {rect: [-0.57, 21.1, 0.57, 24.51], z: [22.25, 23.5], roof: gable, top: 24.41}
+        - spindle: {at: [0, 22.65], sides: 6, profile: [[23.4, 0.49], [24.78, 0.49], [25.01, 0.65], [26.07, 0]]}
+        - ribbon: {across: true, a: [-0.55, 0.55], along: [[7.36, 31.05], [11.3, 29.12], [15.45, 26.75], [18.4, 24.87], [20.4, 23.19], [21.73, 21.13]], dz: [-1.34, 0.35]}
+        - ribbon: {across: true, a: [-0.59, 0.59], along: [[7.31, 31.53], [22.33, 22.64]], dz: [-0.51, 0]}
+        - ribbon: {across: true, a: [-0.45, 0.45], along: [[13.05, 20.01], [16, 18.37], [18.35, 16.91], [20.4, 14.54], [21, 12.8]], dz: [-1.18, 0.21]}
+  - row:
+      from: [11.88, 0.85]
+      to: [45.87, 0.85]
+      n: 7
+      parts:
+        - box: {rect: [-0.79, -25.04, 0.79, -20.32], z: [0, 24.26]}
+        - box: {rect: [-0.9, -25.18, 0.9, -20.19], z: [24.1, 24.63]}
+        - box: {rect: [-0.64, -24.4, 0.64, -21.91], z: [24.57, 27.66], roof: gable, top: 28.52}
+        - spindle: {at: [0, -23.15], sides: 6, profile: [[27.7, 0.68], [28.58, 0.73], [30.74, 0.1], [31.5, 0]]}
+        - ribbon: {across: true, a: [-0.53, 0.53], along: [[-7.34, 30.98], [-11.4, 29.93], [-15.58, 28.35], [-18.72, 26.76], [-20.67, 25.18], [-22.37, 22.36]], dz: [-1.42, 0.4]}
+        - ribbon: {across: true, a: [-0.59, 0.59], along: [[-7.23, 31.49], [-22.52, 25.69]], dz: [-0.69, 0]}
+        - ribbon: {across: true, a: [-0.49, 0.49], along: [[-13, 20.1], [-16.9, 18.6], [-19.2, 17.19], [-20.2, 15.92], [-21.17, 13.62]], dz: [-1.2, 0.3]}
+  - row:
+      from: [11.6, 0.85]
+      to: [45.64, 0.85]
+      n: 7
+      parts: &springers
+        - mirror:
+            parts:
+              - box: {rect: [-0.68, 6.83, 0.68, 9.45], z: [21, 33.13]}
+              - box: {rect: [-0.83, 6.84, 0.83, 9.56], z: [33.09, 33.52]}
+              - box: {rect: [-0.54, 12.71, 0.54, 13.95], z: [13.5, 22.6]}
+  - row:
+      from: [-41.11, 0.85]
+      to: [-17.9, 0.85]
+      n: 5
+      parts: *springers
+
+  # Chapel windows. A tall light under the pointed hood, split into four by the mullions.
+  - row:
+      from: [8.28, 25.25]
+      to: [42.44, 25.25]
+      n: 7
+      parts: &chapel
+        - box: {rect: [-2.19, -0.17, 2.19, 0.14], z: [2.41, 10.96], material: metal}
+        - ribbon: {c: [0.09, 0.31], along: [[-2.3, 8.19], [-2.02, 9.27], [-1.37, 10.17], [0, 11.06], [1.37, 10.17], [2.02, 9.27], [2.3, 8.19]], up_to: 11.63}
+        - box: {rect: [-2.43, -0.21, 2.43, 0.32], z: [2.13, 2.53]}
+        - box: {rect: [-0.09, 0.08, 0.09, 0.29], z: [2.48, 8.88]}
+        - row:
+            from: [-1.08, 0]
+            to: [1.08, 0]
+            n: 2
+            parts:
+              - box: {rect: [-0.07, 0.08, 0.07, 0.26], z: [2.5, 8.13]}
+              - ribbon: {c: [0.08, 0.3], along: [[-1.08, 7.57], [-0.75, 8.4], [0, 9.03], [0.75, 8.4], [1.08, 7.57]], dz: [-0.12, 0.13]}
+  - group:
+      about_deg: 180
+      parts:
+        - row: {from: [-9.04, 23.45], to: [-43.02, 23.45], n: 7, parts: *chapel}
+        - row: {from: [20.25, 23.9], to: [38.53, 23.9], n: 4, parts: *chapel}
+  - row: {from: [-38.53, 24.9], to: [-20.25, 24.9], n: 4, parts: *chapel}
+
+  # Clerestory and the gallery below.
+  - row:
+      from: [9.06, 0.85]
+      to: [43.12, 0.85]
+      n: 7
+      parts: &lights
+        - mirror:
+            parts:
+              - box: {rect: [-1.95, 6.93, 1.95, 7.2], z: [23.38, 31.91], material: metal}
+              - ribbon: {c: [7.17, 7.42], along: [[-2.09, 29.42], [-1.73, 30.72], [-1.07, 31.61], [0, 32.53], [1.07, 31.61], [1.73, 30.72], [2.09, 29.42]], up_to: 33.15}
+              - box: {rect: [-0.093, 7.14, 0.093, 7.41], z: [23.38, 30.2]}
+              - box: {rect: [-1.91, 12.6, 1.91, 13.66], z: [15.81, 20.56], material: metal}
+              - box: {rect: [-0.13, 13.61, 0.13, 13.78], z: [15.77, 20.65]}
+  - row: {from: [-38.55, 0.85], to: [-20.2, 0.85], n: 4, parts: *lights}
+  - row:
+      from: [0, 0.85]
+      to: [0, 0.85]
+      n: 1
+      parts:
+        - mirror:
+            parts:
+              - box: {rect: [3.62, 6.94, 49.44, 7.61], z: [33.17, 33.54]}
+              - box: {rect: [3.62, 6.91, 49.44, 7.49], z: [34.78, 35.25]}
+              - box: {rect: [-42.9, 6.94, -10.37, 7.61], z: [33.17, 33.54]}
+              - box: {rect: [-42.9, 6.91, -10.37, 7.49], z: [34.78, 35.25]}
+              - box: {rect: [5.51, 24.19, 49.56, 24.72], z: [11.6, 12.25]}
+
+  # The long single flights of the choir. The back four turn about the apse.
+  - row:
+      from: [-41.53, 0.5]
+      to: [-18.23, 0.5]
+      n: 5
+      parts: &choir
+        - box: {rect: [-0.72, 20.82, 0.72, 25.04], z: [0, 18.94]}
+        - box: {rect: [-0.85, 20.67, 0.85, 25.22], z: [18.73, 19.25]}
+        - box: {rect: [-0.55, 21.38, 0.55, 24.42], z: [19.16, 20.47], roof: gable, top: 21.49}
+        - spindle: {at: [0, 23.42], sides: 6, profile: [[20.5, 0.61], [21.91, 0.61], [22.23, 0.76], [23.66, 0]]}
+        - ribbon: {across: true, a: [-0.44, 0.44], along: [[7.25, 29.67], [10.33, 27.83], [13.78, 25.44], [16.87, 22.77], [19, 20.04], [20.42, 17.31], [21.34, 13.41]], dz: [-1.18, 0.35]}
+        - ribbon: {across: true, a: [-0.48, 0.48], along: [[7.2, 30.11], [14, 26], [18.5, 22.99], [22.15, 20.4]], dz: [-0.94, 0]}
+        - ribbon: {across: true, a: [-0.38, 0.38], along: [[18.03, 21.15], [18.6, 19.82], [20.11, 16.74], [21.06, 14]], up_to: 21.21, dz: [-0.6, 0]}
+  - group:
+      about_deg: 180
+      parts:
+        - row: {from: [40.54, -0.5], to: [17.51, -0.5], n: 5, parts: *choir}
+  - group: {about_deg: 18.933, parts: [{row: {from: [-42.4687, 14.2647], to: [-42.4687, 14.2647], n: 1, parts: *choir}}]}
+  - group: {about_deg: 73.156, parts: [{row: {from: [-11.4329, 41.1038], to: [-11.4329, 41.1038], n: 1, parts: *choir}}]}
+  - group: {about_deg: -250.859, parts: [{row: {from: [14.9905, 40.2649], to: [14.9905, 40.2649], n: 1, parts: *choir}}]}
+  - group: {about_deg: -198.175, parts: [{row: {from: [43.2868, 12.7496], to: [43.2868, 12.7496], n: 1, parts: *choir}}]}
+
+  # The fifteen faces of the radiating chapels.
+  - group: {about_deg: 6, parts: [{row: {from: [-42.5133, 29.2511], to: [-42.5133, 29.2511], n: 1, parts: *chapel}}]}
+  - group: {about_deg: 18, parts: [{row: {from: [-40.5507, 37.9815], to: [-40.5507, 37.9815], n: 1, parts: *chapel}}]}
+  - group: {about_deg: 30, parts: [{row: {from: [-36.8159, 46.113], to: [-36.8159, 46.113], n: 1, parts: *chapel}}]}
+  - group: {about_deg: 42, parts: [{row: {from: [-31.472, 53.2904], to: [-31.472, 53.2904], n: 1, parts: *chapel}}]}
+  - group: {about_deg: 54, parts: [{row: {from: [-24.7527, 59.1998], to: [-24.7527, 59.1998], n: 1, parts: *chapel}}]}
+  - group: {about_deg: 66, parts: [{row: {from: [-16.9516, 63.5831], to: [-16.9516, 63.5831], n: 1, parts: *chapel}}]}
+  - group: {about_deg: 78, parts: [{row: {from: [-8.4095, 66.2487], to: [-8.4095, 66.2487], n: 1, parts: *chapel}}]}
+  - group: {about_deg: 90, parts: [{row: {from: [0.5, 67.08], to: [0.5, 67.08], n: 1, parts: *chapel}}]}
+  - group: {about_deg: 102, parts: [{row: {from: [9.3877, 66.0408], to: [9.3877, 66.0408], n: 1, parts: *chapel}}]}
+  - group: {about_deg: 114, parts: [{row: {from: [17.8651, 63.1764], to: [17.8651, 63.1764], n: 1, parts: *chapel}}]}
+  - group: {about_deg: 126, parts: [{row: {from: [25.5617, 58.612], to: [25.5617, 58.612], n: 1, parts: *chapel}}]}
+  - group: {about_deg: 138, parts: [{row: {from: [32.1412, 52.5472], to: [32.1412, 52.5472], n: 1, parts: *chapel}}]}
+  - group: {about_deg: 150, parts: [{row: {from: [37.3159, 45.247], to: [37.3159, 45.247], n: 1, parts: *chapel}}]}
+  - group: {about_deg: 162, parts: [{row: {from: [40.8597, 37.0304], to: [40.8597, 37.0304], n: 1, parts: *chapel}}]}
+  - group: {about_deg: 174, parts: [{row: {from: [42.6178, 28.2566], to: [42.6178, 28.2566], n: 1, parts: *chapel}}]}
+
+  # Gablets between the narrower secondary struts of the chevet.
+  - row:
+      from: [-42.8, 0.5]
+      to: [-42.8, 0.5]
+      n: 1
+      parts: &secondary
+        - box: {rect: [-0.4, 22.8, 0.4, 25.18], z: [0, 12.01]}
+        - box: {rect: [-0.5, 22.73, 0.5, 25.3], z: [11.86, 12.46]}
+        - spindle: {at: [0, 24.43], sides: 6, profile: [[12.41, 0.4], [14.49, 0.4], [14.67, 0.54], [16.68, 0.11], [17.33, 0]]}
+        - box: {rect: [-0.38, 12.59, 0.38, 13.95], z: [13.15, 21.3]}
+        - ribbon: {across: true, a: [-0.28, 0.28], along: [[13.05, 19.63], [16.75, 18.37], [20.68, 16.3], [23.49, 14.15], [24.5, 12.1]], dz: [-0.97, 0.23]}
+  - group: {about_deg: 12, parts: [{row: {from: [-41.7608, 9.3877], to: [-41.7608, 9.3877], n: 1, parts: *secondary}}]}
+  - group: {about_deg: 36, parts: [{row: {from: [-34.332, 25.5617], to: [-34.332, 25.5617], n: 1, parts: *secondary}}]}
+  - group: {about_deg: 48, parts: [{row: {from: [-28.2672, 32.1412], to: [-28.2672, 32.1412], n: 1, parts: *secondary}}]}
+  - group: {about_deg: 60, parts: [{row: {from: [-20.967, 37.3159], to: [-20.967, 37.3159], n: 1, parts: *secondary}}]}
+  - group: {about_deg: 84, parts: [{row: {from: [-3.9766, 42.6178], to: [-3.9766, 42.6178], n: 1, parts: *secondary}}]}
+  - group: {about_deg: 96, parts: [{row: {from: [4.9711, 42.5133], to: [4.9711, 42.5133], n: 1, parts: *secondary}}]}
+  - group: {about_deg: 120, parts: [{row: {from: [21.833, 36.8159], to: [21.833, 36.8159], n: 1, parts: *secondary}}]}
+  - group: {about_deg: 132, parts: [{row: {from: [29.0104, 31.472], to: [29.0104, 31.472], n: 1, parts: *secondary}}]}
+  - group: {about_deg: 144, parts: [{row: {from: [34.9198, 24.7527], to: [34.9198, 24.7527], n: 1, parts: *secondary}}]}
+  - group: {about_deg: 168, parts: [{row: {from: [41.9687, 8.4095], to: [41.9687, 8.4095], n: 1, parts: *secondary}}]}
+  - group: {about_deg: 180, parts: [{row: {from: [42.8, -0.5], to: [42.8, -0.5], n: 1, parts: *secondary}}]}
+
+  # The five high windows follow the five planes of the apse. Lower down the gallery turns twice as often.
+  - group:
+      about_deg: 18
+      parts:
+        - row:
+            from: [-40.4426, 14.0343]
+            to: [-40.4426, 14.0343]
+            n: 1
+            parts: &chevet
+              - box: {rect: [-1.69, 6.94, 1.69, 7.24], z: [23.22, 32.24], material: metal}
+              - ribbon: {c: [7.2, 7.46], along: [[-1.84, 29.51], [-1.42, 30.99], [0, 32.46], [1.42, 30.99], [1.84, 29.51]], up_to: 33.13}
+              - box: {rect: [-0.11, 7.17, 0.11, 7.38], z: [23.18, 30.05]}
+              - box: {rect: [-2.31, 6.8, 2.31, 7.54], z: [33.1, 33.59]}
+              - box: {rect: [-2.77, 6.49, -1.97, 8.56], z: [21.34, 33.44]}
+              - box: {rect: [-2.88, 6.63, -1.86, 8.71], z: [33.18, 33.65]}
+  - group: {about_deg: 54, parts: [{row: {from: [-24.4695, 35.1255], to: [-24.4695, 35.1255], n: 1, parts: *chevet}}]}
+  - group: {about_deg: 90, parts: [{row: {from: [0.85, 42.8], to: [0.85, 42.8], n: 1, parts: *chevet}}]}
+  - group: {about_deg: 126, parts: [{row: {from: [25.8449, 34.1263], to: [25.8449, 34.1263], n: 1, parts: *chevet}}]}
+  - group: {about_deg: 162, parts: [{row: {from: [40.9679, 12.4175], to: [40.9679, 12.4175], n: 1, parts: *chevet}}]}
+  - group:
+      about_deg: 9
+      parts:
+        - row:
+            from: [-42.195, 7.19]
+            to: [-42.195, 7.19]
+            n: 1
+            parts: &lower_chevet
+              - box: {rect: [-1.41, 12.6, 1.41, 13.38], z: [14.8, 20.03], material: metal}
+              - box: {rect: [-0.1, 13.32, 0.1, 13.55], z: [14.79, 20.07]}
+              - box: {rect: [-2.08, 12.85, 2.08, 13.48], z: [20.96, 21.49]}
+  - group: {about_deg: 27, parts: [{row: {from: [-37.9081, 19.8763], to: [-37.9081, 19.8763], n: 1, parts: *lower_chevet}}]}
+  - group: {about_deg: 45, parts: [{row: {from: [-29.9106, 30.6177], to: [-29.9106, 30.6177], n: 1, parts: *lower_chevet}}]}
+  - group: {about_deg: 63, parts: [{row: {from: [-18.9853, 38.3621], to: [-18.9853, 38.3621], n: 1, parts: *lower_chevet}}]}
+  - group: {about_deg: 81, parts: [{row: {from: [-6.2016, 42.3513], to: [-6.2016, 42.3513], n: 1, parts: *lower_chevet}}]}
+  - group: {about_deg: 99, parts: [{row: {from: [7.1892, 42.1948], to: [7.1892, 42.1948], n: 1, parts: *lower_chevet}}]}
+  - group: {about_deg: 117, parts: [{row: {from: [19.8763, 37.9081], to: [19.8763, 37.9081], n: 1, parts: *lower_chevet}}]}
+  - group: {about_deg: 135, parts: [{row: {from: [30.6177, 29.9106], to: [30.6177, 29.9106], n: 1, parts: *lower_chevet}}]}
+  - group: {about_deg: 153, parts: [{row: {from: [38.3621, 18.9853], to: [38.3621, 18.9853], n: 1, parts: *lower_chevet}}]}
+  - group: {about_deg: 171, parts: [{row: {from: [42.3513, 6.2016], to: [42.3513, 6.2016], n: 1, parts: *lower_chevet}}]}

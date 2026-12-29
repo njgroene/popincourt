@@ -1,0 +1,119 @@
+# Paris municipal annexe, avenue Victoria, place de l'Hôtel-de-Ville and rue de la Coutellerie.
+# I could not establish the architect or the date of the present building. The Archives de Paris
+# used an annexe on the avenue in 1860. That alone does not date these walls.
+#
+# IGN LiDAR HD, heights above 34.56 m. The long wall is nearly 70 m, with a cut corner to
+# the square. Ledges at 15.9 and 19.1 m, shallow tops at 22.8–23 m, a raised stretch on the
+# square at 25.9 m, another behind the avenue at 25.5 m. The triangular space in the middle
+# has returns at 6.9 m and two higher slopes to about 9.4 m. The small well by the west
+# end is narrower at roof level than on IGN's plan. The north end follows the party wall
+# of BATIMENT0000000245157322_0, short of the corner on rue de Rivoli.
+#
+# History from Archives de Paris, Présentation de l'institution, and Wikipédia, Archives de Paris.
+# The round heads below square windows, the central gate, cornices and dormers are from
+# Panoramax a935f012-8b1b-42d9-bd4f-ebc936b2b829.jpg and c407ad3c-f9e4-49fd-9219-12d8037c6389.jpg
+# (IGN, Licence Ouverte Etalab 2.0), looked at for the avenue front alone.
+#
+# Guesses include the counts and widths of bays, the other fronts, what covers the low
+# roofs (drawn as rooflights), the use of the raised roofs and the inside of the well.
+# I carry its narrower opening down to the ground.
+# a faces avenue Victoria, c points towards the square.
+match: Paris - Annexe de l'Hôtel de Ville
+replace: true
+origin: [652362.28, 6862103.92]
+axis_deg: -112.97
+ground: 34.56
+lit: true
+stone: cream
+parts:
+  # Avenue Victoria and the short return on the square.
+  - box:
+      ring: [[7.35, -25.4], [7.74, -9.8], [7.74, 15.5], [7.35, 28.6], [14.55, 29], [16.8, 26.8], [16.8, -43.15], [11.9, -44.6], [7.35, -38.6], [7.35, -29.1], [10, -28.15], [10, -25.4]]
+      z: [0, 19.1]
+      walls: front
+      roof: hip
+      steps: [[1.65, 22.2], [3.8, 22.95]]
+      roof_material: roof
+  # The oblique range on rue de la Coutellerie and its party wall at the north.
+  - box:
+      ring: [[11.9, -44.6], [-27.4, 8.06], [-19.66, 12.87], [-24.33, 21.31], [-24.41, 27.14], [-19, 27.4], [-16.85, 15.6], [-16.85, 10.33], [-1.82, -10.14], [7.87, -10.12], [7.35, -25.4], [6.9, -26], [7.35, -29.1], [9, -31], [11.9, -39]]
+      z: [0, 19.08]
+      walls: front
+      roof: hip
+      steps: [[2, 22.3], [4.1, 22.9]]
+      roof_material: roof
+  - box:
+      ring: [[-19.8, 15.15], [8, 15.15], [8, 28.6], [-19.8, 27.2]]
+      z: [0, 19.1]
+      walls: front
+      roof: taper
+      cap: [[-19.65, 19.22], [2.9, 19.25], [2.9, 25.7], [-19.65, 24.7]]
+      top: 25.7
+      roof_material: roof
+  - box: {rect: [7.3, -25.3, 10.61, -16.8], z: [21.2, 25.35], roof_material: roof}
+  - box: {rect: [7.1, -25.45, 10.49, -16.65], z: [25.32, 25.58], material: metal}
+  # Low roofs between the wings.
+  - box: {ring: [[7.88, -10.6], [7.88, 16], [-17.2, 16], [-17.5, 9.5], [-2.4, -10.6]], z: [0, 6.9], roof_material: roof}
+  - box: {ring: [[4.44, -7.5], [4.44, 1.3], [-9.2, 1.3], [-3.6, -7.5]], z: [6.9, 7.5], roof: hip, steps: [[2.3, 9.45]], roof_material: glass}
+  - box: {ring: [[4.4, 7.3], [4.4, 13.95], [-14.45, 13.95], [-14.45, 10.7], [-10.8, 7.3]], z: [6.9, 7.4], roof: hip, steps: [[2.4, 9.25]], roof_material: glass}
+  - box: {rect: [-3.4, 2.45, 3.2, 6.7], z: [6.9, 7.25], roof: hip, steps: [[1.1, 8.07]], roof_material: glass}
+  - box: {ring: [[-3.6, -3], [-3.6, 9.5], [-15.6, 11], [-8, -1.5]], z: [6.9, 8.45], roof: hip, steps: [[1.45, 9.21]], roof_material: glass}
+  - box: {rect: [6.96, -9.25, 7.75, 15.23], z: [6.9, 17.08], roof_material: roof}
+  - box: {rect: [-16.5, 14.98, -4.7, 15.3], z: [6.9, 17.05], roof_material: roof}
+  - box: {ring: [[-16.98, 10.42], [-1.82, -10.04], [-1.52, -9.56], [-16.48, 10.96]], z: [6.9, 17.04], roof_material: roof}
+  # The uplifts where the two long ridges run together. The well lies between them.
+  - box: {rect: [6.1, -35.8, 12.5, -29.4], z: [18.5, 22.65], roof_material: roof}
+  - box: {rect: [5, -22, 12, -10.9], z: [18.5, 22.72], roof_material: roof}
+  - box: {rect: [-24.33, 21.41, -18.4, 26.5], z: [18.8, 22.75], roof: taper, cap_rect: [-22.42, 21.55, -18.4, 25.13], top: 25.55, roof_material: roof}
+  - box: {rect: [-20.91, 20.26, -16, 23.65], z: [19, 25.3], roof_material: roof}
+  - box: {rect: [4.9, 18.1, 10, 25.6], z: [19, 22.9], roof_material: roof}
+  # Against the neighbouring house the slates continue to the party wall.
+  - box: {ring: [[-25.75, 9.12], [-19.68, 12.84], [-18.81, 10.8], [-23.17, 7.38]], z: [19, 22.83], material: roof}
+  - box: {ring: [[-19.66, 12.9], [-24.31, 21.32], [-20.25, 21.39], [-17.96, 13.34]], z: [19, 21.83], material: roof}
+  - box: {rect: [-1.78, -10.26, 7.75, -9.73], z: [6.9, 17.09], roof_material: roof}
+  - box: {rect: [-15.95, 14.56, -4.71, 15.2], z: [6.9, 19.75], roof_material: roof}
+  # The avenue. A recessed gate between two columns, nine windows to either side.
+  - box: {rect: [16.8, -43.12, 17.08, 26.8], z: [0, 19.08]}
+  - box: {rect: [16.9, -43.2, 17.25, 26.9], z: [5.96, 6.35]}
+  - box: {rect: [16.95, -43.2, 17.24, 26.9], z: [9.4, 9.6]}
+  - box: {rect: [16.86, -43.3, 17.45, 26.95], z: [15.43, 15.94]}
+  - box: {rect: [16.72, -43.2, 17.22, 26.9], z: [18.72, 19.14]}
+  - row:
+      from: [17.08, -8.16]
+      to: [17.08, -8.16]
+      n: 1
+      parts:
+        - box: {rect: [-0.1, -1.47, 0.1, 1.47], z: [0, 4.12], material: metal}
+        - limb: {from: [0, 0, 4.1], to: [0.09, 0, 4.1], r: 1.47, sides: 16, material: metal}
+        - box: {rect: [0.05, -1.52, 0.18, 1.52], z: [4, 4.15]}
+        - mirror:
+            parts:
+              - spindle: {at: [0.14, 1.76], sides: 8, profile: [[0, 0.34], [0.55, 0.34], [0.71, 0.26], [5.5, 0.23], [5.8, 0.35], [6.05, 0.35]]}
+              - row:
+                  from: [0, 3.67]
+                  to: [0, 33.03]
+                  n: 9
+                  parts:
+                    - box: {rect: [-0.08, -0.85, 0.065, 0.85], z: [1.32, 4.1], material: glass}
+                    - limb: {from: [-0.05, 0, 4.09], to: [0.06, 0, 4.09], r: 0.86, sides: 12, material: glass}
+                    - box: {rect: [0.01, -1.02, 0.25, 1.02], z: [1.15, 1.35]}
+                    - box: {rect: [0.02, -0.055, 0.13, 0.055], z: [1.31, 4.93]}
+                    - box: {rect: [0.02, -0.87, 0.14, 0.87], z: [4, 4.12]}
+  - row:
+      from: [17.08, -41.19]
+      to: [17.08, 24.87]
+      n: 19
+      parts:
+        - box: {rect: [-0.07, -0.73, 0.065, 0.73], z: [6.96, 8.97], material: glass}
+        - box: {rect: [-0.07, -0.76, 0.065, 0.76], z: [10.01, 12.16], material: glass}
+        - box: {rect: [-0.07, -0.7, 0.065, 0.7], z: [13.14, 14.95], material: glass}
+        - box: {rect: [-0.07, -0.7, 0.065, 0.7], z: [16.3, 18.18], material: glass}
+        - box: {rect: [0, -0.98, 0.23, 0.98], z: [12.26, 12.44]}
+        - box: {rect: [0, -0.94, 0.22, 0.94], z: [13.02, 13.16]}
+        - box: {rect: [-1.74, -0.8, -0.7, 0.8], z: [19, 20.95], roof: taper, cap_rect: [-1.74, 0, -0.7, 0], top: 21.36, roof_material: roof}
+        - box: {rect: [-0.75, -0.57, -0.63, 0.57], z: [19.25, 20.7], material: glass}
+  # The cornice turns the clipped corner and runs down both other streets.
+  - box: {ring: [[16.77, 26.36], [17.45, 26.95], [14.9, 29.41], [-24.41, 27.55], [-24.41, 26.9], [14.4, 28.7]], z: [15.43, 15.94]}
+  - box: {ring: [[16.88, 26.57], [17.22, 26.88], [14.78, 29.42], [-24.41, 27.56], [-24.41, 26.9], [14.45, 28.75]], z: [18.72, 19.14]}
+  - box: {ring: [[-27.58, 8.03], [11.82, -44.78], [12.2, -44], [-26.9, 8.45]], z: [15.48, 15.94]}
+  - box: {ring: [[-27.55, 8.01], [11.85, -44.75], [12.2, -44.3], [-27.22, 8.2]], z: [18.72, 19.14]}

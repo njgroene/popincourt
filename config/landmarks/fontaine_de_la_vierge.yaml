@@ -1,0 +1,197 @@
+# Fontaine de la Vierge, formerly fontaine de l'Archevêché, square Jean-XXIII.
+# Alphonse Vigoureux, 1845. Louis-Parfait Merlieux (1796–1855, Musée d'Orsay
+# artist record 18201) carved the Virgin and Child. His work is public domain
+# under the statue rule. The present archangels are Léopold Kretz's, 1954
+# (died 1990, e-monumen.net/nomen/kretz/). All three stay plain figures.
+#
+# IGN surveyed the square during work at Notre-Dame. Huts to either side,
+# but a very clear triangle still stands between them. The upper bowl ends about 3 m
+# out, its lip about 0.65 high. The lower lip is less certain, taken at
+# 4.55 m to the sides where low returns rise, inside a 2 m site fence. The three
+# shelves reach out about 1.8 m at 2 m, the top of the plinth is at 4.8,
+# the capitals at 9.5, the gables at 11–12. Last central hit at 13.54 m,
+# higher than the rough ten metres in fr.wikipedia, "Fontaine de la Vierge
+# (Paris)". Its description gives the hexagon, the three rounded projections
+# of the upper bowl and the three jets. Paris Musées, Carnavalet, "Ile de
+# la Cité, fontaine de l'Archevêché" (Lansiaux), for the original sculpture.
+#
+# For reference only, on Commons, Moonik, "Fontaine de l'Archevêché.jpg"
+# (CC BY-SA 3.0), Dale Cruse, "Paris 75004 Square Jean-XXIII Fontaine de la
+# Vierge and Notre-Dame 20170413.jpg" (CC BY 2.0). Paired blind arches,
+# clustered shafts, open canopy, pinnacles and the child on the Virgin's
+# left arm. Small mouldings, the fall of the veil, folds and faces, finial
+# and water levels interpreted. Plain blind niches for the little apostles.
+name: Fontaine de la Vierge
+place: [652404.99, 6861586.51]
+axis_deg: -24
+ground: 35.53
+clear: 0
+stone: cream
+parts:
+  # The spindle alone closes only the inscribed circle to the walker.
+  - box: {ring: [[4.55,2.627],[0,5.254],[-4.55,2.627],[-4.55,-2.627],[0,-5.254],[4.55,-2.627]], z: [-0.67,-0.01], material: pale}
+  - spindle: {sides: 6, profile: [[-0.65, 4.55], [0.04, 4.55], [0.06, 4.46], [0.19, 4.43], [0.21, 4.51], [0.28, 4.51], [0.3, 4.45], [0.3, 4.24], [0.22, 4.21], [0.04, 4.21]]}
+  - spindle: {sides: 6, material: glass, profile: [[0.08, 4.22], [0.15, 4.22]]}
+  # Three round ends joined by tangents. The water sits inside the coping.
+  - box:
+      ring: [[2.34,-1.56],[2.25,-2.05],[1.97,-2.46],[1.51,-2.76],[0.94,-2.85],[0.35,-2.68],[-2.48,-1.08],[-2.88,-0.65],[-3.04,0],[-2.88,0.65],[-2.48,1.08],[0.35,2.68],[0.94,2.85],[1.51,2.76],[1.97,2.46],[2.25,2.05],[2.34,1.56]]
+      z: [0.04, 0.48]
+  - box:
+      ring: [[2.17,-1.56],[2.08,-1.98],[1.83,-2.36],[1.41,-2.6],[0.94,-2.68],[0.43,-2.52],[-2.37,-0.94],[-2.73,-0.56],[-2.87,0],[-2.73,0.56],[-2.37,0.94],[0.43,2.52],[0.94,2.68],[1.41,2.6],[1.83,2.36],[2.08,1.98],[2.17,1.56]]
+      z: [0.48, 0.52]
+      material: glass
+  - ring:
+      n: 3
+      parts:
+        - box: {rect: [2.16,-1.64,2.38,1.64], z: [0.42,0.59]}
+        - box: {rect: [2.13,-1.64,2.41,1.64], z: [0.59,0.66]}
+        - group:
+            about_deg: 180
+            parts:
+              - mirror:
+                  parts:
+                    - box: {ring: [[2.83,0],[3.1,0],[2.93,0.69],[2.52,1.14],[2.08,1.35],[1.82,1.41],[1.73,1.14],[2.01,1.08],[2.36,0.89],[2.7,0.53]], z: [0.44,0.66]}
+  # The chamfered triangular die, with a plinth and projecting strings.
+  - box: {ring: &die [[0.88,-0.91],[0.88,0.91],[0.35,1.22],[-1.23,0.31],[-1.23,-0.31],[0.35,-1.22]], z: [0.36,4.52]}
+  - box: {ring: &edge [[0.96,-0.96],[0.96,0.96],[0.35,1.31],[-1.31,0.35],[-1.31,-0.35],[0.35,-1.31]], z: [0.53,1.63]}
+  - box: {ring: *edge, z: [1.93,2.08]}
+  - box: {ring: *edge, z: [3.64,3.75]}
+  - box: {ring: *edge, z: [4.42,4.55], roof: taper, cap: *die, top: 4.72}
+  - box: {ring: *die, z: [4.7,4.86]}
+  - ring:
+      n: 3
+      start_deg: 60
+      parts:
+        - spindle: {at: [1.45,0], sides: 8, profile: [[1.45,0.04],[1.62,0.21],[1.73,0.22],[1.84,0.36],[1.92,0.38],[1.95,0.43],[2.05,0.43]]}
+        - limb: {from: [1.51,0,1.61], to: [1.77,0,1.58], r: 0.05, material: bronze}
+        - skin:
+            material: glass
+            path: free
+            sides: 6
+            sections: [{at: [1.77,0,1.58], r: 0.021}, {at: [2.04,0,1.5], r: 0.017}, {at: [2.3,0,1.16], r: 0.015}, {at: [2.49,0,0.52], r: 0.013}]
+        - figure: {pose: standing, z: 2.04, at: [1.51,0], height: 1.66, robe: true, arms: [bent, down], material: pale}
+        - spindle: {at: [1.1,0], sides: 8, profile: [[2,0.2],[3.75,0.25],[4.51,0.18],[4.91,0.28],[5,0.25],[5.06,0.2],[9.18,0.2],[9.3,0.24],[9.38,0.32],[9.48,0.32],[9.51,0.39],[9.6,0.39],[9.66,0.29],[10.9,0.25],[10.99,0.29],[11.03,0.26],[12.32,0.045],[12.36,0.085],[12.44,0.01]]}
+        - mirror:
+            parts:
+              - spindle: {at: [1.04,0.19], sides: 8, profile: [[4.83,0.13],[5.14,0.11],[9.2,0.11],[9.36,0.17],[9.48,0.17]]}
+              - limb: {from: [1.36,0.2,10.65], to: [1.38,0,11.06], r: 0.04}
+  - ring:
+      n: 3
+      parts:
+        - row:
+            from: [0.92,-0.86]
+            to: [0.92,0.86]
+            n: 3
+            parts:
+              - spindle: {sides: 8, profile: [[1.98,0.1],[2.16,0.09],[2.22,0.055],[3.05,0.055],[3.11,0.09],[3.17,0.09]]}
+        - row:
+            from: [0,-0.43]
+            to: [0,0.43]
+            n: 2
+            parts:
+              - ribbon: {across: true, a: [0.88,1.01], along: [[-0.43,3.13],[-0.37,3.34],[-0.2,3.55],[0,3.71],[0.2,3.55],[0.37,3.34],[0.43,3.13]], dz: [-0.08,0.02]}
+        - row:
+            from: [0,-0.76]
+            to: [0,0.76]
+            n: 5
+            parts:
+              - ribbon: {across: true, a: [0.87,1], along: [[-0.19,3.76],[0,4.19],[0.19,3.76]], dz: [-0.07,0.02]}
+              - spindle: {at: [0.94,0], sides: 5, profile: [[4.13,0.047],[4.23,0.064],[4.35,0]]}
+        # Open pointed arch, gable, recessed roundel and crockets.
+        - ribbon: {across: true, a: [0.36,0.77], along: [[-0.92,9.52],[-0.81,9.87],[-0.65,10.19],[-0.39,10.49],[0,10.76],[0.39,10.49],[0.65,10.19],[0.81,9.87],[0.92,9.52]], dz: [-0.14,0], up_to: 10.77}
+        - ribbon: {across: true, a: [0.3,0.76], along: [[-0.89,10.73],[0,12.23],[0.89,10.73]], dz: [-0.04,0.04]}
+        - mirror:
+            parts:
+              - limb: {from: [0.79,0.94,9.59], to: [0.79,0,11.84], r: 0.069}
+              - limb: {from: [0.8,0.86,9.6], to: [0.8,0.52,10.22], r: 0.055}
+              - limb: {from: [0.8,0.52,10.22], to: [0.8,0,10.62], r: 0.055}
+              - row:
+                  from: [0,0.83]
+                  to: [0,0.14]
+                  n: 6
+                  parts:
+                    - box: {rect: [0.39,-0.077,0.72,0.077], z: [10.7,10.81]}
+        - limb: {from: [0.46,0,11.03], to: [0.765,0,11.03], r: 0.295, sides: 16, material: bronze}
+        - limb: {from: [0.38,0,11.03], to: [0.71,0,11.03], r: 0.37, sides: 16}
+        - spindle: {at: [0.74,0], sides: 6, profile: [[11.7,0.08],[11.91,0.1],[12.08,0]]}
+  - spindle: {sides: 6, profile: [[10.69,0.87],[11.34,0.66],[12.93,0.23],[13.08,0.24],[13.15,0.16],[13.27,0.15],[13.32,0.24],[13.39,0.2],[13.51,0.08],[13.63,0]]}
+  - ring:
+      n: 6
+      start_deg: 30
+      parts:
+        - limb: {from: [0.95,0,10.91], to: [0.23,0,13.08], r: [0.076,0.044]}
+        - limb: {from: [0.72,0,11.66], to: [0.88,0,11.75], r: [0.07,0.043]}
+        - limb: {from: [0.61,0,11.97], to: [0.76,0,12.06], r: [0.07,0.043]}
+        - limb: {from: [0.51,0,12.28], to: [0.64,0,12.37], r: [0.06,0.042]}
+        - limb: {from: [0.41,0,12.59], to: [0.53,0,12.68], r: [0.05,0.037]}
+        - limb: {from: [0.31,0,12.9], to: [0.42,0,12.99], r: [0.05,0.033]}
+  - spindle: {sides: 12, profile: [[4.76,0.71],[5.02,0.71],[5.1,0.64],[5.58,0.64],[5.62,0.71],[5.69,0.71],[5.87,0.39],[6.68,0.39],[6.8,0.47],[6.9,0.47],[6.96,0.38]]}
+  - ring:
+      n: 12
+      parts:
+        - limb: {from: [0.64,0,5.08], to: [0.64,0,5.41], r: 0.037}
+        - limb: {from: [0.64,0,5.4], to: [0.64,0.175,5.58], r: 0.033}
+        - limb: {from: [0.64,0,5.4], to: [0.64,-0.175,5.58], r: 0.033}
+  # The long robe, with the weight on one foot, a mantle caught up under the child.
+  - skin:
+      sides: 32
+      sections:
+        - {at: [0,0,6.92], r: [0.37,0.34], pleats: [8,0.15,0]}
+        - {at: [0,0,7.12], r: [0.33,0.33], pleats: [8,0.14,11]}
+        - {at: [-0.03,0.03,7.46], r: [0.27,0.31], pleats: [8,0.13,22], bulge: [[-24,0.38,27]]}
+        - {at: [-0.04,0.06,7.86], r: [0.25,0.29], pleats: [8,0.09,33]}
+        - {at: [-0.04,0.05,8.14], r: [0.2,0.23], pleats: [8,0.08,45]}
+        - {at: [-0.02,0,8.43], r: [0.23,0.32], folds: [5,0.06]}
+        - {at: [-0.02,-0.03,8.55], r: [0.18,0.3]}
+        - {at: [0,-0.06,8.65], r: 0.13}
+  - skin:
+      sides: 16
+      path: free
+      sections:
+        - {at: [-0.14,-0.22,8.44], r: 0.16}
+        - {at: [0.01,-0.3,8.1], r: 0.14, pleats: [4,0.18]}
+        - {at: [0.21,-0.17,7.94], r: 0.12, pleats: [4,0.18]}
+        - {at: [0.26,0.07,7.98], r: 0.11, pleats: [4,0.19]}
+        - {at: [0.14,0.32,8.25], r: 0.14}
+  - skin:
+      sides: 20
+      sections:
+        - {at: [-0.16,-0.09,8.15], r: [0.18,0.33], pleats: [5,0.1]}
+        - {at: [-0.14,-0.08,8.49], r: [0.18,0.28], pleats: [5,0.13]}
+        - {at: [-0.06,-0.08,8.78], r: [0.2,0.2], pleats: [5,0.08]}
+        - {at: [0.01,-0.08,8.98], r: [0.18,0.18]}
+        - {at: [0.03,-0.08,9.05], r: 0.05}
+  - skin:
+      sides: 16
+      sections:
+        - {at: [0.105,-0.06,8.6], r: 0.085}
+        - {at: [0.09,-0.07,8.71], r: [0.147,0.143], ridge: [[10,0.19,25]]}
+        - {at: [0.08,-0.08,8.8], r: [0.155,0.15], ridge: [[10,0.26,21]]}
+        - {at: [0.06,-0.08,8.92], r: 0.148}
+        - {at: [0.05,-0.08,8.99], r: 0.07}
+  - skin:
+      path: free
+      sections: [{at: [0,-0.26,8.48], r: 0.14}, {at: [0.12,-0.34,8.21], r: 0.12}, {at: [0.29,-0.18,8.27], r: 0.085}, {at: [0.32,0.05,8.45], r: 0.057}, {at: [0.32,0.15,8.48], r: 0.05}]
+  - skin:
+      path: free
+      sections: [{at: [0,0.24,8.43], r: 0.13}, {at: [0.12,0.4,8.16], r: 0.11}, {at: [0.31,0.35,8.2], r: 0.083}, {at: [0.36,0.23,8.26], r: 0.054}]
+  # Child seated across the fold.
+  - skin:
+      sections: [{at: [0.21,0.28,8.2], r: 0.13}, {at: [0.19,0.29,8.34], r: [0.12,0.155]}, {at: [0.18,0.3,8.59], r: [0.115,0.15]}, {at: [0.18,0.3,8.68], r: 0.075}]
+  - skin:
+      sides: 16
+      sections: [{at: [0.21,0.3,8.65], r: 0.075}, {at: [0.21,0.3,8.76], r: 0.13, ridge: [[-20,0.19,25]]}, {at: [0.17,0.3,8.88], r: 0.14, folds: [8,0.08]}, {at: [0.16,0.3,8.97], r: 0.06}]
+  - skin:
+      path: free
+      sections: [{at: [0.19,0.4,8.57], r: 0.06}, {at: [0.32,0.52,8.51], r: 0.054}, {at: [0.43,0.54,8.61], r: 0.039}, {at: [0.46,0.54,8.7], r: 0.047}]
+  - skin:
+      path: free
+      sections: [{at: [0.21,0.2,8.56], r: 0.06}, {at: [0.35,0.13,8.56], r: 0.047}, {at: [0.32,0.02,8.7], r: 0.041}]
+  - row:
+      from: [0,0.17]
+      to: [0.03,0.33]
+      n: 2
+      parts:
+        - skin:
+            path: free
+            sections: [{at: [0.21,0,8.31], r: 0.085}, {at: [0.41,0,8.27], r: 0.07}, {at: [0.44,-0.015,8.1], r: 0.046}, {at: [0.51,-0.03,8.07], r: 0.04}]

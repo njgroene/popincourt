@@ -1,0 +1,683 @@
+# Bibliothèque de l'Arsenal, 1 rue de Sully. The house of the grand masters of
+# artillery. Germain Boffrand added the river range in the 18th century. Théodore
+# Labrouste rebuilt the 17th-century Sully front in the 19th. The end pavilions
+# and the entrance on what is now place Teilhard-de-Chardin are also 19th century.
+#
+# IGN LiDAR. From c = -86.2 to 51, the Sully wall at a = -7.85, its ends
+# stepping out to -3.5. Eaves 10.9 m on the street and 13.6 on the two garden
+# fronts, ridge 18.2–18.5. The 68 m river range reaches a = -26.4. Cornice
+# 15.7, rising to 16.1 over the middle 32 m. Its broken pitch reaches 18.5
+# and 20.2, the middle ridge 20.8. The wall returns give the 5.8 m string,
+# the dormer centres, their heads at 14.9 and 16 and the larger head at c = -2.6.
+# Stacks reach 19.1 in the east. The entrance is centred at a = -11.
+#
+# BnF, La bibliothèque de l'Arsenal, un monument historique, and Arsenal
+# (address), for the history and order of the ranges. Panoramax CC BY-SA 4.0:
+# 0f342a20-a2af-46bb-91c4-1d352dc370fb.jpg for the steps, arched wooden door,
+# rusticated jambs and upper frame. c724215e-e2c6-46ba-80da-0e7e335e385a.jpg,
+# a17d905d-d171-4700-98ba-a9a428dd4b3b.jpg and 3f3f1366-e0a5-4607-bb9c-70f0d48062e3.jpg
+# for Sully's barred lower windows, tall upper lights, iron sills and dormers.
+# ea71268b-c4bc-4523-94bc-9a5d0764458b.jpg, f43b9d03-6420-4ab5-9071-bcc8e1611f6a.jpg,
+# 0fab930b-05c1-4057-9597-51ee4f8a6b58.jpg and 88dc5906-0155-45be-853b-d2b2d8ab3a02.jpg
+# for Morland's attic windows, cornice and the roof behind the garden.
+#
+# Window counts and the positions of secondary doors between the photographed
+# bays are approximate. The eastern return, roof junctions, grilles and chimney
+# caps are simplified. The high points on the parapet are plain stone finials.
+# The gardens, paths and fences are outside the model.
+name: Bibliothèque de l'Arsenal
+place: [653301, 6861340]
+axis_deg: 38.95
+ground: 34.69
+stone: cream
+lit: false
+clear: 0
+site: [[-18.7, 51], [-3.4, 51], [-3.4, 43.4], [-7.6, 43.4], [-7.6, -73.3], [-3.3, -73.3], [-3.3, -81], [-11.7, -86.4], [-18.7, -83.5], [-18.7, -55], [-26.6, -55], [-26.6, 13.3], [-18.7, 13.3]]
+parts:
+
+  # The lower street range. The two sides of the ridge come down at different angles.
+  - box: {rect: [-18.48, -81, -7.85, 50.9], z: [0, 10.94]}
+  - box: {rect: [-18.48, -81, -12.9, 50.9], z: [10.94, 13.55]}
+  - box: {rect: [-18.55, -81, -13.02, -54.7], z: [13.45, 13.55], roof: taper, cap_rect: [-13.02, -81, -13.02, -54.7], top: 18.27, roof_material: roof}
+  - box: {rect: [-18.55, 13.01, -13.02, 50.84], z: [13.45, 13.55], roof: taper, cap_rect: [-13.02, 13.01, -13.02, 47.41], top: 18.27, roof_material: roof}
+  - box: {rect: [-13.03, -81, -7.85, 50.86], z: [10.94, 10.96], roof: taper, cap_rect: [-13.03, -81, -13.03, 47.44], top: 18.24, roof_material: roof}
+
+  # The two end pavilions. The far end follows the bend of rue de Schomberg.
+  - box: {rect: [-18.5, 43.6, -3.55, 50.97], z: [0, 13.6], roof: hip, steps: [[1.66, 15.77], [3.6, 16.25]], roof_material: roof}
+  - box: {rect: [-12.4, 43.8, -3.53, 50.8], z: [13.62, 13.7], roof: taper, cap_rect: [-8, 46.54, -8, 48.2], top: 18.2, roof_material: roof}
+  - box: {ring: [[-18.52, -83.3], [-11.75, -86.18], [-3.52, -80.6], [-3.52, -73.4], [-18.52, -73.4]], z: [0, 13.56], roof: taper, cap: [[-13.1, -81.9], [-11.45, -82.4], [-9.75, -79.2], [-9.75, -76.3], [-13.1, -76.3]], top: 18.05, roof_material: roof}
+  - box: {rect: [-7.93, -80.6, -3.32, -73.4], z: [5.62, 5.8]}
+  - box: {rect: [-7.93, -80.6, -3.32, -73.4], z: [13.37, 13.55]}
+  - row:
+      n: 1
+      from: [-3.52, -77]
+      to: [-3.52, -77]
+      parts:
+        - box: {rect: [-0.07, -0.725, 0.055, 0.725], z: [1.95, 5.04], material: metal}
+        - box: {rect: [0.04, -0.635, 0.08, 0.635], z: [2.05, 4.94], material: glass}
+        - box: {rect: [0.07, -0.04, 0.105, 0.04], z: [1.95, 5.04], material: metal}
+        - box: {rect: [0.07, -0.725, 0.11, 0.725], z: [3.98, 4.06], material: metal}
+        - box: {rect: [-0.05, -0.845, 0.23, 0.845], z: [1.82, 1.95]}
+        - row:
+            n: 5
+            from: [0, -0.545]
+            to: [0, 0.545]
+            parts:
+              - box: {rect: [0.095, -0.023, 0.16, 0.023], z: [1.95, 5.04], material: metal}
+        - box: {rect: [-0.07, -0.725, 0.055, 0.725], z: [6.12, 9.79], material: metal}
+        - box: {rect: [0.04, -0.635, 0.08, 0.635], z: [6.22, 9.69], material: glass}
+        - box: {rect: [0.07, -0.04, 0.105, 0.04], z: [6.12, 9.79], material: metal}
+        - box: {rect: [0.07, -0.725, 0.11, 0.725], z: [8.539, 8.619], material: metal}
+        - box: {rect: [-0.05, -0.845, 0.23, 0.845], z: [5.99, 6.12]}
+        - box: {rect: [0.11, -0.725, 0.29, 0.725], z: [6.75, 6.82], material: metal}
+        - row:
+            n: 6
+            from: [0, -0.645]
+            to: [0, 0.645]
+            parts:
+              - box: {rect: [0.16, -0.024, 0.22, 0.024], z: [6.12, 6.82], material: metal}
+        - box: {rect: [-0.07, -0.675, 0.055, 0.675], z: [10.94, 12.58], material: metal}
+        - box: {rect: [0.04, -0.585, 0.08, 0.585], z: [11.04, 12.48], material: glass}
+        - box: {rect: [0.07, -0.04, 0.105, 0.04], z: [10.94, 12.58], material: metal}
+        - box: {rect: [0.07, -0.675, 0.11, 0.675], z: [11.999, 12.079], material: metal}
+        - box: {rect: [-0.05, -0.795, 0.23, 0.795], z: [10.81, 10.94]}
+  - box: {rect: [-7.93, 43.6, -3.32, 50.97], z: [5.62, 5.8]}
+  - box: {rect: [-7.93, 43.6, -3.32, 50.97], z: [13.37, 13.55]}
+  - row:
+      n: 1
+      from: [-3.52, 47.285]
+      to: [-3.52, 47.285]
+      parts:
+        - box: {rect: [-0.07, -0.725, 0.055, 0.725], z: [1.95, 5.04], material: metal}
+        - box: {rect: [0.04, -0.635, 0.08, 0.635], z: [2.05, 4.94], material: glass}
+        - box: {rect: [0.07, -0.04, 0.105, 0.04], z: [1.95, 5.04], material: metal}
+        - box: {rect: [0.07, -0.725, 0.11, 0.725], z: [3.98, 4.06], material: metal}
+        - box: {rect: [-0.05, -0.845, 0.23, 0.845], z: [1.82, 1.95]}
+        - row:
+            n: 5
+            from: [0, -0.545]
+            to: [0, 0.545]
+            parts:
+              - box: {rect: [0.095, -0.023, 0.16, 0.023], z: [1.95, 5.04], material: metal}
+        - box: {rect: [-0.07, -0.725, 0.055, 0.725], z: [6.12, 9.79], material: metal}
+        - box: {rect: [0.04, -0.635, 0.08, 0.635], z: [6.22, 9.69], material: glass}
+        - box: {rect: [0.07, -0.04, 0.105, 0.04], z: [6.12, 9.79], material: metal}
+        - box: {rect: [0.07, -0.725, 0.11, 0.725], z: [8.539, 8.619], material: metal}
+        - box: {rect: [-0.05, -0.845, 0.23, 0.845], z: [5.99, 6.12]}
+        - box: {rect: [0.11, -0.725, 0.29, 0.725], z: [6.75, 6.82], material: metal}
+        - row:
+            n: 6
+            from: [0, -0.645]
+            to: [0, 0.645]
+            parts:
+              - box: {rect: [0.16, -0.024, 0.22, 0.024], z: [6.12, 6.82], material: metal}
+        - box: {rect: [-0.07, -0.675, 0.055, 0.675], z: [10.94, 12.58], material: metal}
+        - box: {rect: [0.04, -0.585, 0.08, 0.585], z: [11.04, 12.48], material: glass}
+        - box: {rect: [0.07, -0.04, 0.105, 0.04], z: [10.94, 12.58], material: metal}
+        - box: {rect: [0.07, -0.675, 0.11, 0.675], z: [11.999, 12.079], material: metal}
+        - box: {rect: [-0.05, -0.795, 0.23, 0.795], z: [10.81, 10.94]}
+  - box: {ring: [[-18.54, -83.3], [-11.75, -86.23], [-3.52, -80.64], [-3.58, -80.48], [-11.78, -86.05], [-18.51, -83.1]], z: [0, 13.48], walls: front}
+
+  # Boffrand's roof, the middle raised above the two ends.
+  - box: {rect: [-26.31, -54.74, -12.98, 13.07], z: [0, 15.55]}
+  - box: {rect: [-26.34, -54.75, -13.02, 13.09], z: [15.5, 15.66], roof: taper, cap_rect: [-22.58, -51.18, -13.02, 9.54], top: 18.38, roof_material: roof}
+  - box: {rect: [-22.58, -51.18, -13.02, 9.54], z: [18.37, 18.38], roof: taper, cap_rect: [-18.04, -48.65, -18.04, 7.01], top: 20.17, roof_material: roof}
+  - box: {rect: [-26.58, -36.15, -25.9, -4.55], z: [0, 16.08]}
+  - box: {rect: [-26.56, -36.15, -13.02, -4.55], z: [15.94, 16.07], roof: taper, cap_rect: [-25.75, -35, -13.02, -5.7], top: 17.88, roof_material: roof}
+  - box: {rect: [-25.75, -35, -13.02, -5.7], z: [17.87, 17.88], roof: taper, cap_rect: [-19.57, -29, -19.57, -11.7], top: 20.84, roof_material: roof}
+  - box: {rect: [-26.32, -54.77, -18.47, -54.58], z: [0, 15.6], walls: civic}
+  - box: {rect: [-26.32, 12.95, -18.47, 13.14], z: [0, 15.6], walls: civic}
+
+  # Rue de Sully. Flush joints, grille below, short iron guard above.
+  - box: {rect: [-7.91, -73.4, -7.62, -59.86], z: [1.08, 1.26]}
+  - box: {rect: [-7.91, -58.04, -7.62, 13.88], z: [1.08, 1.26]}
+  - box: {rect: [-7.91, 15.68, -7.62, 43.6], z: [1.08, 1.26]}
+  - box: {rect: [-7.91, -73.4, -7.71, 43.6], z: [5.62, 5.8]}
+  - box: {rect: [-7.91, -73.4, -7.73, 43.6], z: [10.4, 10.58]}
+  - box: {rect: [-7.91, -73.4, -7.53, 43.6], z: [10.75, 10.93]}
+  - row:
+      n: 4
+      from: [0, -71.14]
+      to: [0, -61.94]
+      parts:
+        - box: {rect: [-7.92, -0.74, -7.795, 0.74], z: [2.13, 5.18], material: metal}
+        - box: {rect: [-7.81, -0.65, -7.77, 0.65], z: [2.23, 5.08], material: glass}
+        - box: {rect: [-7.78, -0.04, -7.745, 0.04], z: [2.13, 5.18], material: metal}
+        - box: {rect: [-7.78, -0.74, -7.74, 0.74], z: [4.133, 4.213], material: metal}
+        - box: {rect: [-7.9, -0.86, -7.62, 0.86], z: [2, 2.13]}
+        - row:
+            n: 5
+            from: [0, -0.56]
+            to: [0, 0.56]
+            parts:
+              - box: {rect: [-7.755, -0.023, -7.69, 0.023], z: [2.13, 5.18], material: metal}
+        - box: {rect: [-7.92, -0.765, -7.795, 0.765], z: [6.1, 9.79], material: metal}
+        - box: {rect: [-7.81, -0.675, -7.77, 0.675], z: [6.2, 9.69], material: glass}
+        - box: {rect: [-7.78, -0.04, -7.745, 0.04], z: [6.1, 9.79], material: metal}
+        - box: {rect: [-7.78, -0.765, -7.74, 0.765], z: [8.532, 8.612], material: metal}
+        - box: {rect: [-7.9, -0.885, -7.62, 0.885], z: [5.97, 6.1]}
+        - box: {rect: [-7.74, -0.765, -7.56, 0.765], z: [6.7, 6.77], material: metal}
+        - row:
+            n: 6
+            from: [0, -0.685]
+            to: [0, 0.685]
+            parts:
+              - box: {rect: [-7.69, -0.024, -7.63, 0.024], z: [6.1, 6.77], material: metal}
+        - box: {rect: [-7.91, -0.97, -7.68, 0.97], z: [9.79, 10.09]}
+  - row:
+      n: 6
+      from: [0, -55.95]
+      to: [0, -40.2]
+      parts:
+        - box: {rect: [-7.92, -0.74, -7.795, 0.74], z: [2.13, 5.18], material: metal}
+        - box: {rect: [-7.81, -0.65, -7.77, 0.65], z: [2.23, 5.08], material: glass}
+        - box: {rect: [-7.78, -0.04, -7.745, 0.04], z: [2.13, 5.18], material: metal}
+        - box: {rect: [-7.78, -0.74, -7.74, 0.74], z: [4.133, 4.213], material: metal}
+        - box: {rect: [-7.9, -0.86, -7.62, 0.86], z: [2, 2.13]}
+        - row:
+            n: 5
+            from: [0, -0.56]
+            to: [0, 0.56]
+            parts:
+              - box: {rect: [-7.755, -0.023, -7.69, 0.023], z: [2.13, 5.18], material: metal}
+        - box: {rect: [-7.92, -0.765, -7.795, 0.765], z: [6.1, 9.79], material: metal}
+        - box: {rect: [-7.81, -0.675, -7.77, 0.675], z: [6.2, 9.69], material: glass}
+        - box: {rect: [-7.78, -0.04, -7.745, 0.04], z: [6.1, 9.79], material: metal}
+        - box: {rect: [-7.78, -0.765, -7.74, 0.765], z: [8.532, 8.612], material: metal}
+        - box: {rect: [-7.9, -0.885, -7.62, 0.885], z: [5.97, 6.1]}
+        - box: {rect: [-7.74, -0.765, -7.56, 0.765], z: [6.7, 6.77], material: metal}
+        - row:
+            n: 6
+            from: [0, -0.685]
+            to: [0, 0.685]
+            parts:
+              - box: {rect: [-7.69, -0.024, -7.63, 0.024], z: [6.1, 6.77], material: metal}
+        - box: {rect: [-7.91, -0.97, -7.68, 0.97], z: [9.79, 10.09]}
+  - row:
+      n: 15
+      from: [0, -33.95]
+      to: [0, 11.67]
+      parts:
+        - box: {rect: [-7.92, -0.74, -7.795, 0.74], z: [2.13, 5.18], material: metal}
+        - box: {rect: [-7.81, -0.65, -7.77, 0.65], z: [2.23, 5.08], material: glass}
+        - box: {rect: [-7.78, -0.04, -7.745, 0.04], z: [2.13, 5.18], material: metal}
+        - box: {rect: [-7.78, -0.74, -7.74, 0.74], z: [4.133, 4.213], material: metal}
+        - box: {rect: [-7.9, -0.86, -7.62, 0.86], z: [2, 2.13]}
+        - row:
+            n: 5
+            from: [0, -0.56]
+            to: [0, 0.56]
+            parts:
+              - box: {rect: [-7.755, -0.023, -7.69, 0.023], z: [2.13, 5.18], material: metal}
+        - box: {rect: [-7.92, -0.765, -7.795, 0.765], z: [6.1, 9.79], material: metal}
+        - box: {rect: [-7.81, -0.675, -7.77, 0.675], z: [6.2, 9.69], material: glass}
+        - box: {rect: [-7.78, -0.04, -7.745, 0.04], z: [6.1, 9.79], material: metal}
+        - box: {rect: [-7.78, -0.765, -7.74, 0.765], z: [8.532, 8.612], material: metal}
+        - box: {rect: [-7.9, -0.885, -7.62, 0.885], z: [5.97, 6.1]}
+        - box: {rect: [-7.74, -0.765, -7.56, 0.765], z: [6.7, 6.77], material: metal}
+        - row:
+            n: 6
+            from: [0, -0.685]
+            to: [0, 0.685]
+            parts:
+              - box: {rect: [-7.69, -0.024, -7.63, 0.024], z: [6.1, 6.77], material: metal}
+        - box: {rect: [-7.91, -0.97, -7.68, 0.97], z: [9.79, 10.09]}
+  - row:
+      n: 7
+      from: [0, 17.86]
+      to: [0, 37.78]
+      parts:
+        - box: {rect: [-7.92, -0.74, -7.795, 0.74], z: [2.13, 5.18], material: metal}
+        - box: {rect: [-7.81, -0.65, -7.77, 0.65], z: [2.23, 5.08], material: glass}
+        - box: {rect: [-7.78, -0.04, -7.745, 0.04], z: [2.13, 5.18], material: metal}
+        - box: {rect: [-7.78, -0.74, -7.74, 0.74], z: [4.133, 4.213], material: metal}
+        - box: {rect: [-7.9, -0.86, -7.62, 0.86], z: [2, 2.13]}
+        - row:
+            n: 5
+            from: [0, -0.56]
+            to: [0, 0.56]
+            parts:
+              - box: {rect: [-7.755, -0.023, -7.69, 0.023], z: [2.13, 5.18], material: metal}
+        - box: {rect: [-7.92, -0.765, -7.795, 0.765], z: [6.1, 9.79], material: metal}
+        - box: {rect: [-7.81, -0.675, -7.77, 0.675], z: [6.2, 9.69], material: glass}
+        - box: {rect: [-7.78, -0.04, -7.745, 0.04], z: [6.1, 9.79], material: metal}
+        - box: {rect: [-7.78, -0.765, -7.74, 0.765], z: [8.532, 8.612], material: metal}
+        - box: {rect: [-7.9, -0.885, -7.62, 0.885], z: [5.97, 6.1]}
+        - box: {rect: [-7.74, -0.765, -7.56, 0.765], z: [6.7, 6.77], material: metal}
+        - row:
+            n: 6
+            from: [0, -0.685]
+            to: [0, 0.685]
+            parts:
+              - box: {rect: [-7.69, -0.024, -7.63, 0.024], z: [6.1, 6.77], material: metal}
+        - box: {rect: [-7.91, -0.97, -7.68, 0.97], z: [9.79, 10.09]}
+  - row:
+      n: 2
+      from: [0, -58.95]
+      to: [0, 14.78]
+      parts:
+        - box: {rect: [-7.89, -0.88, -7.73, 0.88], z: [0.12, 5.18], material: wood}
+        - box: {rect: [-7.75, -0.78, -7.69, 0.78], z: [4.35, 5], material: metal}
+        - box: {rect: [-7.75, -0.04, -7.67, 0.04], z: [0.65, 4.36], material: bronze}
+        - box: {rect: [-7.92, -0.765, -7.795, 0.765], z: [6.1, 9.79], material: metal}
+        - box: {rect: [-7.81, -0.675, -7.77, 0.675], z: [6.2, 9.69], material: glass}
+        - box: {rect: [-7.78, -0.04, -7.745, 0.04], z: [6.1, 9.79], material: metal}
+        - box: {rect: [-7.78, -0.765, -7.74, 0.765], z: [8.532, 8.612], material: metal}
+        - box: {rect: [-7.9, -0.885, -7.62, 0.885], z: [5.97, 6.1]}
+        - box: {rect: [-7.74, -0.765, -7.56, 0.765], z: [6.7, 6.77], material: metal}
+        - row:
+            n: 6
+            from: [0, -0.685]
+            to: [0, 0.685]
+            parts:
+              - box: {rect: [-7.69, -0.024, -7.63, 0.024], z: [6.1, 6.77], material: metal}
+  - box: {rect: [-7.92, -37.81, -7.795, -36.33], z: [2.13, 5.18], material: metal}
+  - box: {rect: [-7.81, -37.72, -7.77, -36.42], z: [2.23, 5.08], material: glass}
+  - box: {rect: [-7.78, -37.11, -7.745, -37.03], z: [2.13, 5.18], material: metal}
+  - box: {rect: [-7.78, -37.81, -7.74, -36.33], z: [4.133, 4.213], material: metal}
+  - box: {rect: [-7.9, -37.93, -7.62, -36.21], z: [2, 2.13]}
+  - row:
+      n: 5
+      from: [0, -37.63]
+      to: [0, -36.51]
+      parts:
+        - box: {rect: [-7.755, -0.023, -7.69, 0.023], z: [2.13, 5.18], material: metal}
+  - box: {rect: [-7.92, -37.835, -7.795, -36.305], z: [6.1, 9.79], material: metal}
+  - box: {rect: [-7.81, -37.745, -7.77, -36.395], z: [6.2, 9.69], material: glass}
+  - box: {rect: [-7.78, -37.11, -7.745, -37.03], z: [6.1, 9.79], material: metal}
+  - box: {rect: [-7.78, -37.835, -7.74, -36.305], z: [8.532, 8.612], material: metal}
+  - box: {rect: [-7.9, -37.955, -7.62, -36.185], z: [5.97, 6.1]}
+  - box: {rect: [-7.74, -37.835, -7.56, -36.305], z: [6.7, 6.77], material: metal}
+  - row:
+      n: 6
+      from: [0, -37.755]
+      to: [0, -36.385]
+      parts:
+        - box: {rect: [-7.69, -0.024, -7.63, 0.024], z: [6.1, 6.77], material: metal}
+  - box: {rect: [-7.92, 40.12, -7.795, 41.6], z: [2.13, 5.18], material: metal}
+  - box: {rect: [-7.81, 40.21, -7.77, 41.51], z: [2.23, 5.08], material: glass}
+  - box: {rect: [-7.78, 40.82, -7.745, 40.9], z: [2.13, 5.18], material: metal}
+  - box: {rect: [-7.78, 40.12, -7.74, 41.6], z: [4.133, 4.213], material: metal}
+  - box: {rect: [-7.9, 40, -7.62, 41.72], z: [2, 2.13]}
+  - row:
+      n: 5
+      from: [0, 40.3]
+      to: [0, 41.42]
+      parts:
+        - box: {rect: [-7.755, -0.023, -7.69, 0.023], z: [2.13, 5.18], material: metal}
+  - box: {rect: [-7.92, 40.095, -7.795, 41.625], z: [6.1, 9.79], material: metal}
+  - box: {rect: [-7.81, 40.185, -7.77, 41.535], z: [6.2, 9.69], material: glass}
+  - box: {rect: [-7.78, 40.82, -7.745, 40.9], z: [6.1, 9.79], material: metal}
+  - box: {rect: [-7.78, 40.095, -7.74, 41.625], z: [8.532, 8.612], material: metal}
+  - box: {rect: [-7.9, 39.975, -7.62, 41.745], z: [5.97, 6.1]}
+  - box: {rect: [-7.74, 40.095, -7.56, 41.625], z: [6.7, 6.77], material: metal}
+  - row:
+      n: 6
+      from: [0, 40.175]
+      to: [0, 41.545]
+      parts:
+        - box: {rect: [-7.69, -0.024, -7.63, 0.024], z: [6.1, 6.77], material: metal}
+
+  # Pedimented dormers at the peaks in the street elevation.
+  - row:
+      n: 2
+      from: [0, -71.1]
+      to: [0, -64.95]
+      parts: &sully
+        - box: {rect: [-10.8, -1.38, -7.91, 1.38], z: [11.04, 14.03], roof: gable, top: 14.85, roof_material: roof}
+        - box: {rect: [-7.98, -0.68, -7.855, 0.68], z: [11.4, 13.63], material: metal}
+        - box: {rect: [-7.87, -0.59, -7.83, 0.59], z: [11.5, 13.53], material: glass}
+        - box: {rect: [-7.84, -0.04, -7.805, 0.04], z: [11.4, 13.63], material: metal}
+        - box: {rect: [-7.84, -0.68, -7.8, 0.68], z: [12.854, 12.934], material: metal}
+        - box: {rect: [-7.96, -0.8, -7.68, 0.8], z: [11.27, 11.4]}
+        - box: {rect: [-7.8, -0.68, -7.62, 0.68], z: [11.73, 11.8], material: metal}
+        - row:
+            n: 6
+            from: [0, -0.6]
+            to: [0, 0.6]
+            parts:
+              - box: {rect: [-7.75, -0.024, -7.69, 0.024], z: [11.4, 11.8], material: metal}
+        - box: {rect: [-8.22, -1.48, -7.66, 1.48], z: [13.83, 14.07]}
+        - ribbon: {across: true, a: [-8.25, -7.7], along: [[-1.53, 14.04], [0, 14.91], [1.53, 14.04]], dz: [-0.18, 0]}
+  - row:
+      n: 2
+      from: [0, -46.17]
+      to: [0, -40.15]
+      parts: *sully
+  - row:
+      n: 5
+      from: [0, -31.34]
+      to: [0, -7.1]
+      parts: *sully
+  - row:
+      n: 2
+      from: [0, 7.45]
+      to: [0, 13.86]
+      parts: *sully
+  - row:
+      n: 3
+      from: [0, 20.95]
+      to: [0, 34.9]
+      parts: *sully
+  - box: {rect: [-13.23, -4.65, -8.12, -0.63], z: [11.36, 15.56], roof: gable, top: 16.09, roof_material: roof}
+  - box: {rect: [-13.4, -4.59, -9.6, -0.64], z: [15.36, 15.73], roof: hip, steps: [[1.45, 18.26]], roof_material: roof}
+  - box: {rect: [-8.19, -3.47, -8.065, -1.77], z: [13.49, 15.27], material: metal}
+  - box: {rect: [-8.08, -3.38, -8.04, -1.86], z: [13.59, 15.17], material: glass}
+  - box: {rect: [-8.05, -2.66, -8.015, -2.58], z: [13.49, 15.27], material: metal}
+  - box: {rect: [-8.05, -3.47, -8.01, -1.77], z: [14.643, 14.723], material: metal}
+  - box: {rect: [-8.17, -3.59, -7.89, -1.65], z: [13.36, 13.49]}
+
+  # Morland. The attic lights sit under a projecting cornice.
+  - row:
+      n: 5
+      from: [-26.31, -52.87]
+      to: [-26.31, -38.06]
+      parts:
+        - box: {rect: [-0.055, -0.82, 0.07, 0.82], z: [1.87, 5.05], material: metal}
+        - box: {rect: [-0.08, -0.73, -0.04, 0.73], z: [1.97, 4.95], material: glass}
+        - box: {rect: [-0.105, -0.04, -0.07, 0.04], z: [1.87, 5.05], material: metal}
+        - box: {rect: [-0.11, -0.82, -0.07, 0.82], z: [3.961, 4.041], material: metal}
+        - box: {rect: [-0.23, -0.94, 0.05, 0.94], z: [1.74, 1.87]}
+        - row:
+            n: 5
+            from: [0, -0.64]
+            to: [0, 0.64]
+            parts:
+              - box: {rect: [-0.16, -0.023, -0.095, 0.023], z: [1.87, 5.05], material: metal}
+        - box: {rect: [-0.055, -0.84, 0.07, 0.84], z: [6.2, 10.55], material: metal}
+        - box: {rect: [-0.08, -0.75, -0.04, 0.75], z: [6.3, 10.45], material: glass}
+        - box: {rect: [-0.105, -0.04, -0.07, 0.04], z: [6.2, 10.55], material: metal}
+        - box: {rect: [-0.11, -0.84, -0.07, 0.84], z: [9.075, 9.154], material: metal}
+        - box: {rect: [-0.23, -0.96, 0.05, 0.96], z: [6.07, 6.2]}
+        - box: {rect: [-0.29, -0.84, -0.11, 0.84], z: [6.57, 6.64], material: metal}
+        - row:
+            n: 6
+            from: [0, -0.76]
+            to: [0, 0.76]
+            parts:
+              - box: {rect: [-0.22, -0.024, -0.16, 0.024], z: [6.2, 6.64], material: metal}
+        - box: {rect: [-0.055, -0.75, 0.07, 0.75], z: [11.82, 13.54], material: metal}
+        - box: {rect: [-0.08, -0.66, -0.04, 0.66], z: [11.92, 13.44], material: glass}
+        - box: {rect: [-0.105, -0.04, -0.07, 0.04], z: [11.82, 13.54], material: metal}
+        - box: {rect: [-0.11, -0.75, -0.07, 0.75], z: [12.932, 13.012], material: metal}
+        - box: {rect: [-0.23, -0.87, 0.05, 0.87], z: [11.69, 11.82]}
+        - box: {rect: [-0.18, -1.04, 0.02, 1.04], z: [10.55, 10.77]}
+        - box: {rect: [-0.29, -0.16, 0.03, 0.16], z: [14.79, 15.25]}
+  - box: {rect: [-26.43, -54.79, -26.16, -36.14], z: [1.5, 1.7]}
+  - box: {rect: [-26.49, -54.79, -26.16, -36.14], z: [5.56, 5.76]}
+  - box: {rect: [-26.46, -54.79, -26.16, -36.14], z: [14.67, 14.87]}
+  - box: {rect: [-26.59, -54.79, -26.16, -36.14], z: [15.11, 15.31]}
+  - box: {rect: [-26.78, -54.79, -26.16, -36.14], z: [15.45, 15.65]}
+  - row:
+      n: 8
+      from: [-26.58, -34.2]
+      to: [-26.58, -6.5]
+      parts:
+        - box: {rect: [-0.055, -0.82, 0.07, 0.82], z: [1.87, 5.05], material: metal}
+        - box: {rect: [-0.08, -0.73, -0.04, 0.73], z: [1.97, 4.95], material: glass}
+        - box: {rect: [-0.105, -0.04, -0.07, 0.04], z: [1.87, 5.05], material: metal}
+        - box: {rect: [-0.11, -0.82, -0.07, 0.82], z: [3.961, 4.041], material: metal}
+        - box: {rect: [-0.23, -0.94, 0.05, 0.94], z: [1.74, 1.87]}
+        - row:
+            n: 5
+            from: [0, -0.64]
+            to: [0, 0.64]
+            parts:
+              - box: {rect: [-0.16, -0.023, -0.095, 0.023], z: [1.87, 5.05], material: metal}
+        - box: {rect: [-0.055, -0.84, 0.07, 0.84], z: [6.2, 10.55], material: metal}
+        - box: {rect: [-0.08, -0.75, -0.04, 0.75], z: [6.3, 10.45], material: glass}
+        - box: {rect: [-0.105, -0.04, -0.07, 0.04], z: [6.2, 10.55], material: metal}
+        - box: {rect: [-0.11, -0.84, -0.07, 0.84], z: [9.075, 9.154], material: metal}
+        - box: {rect: [-0.23, -0.96, 0.05, 0.96], z: [6.07, 6.2]}
+        - box: {rect: [-0.29, -0.84, -0.11, 0.84], z: [6.57, 6.64], material: metal}
+        - row:
+            n: 6
+            from: [0, -0.76]
+            to: [0, 0.76]
+            parts:
+              - box: {rect: [-0.22, -0.024, -0.16, 0.024], z: [6.2, 6.64], material: metal}
+        - box: {rect: [-0.055, -0.75, 0.07, 0.75], z: [11.82, 13.54], material: metal}
+        - box: {rect: [-0.08, -0.66, -0.04, 0.66], z: [11.92, 13.44], material: glass}
+        - box: {rect: [-0.105, -0.04, -0.07, 0.04], z: [11.82, 13.54], material: metal}
+        - box: {rect: [-0.11, -0.75, -0.07, 0.75], z: [12.932, 13.012], material: metal}
+        - box: {rect: [-0.23, -0.87, 0.05, 0.87], z: [11.69, 11.82]}
+        - box: {rect: [-0.18, -1.04, 0.02, 1.04], z: [10.55, 10.77]}
+        - box: {rect: [-0.29, -0.16, 0.03, 0.16], z: [14.79, 15.25]}
+  - box: {rect: [-26.7, -36.12, -26.43, -4.58], z: [1.5, 1.7]}
+  - box: {rect: [-26.76, -36.12, -26.43, -4.58], z: [5.56, 5.76]}
+  - box: {rect: [-26.73, -36.12, -26.43, -4.58], z: [14.67, 14.87]}
+  - box: {rect: [-26.86, -36.12, -26.43, -4.58], z: [15.58, 15.78]}
+  - box: {rect: [-27.05, -36.12, -26.43, -4.58], z: [15.92, 16.12]}
+  - row:
+      n: 5
+      from: [-26.31, -2.7]
+      to: [-26.31, 11.19]
+      parts:
+        - box: {rect: [-0.055, -0.82, 0.07, 0.82], z: [1.87, 5.05], material: metal}
+        - box: {rect: [-0.08, -0.73, -0.04, 0.73], z: [1.97, 4.95], material: glass}
+        - box: {rect: [-0.105, -0.04, -0.07, 0.04], z: [1.87, 5.05], material: metal}
+        - box: {rect: [-0.11, -0.82, -0.07, 0.82], z: [3.961, 4.041], material: metal}
+        - box: {rect: [-0.23, -0.94, 0.05, 0.94], z: [1.74, 1.87]}
+        - row:
+            n: 5
+            from: [0, -0.64]
+            to: [0, 0.64]
+            parts:
+              - box: {rect: [-0.16, -0.023, -0.095, 0.023], z: [1.87, 5.05], material: metal}
+        - box: {rect: [-0.055, -0.84, 0.07, 0.84], z: [6.2, 10.55], material: metal}
+        - box: {rect: [-0.08, -0.75, -0.04, 0.75], z: [6.3, 10.45], material: glass}
+        - box: {rect: [-0.105, -0.04, -0.07, 0.04], z: [6.2, 10.55], material: metal}
+        - box: {rect: [-0.11, -0.84, -0.07, 0.84], z: [9.075, 9.154], material: metal}
+        - box: {rect: [-0.23, -0.96, 0.05, 0.96], z: [6.07, 6.2]}
+        - box: {rect: [-0.29, -0.84, -0.11, 0.84], z: [6.57, 6.64], material: metal}
+        - row:
+            n: 6
+            from: [0, -0.76]
+            to: [0, 0.76]
+            parts:
+              - box: {rect: [-0.22, -0.024, -0.16, 0.024], z: [6.2, 6.64], material: metal}
+        - box: {rect: [-0.055, -0.75, 0.07, 0.75], z: [11.82, 13.54], material: metal}
+        - box: {rect: [-0.08, -0.66, -0.04, 0.66], z: [11.92, 13.44], material: glass}
+        - box: {rect: [-0.105, -0.04, -0.07, 0.04], z: [11.82, 13.54], material: metal}
+        - box: {rect: [-0.11, -0.75, -0.07, 0.75], z: [12.932, 13.012], material: metal}
+        - box: {rect: [-0.23, -0.87, 0.05, 0.87], z: [11.69, 11.82]}
+        - box: {rect: [-0.18, -1.04, 0.02, 1.04], z: [10.55, 10.77]}
+        - box: {rect: [-0.29, -0.16, 0.03, 0.16], z: [14.79, 15.25]}
+  - box: {rect: [-26.43, -4.62, -26.16, 13.11], z: [1.5, 1.7]}
+  - box: {rect: [-26.49, -4.62, -26.16, 13.11], z: [5.56, 5.76]}
+  - box: {rect: [-26.46, -4.62, -26.16, 13.11], z: [14.67, 14.87]}
+  - box: {rect: [-26.59, -4.62, -26.16, 13.11], z: [15.11, 15.31]}
+  - box: {rect: [-26.78, -4.62, -26.16, 13.11], z: [15.45, 15.65]}
+  - box: {rect: [-26.69, -36.01, -26.21, -4.69], z: [16, 16.36]}
+  - box: {rect: [-26.71, -36.13, -26.24, -4.57], z: [17.44, 17.69]}
+  - row:
+      n: 9
+      from: [0, -35.77]
+      to: [0, -4.92]
+      parts:
+        - box: {rect: [-26.74, -0.37, -26.14, 0.37], z: [16.28, 17.85]}
+        - spindle: {at: [-26.43, 0], profile: [[17.82, 0.31], [18, 0.19], [18.26, 0.33], [18.52, 0.23], [18.77, 0.04]], sides: 8}
+  - row:
+      n: 55
+      from: [0, -35.53]
+      to: [0, -5.16]
+      parts:
+        - limb: {from: [-26.44, 0, 16.29], to: [-26.44, 0, 17.57], r: 0.075, sides: 4, material: stone}
+
+  # The two sheltered stretches of wall and their smaller dormers.
+  - row:
+      n: 7
+      from: [0, -81.2]
+      to: [0, -56.88]
+      parts:
+        - box: {rect: [-18.535, -0.72, -18.41, 0.72], z: [2.1, 5.09], material: metal}
+        - box: {rect: [-18.56, -0.63, -18.52, 0.63], z: [2.2, 4.99], material: glass}
+        - box: {rect: [-18.585, -0.04, -18.55, 0.04], z: [2.1, 5.09], material: metal}
+        - box: {rect: [-18.59, -0.72, -18.55, 0.72], z: [4.063, 4.143], material: metal}
+        - box: {rect: [-18.71, -0.84, -18.43, 0.84], z: [1.97, 2.1]}
+        - box: {rect: [-18.535, -0.78, -18.41, 0.78], z: [6.35, 9.63], material: metal}
+        - box: {rect: [-18.56, -0.69, -18.52, 0.69], z: [6.45, 9.53], material: glass}
+        - box: {rect: [-18.585, -0.04, -18.55, 0.04], z: [6.35, 9.63], material: metal}
+        - box: {rect: [-18.59, -0.78, -18.55, 0.78], z: [8.508, 8.588], material: metal}
+        - box: {rect: [-18.71, -0.9, -18.43, 0.9], z: [6.22, 6.35]}
+        - box: {rect: [-18.535, -0.68, -18.41, 0.68], z: [10.77, 12.53], material: metal}
+        - box: {rect: [-18.56, -0.59, -18.52, 0.59], z: [10.87, 12.43], material: glass}
+        - box: {rect: [-18.585, -0.04, -18.55, 0.04], z: [10.77, 12.53], material: metal}
+        - box: {rect: [-18.59, -0.68, -18.55, 0.68], z: [11.909, 11.989], material: metal}
+        - box: {rect: [-18.71, -0.8, -18.43, 0.8], z: [10.64, 10.77]}
+  - box: {rect: [-18.69, -83.2, -18.42, -54.88], z: [13.36, 13.62]}
+  - row:
+      n: 9
+      from: [0, 15.4]
+      to: [0, 48.56]
+      parts:
+        - box: {rect: [-18.535, -0.72, -18.41, 0.72], z: [2.1, 5.09], material: metal}
+        - box: {rect: [-18.56, -0.63, -18.52, 0.63], z: [2.2, 4.99], material: glass}
+        - box: {rect: [-18.585, -0.04, -18.55, 0.04], z: [2.1, 5.09], material: metal}
+        - box: {rect: [-18.59, -0.72, -18.55, 0.72], z: [4.063, 4.143], material: metal}
+        - box: {rect: [-18.71, -0.84, -18.43, 0.84], z: [1.97, 2.1]}
+        - box: {rect: [-18.535, -0.78, -18.41, 0.78], z: [6.35, 9.63], material: metal}
+        - box: {rect: [-18.56, -0.69, -18.52, 0.69], z: [6.45, 9.53], material: glass}
+        - box: {rect: [-18.585, -0.04, -18.55, 0.04], z: [6.35, 9.63], material: metal}
+        - box: {rect: [-18.59, -0.78, -18.55, 0.78], z: [8.508, 8.588], material: metal}
+        - box: {rect: [-18.71, -0.9, -18.43, 0.9], z: [6.22, 6.35]}
+        - box: {rect: [-18.535, -0.68, -18.41, 0.68], z: [10.77, 12.53], material: metal}
+        - box: {rect: [-18.56, -0.59, -18.52, 0.59], z: [10.87, 12.43], material: glass}
+        - box: {rect: [-18.585, -0.04, -18.55, 0.04], z: [10.77, 12.53], material: metal}
+        - box: {rect: [-18.59, -0.68, -18.55, 0.68], z: [11.909, 11.989], material: metal}
+        - box: {rect: [-18.71, -0.8, -18.43, 0.8], z: [10.64, 10.77]}
+  - box: {rect: [-18.69, 13.4, -18.42, 50.56], z: [13.36, 13.62]}
+  - row:
+      n: 4
+      from: [0, -78]
+      to: [0, -58.48]
+      parts:
+        - box: {rect: [-18.19, -0.98, -15.58, 0.98], z: [13.7, 15.5], roof: gable, top: 15.99, roof_material: roof}
+        - box: {rect: [-18.245, -0.615, -18.12, 0.615], z: [13.96, 15.26], material: metal}
+        - box: {rect: [-18.27, -0.525, -18.23, 0.525], z: [14.06, 15.16], material: glass}
+        - box: {rect: [-18.295, -0.04, -18.26, 0.04], z: [13.96, 15.26], material: metal}
+        - box: {rect: [-18.3, -0.615, -18.26, 0.615], z: [14.791, 14.871], material: metal}
+        - box: {rect: [-18.42, -0.735, -18.14, 0.735], z: [13.83, 13.96]}
+  - row:
+      n: 5
+      from: [0, 17.7]
+      to: [0, 47.26]
+      parts:
+        - box: {rect: [-18.19, -0.98, -15.58, 0.98], z: [13.7, 15.5], roof: gable, top: 15.99, roof_material: roof}
+        - box: {rect: [-18.245, -0.615, -18.12, 0.615], z: [13.96, 15.26], material: metal}
+        - box: {rect: [-18.27, -0.525, -18.23, 0.525], z: [14.06, 15.16], material: glass}
+        - box: {rect: [-18.295, -0.04, -18.26, 0.04], z: [13.96, 15.26], material: metal}
+        - box: {rect: [-18.3, -0.615, -18.26, 0.615], z: [14.791, 14.871], material: metal}
+        - box: {rect: [-18.42, -0.735, -18.14, 0.735], z: [13.83, 13.96]}
+  - box: {rect: [-14.25, -80.3, -11.75, -79.7], z: [15.5, 18.9]}
+  - box: {rect: [-14.33, -80.36, -11.67, -79.64], z: [18.9, 19.1], material: roof}
+  - box: {rect: [-14.61, -69, -12.11, -68.4], z: [15.5, 18.9]}
+  - box: {rect: [-14.69, -69.06, -12.03, -68.34], z: [18.9, 19.1], material: roof}
+  - box: {rect: [-14.7, -57.4, -12.2, -56.8], z: [15.5, 18.9]}
+  - box: {rect: [-14.78, -57.46, -12.12, -56.74], z: [18.9, 19.1], material: roof}
+  - box: {rect: [-15.9, -75.8, -13.4, -75.2], z: [15.5, 18.9]}
+  - box: {rect: [-15.98, -75.86, -13.32, -75.14], z: [18.9, 19.1], material: roof}
+  - box: {rect: [-13.63, -11.8, -11.13, -11.2], z: [15.5, 18.75]}
+  - box: {rect: [-13.71, -11.86, -11.05, -11.14], z: [18.75, 18.95], material: roof}
+  - box: {rect: [-16.52, 15.21, -14.02, 15.81], z: [15.5, 18.7]}
+  - box: {rect: [-16.6, 15.15, -13.94, 15.87], z: [18.7, 18.9], material: roof}
+  - box: {rect: [-13.46, 33.3, -10.96, 33.9], z: [15.5, 18.49]}
+  - box: {rect: [-13.54, 33.24, -10.88, 33.96], z: [18.49, 18.69], material: roof}
+
+  # Facing the square. In this frame the front looks out along positive c.
+  - group:
+      about_deg: 90
+      parts:
+        - row:
+            n: 1
+            from: [0, 11]
+            to: [0, 11]
+            parts:
+              - stairs: {from: [52.47, 0.02], to: [51.03, 0.82], c: [-1.97, 1.97], down_to: 0}
+              - box: {rect: [50.83, -1.39, 51.14, 1.39], z: [0.68, 5.16], material: wood}
+              - box: {rect: [51.1, -1.38, 51.2, 1.38], z: [4.37, 5.1], material: bronze}
+              - box: {rect: [51.14, -0.045, 51.24, 0.045], z: [0.81, 4.42], material: bronze}
+              - ribbon: {across: true, a: [51, 51.43], along: [[-1.43, 4.76], [-1.381, 4.866], [-1.238, 4.965], [-1.011, 5.05], [-0.715, 5.115], [-0.37, 5.156], [0, 5.17], [0.37, 5.156], [0.715, 5.115], [1.011, 5.05], [1.238, 4.965], [1.381, 4.866], [1.43, 4.76]], dz: [0, 0.52]}
+              - box: {rect: [50.86, -7.46, 51.21, 7.44], z: [5.61, 5.84]}
+              - box: {rect: [50.87, -3.36, 51.66, 3.36], z: [5.65, 5.93]}
+              - box: {rect: [50.84, -7.59, 51.31, 7.54], z: [13.36, 13.66]}
+              - box: {rect: [50.93, -0.805, 51.055, 0.805], z: [6.15, 9.52], material: metal}
+              - box: {rect: [51.04, -0.715, 51.08, 0.715], z: [6.25, 9.42], material: glass}
+              - box: {rect: [51.07, -0.04, 51.105, 0.04], z: [6.15, 9.52], material: metal}
+              - box: {rect: [51.07, -0.805, 51.11, 0.805], z: [8.368, 8.448], material: metal}
+              - box: {rect: [50.95, -0.925, 51.23, 0.925], z: [6.02, 6.15]}
+              - box: {rect: [51.11, -0.805, 51.29, 0.805], z: [6.68, 6.75], material: metal}
+              - row:
+                  n: 6
+                  from: [0, -0.725]
+                  to: [0, 0.725]
+                  parts:
+                    - box: {rect: [51.16, -0.024, 51.22, 0.024], z: [6.15, 6.75], material: metal}
+              - box: {rect: [50.93, -0.77, 51.055, 0.77], z: [10.93, 12.64], material: metal}
+              - box: {rect: [51.04, -0.68, 51.08, 0.68], z: [11.03, 12.54], material: glass}
+              - box: {rect: [51.07, -0.04, 51.105, 0.04], z: [10.93, 12.64], material: metal}
+              - box: {rect: [51.07, -0.77, 51.11, 0.77], z: [12.036, 12.116], material: metal}
+              - box: {rect: [50.95, -0.89, 51.23, 0.89], z: [10.8, 10.93]}
+              - mirror:
+                  parts:
+                    - box: {rect: [50.88, 1.42, 51.38, 3.05], z: [0, 0.53]}
+                    - box: {rect: [50.88, 1.42, 51.42, 3.05], z: [0.56, 1.09]}
+                    - box: {rect: [50.88, 1.42, 51.38, 3.05], z: [1.12, 1.65]}
+                    - box: {rect: [50.88, 1.42, 51.42, 3.05], z: [1.68, 2.21]}
+                    - box: {rect: [50.88, 1.42, 51.38, 3.05], z: [2.24, 2.77]}
+                    - box: {rect: [50.88, 1.42, 51.42, 3.05], z: [2.8, 3.33]}
+                    - box: {rect: [50.88, 1.42, 51.38, 3.05], z: [3.36, 3.89]}
+                    - box: {rect: [50.88, 1.42, 51.42, 3.05], z: [3.92, 4.45]}
+                    - box: {rect: [50.88, 1.42, 51.38, 3.05], z: [4.48, 5.01]}
+                    - box: {rect: [50.88, 1.42, 51.42, 3.05], z: [5.04, 5.57]}
+                    - box: {rect: [51.28, 1.38, 51.62, 1.88], z: [0.56, 4.79]}
+                    - box: {rect: [50.98, 1.28, 51.38, 2], z: [5.91, 9.98]}
+                    - box: {rect: [51.13, 1.12, 51.61, 2.17], z: [9.59, 9.96]}
+                    - box: {rect: [51.32, 1.47, 51.52, 1.81], z: [6.41, 9.4]}
+                    - box: {rect: [50.91, 4.525, 51.035, 5.835], z: [0.74, 1.8], material: metal}
+                    - box: {rect: [51.02, 4.615, 51.06, 5.745], z: [0.84, 1.7], material: glass}
+                    - box: {rect: [51.05, 5.14, 51.085, 5.22], z: [0.74, 1.8], material: metal}
+                    - box: {rect: [51.05, 4.525, 51.09, 5.835], z: [1.41, 1.49], material: metal}
+                    - box: {rect: [50.93, 4.405, 51.21, 5.955], z: [0.61, 0.74]}
+                    - row:
+                        n: 3
+                        from: [0, 4.705]
+                        to: [0, 5.655]
+                        parts:
+                          - box: {rect: [51.075, -0.023, 51.14, 0.023], z: [0.74, 1.8], material: metal}
+                    - box: {rect: [50.91, 4.42, 51.035, 5.94], z: [2.24, 5.1], material: metal}
+                    - box: {rect: [51.02, 4.51, 51.06, 5.85], z: [2.34, 5], material: glass}
+                    - box: {rect: [51.05, 5.14, 51.085, 5.22], z: [2.24, 5.1], material: metal}
+                    - box: {rect: [51.05, 4.42, 51.09, 5.94], z: [4.116, 4.196], material: metal}
+                    - box: {rect: [50.93, 4.3, 51.21, 6.06], z: [2.11, 2.24]}
+                    - row:
+                        n: 5
+                        from: [0, 4.6]
+                        to: [0, 5.76]
+                        parts:
+                          - box: {rect: [51.075, -0.023, 51.14, 0.023], z: [2.24, 5.1], material: metal}
+                    - box: {rect: [50.91, 4.39, 51.035, 5.97], z: [6.17, 9.62], material: metal}
+                    - box: {rect: [51.02, 4.48, 51.06, 5.88], z: [6.27, 9.52], material: glass}
+                    - box: {rect: [51.05, 5.14, 51.085, 5.22], z: [6.17, 9.62], material: metal}
+                    - box: {rect: [51.05, 4.39, 51.09, 5.97], z: [8.441, 8.521], material: metal}
+                    - box: {rect: [50.93, 4.27, 51.21, 6.09], z: [6.04, 6.17]}
+                    - box: {rect: [51.09, 4.39, 51.27, 5.97], z: [6.73, 6.8], material: metal}
+                    - row:
+                        n: 6
+                        from: [0, 4.47]
+                        to: [0, 5.89]
+                        parts:
+                          - box: {rect: [51.14, -0.024, 51.2, 0.024], z: [6.17, 6.8], material: metal}
+                    - box: {rect: [50.91, 4.49, 51.035, 5.87], z: [10.95, 12.61], material: metal}
+                    - box: {rect: [51.02, 4.58, 51.06, 5.78], z: [11.05, 12.51], material: glass}
+                    - box: {rect: [51.05, 5.14, 51.085, 5.22], z: [10.95, 12.61], material: metal}
+                    - box: {rect: [51.05, 4.49, 51.09, 5.87], z: [12.022, 12.102], material: metal}
+                    - box: {rect: [50.93, 4.37, 51.21, 5.99], z: [10.82, 10.95]}
+              - box: {rect: [51, -2.38, 51.58, 2.38], z: [9.94, 10.22]}
+              - box: {rect: [51, -2.53, 51.72, 2.53], z: [10.21, 10.38]}
+              - box: {rect: [47.31, -1.23, 50.85, 1.23], z: [14.1, 16.76], roof: taper, cap_rect: [47.31, 0, 50.85, 0], top: 17.25, roof_material: roof}
+              - box: {rect: [50.78, -0.71, 50.905, 0.71], z: [14.64, 16.41], material: metal}
+              - box: {rect: [50.89, -0.62, 50.93, 0.62], z: [14.74, 16.31], material: glass}
+              - box: {rect: [50.92, -0.04, 50.955, 0.04], z: [14.64, 16.41], material: metal}
+              - box: {rect: [50.92, -0.71, 50.96, 0.71], z: [15.786, 15.866], material: metal}
+              - box: {rect: [50.8, -0.83, 51.08, 0.83], z: [14.51, 14.64]}

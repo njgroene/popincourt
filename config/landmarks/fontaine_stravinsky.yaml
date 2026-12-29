@@ -1,0 +1,60 @@
+# Fontaine Stravinsky, place Igor-Stravinsky, 1983. Jean Tinguely died in
+# 1991 and Niki de Saint Phalle in 2002. Both artists' works are still in
+# copyright. All sixteen are plain drums or blocks, with no likeness.
+# IGN returns: rounded rectangle 36 by 18 m overall, long axis 61.55 degrees,
+# lip 0.35 to 0.39 m above 36.40, basin floor about 0.09. In the inner
+# 34 by 16 m there is no return even 0.35 m above that datum.
+# Ville de Paris, Les 16 sculptures de la fontaine Stravinsky, and Mairie
+# de Paris Centre, La fontaine Stravinsky se refait une beauté: dates,
+# artists, count and removal for restoration. Panoramax (CC BY-SA 4.0)
+# 3cfd8df4-af24-477a-9c84-3567075f002e.jpg: rolled metal lip and the mix
+# of dark and coloured pieces. The LiDAR appears to show the empty basin.
+# Positions, sizes and colours of the markers and the water level are guesses.
+name: Fontaine Stravinsky
+place: [652419.26, 6862356.15]
+axis_deg: -118.45
+ground: 36.4
+clear: 0
+stone: grey
+lit: false
+parts:
+  # The whole bed closes the water to the walker. Two rounded ledges
+  # below the lip, then the flat water just inside it.
+  - box:
+      ring: [[-18,-7.65],[-17.9,-8.17],[-17.6,-8.6],[-17.17,-8.9],[-16.65,-9],[16.65,-9],[17.17,-8.9],[17.6,-8.6],[17.9,-8.17],[18,-7.65],[18,7.65],[17.9,8.17],[17.6,8.6],[17.17,8.9],[16.65,9],[-16.65,9],[-17.17,8.9],[-17.6,8.6],[-17.9,8.17],[-18,7.65]]
+      z: [0, 0.14]
+  - box:
+      ring: [[-17.86,-7.65],[-17.76,-8.11],[-17.51,-8.51],[-17.11,-8.76],[-16.65,-8.86],[16.65,-8.86],[17.11,-8.76],[17.51,-8.51],[17.76,-8.11],[17.86,-7.65],[17.86,7.65],[17.76,8.11],[17.51,8.51],[17.11,8.76],[16.65,8.86],[-16.65,8.86],[-17.11,8.76],[-17.51,8.51],[-17.76,8.11],[-17.86,7.65]]
+      z: [0.13, 0.24]
+      material: roof
+  - box:
+      ring: [[-17.22,-7.6],[-17.04,-8.04],[-16.6,-8.22],[16.6,-8.22],[17.04,-8.04],[17.22,-7.6],[17.22,7.6],[17.04,8.04],[16.6,8.22],[-16.6,8.22],[-17.04,8.04],[-17.22,7.6]]
+      z: [0.23, 0.29]
+      material: glass
+  - group:
+      about_deg: [0, 180]
+      parts:
+        - box: {rect: [-16.65, 8.19, 16.65, 8.7], z: [0.22, 0.37], material: roof}
+        - box: {rect: [17.19, -7.65, 17.7, 7.65], z: [0.22, 0.37], material: roof}
+        - limb: {from: [-16.65, 8.48, 0.36], to: [16.65, 8.48, 0.36], r: 0.065, material: pale}
+        - limb: {from: [17.48, -7.65, 0.36], to: [17.48, 7.65, 0.36], r: 0.065, material: pale}
+        - mirror:
+            parts:
+              - box: {ring: [[17.19,7.65],[17.7,7.65],[17.62,8.05],[17.39,8.39],[17.05,8.62],[16.65,8.7],[16.65,8.19],[16.86,8.15],[17.03,8.03],[17.15,7.86]], z: [0.22,0.37], material: roof}
+  # Sixteen markers, from the end towards Saint-Merri back to the north.
+  - spindle: {at: [14.2, 1.8], profile: [[0.27, 0.83], [1.32, 0.83]], material: glass}
+  - spindle: {at: [11, 5.3], profile: [[0.27, 0.62], [1.85, 0.62]], material: metal}
+  - box: {rect: [9.4, -4.7, 10.65, -3.4], z: [0.27, 3.2], material: metal}
+  - spindle: {at: [8, 0.5], profile: [[0.27, 0.64], [2.28, 0.64]], material: red}
+  - box: {rect: [5.4, 4.1, 6.7, 5.45], z: [0.27, 2.4], material: yellow}
+  - spindle: {at: [5, -5.7], profile: [[0.27, 0.7], [1.7, 0.7]], material: green}
+  - spindle: {at: [2.8, -1.6], profile: [[0.27, 0.45], [2.95, 0.45]], material: metal}
+  - box: {rect: [0.6, 2, 1.75, 3.15], z: [0.27, 2.4], material: metal}
+  - spindle: {at: [-0.8, -4.75], profile: [[0.27, 0.74], [2.6, 0.74]], material: pale}
+  - spindle: {at: [-3.35, 5.25], profile: [[0.27, 0.55], [2.05, 0.55]], material: metal}
+  - box: {rect: [-4.6, -0.75, -3.15, 0.7], z: [0.27, 3.35], material: red}
+  - spindle: {at: [-6.6, -4.7], profile: [[0.27, 0.6], [1.9, 0.6]], material: metal}
+  - spindle: {at: [-8.45, 3.7], profile: [[0.27, 0.78], [2.8, 0.78]], material: green}
+  - box: {rect: [-11.5, -2.35, -10.6, -1.45], z: [0.27, 2.7], material: metal}
+  - spindle: {at: [-13.7, 4.7], profile: [[0.27, 0.68], [1.85, 0.68]], material: yellow}
+  - spindle: {at: [-14.45, -4.7], profile: [[0.27, 0.52], [2.45, 0.52]], material: metal}

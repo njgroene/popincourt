@@ -1,0 +1,70 @@
+# Footway over the upper mitre gates of the Écluse de l’Arsenal. Maker and date of these leaves unknown.
+# IGN LiDAR HD, metres from the west end. The low returns near −0.45 are water. The treads are +0.27 to +0.38,
+# handrails +1.29 to +1.36. The high line at c −2.7 is the edge of Pont Morland.
+# OpenStreetMap way 568554108 is a lit metal footway. Its elbow lies over the leaves by
+# node 1151224107 at a 4.7, c −0.37. The local water survey gives 29.89 and 28.44 m NGF,
+# so this is the basin end. The export already draws the wood below the footway.
+# Estimated: leaf thickness, joints, hinge caps and the railing divisions. The walk follows the V
+# in short adjoining rectangles. The +0.52 crest clears the exported wood
+# by 0.11 m and keeps the walk edges closed above the smoothed ground.
+# a runs eastward along the bridge, c to the left. Heights above the datum below.
+bridge: 568554108
+ground: 30.38
+stone: grey
+walk:
+  - {along: [[-3, 0.01], [-0.4, 0.025], [0.64, 0.52], [1.8, 0.52]], c: [-1.95, -0.37]}
+  - {along: [[1.8, 0.52], [3.3, 0.52]], c: [-1.62, -0.04]}
+  - {along: [[3.3, 0.52], [4.5, 0.52]], c: [-1.24, 0.34]}
+  - {along: [[4.5, 0.52], [5.8, 0.52]], c: [-1.04, 0.54]}
+  - {along: [[5.8, 0.52], [7.2, 0.52]], c: [-1.27, 0.31]}
+  - {along: [[7.2, 0.52], [8.6, 0.52]], c: [-1.63, -0.05]}
+  - {along: [[8.6, 0.52], [9.56, 0.52], [10.6, 0.035], [13.2, 0.01]], c: [-1.96, -0.38]}
+parts:
+  - box: {ring: [[0.64, -2.33], [5.1, -1.15], [5.1, 0.83], [0.64, -0.35]], z: [0.16, 0.515], material: metal}
+  - limb: {from: [0.64, -2.25, 0.48], to: [5.1, -1.07, 0.48], r: 0.085, sides: 6, material: green}
+  - limb: {from: [0.64, -2.25, 0.91], to: [5.1, -1.07, 0.91], r: 0.026, sides: 6, material: green}
+  - limb: {from: [0.64, -2.25, 1.42], to: [5.1, -1.07, 1.42], r: 0.047, sides: 6, material: green}
+  - limb: {from: [0.64, -2.25, 0.45], to: [0.64, -2.25, 1.42], r: 0.045, sides: 6, material: green}
+  - limb: {from: [1.755, -1.955, 0.45], to: [1.755, -1.955, 1.42], r: 0.045, sides: 6, material: green}
+  - limb: {from: [2.87, -1.66, 0.45], to: [2.87, -1.66, 1.42], r: 0.045, sides: 6, material: green}
+  - limb: {from: [3.985, -1.365, 0.45], to: [3.985, -1.365, 1.42], r: 0.045, sides: 6, material: green}
+  - limb: {from: [5.1, -1.07, 0.45], to: [5.1, -1.07, 1.42], r: 0.045, sides: 6, material: green}
+  - limb: {from: [0.64, -0.43, 0.48], to: [5.1, 0.75, 0.48], r: 0.085, sides: 6, material: green}
+  - limb: {from: [0.64, -0.43, 0.91], to: [5.1, 0.75, 0.91], r: 0.026, sides: 6, material: green}
+  - limb: {from: [0.64, -0.43, 1.42], to: [5.1, 0.75, 1.42], r: 0.047, sides: 6, material: green}
+  - limb: {from: [0.64, -0.43, 0.45], to: [0.64, -0.43, 1.42], r: 0.045, sides: 6, material: green}
+  - limb: {from: [1.755, -0.135, 0.45], to: [1.755, -0.135, 1.42], r: 0.045, sides: 6, material: green}
+  - limb: {from: [2.87, 0.16, 0.45], to: [2.87, 0.16, 1.42], r: 0.045, sides: 6, material: green}
+  - limb: {from: [3.985, 0.455, 0.45], to: [3.985, 0.455, 1.42], r: 0.045, sides: 6, material: green}
+  - limb: {from: [5.1, 0.75, 0.45], to: [5.1, 0.75, 1.42], r: 0.045, sides: 6, material: green}
+  - box: {ring: [[5.1, -1.15], [9.56, -2.33], [9.56, -0.35], [5.1, 0.83]], z: [0.16, 0.515], material: metal}
+  - limb: {from: [5.1, -1.07, 0.48], to: [9.56, -2.25, 0.48], r: 0.085, sides: 6, material: green}
+  - limb: {from: [5.1, -1.07, 0.91], to: [9.56, -2.25, 0.91], r: 0.026, sides: 6, material: green}
+  - limb: {from: [5.1, -1.07, 1.42], to: [9.56, -2.25, 1.42], r: 0.047, sides: 6, material: green}
+  - limb: {from: [5.1, -1.07, 0.45], to: [5.1, -1.07, 1.42], r: 0.045, sides: 6, material: green}
+  - limb: {from: [6.215, -1.365, 0.45], to: [6.215, -1.365, 1.42], r: 0.045, sides: 6, material: green}
+  - limb: {from: [7.33, -1.66, 0.45], to: [7.33, -1.66, 1.42], r: 0.045, sides: 6, material: green}
+  - limb: {from: [8.445, -1.955, 0.45], to: [8.445, -1.955, 1.42], r: 0.045, sides: 6, material: green}
+  - limb: {from: [9.56, -2.25, 0.45], to: [9.56, -2.25, 1.42], r: 0.045, sides: 6, material: green}
+  - limb: {from: [5.1, 0.75, 0.48], to: [9.56, -0.43, 0.48], r: 0.085, sides: 6, material: green}
+  - limb: {from: [5.1, 0.75, 0.91], to: [9.56, -0.43, 0.91], r: 0.026, sides: 6, material: green}
+  - limb: {from: [5.1, 0.75, 1.42], to: [9.56, -0.43, 1.42], r: 0.047, sides: 6, material: green}
+  - limb: {from: [5.1, 0.75, 0.45], to: [5.1, 0.75, 1.42], r: 0.045, sides: 6, material: green}
+  - limb: {from: [6.215, 0.455, 0.45], to: [6.215, 0.455, 1.42], r: 0.045, sides: 6, material: green}
+  - limb: {from: [7.33, 0.16, 0.45], to: [7.33, 0.16, 1.42], r: 0.045, sides: 6, material: green}
+  - limb: {from: [8.445, -0.135, 0.45], to: [8.445, -0.135, 1.42], r: 0.045, sides: 6, material: green}
+  - limb: {from: [9.56, -0.43, 0.45], to: [9.56, -0.43, 1.42], r: 0.045, sides: 6, material: green}
+  - stairs: {from: [0.64, 0.52], to: [-0.6, 0.015], c: [-2.33, -0.35], material: metal, rise: 0.145, thick: 0.18}
+  - limb: {from: [0.64, -2.25, 1.42], to: [-0.6, -2.25, 1.03], r: 0.05, sides: 6, material: green}
+  - limb: {from: [-0.6, -2.25, 0], to: [-0.6, -2.25, 1.03], r: 0.05, sides: 6, material: green}
+  - spindle: {at: [0.64, -2.25], sides: 8, material: metal, profile: [[-0.3, 0.16], [0.58, 0.16], [0.65, 0.12]]}
+  - limb: {from: [0.64, -0.43, 1.42], to: [-0.6, -0.43, 1.03], r: 0.05, sides: 6, material: green}
+  - limb: {from: [-0.6, -0.43, 0], to: [-0.6, -0.43, 1.03], r: 0.05, sides: 6, material: green}
+  - spindle: {at: [0.64, -0.43], sides: 8, material: metal, profile: [[-0.3, 0.16], [0.58, 0.16], [0.65, 0.12]]}
+  - stairs: {from: [9.56, 0.52], to: [10.8, 0.015], c: [-2.33, -0.35], material: metal, rise: 0.145, thick: 0.18}
+  - limb: {from: [9.56, -2.25, 1.42], to: [10.8, -2.25, 1.03], r: 0.05, sides: 6, material: green}
+  - limb: {from: [10.8, -2.25, 0], to: [10.8, -2.25, 1.03], r: 0.05, sides: 6, material: green}
+  - spindle: {at: [9.56, -2.25], sides: 8, material: metal, profile: [[-0.3, 0.16], [0.58, 0.16], [0.65, 0.12]]}
+  - limb: {from: [9.56, -0.43, 1.42], to: [10.8, -0.43, 1.03], r: 0.05, sides: 6, material: green}
+  - limb: {from: [10.8, -0.43, 0], to: [10.8, -0.43, 1.03], r: 0.05, sides: 6, material: green}
+  - spindle: {at: [9.56, -0.43], sides: 8, material: metal, profile: [[-0.3, 0.16], [0.58, 0.16], [0.65, 0.12]]}

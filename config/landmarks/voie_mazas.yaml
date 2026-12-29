@@ -1,0 +1,70 @@
+# Pont Mazas, Voie Mazas over the outlet from the Arsenal lock, 1958. Engineer unconfirmed.
+# IGN LiDAR HD, metres from the west end. Deck +5.52 at a 0, +5.27 at 26, +4.24 at 60. The riverside edge
+# runs at c −13.4. The other edge narrows from +10 to +5.6. High returns beyond it line up
+# with Quai de la Rapée station, outside the roadway. The draft used that roof and the lower quay.
+# Followed road returns out to −40 and 130 where the smoothed terrain reaches the road again.
+# French Wikipedia, Pont Mazas and Quai de la Rapée (métro de Paris): road, date, adjacent
+# station. OSM way 568554111 gives beam construction. The water polygon flares to a 25 m mouth.
+# Three 9 m City lamps. The middle lamp moves 1.7 m west to stay on the stepped edge.
+# Panoramax, reference only: 85fac068-8974-43b0-a5aa-6212e3a67501.jpg (etalab-2.0), deck and sides.
+# Estimated: beam section, concrete facing, abutment thickness and treatment of the approaches.
+# The shore wing is stepped to follow the taper. No station roof or separate lower quay in this file.
+# a runs eastward along the bridge, c to the left. Heights above the datum below.
+bridge: Voie Mazas
+ground: 31.38
+stone: grey
+walk:
+  - {along: &levels [[-40, 4.91], [-30, 5.23], [-20, 5.47], [-10, 5.57], [0, 5.52], [10, 5.45], [20, 5.38], [26, 5.27], [37.3, 4.97], [48.7, 4.58], [60, 4.24], [70, 3.68], [80, 3.16], [90, 2.58], [100, 2.0], [110, 1.38], [120, 0.73], [130, 0.11]], c: [-12.99, 5.28]}
+  - {along: [[-40, 4.91], [-30, 5.23], [-20, 5.47], [-10, 5.57], [0, 5.52], [10, 5.45], [11, 5.443]], c: [5.28, 9.83]}
+  - {along: [[11, 5.443], [20, 5.38], [26, 5.27], [28, 5.217]], c: [5.28, 7.14]}
+parts:
+  - ribbon: {along: *levels, c: [-13.45, 5.65], dz: [-0.69, -0.02], material: stone}
+  # Walk beside the Seine and its solid coping. Low kerb below the station.
+  - ribbon: {along: *levels, c: [-13.45, -10.51], dz: [-0.045, 0.14], material: pale}
+  - ribbon: {along: *levels, c: [-13.45, -13.03], dz: [-0.98, 1.32], material: stone}
+  - ribbon: {along: *levels, c: [-13.49, -12.99], dz: [1.31, 1.45], material: pale}
+  - ribbon: {along: *levels, c: [-10.74, -10.46], dz: [0.11, 0.63], material: stone}
+  - ribbon: {along: *levels, c: [4.67, 5.65], dz: [-0.035, 0.13], material: pale}
+  - ribbon: {along: [[-40, 4.91], [-30, 5.23], [-20, 5.47], [-10, 5.57], [0, 5.52], [10, 5.45], [11, 5.443]], c: [5.65, 10.05], dz: [-0.69, -0.02], material: stone}
+  - ribbon: {along: [[-40, 4.91], [-30, 5.23], [-20, 5.47], [-10, 5.57], [0, 5.52], [10, 5.45], [11, 5.443]], c: [9.57, 10.05], dz: [-0.03, 0.13], material: pale}
+  - railing: {along: [[-2, 5.63], [0, 5.62], [10, 5.55], [11, 5.543]], c: 9.87, height: 1, every: 1.6, material: metal}
+  - ribbon: {along: [[11, 5.443], [20, 5.38], [26, 5.27], [28, 5.217]], c: [5.65, 7.36], dz: [-0.69, -0.02], material: stone}
+  - ribbon: {along: [[11, 5.443], [20, 5.38], [26, 5.27], [28, 5.217]], c: [6.88, 7.36], dz: [-0.03, 0.13], material: pale}
+  - railing: {along: [[11, 5.543], [20, 5.48], [26, 5.37], [28, 5.317]], c: 7.18, height: 1, every: 1.6, material: metal}
+  - railing: {across: true, along: [[7.18, 5.543], [9.87, 5.543]], a: 11, height: 1, every: 1.5, material: metal}
+  - railing: {across: true, along: [[5.47, 5.317], [7.18, 5.317]], a: 28, height: 1, every: 1.5, material: metal}
+  - ribbon: {along: [[28, 5.217], [37.3, 4.97], [48.7, 4.58], [60, 4.24], [70, 3.68], [80, 3.16], [90, 2.58], [100, 2.0], [110, 1.38], [120, 0.73], [124, 0.482]], c: [5.22, 5.63], dz: [-0.95, 1.06], material: stone}
+  - ribbon: {along: [[28, 5.217], [37.3, 4.97], [48.7, 4.58], [60, 4.24], [70, 3.68], [80, 3.16], [90, 2.58], [100, 2.0], [110, 1.38], [120, 0.73], [124, 0.482]], c: [5.17, 5.68], dz: [1.05, 1.16], material: pale}
+  # Straight girder span clear of the flared mouth. Retaining faces along both approaches.
+  - ribbon: {along: [[9.8, 5.451], [10, 5.45], [20, 5.38], [26, 5.27], [37.3, 4.97], [37.7, 4.956]], c: [-13.33, -12.83], dz: [-1.59, -0.58], material: stone}
+  - ribbon: {along: [[9.8, 5.451], [10, 5.45], [20, 5.38], [26, 5.27], [37.3, 4.97], [37.7, 4.956]], c: [-13.4, -12.76], dz: [-1.64, -1.47], material: pale}
+  - ribbon: {along: [[9.8, 5.451], [10, 5.45], [20, 5.38], [26, 5.27], [37.3, 4.97], [37.7, 4.956]], c: [-10.703, -10.203], dz: [-1.59, -0.58], material: stone}
+  - ribbon: {along: [[9.8, 5.451], [10, 5.45], [20, 5.38], [26, 5.27], [37.3, 4.97], [37.7, 4.956]], c: [-10.773, -10.133], dz: [-1.64, -1.47], material: pale}
+  - ribbon: {along: [[9.8, 5.451], [10, 5.45], [20, 5.38], [26, 5.27], [37.3, 4.97], [37.7, 4.956]], c: [-8.076, -7.576], dz: [-1.59, -0.58], material: stone}
+  - ribbon: {along: [[9.8, 5.451], [10, 5.45], [20, 5.38], [26, 5.27], [37.3, 4.97], [37.7, 4.956]], c: [-8.146, -7.506], dz: [-1.64, -1.47], material: pale}
+  - ribbon: {along: [[9.8, 5.451], [10, 5.45], [20, 5.38], [26, 5.27], [37.3, 4.97], [37.7, 4.956]], c: [-5.449, -4.949], dz: [-1.59, -0.58], material: stone}
+  - ribbon: {along: [[9.8, 5.451], [10, 5.45], [20, 5.38], [26, 5.27], [37.3, 4.97], [37.7, 4.956]], c: [-5.519, -4.879], dz: [-1.64, -1.47], material: pale}
+  - ribbon: {along: [[9.8, 5.451], [10, 5.45], [20, 5.38], [26, 5.27], [37.3, 4.97], [37.7, 4.956]], c: [-2.821, -2.321], dz: [-1.59, -0.58], material: stone}
+  - ribbon: {along: [[9.8, 5.451], [10, 5.45], [20, 5.38], [26, 5.27], [37.3, 4.97], [37.7, 4.956]], c: [-2.891, -2.251], dz: [-1.64, -1.47], material: pale}
+  - ribbon: {along: [[9.8, 5.451], [10, 5.45], [20, 5.38], [26, 5.27], [37.3, 4.97], [37.7, 4.956]], c: [-0.194, 0.306], dz: [-1.59, -0.58], material: stone}
+  - ribbon: {along: [[9.8, 5.451], [10, 5.45], [20, 5.38], [26, 5.27], [37.3, 4.97], [37.7, 4.956]], c: [-0.264, 0.376], dz: [-1.64, -1.47], material: pale}
+  - ribbon: {along: [[9.8, 5.451], [10, 5.45], [20, 5.38], [26, 5.27], [37.3, 4.97], [37.7, 4.956]], c: [2.433, 2.933], dz: [-1.59, -0.58], material: stone}
+  - ribbon: {along: [[9.8, 5.451], [10, 5.45], [20, 5.38], [26, 5.27], [37.3, 4.97], [37.7, 4.956]], c: [2.363, 3.003], dz: [-1.64, -1.47], material: pale}
+  - ribbon: {along: [[9.8, 5.451], [10, 5.45], [20, 5.38], [26, 5.27], [37.3, 4.97], [37.7, 4.956]], c: [5.06, 5.56], dz: [-1.59, -0.58], material: stone}
+  - ribbon: {along: [[9.8, 5.451], [10, 5.45], [20, 5.38], [26, 5.27], [37.3, 4.97], [37.7, 4.956]], c: [4.99, 5.63], dz: [-1.64, -1.47], material: pale}
+  - box: {ring: [[8.0, -13.31], [10.5, -13.31], [10.5, 5.51], [8.0, 5.51]], z: [-5.7, 5.137], material: pale}
+  - box: {ring: [[37.3, -13.31], [39.8, -13.31], [39.8, 5.51], [37.3, 5.51]], z: [-5.7, 4.574], material: pale}
+  - ribbon: {along: [[-40, 4.91], [-30, 5.23], [-20, 5.47], [-10, 5.57], [0, 5.52], [8, 5.464]], c: [-13.27, -12.79], dz: [-8, -0.52], material: stone}
+  - ribbon: {along: [[-40, 4.91], [-30, 5.23], [-20, 5.47], [-10, 5.57], [0, 5.52], [8, 5.464]], c: [4.98, 5.46], dz: [-8, -0.52], material: stone}
+  - ribbon: {along: [[39.8, 4.884], [48.7, 4.58], [60, 4.24], [70, 3.68], [80, 3.16], [90, 2.58], [100, 2.0], [110, 1.38], [120, 0.73], [130, 0.11]], c: [-13.27, -12.79], dz: [-8, -0.52], material: stone}
+  - ribbon: {along: [[39.8, 4.884], [48.7, 4.58], [60, 4.24], [70, 3.68], [80, 3.16], [90, 2.58], [100, 2.0], [110, 1.38], [120, 0.73], [130, 0.11]], c: [4.98, 5.46], dz: [-8, -0.52], material: stone}
+  # Standards from the City street furniture survey. Lantern profiles are schematic.
+  - spindle: {at: [10.72, 9.55], sides: 8, profile: [[5.415, 0.19], [5.665, 0.19], [5.725, 0.14], [6.265, 0.13], [6.385, 0.085], [13.775, 0.06], [13.835, 0.16]], material: metal}
+  - limb: {from: [10.72, 9.55, 13.765], to: [10.72, 8.5, 14.445], r: 0.054, sides: 6, material: metal}
+  - box: {rect: [10.58, 7.95, 10.86, 8.7], z: [14.315, 14.48], material: lamp}
+  - spindle: {at: [27.83, 6.76], sides: 8, profile: [[5.191, 0.19], [5.441, 0.19], [5.501, 0.14], [6.041, 0.13], [6.161, 0.085], [13.551, 0.06], [13.611, 0.16]], material: metal}
+  - limb: {from: [27.83, 6.76, 13.541], to: [27.83, 5.71, 14.221], r: 0.054, sides: 6, material: metal}
+  - box: {rect: [27.69, 5.16, 27.97, 5.91], z: [14.091, 14.256], material: lamp}
+  - spindle: {at: [46.5, 5.32], sides: 8, profile: [[4.625, 0.19], [4.875, 0.19], [4.935, 0.14], [5.475, 0.13], [5.595, 0.085], [12.985, 0.06], [13.045, 0.16]], material: metal}
+  - limb: {from: [46.5, 5.32, 12.975], to: [46.5, 4.27, 13.655], r: 0.054, sides: 6, material: metal}
+  - box: {rect: [46.36, 3.72, 46.64, 4.47], z: [13.525, 13.69], material: lamp}

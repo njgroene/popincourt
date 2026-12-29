@@ -1,0 +1,14 @@
+# The whole 4th arrondissement, by itself: the Hôtel de Ville, the Marais south of the 3rd, the Arsenal, the
+# Île Saint-Louis and the eastern half of the Île de la Cité with Notre-Dame. One of the parts of the map
+# (config/areas/paris.yaml). The Seine runs through it: its bridges each need a hand model.
+title: Paris 4e
+arrondissements: [4]
+outline:
+  kind: district
+  limits_km2: [1.4, 1.8]
+origin: {station: Hôtel de Ville}
+grid: city                     # on the city's one grid (config/city.json): its cells can be taken into the map
+landmarks: auto                # every landmark IGN names in the area gets a model (pipeline/landmarks.py)
+osm:
+  bundles: [water]             # the Seine and the Bassin de l'Arsenal are mapped as relations
+audits: [reference]            # reference photographs of dated fronts and the review sheet (pipeline/reference.py, review.py)

@@ -1,0 +1,463 @@
+# Centre Georges Pompidou, plateau Beaubourg (Renzo Piano, Richard and Su Rogers and
+# Gianfranco Franchini, opened 1977). The front faces the piazza. Positive c goes south.
+#
+# IGN LiDAR. The long beams run from c = -83.2 to 83.2, with fourteen frames at 12.8 m centres.
+# Outside edges of the steelwork about 61 m apart. Six levels at 7 m intervals, to 42 m.
+# The returns over the public escalator give its five slopes and six flats, from c = -69
+# to +71, the lowest flat at about 0 and the highest at 35.3 m. The terrace roofs are at
+# 28.4, 35.4 and 42.4 m. The long eastern plant rooms reach 46.7 and the seven shorter ones
+# about 49.5. Four round stacks at a = -24 rise to 54.7. The projecting stair and lift
+# housings on rue Beaubourg reach 49.7 and 50.7. The six air mouths below them reach 10.7.
+# IGN's small footprints give the feet of the piazza air inlets. Only the northern pair
+# show clearly through the tree returns, at about 6.5 m.
+#
+# English Wikipedia, “Centre Pompidou”, for the architects, exposed structure, circulation
+# and colour code. Panoramax views used for the visible arrangement, as reference only:
+# 58116064-92fd-4d34-ba1d-828855c561ba.jpg (CC BY-SA 4.0), white elbow and red escalator bed,
+# fd113c3a-b9ae-4aac-8aa8-e6fc53c3095c.jpg (IGN, Etalab 2.0), lifts, screens and pipe stacks,
+# 034b98c9-4bc9-43cf-b5b2-56ee842c0877.jpg and 60737ab1-6c9b-422a-b48d-cccd39e16954.jpg
+# (CC BY-SA 4.0), bends, braces and the three flared air mouths at the north end.
+#
+# The glass line beneath the galleries, the sections of the steel, the routing of the pipes,
+# the funnel bends and the small plant are estimates. The named glass wash stands for the
+# blue of the air pipes. The palette has no blue paint. The escalator is a closed tube.
+name: Centre Georges Pompidou
+place: [652490.64, 6862471.51]
+axis_deg: 159.72
+ground: 35.83
+clear: 0
+site:
+  - [[-36, -84], [37, -84], [37, 84], [-36, 84]]
+  - [[82, -58], [87, -58], [87, -49], [82, -49]]
+  - [[82, -19], [87, -19], [87, -11], [82, -11]]
+  - [[82, 19], [87, 19], [87, 28], [82, 28]]
+  - [[82, 54], [87, 54], [87, 59], [82, 59]]
+lit: true
+stone: white
+parts:
+  # Glass envelope. The west side steps back twice to leave the outdoor sculpture terraces.
+  - box: {rect: [-22.9, -83.15, 22.9, 83.15], z: [0, 28.42], walls: curtain, roof_material: pale}
+  - box: {rect: [-22.9, -83.15, 3.2, 83.15], z: [28.42, 42.38], walls: curtain, roof_material: pale}
+  - box: {rect: [3.2, -70.55, 22.9, -6.45], z: [28.42, 42.37], walls: curtain, roof_material: pale}
+  - box: {rect: [3.2, -6.45, 9.36, 31.95], z: [28.42, 35.43], walls: curtain, roof_material: pale}
+  - box: {rect: [9.36, 27.97, 22.9, 31.95], z: [28.42, 35.38], walls: curtain, roof_material: pale}
+  - box: {rect: [3.2, 31.95, 22.9, 45.96], z: [28.42, 42.36], walls: curtain, roof_material: pale}
+  - box: {rect: [3.2, 45.96, 22.9, 70.53], z: [28.42, 35.52], walls: curtain, roof_material: pale}
+  # Low roofs on the piazza side. The large flat canopy at the northern end stands well above them.
+  - box: {rect: [21.54, -56.47, 28.01, -46.4], z: [35.34, 48.26], walls: curtain}
+  - box: {rect: [21.33, -56.64, 28.23, -46.23], z: [48.26, 49.04], material: red}
+  - box: {rect: [22.9, -70.48, 29.16, 70.48], z: [35.17, 35.34], material: pale}
+  - box: {rect: [25.74, -46.4, 28.93, 70.48], z: [35.34, 37.93], walls: curtain, roof_material: glass}
+  - box: {rect: [25.74, -70.48, 28.93, -56.6], z: [35.34, 37.93], walls: curtain, roof_material: glass}
+  - mirror:
+      parts:
+        - box: {rect: [23.06, 70.48, 29.35, 83.15], z: [27.84, 28.38], material: pale}
+        - box: {rect: [25.72, 71.2, 28.65, 82.4], z: [28.38, 31.83], walls: glazed}
+  # Banks of rooftop plant. Leave the narrow cross aisles clear between frames.
+  - row:
+      from: [0, -76.8]
+      to: [0, 76.8]
+      n: 13
+      parts:
+        - box: {rect: [-29.48, -5.99, -20.95, 5.99], z: [41.82, 45.68], material: glass, roof_material: pale}
+        - box: {rect: [-26.91, -0.64, -14.9, 0.64], z: [45.64, 48.33], material: pale}
+  - row:
+      from: [0, -70.4]
+      to: [0, -44.8]
+      n: 2
+      parts: &plant
+        - box: {rect: [-20.95, -9.93, 2.43, 9.93], z: [42.38, 46.86], material: pale, roof_material: roof}
+  - row: {from: [0, -6.4], to: [0, 70.4], n: 4, parts: *plant}
+  - box: {rect: [-20.95, -29.42, 2.49, -19.3], z: [42.38, 46.86], material: pale, roof_material: roof}
+  - box: {rect: [-20.95, -80.8, -18.01, 80.8], z: [42.38, 47.22], material: pale}
+  - box: {rect: [-16.95, -70.43, -14.15, -37.82], z: [46.57, 48.32], material: pale}
+  - box: {rect: [-16.95, -28, -14.15, 0], z: [46.57, 48.32], material: pale}
+  - box: {rect: [-16.95, 11.6, -14.15, 36.5], z: [46.57, 48.32], material: pale}
+  - box: {rect: [-16.95, 49.35, -14.15, 74], z: [46.57, 48.32], material: pale}
+  - mirror:
+      parts:
+        - row:
+            from: [0, 44.8]
+            to: [0, 70.4]
+            n: 2
+            parts: &pair
+              - box: {rect: [-6.43, -3.87, 6.12, -0.6], z: [28.42, 49.48], material: pale, roof_material: roof}
+              - box: {rect: [-6.43, 0.6, 6.12, 3.87], z: [28.42, 49.48], material: pale, roof_material: roof}
+  - row: {from: [0, -6.4], to: [0, 19.2], n: 2, parts: *pair}
+  - box: {rect: [-6.43, -23.16, 6.54, -19.19], z: [42.37, 49.48], material: pale, roof_material: roof}
+  - row:
+      from: [0, 6.4]
+      to: [0, 44.8]
+      n: 4
+      parts:
+        - spindle: {at: [-24.02, -0.07], sides: 16, profile: [[41.81, 5.15], [48.55, 5.15], [48.55, 4.62], [50.22, 4.62], [50.22, 3.74], [52.31, 3.32], [52.7, 2.85], [54.1, 2.48], [54.55, 2.55]], material: glass}
+        - spindle: {at: [-24.02, -0.07], sides: 16, profile: [[54.55, 2.36], [54.58, 2.36]], material: metal}
+  - row:
+      from: [0, -55.4]
+      to: [0, -13.9]
+      n: 4
+      parts:
+        - box: {rect: [6.26, -2.52, 9.35, 2.52], z: [42.37, 46.01], material: pale, roof_material: roof}
+  # Continuous gallery under the east plant and lower roofs bridging its banks.
+  - box: {rect: [-30.21, -83.14, -22.88, 83.14], z: [41.79, 42.24], material: pale}
+  - box: {rect: [-6.91, -34.77, 2.49, -29.39], z: [42.38, 46.14], material: glass, roof_material: roof}
+  - box: {rect: [-6.91, 3.64, 2.49, 9.16], z: [42.38, 46.14], material: glass, roof_material: roof}
+  - box: {rect: [-6.91, 29.24, 2.49, 34.76], z: [42.38, 46.14], material: glass, roof_material: roof}
+  - box: {rect: [3.21, -41.46, 6.21, -37.82], z: [42.37, 45.07], material: pale}
+  - box: {rect: [3.21, -19.01, 6.21, -9.93], z: [42.37, 45.07], material: pale}
+  - row:
+      from: [0, 6.4]
+      to: [0, 44.8]
+      n: 4
+      parts:
+        - box: {rect: [-26.63, -4.27, -19.34, 4.27], z: [45.55, 48.45], material: pale}
+  - box: {rect: [8.95, -6.4, 22.88, -5.86], z: [28.42, 42.05], walls: curtain}
+  - box: {rect: [8.95, 31.52, 22.88, 32], z: [35.43, 42.05], walls: curtain}
+  - box: {rect: [9.36, 17.82, 22.71, 19.14], z: [28.42, 34.99], walls: curtain}
+  - box: {rect: [9.36, 5.62, 22.71, 6.22], z: [28.42, 34.99], walls: curtain}
+  - box: {rect: [3.2, 60.31, 12.02, 70.34], z: [35.52, 36.22], material: pale}
+  - box: {rect: [10.47, 59.37, 15.92, 63.18], z: [35.52, 38.44], walls: glazed}
+  - row:
+      from: [0, -70.4]
+      to: [0, 70.4]
+      n: 12
+      parts:
+        - box: {rect: [24.42, -0.44, 30.38, 0.44], z: [41.39, 42.24], material: pale}
+  # The two red-capped vertical circulation groups to rue Beaubourg.
+  - row:
+      from: [0, -49.87]
+      to: [0, 36.48]
+      n: 2
+      parts:
+        - box: {rect: [-35.67, -2.94, -29.45, 2.94], z: [0, 50.26], walls: curtain}
+        - box: {rect: [-35.87, -3.12, -29.29, 3.12], z: [50.26, 50.73], material: red}
+  - row:
+      from: [0, -57.25]
+      to: [0, 43.84]
+      n: 2
+      parts:
+        - mirror:
+            parts:
+              - box: {rect: [-35.62, 1.51, -29.24, 4.27], z: [0, 49.36], walls: glazed}
+              - box: {rect: [-35.82, 1.38, -29.13, 4.41], z: [49.36, 49.75], material: red}
+        - box: {rect: [-34.42, -1.51, -29.4, 1.51], z: [-0.5, 49.51], material: red}
+  # Tie the lift enclosures back to the galleries.
+  - row:
+      from: [0, -53.6]
+      to: [0, 40.3]
+      n: 2
+      parts:
+        - box: {rect: [-32.2, -8.13, -28.42, 8.13], z: [6.68, 7.16], material: pale}
+        - box: {rect: [-32.2, -8.13, -28.42, 8.13], z: [13.68, 14.16], material: pale}
+        - box: {rect: [-32.2, -8.13, -28.42, 8.13], z: [20.68, 21.16], material: pale}
+        - box: {rect: [-32.2, -8.13, -28.42, 8.13], z: [27.68, 28.16], material: pale}
+        - box: {rect: [-32.2, -8.13, -28.42, 8.13], z: [34.68, 35.18], material: pale}
+        - box: {rect: [-32.2, -8.13, -28.42, 8.13], z: [41.68, 42.18], material: pale}
+  # The thirteen spans. Each frame has a pair of white columns, a shorter outer tie and
+  # six cast brackets. Each arm narrows from the column towards its outer pin.
+  - group:
+      about_deg: [0, 180]
+      parts:
+        - row:
+            from: [0, -83.2]
+            to: [0, 83.2]
+            n: 14
+            parts:
+              - spindle: {at: [24, 0], profile: [[-1.1, 0.56], [0.6, 0.56], [0.78, 0.43], [42.53, 0.43]], sides: 10, material: pale}
+              - spindle: {at: [30.44, 0], profile: [[-1.1, 0.22], [0.63, 0.22], [0.91, 0.135], [42.28, 0.135]], sides: 6, material: pale}
+              - limb: {from: [22.1, 0, 6.62], to: [30.65, 0, 6.98], r: [0.7, 0.17], sides: 5, material: pale}
+              - limb: {from: [22.1, 0, 13.62], to: [30.65, 0, 13.98], r: [0.7, 0.17], sides: 5, material: pale}
+              - limb: {from: [22.1, 0, 20.62], to: [30.65, 0, 20.98], r: [0.7, 0.17], sides: 5, material: pale}
+              - limb: {from: [22.1, 0, 27.62], to: [30.65, 0, 27.98], r: [0.7, 0.17], sides: 5, material: pale}
+              - limb: {from: [22.1, 0, 34.62], to: [30.65, 0, 34.98], r: [0.7, 0.17], sides: 5, material: pale}
+              - limb: {from: [22.1, 0, 41.62], to: [30.65, 0, 41.98], r: [0.7, 0.17], sides: 5, material: pale}
+        - box: {rect: [30.04, -83.3, 30.93, 83.3], z: [13.7, 14.19], material: pale}
+        - box: {rect: [30.04, -83.3, 30.93, 83.3], z: [27.7, 28.19], material: pale}
+        - box: {rect: [30.04, -83.3, 30.93, 83.3], z: [41.7, 42.12], material: pale}
+        - row:
+            from: [0, -76.8]
+            to: [0, 76.8]
+            n: 13
+            parts:
+              - limb: {from: [30.34, -6.4, 0], to: [30.34, 6.4, 14], r: 0.092, sides: 4, material: pale}
+              - limb: {from: [30.54, 6.4, 0], to: [30.54, -6.4, 14], r: 0.092, sides: 4, material: pale}
+              - limb: {from: [30.34, -6.4, 14], to: [30.34, 6.4, 28], r: 0.092, sides: 4, material: pale}
+              - limb: {from: [30.54, 6.4, 14], to: [30.54, -6.4, 28], r: 0.092, sides: 4, material: pale}
+              - limb: {from: [30.34, -6.4, 28], to: [30.34, 6.4, 42], r: 0.092, sides: 4, material: pale}
+              - limb: {from: [30.54, 6.4, 28], to: [30.54, -6.4, 42], r: 0.092, sides: 4, material: pale}
+        - box: {rect: [22.86, -83.2, 29.26, 83.2], z: [6.68, 7.16], material: pale}
+        - box: {rect: [22.86, -83.2, 29.26, 83.2], z: [13.68, 14.16], material: pale}
+        - box: {rect: [22.86, -83.2, 29.26, 83.2], z: [20.68, 21.16], material: pale}
+        - box: {rect: [22.86, -83.2, 29.26, 83.2], z: [27.68, 28.16], material: pale}
+        - box: {rect: [22.86, -70.4, 29.26, 70.4], z: [34.68, 35.18], material: pale}
+        - box: {rect: [26.09, -70.4, 26.97, 70.4], z: [41.34, 41.69], material: pale}
+        - box: {rect: [27.03, -70.4, 27.42, 70.4], z: [41.49, 41.83], material: pale}
+        - box: {rect: [28.58, -70.4, 29.4, 70.4], z: [41.62, 42.02], material: pale}
+  - box: {rect: [23.53, -83.29, 24.44, -31.94], z: [41.23, 41.67], material: pale}
+  - box: {rect: [23.53, -19.23, 24.44, 19.23], z: [41.23, 41.67], material: pale}
+  - box: {rect: [23.53, 31.94, 24.44, 83.29], z: [41.23, 41.67], material: pale}
+  - mirror:
+      parts:
+        - box: {rect: [26.59, 70.47, 29.16, 78.29], z: [34.59, 35.17], material: pale}
+        - box: {rect: [26.12, 72.16, 28.79, 78.29], z: [31.78, 33.62], walls: curtain}
+  - box: {rect: [4.1, 57.8, 14.11, 62.22], z: [35.52, 38.13], walls: curtain}
+  - box: {rect: [14.1, 57.8, 22.75, 59.4], z: [35.52, 38.12], walls: curtain}
+  - box: {rect: [3.21, 30.89, 22.73, 31.5], z: [35.43, 38.63], walls: curtain}
+  - box: {rect: [-29.36, 50.03, -23.73, 55.06], z: [45.55, 47.36], material: pale}
+  - box: {rect: [-34.69, 50.03, -29.36, 55.06], z: [41.68, 47.36], material: green}
+  - box: {rect: [-34.69, 50.03, -29.36, 55.06], z: [47.36, 47.59], material: pale}
+  # End trusses, repeated across the open terraces and picked out against the glass below.
+  - mirror:
+      parts:
+        - truss: {along: [[-23.9, 4.3], [23.9, 4.3]], c: 83.32, height: 2.73, every: 3.42, fill: zigzag, chord: 0.25, bar: 0.11, material: pale}
+        - truss: {along: [[-23.9, 11.3], [23.9, 11.3]], c: 83.32, height: 2.73, every: 3.42, fill: zigzag, chord: 0.25, bar: 0.11, material: pale}
+        - truss: {along: [[-23.9, 18.3], [23.9, 18.3]], c: 83.32, height: 2.73, every: 3.42, fill: zigzag, chord: 0.25, bar: 0.11, material: pale}
+        - truss: {along: [[-23.9, 25.3], [23.9, 25.3]], c: 83.32, height: 2.73, every: 3.42, fill: zigzag, chord: 0.25, bar: 0.11, material: pale}
+        - truss: {along: [[-23.9, 32.3], [23.9, 32.3]], c: 83.32, height: 2.73, every: 3.42, fill: zigzag, chord: 0.25, bar: 0.11, material: pale}
+        - truss: {along: [[-23.9, 39.3], [23.9, 39.3]], c: 83.32, height: 2.73, every: 3.42, fill: zigzag, chord: 0.25, bar: 0.11, material: pale}
+  - row:
+      from: [0, 6.4]
+      to: [0, 19.2]
+      n: 2
+      parts:
+        - truss: {along: [[3, 39.35], [24, 39.35]], c: 0, height: 2.72, every: 3.5, fill: zigzag, chord: 0.26, bar: 0.11, material: pale}
+        - truss: {along: [[9.27, 32.35], [24, 32.35]], c: 0, height: 2.72, every: 3.5, fill: zigzag, chord: 0.26, bar: 0.11, material: pale}
+  - row:
+      from: [0, 57.6]
+      to: [0, 70.4]
+      n: 2
+      parts:
+        - truss: {along: [[3, 39.35], [24, 39.35]], c: 0, height: 2.72, every: 3.5, fill: zigzag, chord: 0.26, bar: 0.11, material: pale}
+  # La chenille. The glazed cover with its red lower pan, white ribs, outboard rail
+  # and ties back to the galleries. Short sections either side of each change of pitch.
+  - box: {rect: [31.31, -69.1, 36.3, -56.69], z: [-0.75, 0.55], material: red}
+  - skin:
+      path: free
+      sides: 16
+      between: 0
+      material: glass
+      sections:
+        - {at: [33.8, -69.1, 1.57], r: &tube [2.52, 1.53], power: 2.6}
+        - {at: [33.8, -57.7, 1.57], r: *tube, power: 2.6}
+        - {at: [33.8, -56.8, 1.76], r: *tube, power: 2.6}
+        - {at: [33.8, -45.3, 8.44], r: *tube, power: 2.6}
+        - {at: [33.8, -44.4, 8.64], r: *tube, power: 2.6}
+        - {at: [33.8, -32.1, 8.64], r: *tube, power: 2.6}
+        - {at: [33.8, -31.2, 8.84], r: *tube, power: 2.6}
+        - {at: [33.8, -19.7, 15.44], r: *tube, power: 2.6}
+        - {at: [33.8, -18.8, 15.64], r: *tube, power: 2.6}
+        - {at: [33.8, -6.5, 15.64], r: *tube, power: 2.6}
+        - {at: [33.8, -5.6, 15.84], r: *tube, power: 2.6}
+        - {at: [33.8, 5.9, 22.44], r: *tube, power: 2.6}
+        - {at: [33.8, 6.8, 22.64], r: *tube, power: 2.6}
+        - {at: [33.8, 19.1, 22.64], r: *tube, power: 2.6}
+        - {at: [33.8, 20, 22.84], r: *tube, power: 2.6}
+        - {at: [33.8, 31.5, 29.44], r: *tube, power: 2.6}
+        - {at: [33.8, 32.4, 29.64], r: *tube, power: 2.6}
+        - {at: [33.8, 44.7, 29.64], r: *tube, power: 2.6}
+        - {at: [33.8, 45.6, 29.84], r: *tube, power: 2.6}
+        - {at: [33.8, 57.1, 36.44], r: *tube, power: 2.6}
+        - {at: [33.8, 58, 36.64], r: *tube, power: 2.6}
+        - {at: [33.8, 71.2, 36.64], r: *tube, power: 2.6}
+  - ribbon: {across: true, a: [31.33, 36.27], along: &flight [[-69.1, 0.32], [-57.3, 0.32], [-45, 7.36], [-31.7, 7.36], [-19.4, 14.36], [-6.1, 14.36], [6.2, 21.36], [19.5, 21.36], [31.8, 28.36], [45.1, 28.36], [57.4, 35.36], [71.2, 35.36]], dz: [-0.56, 0.73], material: red}
+  - ribbon: {across: true, a: [36.24, 36.42], along: *flight, dz: [0.68, 0.84], material: pale}
+  - ribbon: {across: true, a: [31.13, 36.43], along: *flight, dz: [-0.61, -0.44], material: pale}
+  - box: {rect: [28.08, -44.8, 33.65, -32], z: [6.91, 7.34], material: pale}
+  - box: {rect: [28.08, -19.2, 33.65, -6.4], z: [13.91, 14.34], material: pale}
+  - box: {rect: [28.08, 6.4, 33.65, 19.2], z: [20.91, 21.34], material: pale}
+  - box: {rect: [28.08, 32, 33.65, 44.8], z: [27.91, 28.34], material: pale}
+  - box: {rect: [28.08, 57.6, 33.65, 70.4], z: [34.91, 35.34], material: pale}
+  # Continuous handrails just inside the outer ties on the piazza face.
+  - railing: {across: true, a: 29.12, along: [[-83.2, 7.16], [83.2, 7.16]], every: 3.2, post: 0.055, chord: 0.1, fill: plain, material: pale}
+  - railing: {across: true, a: 29.12, along: [[-83.2, 14.16], [83.2, 14.16]], every: 3.2, post: 0.055, chord: 0.1, fill: plain, material: pale}
+  - railing: {across: true, a: 29.12, along: [[-83.2, 21.16], [83.2, 21.16]], every: 3.2, post: 0.055, chord: 0.1, fill: plain, material: pale}
+  - railing: {across: true, a: 29.12, along: [[-83.2, 28.16], [83.2, 28.16]], every: 3.2, post: 0.055, chord: 0.1, fill: plain, material: pale}
+  # The first flight is closed below head height. White collars at the joints and
+  # along each flight trace the round section against the building.
+  - box: {rect: [31.39, -56.69, 36.22, -52.66], z: [-0.71, 0.1], material: red}
+  - ribbon: {across: true, a: [31.41, 36.2], along: [[-56.69, 0.15], [-52.66, 2.47]], dz: [-2.84, 0], material: red}
+  - box: {rect: [22.8, -68.75, 31.42, -58.05], z: [0, 3.04], walls: curtain}
+  - box: {rect: [22.7, -68.96, 31.59, -57.85], z: [3.04, 3.27], material: pale}
+  - row:
+      from: [0, -69.0]
+      to: [0, -57.75]
+      n: 5
+      parts:
+        - skin: {path: free, sides: 16, between: 0, caps: false, material: pale, sections: [{at: [33.8, -0.09, 1.64], r: [2.6, 1.6], power: 2.6}, {at: [33.8, 0.09, 1.64], r: [2.6, 1.6], power: 2.6}]}
+  - skin: {path: free, sides: 16, between: 0, caps: false, material: pale, sections: [{at: [33.8, -54.305, 3.345], r: [2.6, 1.6], power: 2.6}, {at: [33.8, -54.145, 3.435], r: [2.6, 1.6], power: 2.6}]}
+  - skin: {path: free, sides: 16, between: 0, caps: false, material: pale, sections: [{at: [33.8, -51.23, 5.095], r: [2.6, 1.6], power: 2.6}, {at: [33.8, -51.07, 5.185], r: [2.6, 1.6], power: 2.6}]}
+  - skin: {path: free, sides: 16, between: 0, caps: false, material: pale, sections: [{at: [33.8, -48.155, 6.845], r: [2.6, 1.6], power: 2.6}, {at: [33.8, -47.995, 6.935], r: [2.6, 1.6], power: 2.6}]}
+  - row:
+      from: [0, -43.4]
+      to: [0, -32.15]
+      n: 5
+      parts:
+        - skin: {path: free, sides: 16, between: 0, caps: false, material: pale, sections: [{at: [33.8, -0.09, 8.64], r: [2.6, 1.6], power: 2.6}, {at: [33.8, 0.09, 8.64], r: [2.6, 1.6], power: 2.6}]}
+  - skin: {path: free, sides: 16, between: 0, caps: false, material: pale, sections: [{at: [33.8, -28.705, 10.345], r: [2.6, 1.6], power: 2.6}, {at: [33.8, -28.545, 10.435], r: [2.6, 1.6], power: 2.6}]}
+  - skin: {path: free, sides: 16, between: 0, caps: false, material: pale, sections: [{at: [33.8, -25.63, 12.095], r: [2.6, 1.6], power: 2.6}, {at: [33.8, -25.47, 12.185], r: [2.6, 1.6], power: 2.6}]}
+  - skin: {path: free, sides: 16, between: 0, caps: false, material: pale, sections: [{at: [33.8, -22.555, 13.845], r: [2.6, 1.6], power: 2.6}, {at: [33.8, -22.395, 13.935], r: [2.6, 1.6], power: 2.6}]}
+  - row:
+      from: [0, -17.8]
+      to: [0, -6.55]
+      n: 5
+      parts:
+        - skin: {path: free, sides: 16, between: 0, caps: false, material: pale, sections: [{at: [33.8, -0.09, 15.64], r: [2.6, 1.6], power: 2.6}, {at: [33.8, 0.09, 15.64], r: [2.6, 1.6], power: 2.6}]}
+  - skin: {path: free, sides: 16, between: 0, caps: false, material: pale, sections: [{at: [33.8, -3.105, 17.345], r: [2.6, 1.6], power: 2.6}, {at: [33.8, -2.945, 17.435], r: [2.6, 1.6], power: 2.6}]}
+  - skin: {path: free, sides: 16, between: 0, caps: false, material: pale, sections: [{at: [33.8, -0.03, 19.095], r: [2.6, 1.6], power: 2.6}, {at: [33.8, 0.13, 19.185], r: [2.6, 1.6], power: 2.6}]}
+  - skin: {path: free, sides: 16, between: 0, caps: false, material: pale, sections: [{at: [33.8, 3.045, 20.845], r: [2.6, 1.6], power: 2.6}, {at: [33.8, 3.205, 20.935], r: [2.6, 1.6], power: 2.6}]}
+  - row:
+      from: [0, 7.8]
+      to: [0, 19.05]
+      n: 5
+      parts:
+        - skin: {path: free, sides: 16, between: 0, caps: false, material: pale, sections: [{at: [33.8, -0.09, 22.64], r: [2.6, 1.6], power: 2.6}, {at: [33.8, 0.09, 22.64], r: [2.6, 1.6], power: 2.6}]}
+  - skin: {path: free, sides: 16, between: 0, caps: false, material: pale, sections: [{at: [33.8, 22.495, 24.345], r: [2.6, 1.6], power: 2.6}, {at: [33.8, 22.655, 24.435], r: [2.6, 1.6], power: 2.6}]}
+  - skin: {path: free, sides: 16, between: 0, caps: false, material: pale, sections: [{at: [33.8, 25.57, 26.095], r: [2.6, 1.6], power: 2.6}, {at: [33.8, 25.73, 26.185], r: [2.6, 1.6], power: 2.6}]}
+  - skin: {path: free, sides: 16, between: 0, caps: false, material: pale, sections: [{at: [33.8, 28.645, 27.845], r: [2.6, 1.6], power: 2.6}, {at: [33.8, 28.805, 27.935], r: [2.6, 1.6], power: 2.6}]}
+  - row:
+      from: [0, 33.4]
+      to: [0, 44.65]
+      n: 5
+      parts:
+        - skin: {path: free, sides: 16, between: 0, caps: false, material: pale, sections: [{at: [33.8, -0.09, 29.64], r: [2.6, 1.6], power: 2.6}, {at: [33.8, 0.09, 29.64], r: [2.6, 1.6], power: 2.6}]}
+  - skin: {path: free, sides: 16, between: 0, caps: false, material: pale, sections: [{at: [33.8, 48.095, 31.345], r: [2.6, 1.6], power: 2.6}, {at: [33.8, 48.255, 31.435], r: [2.6, 1.6], power: 2.6}]}
+  - skin: {path: free, sides: 16, between: 0, caps: false, material: pale, sections: [{at: [33.8, 51.17, 33.095], r: [2.6, 1.6], power: 2.6}, {at: [33.8, 51.33, 33.185], r: [2.6, 1.6], power: 2.6}]}
+  - skin: {path: free, sides: 16, between: 0, caps: false, material: pale, sections: [{at: [33.8, 54.245, 34.845], r: [2.6, 1.6], power: 2.6}, {at: [33.8, 54.405, 34.935], r: [2.6, 1.6], power: 2.6}]}
+  - row:
+      from: [0, 59.0]
+      to: [0, 70.25]
+      n: 5
+      parts:
+        - skin: {path: free, sides: 16, between: 0, caps: false, material: pale, sections: [{at: [33.8, -0.09, 36.64], r: [2.6, 1.6], power: 2.6}, {at: [33.8, 0.09, 36.64], r: [2.6, 1.6], power: 2.6}]}
+  # The air pipes fold back over the roof. Two fat round ducts and a smaller return
+  # in a bay. A plinth closes the service yard behind the outer row of ties.
+  - box: {rect: [-30.22, -83.13, -22.88, 83.13], z: [-1.25, 1.21], material: metal}
+  - row:
+      from: [0, -76.8]
+      to: [0, 76.8]
+      n: 13
+      parts:
+        - mirror:
+            parts:
+              - skin:
+                  path: free
+                  material: glass
+                  sides: 10
+                  between: 0
+                  sections:
+                    - {at: [-26.1, 2.92, 1.16], r: 0.79}
+                    - {at: [-26.1, 2.92, 6.22], r: 0.79}
+                    - {at: [-26.45, 2.92, 7.31], r: 0.79}
+                    - {at: [-28.16, 2.92, 8.95], r: 0.79}
+                    - {at: [-28.51, 2.92, 10.02], r: 0.79}
+                    - {at: [-28.51, 2.92, 42.64], r: 0.79}
+                    - {at: [-28.31, 2.92, 43.82], r: 0.79}
+                    - {at: [-27.77, 2.92, 44.63], r: 0.79}
+                    - {at: [-26.65, 2.92, 45.23], r: 0.79}
+                    - {at: [-22.12, 2.92, 45.45], r: 0.79}
+              - limb: {from: [-28.15, 2.92, 10.3], to: [-22.72, 2.92, 10.3], r: 0.57, sides: 8, material: glass}
+              - limb: {from: [-28.15, 2.92, 24.3], to: [-22.72, 2.92, 24.3], r: 0.57, sides: 8, material: glass}
+              - limb: {from: [-28.15, 2.92, 38.3], to: [-22.72, 2.92, 38.3], r: 0.57, sides: 8, material: glass}
+        - limb: {from: [-29.04, -0.91, 1.12], to: [-29.04, -0.91, 45.51], r: 0.46, sides: 9, material: glass}
+        - limb: {from: [-29.04, -0.91, 45.25], to: [-22.46, -0.91, 45.25], r: 0.46, sides: 9, material: glass}
+        - limb: {from: [-27.9, 0.6, 1.12], to: [-27.9, 0.6, 41.8], r: 0.23, material: green}
+        - limb: {from: [-27.9, 1.23, 1.12], to: [-27.9, 1.23, 41.8], r: 0.21, material: green}
+        - box: {rect: [-26.12, 4.24, -25.78, 4.82], z: [1.18, 42.28], material: yellow}
+  - box: {rect: [-28.18, -83.2, -27.82, 83.2], z: [12.5, 12.78], material: yellow}
+  - box: {rect: [-28.18, -83.2, -27.82, 83.2], z: [26.5, 26.78], material: yellow}
+  - box: {rect: [-28.18, -83.2, -27.82, 83.2], z: [40.5, 40.78], material: yellow}
+  # Four green riser banks flank the two groups of lifts. Visible red horizontal members
+  # behind the mesh, and a red zigzag up the outer stairs.
+  - row:
+      from: [0, -66.3]
+      to: [0, 53.26]
+      n: 2
+      parts:
+        - row:
+            from: [0, -2.31]
+            to: [0, 2.31]
+            n: 7
+            parts:
+              - spindle: {at: [-33.24, 0], profile: [[-0.8, 0.34], [0.4, 0.34], [41.44, 0.34]], sides: 8, material: green}
+              - limb: {from: [-33.24, 0, 41.35], to: [-28.02, 0, 41.35], r: 0.34, sides: 8, material: green}
+  - row:
+      from: [0, -42.54]
+      to: [0, 29.08]
+      n: 2
+      parts:
+        - row:
+            from: [0, -2.05]
+            to: [0, 2.05]
+            n: 6
+            parts:
+              - spindle: {at: [-33.28, 0], profile: [[-0.8, 0.29], [0.4, 0.29], [41.6, 0.29]], sides: 8, material: green}
+              - limb: {from: [-33.28, 0, 41.52], to: [-28.02, 0, 41.52], r: 0.29, sides: 8, material: green}
+  - row:
+      from: [0, -57.25]
+      to: [0, 43.84]
+      n: 2
+      parts:
+        - box: {rect: [-34.62, -1.32, -34.34, 1.32], z: [0.92, 49.38], material: metal}
+        - box: {rect: [-34.89, -1.4, -34.52, 1.4], z: [6.36, 7.13], material: red}
+        - box: {rect: [-34.89, -1.4, -34.52, 1.4], z: [13.36, 14.13], material: red}
+        - box: {rect: [-34.89, -1.4, -34.52, 1.4], z: [20.36, 21.13], material: red}
+        - box: {rect: [-34.89, -1.4, -34.52, 1.4], z: [27.36, 28.13], material: red}
+        - box: {rect: [-34.89, -1.4, -34.52, 1.4], z: [34.36, 35.13], material: red}
+        - box: {rect: [-34.89, -1.4, -34.52, 1.4], z: [41.36, 42.13], material: red}
+        - mirror:
+            parts:
+              - limb: {from: [-35.74, 1.51, -0.55], to: [-35.74, 1.51, 49.47], r: 0.13, material: pale}
+              - limb: {from: [-35.74, 4.26, -0.55], to: [-35.74, 4.26, 49.47], r: 0.13, material: pale}
+  - row:
+      from: [0, -49.87]
+      to: [0, 36.48]
+      n: 2
+      parts:
+        - ribbon: {across: true, a: [-35.87, -35.6], along: [[-2.95, 0.28], [2.95, 3.78], [-2.95, 7.28], [2.95, 10.78], [-2.95, 14.28], [2.95, 17.78], [-2.95, 21.28], [2.95, 24.78], [-2.95, 28.28], [2.95, 31.78], [-2.95, 35.28], [2.95, 38.78], [-2.95, 42.28], [2.95, 45.78], [-2.95, 49.28]], dz: [-0.32, 0.29], material: red}
+  # Three white flared mouths at each end of rue Beaubourg. The pavement side opens outwards.
+  - row:
+      from: [0, -76.36]
+      to: [0, 76.84]
+      n: 2
+      parts:
+        - row:
+            from: [0, -3.4]
+            to: [0, 3.4]
+            n: 3
+            parts:
+              - spindle: {at: [-33, 0], sides: 14, profile: [[-1.1, 1.24], [0.35, 1.24], [5.82, 1.24]], material: pale}
+              - skin:
+                  path: free
+                  sides: 16
+                  between: 1
+                  material: pale
+                  sections:
+                    - {at: [-33, 0, 5.76], r: 1.24}
+                    - {at: [-33, 0, 7.18], r: 1.24}
+                    - {at: [-33.32, 0, 8.14], r: 1.28}
+                    - {at: [-34.17, 0, 8.88], r: 1.37}
+                    - {at: [-35.34, 0, 9.18], r: 1.54}
+                    - {at: [-36.09, 0, 9.2], r: 1.64}
+              - limb: {from: [-35.98, 0, 9.2], to: [-36.14, 0, 9.2], r: 1.49, sides: 16, material: metal}
+  # The white elbows along rue Saint-Martin. Three pairs and a single by the south end.
+  - row:
+      from: [84.73, -55.36]
+      to: [84.82, -51.68]
+      n: 2
+      parts: &inlet
+        - spindle: {sides: 14, profile: [[-0.85, 1.21], [0.36, 1.21], [3.28, 1.21]], material: pale}
+        - skin:
+            path: free
+            sides: 14
+            between: 1
+            material: pale
+            sections:
+              - {at: [0, 0, 3.21], r: 1.21}
+              - {at: [0, 0, 3.95], r: 1.21}
+              - {at: [-0.37, 0, 4.76], r: 1.22}
+              - {at: [-1.12, 0, 5.21], r: 1.26}
+              - {at: [-2.45, 0, 5.26], r: 1.33}
+        - limb: {from: [-2.39, 0, 5.26], to: [-2.52, 0, 5.26], r: 1.22, sides: 14, material: metal}
+  - row: {from: [85.3, -16.9], to: [85.22, -13.27], n: 2, parts: *inlet}
+  - row: {from: [85.1, 21.59], to: [85.24, 25.11], n: 2, parts: *inlet}
+  - row: {from: [84.63, 56.58], to: [84.63, 56.58], n: 1, parts: *inlet}

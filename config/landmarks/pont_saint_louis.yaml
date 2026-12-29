@@ -1,0 +1,77 @@
+# Pont Saint-Louis, Île de la Cité to Île Saint-Louis. J.-F. Coste and Long-Depaquit, CFEM, 1969–70.
+# IGN LiDAR HD, metres from the west end. Deck a 2–72, c −8.4 to 8.0, crown +1.20, edges 1.47–1.51 above the deck.
+# City street furniture gives eight light positions and nominal 3.46 m height.
+# AFGC, Pont Saint-Louis à Paris: one skew 67 m span, two steel boxes under concrete,
+# 9 m between two 3.50 m pavements. The full width is open to walkers.
+# Panoramax, reference only: 9debe217-9d91-4a22-82fd-5d9d883f132d.jpg (etalab-2.0), deck and sides.
+# Estimated: girder section and spacing, bearings, abutment depth, picket spacing and lantern shape.
+# a runs eastward along the bridge, c to the left. Heights above the datum below.
+bridge: Pont Saint-Louis
+ground: 35.45
+stone: grey
+lit: true
+walk:
+  - {along: &levels [[-1.0, 0.25], [2.0, 0.42], [13.7, 0.85], [25.3, 1.11], [37.0, 1.2], [48.7, 1.12], [60.3, 0.86], [72.0, 0.47], [75.0, 0.19]], c: [-8.04, 7.64]}
+parts:
+  # The deck and its projecting cornice.
+  - ribbon: {along: *levels, c: [-8.4, 8], dz: [-0.41, -0.025], material: stone}
+  - ribbon: {along: *levels, c: [-8.4, -4.7], dz: [-0.035, 0.13], material: pale}
+  - ribbon: {along: [[2, 0.42], [13.7, 0.85], [25.3, 1.11], [37.0, 1.2], [48.7, 1.12], [60.3, 0.86], [72, 0.47]], c: [-8.53, -8.27], dz: [-0.42, -0.07], material: pale}
+  - ribbon: {along: *levels, c: [4.3, 8], dz: [-0.035, 0.13], material: pale}
+  - ribbon: {along: [[2, 0.42], [13.7, 0.85], [25.3, 1.11], [37.0, 1.2], [48.7, 1.12], [60.3, 0.86], [72, 0.47]], c: [7.87, 8.13], dz: [-0.42, -0.07], material: pale}
+  # Ironwork
+  - ribbon: {along: [[2, 0.42], [13.7, 0.85], [25.3, 1.11], [37.0, 1.2], [48.7, 1.12], [60.3, 0.86], [72, 0.47]], c: [-8.395, -7.965], dz: [0, 0.32], material: stone}
+  - railing: {along: [[2, 0.65], [13.7, 1.08], [25.3, 1.34], [37.0, 1.43], [48.7, 1.35], [60.3, 1.09], [72, 0.7]], c: -8.18, height: 1.25, fill: posts, every: 0.255, chord: 0.085, post: 0.034, material: metal}
+  # Ironwork
+  - ribbon: {along: [[2, 0.42], [13.7, 0.85], [25.3, 1.11], [37.0, 1.2], [48.7, 1.12], [60.3, 0.86], [72, 0.47]], c: [7.565, 7.995], dz: [0, 0.32], material: stone}
+  - railing: {along: [[2, 0.65], [13.7, 1.08], [25.3, 1.34], [37.0, 1.43], [48.7, 1.35], [60.3, 1.09], [72, 0.7]], c: 7.78, height: 1.25, fill: posts, every: 0.255, chord: 0.085, post: 0.034, material: metal}
+  # Two continuous box girders. Nothing in midstream.
+  - ribbon: {along: [[3.5, 0.475], [13.7, 0.85], [25.3, 1.11], [37.0, 1.2], [48.7, 1.12], [60.3, 0.86], [70.5, 0.52]], c: [-5.42, -3.98], dz: [-1.95, -0.37], material: metal}
+  - ribbon: {along: [[3.5, 0.475], [13.7, 0.85], [25.3, 1.11], [37.0, 1.2], [48.7, 1.12], [60.3, 0.86], [70.5, 0.52]], c: [-5.52, -3.88], dz: [-2.04, -1.91], material: metal}
+  - box: {rect: [3.5, -5.24, 4.3, -4.16], z: [-1.87, -1.51], material: metal}
+  - box: {rect: [69.7, -5.24, 70.5, -4.16], z: [-1.827, -1.467], material: metal}
+  - ribbon: {along: [[3.5, 0.475], [13.7, 0.85], [25.3, 1.11], [37.0, 1.2], [48.7, 1.12], [60.3, 0.86], [70.5, 0.52]], c: [3.58, 5.02], dz: [-1.95, -0.37], material: metal}
+  - ribbon: {along: [[3.5, 0.475], [13.7, 0.85], [25.3, 1.11], [37.0, 1.2], [48.7, 1.12], [60.3, 0.86], [70.5, 0.52]], c: [3.48, 5.12], dz: [-2.04, -1.91], material: metal}
+  - box: {rect: [3.5, 3.76, 4.3, 4.84], z: [-1.87, -1.51], material: metal}
+  - box: {rect: [69.7, 3.76, 70.5, 4.84], z: [-1.827, -1.467], material: metal}
+  - box: {rect: [3.9, -7.95, 4.1, 7.55], z: [-0.246, 0.104], material: metal}
+  - box: {rect: [9.9, -7.95, 10.1, 7.55], z: [-0.026, 0.324], material: metal}
+  - box: {rect: [15.9, -7.95, 16.1, 7.55], z: [0.162, 0.512], material: metal}
+  - box: {rect: [21.9, -7.95, 22.1, 7.55], z: [0.296, 0.646], material: metal}
+  - box: {rect: [27.9, -7.95, 28.1, 7.55], z: [0.391, 0.741], material: metal}
+  - box: {rect: [33.9, -7.95, 34.1, 7.55], z: [0.437, 0.787], material: metal}
+  - box: {rect: [39.9, -7.95, 40.1, 7.55], z: [0.439, 0.789], material: metal}
+  - box: {rect: [45.9, -7.95, 46.1, 7.55], z: [0.398, 0.748], material: metal}
+  - box: {rect: [51.9, -7.95, 52.1, 7.55], z: [0.306, 0.656], material: metal}
+  - box: {rect: [57.9, -7.95, 58.1, 7.55], z: [0.172, 0.522], material: metal}
+  - box: {rect: [63.9, -7.95, 64.1, 7.55], z: [-0.003, 0.347], material: metal}
+  - box: {rect: [69.9, -7.95, 70.1, 7.55], z: [-0.203, 0.147], material: metal}
+  - box: {ring: [[-1.0, -8.26], [3.5, -8.26], [3.5, 7.86], [-1.0, 7.86]], z: [-11, 0.02], material: pale}
+  - box: {ring: [[70.5, -8.26], [75.0, -8.26], [75.0, 7.86], [70.5, 7.86]], z: [-11, -0.04], material: pale}
+  - box: {ring: [[3.5, -8.26], [4.5, -8.26], [4.5, 7.86], [3.5, 7.86]], z: [-10, -1.845], material: pale}
+  - box: {ring: [[69.5, -8.26], [70.5, -8.26], [70.5, 7.86], [69.5, 7.86]], z: [-10, -1.767], material: pale}
+  # Standards from the City street furniture survey. Lantern profiles are schematic.
+  - spindle: {at: [5.464, -5.845], sides: 8, profile: [[0.517, 0.19], [0.767, 0.19], [0.827, 0.14], [1.367, 0.13], [1.487, 0.085], [3.337, 0.06], [3.397, 0.16]], material: metal}
+  - spindle: {at: [5.464, -5.845], sides: 6, profile: [[3.397, 0.14], [3.807, 0.255]], material: lamp}
+  - spindle: {at: [5.464, -5.845], sides: 6, profile: [[3.797, 0.285], [3.847, 0.285], [3.967, 0.075], [4.087, 0.035]], material: metal}
+  - spindle: {at: [7.399, 4.676], sides: 8, profile: [[0.588, 0.19], [0.838, 0.19], [0.898, 0.14], [1.438, 0.13], [1.558, 0.085], [3.408, 0.06], [3.468, 0.16]], material: metal}
+  - spindle: {at: [7.399, 4.676], sides: 6, profile: [[3.468, 0.14], [3.878, 0.255]], material: lamp}
+  - spindle: {at: [7.399, 4.676], sides: 6, profile: [[3.868, 0.285], [3.918, 0.285], [4.038, 0.075], [4.158, 0.035]], material: metal}
+  - spindle: {at: [26.125, -5.437], sides: 8, profile: [[1.086, 0.19], [1.336, 0.19], [1.396, 0.14], [1.936, 0.13], [2.056, 0.085], [3.906, 0.06], [3.966, 0.16]], material: metal}
+  - spindle: {at: [26.125, -5.437], sides: 6, profile: [[3.966, 0.14], [4.376, 0.255]], material: lamp}
+  - spindle: {at: [26.125, -5.437], sides: 6, profile: [[4.366, 0.285], [4.416, 0.285], [4.536, 0.075], [4.656, 0.035]], material: metal}
+  - spindle: {at: [28.0, 5.103], sides: 8, profile: [[1.101, 0.19], [1.351, 0.19], [1.411, 0.14], [1.951, 0.13], [2.071, 0.085], [3.921, 0.06], [3.981, 0.16]], material: metal}
+  - spindle: {at: [28.0, 5.103], sides: 6, profile: [[3.981, 0.14], [4.391, 0.255]], material: lamp}
+  - spindle: {at: [28.0, 5.103], sides: 6, profile: [[4.381, 0.285], [4.431, 0.285], [4.551, 0.075], [4.671, 0.035]], material: metal}
+  - spindle: {at: [46.579, -5.062], sides: 8, profile: [[1.105, 0.19], [1.355, 0.19], [1.415, 0.14], [1.955, 0.13], [2.075, 0.085], [3.925, 0.06], [3.985, 0.16]], material: metal}
+  - spindle: {at: [46.579, -5.062], sides: 6, profile: [[3.985, 0.14], [4.395, 0.255]], material: lamp}
+  - spindle: {at: [46.579, -5.062], sides: 6, profile: [[4.385, 0.285], [4.435, 0.285], [4.555, 0.075], [4.675, 0.035]], material: metal}
+  - spindle: {at: [48.493, 5.392], sides: 8, profile: [[1.091, 0.19], [1.341, 0.19], [1.401, 0.14], [1.941, 0.13], [2.061, 0.085], [3.911, 0.06], [3.971, 0.16]], material: metal}
+  - spindle: {at: [48.493, 5.392], sides: 6, profile: [[3.971, 0.14], [4.381, 0.255]], material: lamp}
+  - spindle: {at: [48.493, 5.392], sides: 6, profile: [[4.371, 0.285], [4.421, 0.285], [4.541, 0.075], [4.661, 0.035]], material: metal}
+  - spindle: {at: [67.155, -4.717], sides: 8, profile: [[0.602, 0.19], [0.852, 0.19], [0.912, 0.14], [1.452, 0.13], [1.572, 0.085], [3.422, 0.06], [3.482, 0.16]], material: metal}
+  - spindle: {at: [67.155, -4.717], sides: 6, profile: [[3.482, 0.14], [3.892, 0.255]], material: lamp}
+  - spindle: {at: [67.155, -4.717], sides: 6, profile: [[3.882, 0.285], [3.932, 0.285], [4.052, 0.075], [4.172, 0.035]], material: metal}
+  - spindle: {at: [69.099, 5.834], sides: 8, profile: [[0.537, 0.19], [0.787, 0.19], [0.847, 0.14], [1.387, 0.13], [1.507, 0.085], [3.357, 0.06], [3.417, 0.16]], material: metal}
+  - spindle: {at: [69.099, 5.834], sides: 6, profile: [[3.417, 0.14], [3.827, 0.255]], material: lamp}
+  - spindle: {at: [69.099, 5.834], sides: 6, profile: [[3.817, 0.285], [3.867, 0.285], [3.987, 0.075], [4.107, 0.035]], material: metal}

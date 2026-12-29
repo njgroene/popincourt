@@ -1,0 +1,209 @@
+# Passerelle Jim-Morrison, formerly Mornay, between the two boulevards above the port. Engineer uncertain.
+# IGN LiDAR HD, metres from the west end. Main steelwork a −5 to 47. Side bows at c −1.7 and +1.2 climb to
+# +3.95 at midspan. Overhead returns begin near 6.8 and finish near 35.1 at about 2.83 m intervals. Deck −0.04 to −0.06.
+# Eastern approach falls to −1.02 at 81, meeting the smoothed ground near 81–84.
+# Paris Council 2025 DU 26 gives the name. OSM 568554914 records a truss, spanning the
+# 42.3 m basin. French Wikipedia dates the crossing to 1825. L’Indépendant du Cœur de Paris
+# (17 Oct 2021) dates the metal bridge to 1895. The age and alloy of this frame are uncertain.
+# Estimated: web pattern, rail details, steel sections and approach supports. OSM path 22956743 gives asphalt.
+# The elevated approach is carried out to the boulevard, above the lower garden.
+# a runs eastward along the bridge, c to the left. Heights above the datum below.
+bridge: Passerelle Jim-Morrison
+ground: 36.74
+stone: grey
+walk:
+  - {along: &levels [[-13.0, -0.12], [-9.0, 0.03], [-6.0, -0.04], [6.4, -0.04], [18.8, -0.05], [31.2, -0.06], [43.6, -0.06], [56.0, -0.32], [59.0, -0.4], [66, -0.64], [72, -0.82], [78, -0.94], [81, -1.02], [84, -1.04]], c: [-1.42, 0.92]}
+parts:
+  - ribbon: {along: *levels, c: [-1.99, 1.49], dz: [-0.35, -0.015], material: metal}
+  - ribbon: {along: *levels, c: [-1.49, 0.99], dz: [-0.04, 0.002], material: stone}
+  # Twin bowstring trusses. The upper chords change height from panel to panel.
+  - ribbon: {along: [[-5, 1.58], [-2.1, 2.037], [0.92, 2.512], [3.94, 2.941], [6.78, 3.246], [9.61, 3.498], [12.44, 3.703], [15.27, 3.856], [18.1, 3.92], [20.93, 3.94], [23.76, 3.915], [26.59, 3.823], [29.42, 3.671], [32.25, 3.455], [35.08, 3.172], [38.06, 2.874], [41.04, 2.464], [44.02, 2.015], [47, 1.59]], c: [-1.835, -1.565], dz: [-0.24, 0.02], material: green, curve: true}
+  - ribbon: {along: [[-5, -0.04], [6.4, -0.04], [18.8, -0.05], [31.2, -0.06], [43.6, -0.06], [47, -0.131]], c: [-1.868, -1.532], dz: [-0.52, 0.05], material: green}
+  - limb: {from: [-5, -1.7, -0.19], to: [-5, -1.7, 1.55], r: 0.112, sides: 4, material: green}
+  - limb: {from: [-2.1, -1.7, -0.19], to: [-2.1, -1.7, 2.007], r: 0.112, sides: 4, material: green}
+  - limb: {from: [0.92, -1.7, -0.19], to: [0.92, -1.7, 2.482], r: 0.112, sides: 4, material: green}
+  - limb: {from: [3.94, -1.7, -0.19], to: [3.94, -1.7, 2.911], r: 0.112, sides: 4, material: green}
+  - limb: {from: [6.78, -1.7, -0.19], to: [6.78, -1.7, 3.216], r: 0.112, sides: 4, material: green}
+  - limb: {from: [9.61, -1.7, -0.19], to: [9.61, -1.7, 3.468], r: 0.112, sides: 4, material: green}
+  - limb: {from: [12.44, -1.7, -0.19], to: [12.44, -1.7, 3.673], r: 0.112, sides: 4, material: green}
+  - limb: {from: [15.27, -1.7, -0.19], to: [15.27, -1.7, 3.826], r: 0.112, sides: 4, material: green}
+  - limb: {from: [18.1, -1.7, -0.19], to: [18.1, -1.7, 3.89], r: 0.112, sides: 4, material: green}
+  - limb: {from: [20.93, -1.7, -0.19], to: [20.93, -1.7, 3.91], r: 0.112, sides: 4, material: green}
+  - limb: {from: [23.76, -1.7, -0.19], to: [23.76, -1.7, 3.885], r: 0.112, sides: 4, material: green}
+  - limb: {from: [26.59, -1.7, -0.19], to: [26.59, -1.7, 3.793], r: 0.112, sides: 4, material: green}
+  - limb: {from: [29.42, -1.7, -0.19], to: [29.42, -1.7, 3.641], r: 0.112, sides: 4, material: green}
+  - limb: {from: [32.25, -1.7, -0.19], to: [32.25, -1.7, 3.425], r: 0.112, sides: 4, material: green}
+  - limb: {from: [35.08, -1.7, -0.19], to: [35.08, -1.7, 3.142], r: 0.112, sides: 4, material: green}
+  - limb: {from: [38.06, -1.7, -0.19], to: [38.06, -1.7, 2.844], r: 0.112, sides: 4, material: green}
+  - limb: {from: [41.04, -1.7, -0.19], to: [41.04, -1.7, 2.434], r: 0.112, sides: 4, material: green}
+  - limb: {from: [44.02, -1.7, -0.19], to: [44.02, -1.7, 1.985], r: 0.112, sides: 4, material: green}
+  - limb: {from: [47, -1.7, -0.19], to: [47, -1.7, 1.56], r: 0.112, sides: 4, material: green}
+  - limb: {from: [-5, -1.7, -0.05], to: [-2.1, -1.7, 1.907], r: 0.068, sides: 4, material: green}
+  - limb: {from: [-5, -1.7, 1.45], to: [-2.1, -1.7, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [-2.1, -1.7, -0.05], to: [0.92, -1.7, 2.382], r: 0.068, sides: 4, material: green}
+  - limb: {from: [-2.1, -1.7, 1.907], to: [0.92, -1.7, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [0.92, -1.7, -0.05], to: [3.94, -1.7, 2.811], r: 0.068, sides: 4, material: green}
+  - limb: {from: [0.92, -1.7, 2.382], to: [3.94, -1.7, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [3.94, -1.7, -0.05], to: [6.78, -1.7, 3.116], r: 0.068, sides: 4, material: green}
+  - limb: {from: [3.94, -1.7, 2.811], to: [6.78, -1.7, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [6.78, -1.7, -0.05], to: [9.61, -1.7, 3.368], r: 0.068, sides: 4, material: green}
+  - limb: {from: [6.78, -1.7, 3.116], to: [9.61, -1.7, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [9.61, -1.7, -0.05], to: [12.44, -1.7, 3.573], r: 0.068, sides: 4, material: green}
+  - limb: {from: [9.61, -1.7, 3.368], to: [12.44, -1.7, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [12.44, -1.7, -0.05], to: [15.27, -1.7, 3.726], r: 0.068, sides: 4, material: green}
+  - limb: {from: [12.44, -1.7, 3.573], to: [15.27, -1.7, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [15.27, -1.7, -0.05], to: [18.1, -1.7, 3.79], r: 0.068, sides: 4, material: green}
+  - limb: {from: [15.27, -1.7, 3.726], to: [18.1, -1.7, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [18.1, -1.7, -0.05], to: [20.93, -1.7, 3.81], r: 0.068, sides: 4, material: green}
+  - limb: {from: [18.1, -1.7, 3.79], to: [20.93, -1.7, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [20.93, -1.7, -0.05], to: [23.76, -1.7, 3.785], r: 0.068, sides: 4, material: green}
+  - limb: {from: [20.93, -1.7, 3.81], to: [23.76, -1.7, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [23.76, -1.7, -0.05], to: [26.59, -1.7, 3.693], r: 0.068, sides: 4, material: green}
+  - limb: {from: [23.76, -1.7, 3.785], to: [26.59, -1.7, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [26.59, -1.7, -0.05], to: [29.42, -1.7, 3.541], r: 0.068, sides: 4, material: green}
+  - limb: {from: [26.59, -1.7, 3.693], to: [29.42, -1.7, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [29.42, -1.7, -0.05], to: [32.25, -1.7, 3.325], r: 0.068, sides: 4, material: green}
+  - limb: {from: [29.42, -1.7, 3.541], to: [32.25, -1.7, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [32.25, -1.7, -0.05], to: [35.08, -1.7, 3.042], r: 0.068, sides: 4, material: green}
+  - limb: {from: [32.25, -1.7, 3.325], to: [35.08, -1.7, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [35.08, -1.7, -0.05], to: [38.06, -1.7, 2.744], r: 0.068, sides: 4, material: green}
+  - limb: {from: [35.08, -1.7, 3.042], to: [38.06, -1.7, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [38.06, -1.7, -0.05], to: [41.04, -1.7, 2.334], r: 0.068, sides: 4, material: green}
+  - limb: {from: [38.06, -1.7, 2.744], to: [41.04, -1.7, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [41.04, -1.7, -0.05], to: [44.02, -1.7, 1.885], r: 0.068, sides: 4, material: green}
+  - limb: {from: [41.04, -1.7, 2.334], to: [44.02, -1.7, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [44.02, -1.7, -0.05], to: [47, -1.7, 1.46], r: 0.068, sides: 4, material: green}
+  - limb: {from: [44.02, -1.7, 1.885], to: [47, -1.7, -0.05], r: 0.068, sides: 4, material: green}
+  - railing: {along: [[-6, -0.04], [6.4, -0.04], [18.8, -0.05], [31.2, -0.06], [43.6, -0.06], [56.0, -0.32], [59.0, -0.4], [66, -0.64], [72, -0.82], [78, -0.94], [80, -0.993]], c: -1.7, height: 1.12, every: 1.55, post: 0.042, bar: 0.021, material: green}
+  - ribbon: {along: [[47, -0.131], [56.0, -0.32], [59.0, -0.4], [66, -0.64], [72, -0.82], [78, -0.94], [80, -0.993]], c: [-1.79, -1.61], dz: [-0.63, -0.23], material: green}
+  - ribbon: {along: [[-5, 1.58], [-2.1, 2.037], [0.92, 2.512], [3.94, 2.941], [6.78, 3.246], [9.61, 3.498], [12.44, 3.703], [15.27, 3.856], [18.1, 3.92], [20.93, 3.94], [23.76, 3.915], [26.59, 3.823], [29.42, 3.671], [32.25, 3.455], [35.08, 3.172], [38.06, 2.874], [41.04, 2.464], [44.02, 2.015], [47, 1.59]], c: [1.065, 1.335], dz: [-0.24, 0.02], material: green, curve: true}
+  - ribbon: {along: [[-5, -0.04], [6.4, -0.04], [18.8, -0.05], [31.2, -0.06], [43.6, -0.06], [47, -0.131]], c: [1.032, 1.368], dz: [-0.52, 0.05], material: green}
+  - limb: {from: [-5, 1.2, -0.19], to: [-5, 1.2, 1.55], r: 0.112, sides: 4, material: green}
+  - limb: {from: [-2.1, 1.2, -0.19], to: [-2.1, 1.2, 2.007], r: 0.112, sides: 4, material: green}
+  - limb: {from: [0.92, 1.2, -0.19], to: [0.92, 1.2, 2.482], r: 0.112, sides: 4, material: green}
+  - limb: {from: [3.94, 1.2, -0.19], to: [3.94, 1.2, 2.911], r: 0.112, sides: 4, material: green}
+  - limb: {from: [6.78, 1.2, -0.19], to: [6.78, 1.2, 3.216], r: 0.112, sides: 4, material: green}
+  - limb: {from: [9.61, 1.2, -0.19], to: [9.61, 1.2, 3.468], r: 0.112, sides: 4, material: green}
+  - limb: {from: [12.44, 1.2, -0.19], to: [12.44, 1.2, 3.673], r: 0.112, sides: 4, material: green}
+  - limb: {from: [15.27, 1.2, -0.19], to: [15.27, 1.2, 3.826], r: 0.112, sides: 4, material: green}
+  - limb: {from: [18.1, 1.2, -0.19], to: [18.1, 1.2, 3.89], r: 0.112, sides: 4, material: green}
+  - limb: {from: [20.93, 1.2, -0.19], to: [20.93, 1.2, 3.91], r: 0.112, sides: 4, material: green}
+  - limb: {from: [23.76, 1.2, -0.19], to: [23.76, 1.2, 3.885], r: 0.112, sides: 4, material: green}
+  - limb: {from: [26.59, 1.2, -0.19], to: [26.59, 1.2, 3.793], r: 0.112, sides: 4, material: green}
+  - limb: {from: [29.42, 1.2, -0.19], to: [29.42, 1.2, 3.641], r: 0.112, sides: 4, material: green}
+  - limb: {from: [32.25, 1.2, -0.19], to: [32.25, 1.2, 3.425], r: 0.112, sides: 4, material: green}
+  - limb: {from: [35.08, 1.2, -0.19], to: [35.08, 1.2, 3.142], r: 0.112, sides: 4, material: green}
+  - limb: {from: [38.06, 1.2, -0.19], to: [38.06, 1.2, 2.844], r: 0.112, sides: 4, material: green}
+  - limb: {from: [41.04, 1.2, -0.19], to: [41.04, 1.2, 2.434], r: 0.112, sides: 4, material: green}
+  - limb: {from: [44.02, 1.2, -0.19], to: [44.02, 1.2, 1.985], r: 0.112, sides: 4, material: green}
+  - limb: {from: [47, 1.2, -0.19], to: [47, 1.2, 1.56], r: 0.112, sides: 4, material: green}
+  - limb: {from: [-5, 1.2, -0.05], to: [-2.1, 1.2, 1.907], r: 0.068, sides: 4, material: green}
+  - limb: {from: [-5, 1.2, 1.45], to: [-2.1, 1.2, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [-2.1, 1.2, -0.05], to: [0.92, 1.2, 2.382], r: 0.068, sides: 4, material: green}
+  - limb: {from: [-2.1, 1.2, 1.907], to: [0.92, 1.2, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [0.92, 1.2, -0.05], to: [3.94, 1.2, 2.811], r: 0.068, sides: 4, material: green}
+  - limb: {from: [0.92, 1.2, 2.382], to: [3.94, 1.2, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [3.94, 1.2, -0.05], to: [6.78, 1.2, 3.116], r: 0.068, sides: 4, material: green}
+  - limb: {from: [3.94, 1.2, 2.811], to: [6.78, 1.2, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [6.78, 1.2, -0.05], to: [9.61, 1.2, 3.368], r: 0.068, sides: 4, material: green}
+  - limb: {from: [6.78, 1.2, 3.116], to: [9.61, 1.2, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [9.61, 1.2, -0.05], to: [12.44, 1.2, 3.573], r: 0.068, sides: 4, material: green}
+  - limb: {from: [9.61, 1.2, 3.368], to: [12.44, 1.2, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [12.44, 1.2, -0.05], to: [15.27, 1.2, 3.726], r: 0.068, sides: 4, material: green}
+  - limb: {from: [12.44, 1.2, 3.573], to: [15.27, 1.2, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [15.27, 1.2, -0.05], to: [18.1, 1.2, 3.79], r: 0.068, sides: 4, material: green}
+  - limb: {from: [15.27, 1.2, 3.726], to: [18.1, 1.2, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [18.1, 1.2, -0.05], to: [20.93, 1.2, 3.81], r: 0.068, sides: 4, material: green}
+  - limb: {from: [18.1, 1.2, 3.79], to: [20.93, 1.2, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [20.93, 1.2, -0.05], to: [23.76, 1.2, 3.785], r: 0.068, sides: 4, material: green}
+  - limb: {from: [20.93, 1.2, 3.81], to: [23.76, 1.2, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [23.76, 1.2, -0.05], to: [26.59, 1.2, 3.693], r: 0.068, sides: 4, material: green}
+  - limb: {from: [23.76, 1.2, 3.785], to: [26.59, 1.2, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [26.59, 1.2, -0.05], to: [29.42, 1.2, 3.541], r: 0.068, sides: 4, material: green}
+  - limb: {from: [26.59, 1.2, 3.693], to: [29.42, 1.2, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [29.42, 1.2, -0.05], to: [32.25, 1.2, 3.325], r: 0.068, sides: 4, material: green}
+  - limb: {from: [29.42, 1.2, 3.541], to: [32.25, 1.2, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [32.25, 1.2, -0.05], to: [35.08, 1.2, 3.042], r: 0.068, sides: 4, material: green}
+  - limb: {from: [32.25, 1.2, 3.325], to: [35.08, 1.2, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [35.08, 1.2, -0.05], to: [38.06, 1.2, 2.744], r: 0.068, sides: 4, material: green}
+  - limb: {from: [35.08, 1.2, 3.042], to: [38.06, 1.2, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [38.06, 1.2, -0.05], to: [41.04, 1.2, 2.334], r: 0.068, sides: 4, material: green}
+  - limb: {from: [38.06, 1.2, 2.744], to: [41.04, 1.2, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [41.04, 1.2, -0.05], to: [44.02, 1.2, 1.885], r: 0.068, sides: 4, material: green}
+  - limb: {from: [41.04, 1.2, 2.334], to: [44.02, 1.2, -0.05], r: 0.068, sides: 4, material: green}
+  - limb: {from: [44.02, 1.2, -0.05], to: [47, 1.2, 1.46], r: 0.068, sides: 4, material: green}
+  - limb: {from: [44.02, 1.2, 1.885], to: [47, 1.2, -0.05], r: 0.068, sides: 4, material: green}
+  - railing: {along: [[-6, -0.04], [6.4, -0.04], [18.8, -0.05], [31.2, -0.06], [43.6, -0.06], [56.0, -0.32], [59.0, -0.4], [66, -0.64], [72, -0.82], [78, -0.94], [80, -0.993]], c: 1.2, height: 1.12, every: 1.55, post: 0.042, bar: 0.021, material: green}
+  - ribbon: {along: [[47, -0.131], [56.0, -0.32], [59.0, -0.4], [66, -0.64], [72, -0.82], [78, -0.94], [80, -0.993]], c: [1.11, 1.29], dz: [-0.63, -0.23], material: green}
+  # High lateral bracing over the walk, with the first and last panels open.
+  - limb: {from: [6.78, -1.7, 3.156], to: [6.78, 1.2, 3.156], r: 0.094, sides: 4, material: green}
+  - limb: {from: [6.78, -1.7, 3.176], to: [9.61, 1.2, 3.428], r: 0.058, sides: 4, material: green}
+  - limb: {from: [6.78, 1.2, 3.176], to: [9.61, -1.7, 3.428], r: 0.058, sides: 4, material: green}
+  - limb: {from: [9.61, -1.7, 3.408], to: [9.61, 1.2, 3.408], r: 0.094, sides: 4, material: green}
+  - limb: {from: [9.61, -1.7, 3.428], to: [12.44, 1.2, 3.633], r: 0.058, sides: 4, material: green}
+  - limb: {from: [9.61, 1.2, 3.428], to: [12.44, -1.7, 3.633], r: 0.058, sides: 4, material: green}
+  - limb: {from: [12.44, -1.7, 3.613], to: [12.44, 1.2, 3.613], r: 0.094, sides: 4, material: green}
+  - limb: {from: [12.44, -1.7, 3.633], to: [15.27, 1.2, 3.786], r: 0.058, sides: 4, material: green}
+  - limb: {from: [12.44, 1.2, 3.633], to: [15.27, -1.7, 3.786], r: 0.058, sides: 4, material: green}
+  - limb: {from: [15.27, -1.7, 3.766], to: [15.27, 1.2, 3.766], r: 0.094, sides: 4, material: green}
+  - limb: {from: [15.27, -1.7, 3.786], to: [18.1, 1.2, 3.85], r: 0.058, sides: 4, material: green}
+  - limb: {from: [15.27, 1.2, 3.786], to: [18.1, -1.7, 3.85], r: 0.058, sides: 4, material: green}
+  - limb: {from: [18.1, -1.7, 3.83], to: [18.1, 1.2, 3.83], r: 0.094, sides: 4, material: green}
+  - limb: {from: [18.1, -1.7, 3.85], to: [20.93, 1.2, 3.87], r: 0.058, sides: 4, material: green}
+  - limb: {from: [18.1, 1.2, 3.85], to: [20.93, -1.7, 3.87], r: 0.058, sides: 4, material: green}
+  - limb: {from: [20.93, -1.7, 3.85], to: [20.93, 1.2, 3.85], r: 0.094, sides: 4, material: green}
+  - limb: {from: [20.93, -1.7, 3.87], to: [23.76, 1.2, 3.845], r: 0.058, sides: 4, material: green}
+  - limb: {from: [20.93, 1.2, 3.87], to: [23.76, -1.7, 3.845], r: 0.058, sides: 4, material: green}
+  - limb: {from: [23.76, -1.7, 3.825], to: [23.76, 1.2, 3.825], r: 0.094, sides: 4, material: green}
+  - limb: {from: [23.76, -1.7, 3.845], to: [26.59, 1.2, 3.753], r: 0.058, sides: 4, material: green}
+  - limb: {from: [23.76, 1.2, 3.845], to: [26.59, -1.7, 3.753], r: 0.058, sides: 4, material: green}
+  - limb: {from: [26.59, -1.7, 3.733], to: [26.59, 1.2, 3.733], r: 0.094, sides: 4, material: green}
+  - limb: {from: [26.59, -1.7, 3.753], to: [29.42, 1.2, 3.601], r: 0.058, sides: 4, material: green}
+  - limb: {from: [26.59, 1.2, 3.753], to: [29.42, -1.7, 3.601], r: 0.058, sides: 4, material: green}
+  - limb: {from: [29.42, -1.7, 3.581], to: [29.42, 1.2, 3.581], r: 0.094, sides: 4, material: green}
+  - limb: {from: [29.42, -1.7, 3.601], to: [32.25, 1.2, 3.385], r: 0.058, sides: 4, material: green}
+  - limb: {from: [29.42, 1.2, 3.601], to: [32.25, -1.7, 3.385], r: 0.058, sides: 4, material: green}
+  - limb: {from: [32.25, -1.7, 3.365], to: [32.25, 1.2, 3.365], r: 0.094, sides: 4, material: green}
+  - limb: {from: [32.25, -1.7, 3.385], to: [35.08, 1.2, 3.102], r: 0.058, sides: 4, material: green}
+  - limb: {from: [32.25, 1.2, 3.385], to: [35.08, -1.7, 3.102], r: 0.058, sides: 4, material: green}
+  - limb: {from: [35.08, -1.7, 3.08], to: [35.08, 1.2, 3.08], r: 0.094, sides: 4, material: green}
+  - box: {rect: [-5.124, -1.84, -4.876, 1.34], z: [-0.57, -0.31], material: metal}
+  - box: {rect: [-2.224, -1.84, -1.976, 1.34], z: [-0.57, -0.31], material: metal}
+  - box: {rect: [0.796, -1.84, 1.044, 1.34], z: [-0.57, -0.31], material: metal}
+  - box: {rect: [3.816, -1.84, 4.064, 1.34], z: [-0.57, -0.31], material: metal}
+  - box: {rect: [6.656, -1.84, 6.904, 1.34], z: [-0.57, -0.31], material: metal}
+  - box: {rect: [9.486, -1.84, 9.734, 1.34], z: [-0.57, -0.31], material: metal}
+  - box: {rect: [12.316, -1.84, 12.564, 1.34], z: [-0.57, -0.31], material: metal}
+  - box: {rect: [15.146, -1.84, 15.394, 1.34], z: [-0.57, -0.31], material: metal}
+  - box: {rect: [17.976, -1.84, 18.224, 1.34], z: [-0.57, -0.31], material: metal}
+  - box: {rect: [20.806, -1.84, 21.054, 1.34], z: [-0.57, -0.31], material: metal}
+  - box: {rect: [23.636, -1.84, 23.884, 1.34], z: [-0.57, -0.31], material: metal}
+  - box: {rect: [26.466, -1.84, 26.714, 1.34], z: [-0.57, -0.31], material: metal}
+  - box: {rect: [29.296, -1.84, 29.544, 1.34], z: [-0.57, -0.31], material: metal}
+  - box: {rect: [32.126, -1.84, 32.374, 1.34], z: [-0.57, -0.31], material: metal}
+  - box: {rect: [34.956, -1.84, 35.204, 1.34], z: [-0.57, -0.31], material: metal}
+  - box: {rect: [37.936, -1.84, 38.184, 1.34], z: [-0.57, -0.31], material: metal}
+  - box: {rect: [40.916, -1.84, 41.164, 1.34], z: [-0.57, -0.31], material: metal}
+  - box: {rect: [43.896, -1.84, 44.144, 1.34], z: [-0.57, -0.31], material: metal}
+  - box: {rect: [46.876, -1.84, 47.124, 1.34], z: [-0.57, -0.31], material: metal}
+  - box: {rect: [-12, -1.98, -4.65, 1.48], z: [-7.2, -0.35], material: pale}
+  - box: {rect: [46.55, -1.98, 48, 1.48], z: [-7.2, -0.462], material: pale}
+  - box: {rect: [76, -1.98, 83, 1.48], z: [-3.6, -1.343], material: pale}
+  - limb: {from: [56, -1.56, -6.2], to: [56, -1.56, -0.76], r: 0.144, sides: 8, material: green}
+  - limb: {from: [56, -1.56, -2.28], to: [54.5, -1.56, -0.76], r: 0.084, sides: 6, material: green}
+  - limb: {from: [56, -1.56, -2.28], to: [57.5, -1.56, -0.76], r: 0.084, sides: 6, material: green}
+  - limb: {from: [56, 1.06, -6.2], to: [56, 1.06, -0.76], r: 0.144, sides: 8, material: green}
+  - limb: {from: [56, 1.06, -2.28], to: [54.5, 1.06, -0.76], r: 0.084, sides: 6, material: green}
+  - limb: {from: [56, 1.06, -2.28], to: [57.5, 1.06, -0.76], r: 0.084, sides: 6, material: green}
+  - limb: {from: [65, -1.56, -6.2], to: [65, -1.56, -1.046], r: 0.144, sides: 8, material: green}
+  - limb: {from: [65, -1.56, -2.566], to: [63.5, -1.56, -1.046], r: 0.084, sides: 6, material: green}
+  - limb: {from: [65, -1.56, -2.566], to: [66.5, -1.56, -1.046], r: 0.084, sides: 6, material: green}
+  - limb: {from: [65, 1.06, -6.2], to: [65, 1.06, -1.046], r: 0.144, sides: 8, material: green}
+  - limb: {from: [65, 1.06, -2.566], to: [63.5, 1.06, -1.046], r: 0.084, sides: 6, material: green}
+  - limb: {from: [65, 1.06, -2.566], to: [66.5, 1.06, -1.046], r: 0.084, sides: 6, material: green}
+  - limb: {from: [73, -1.56, -6.2], to: [73, -1.56, -1.28], r: 0.144, sides: 8, material: green}
+  - limb: {from: [73, -1.56, -2.8], to: [71.5, -1.56, -1.28], r: 0.084, sides: 6, material: green}
+  - limb: {from: [73, -1.56, -2.8], to: [74.5, -1.56, -1.28], r: 0.084, sides: 6, material: green}
+  - limb: {from: [73, 1.06, -6.2], to: [73, 1.06, -1.28], r: 0.144, sides: 8, material: green}
+  - limb: {from: [73, 1.06, -2.8], to: [71.5, 1.06, -1.28], r: 0.084, sides: 6, material: green}
+  - limb: {from: [73, 1.06, -2.8], to: [74.5, 1.06, -1.28], r: 0.084, sides: 6, material: green}

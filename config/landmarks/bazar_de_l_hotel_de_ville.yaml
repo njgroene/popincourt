@@ -1,0 +1,386 @@
+# Grand magasin de la rue de Rivoli, opposite the Hôtel de Ville.
+# Auguste Roy's rebuilding of 1912 and rotunda inaugurated in 1913.
+# The raising and unification of the fronts from 1962 are by Louis Arretche.
+# IGN returns above 34.78: about 101 m along Rivoli including the curved end,
+# 55 to 66 m deep. The canopy reaches a 20, its three levels 5.85, 5.4 and
+# 4.8. The two higher fronts step back at 20.8, 24.55 and 28.1. Between
+# them the older roof rises from 17.45 to 21.95. Upper terraces at 31.15
+# round a lower well at 28.35. The rotunda stands about [7.5,-54.1], radius
+# 7.6, cornices at 17.6 and 21.4. Dome radius 5.5 at 28, 3.2 at 31.5,
+# lantern top 37.6 and flagstaff about 44. The pole only is drawn.
+# Ville de Paris, 5 anecdotes sur les 5 grands magasins parisiens, and
+# French Wikipedia, Bazar de l'Hôtel de Ville, Architecture: dates and authors.
+# Panoramax IGN, Licence Ouverte Etalab 2.0, reference only:
+# 166d295f-3404-4434-aaa8-c7ea5cedf031.jpg and e36eb017-8048-4600-8ec8-09f78fc4110a.jpg
+# for the three ranges of windows, dormers, continuous canopy and shop glass,
+# f28456ca-a19a-421c-8230-519075fd2d8d.jpg for the tall divided glazing,
+# piers and ribbed dome, 54583449-6d07-4684-8da2-9c10cadbebae.jpg for the
+# cut corner and the return on Archives. Window pitches, mouldings, the
+# door divisions and roof equipment are approximate. Side and rear windows
+# are by rule. No lettering, banners, shop fittings or sculptured detail.
+name: Grand magasin de la rue de Rivoli
+place: [652557.71, 6862112.37]
+axis_deg: -110
+ground: 34.78
+clear: 0
+stone: cream
+lit: true
+site: [[16,-57],[16,36],[10,41.5],[-33,41.5],[-41,35],[-53.5,-41],[-51,-49],[-45,-52],[0,-61.5],[10,-62]]
+parts:
+  # The glass extends below the datum to meet the fall of the street.
+  # Glass closes the block under the awning. The wall is set back from the kerb.
+  - box:
+      ring: [[14.68,-54],[14.68,34.6],[9.36,39.94],[-31.4,39.94],[-35.5,38.2],[-39.2,33.6],[-50.65,-39.4],[-50.5,-43.1],[-48.8,-46.5],[-45,-49.6],[3.3,-60.05],[7.5,-60.1]]
+      z: [-1.25,5.9]
+      material: glass
+  - box:
+      ring: [[15.23,-54],[15.23,34.9],[9.85,40.58],[-32.4,40.58],[-36.5,39.1],[-39.98,34.2],[-51.94,-39.5],[-51.8,-44.1],[-49.9,-47.6],[-45,-50.93],[-3.2,-60.52],[2.65,-60.63],[7.5,-60.8]]
+      z: [4.57,17.4]
+      walls: front
+  # The corners and terraces above the continuous cornice.
+  - box: {ring: [[15.32,-54],[15.32,-25],[-0.2,-22],[-0.2,2.4],[15.7,2.4],[15.82,34.9],[9.85,40.44],[-32.4,40.44],[-36.5,38.94],[-39.67,34.2],[-51.75,-39.5],[-51.55,-44.1],[-49.6,-47.6],[-45,-50.34],[-3.2,-59.65],[2.65,-60.63],[7.5,-60.8]], z: [17.4,21.14], walls: front, roof_material: roof}
+  - box: {ring: [[13.38,-51],[13.38,-24.95],[1.3,-21.5],[1.3,2.5],[13.72,2.5],[13.93,34.35],[9.1,38.85],[-31.55,39.2],[-36,37.5],[-37.67,33.8],[-46.49,-19],[-50.32,-40.6],[-48.54,-44.97],[-44.2,-47.84],[-6.4,-56.2],[-4.5,-60.1],[1.55,-57.7],[7.6,-57.85]], z: [21.14,24.75], walls: front, roof_material: roof}
+  - box: {ring: [[10.14,-48],[10.14,-24.55],[1.1,-21.8],[1.1,2.6],[10.61,2.6],[10.84,32.8],[7.7,36.4],[-3.8,36.4],[-3.8,38.97],[-11.8,38.97],[-11.8,37.95],[-31,37.88],[-35.93,33],[-47.49,-39.7],[-43,-46.95],[-4.3,-55.5],[-1,-53.44],[4.4,-49.6]], z: [24.75,28.19], walls: front, roof_material: roof}
+  # Four ranges round the lower central terrace.
+  - box: {ring: [[-9.98,-48.1],[-4.1,-50],[2.31,-44.8],[2.61,-22],[2.74,2.8],[3.24,34],[-9.98,34]], z: [28.12,31.57], walls: front, roof_material: roof}
+  - box: {ring: [[-9.98,-48.1],[-9.98,-27.9],[-13.55,-30.79],[-26.1,-28.16],[-27.55,-25.15],[-27.55,-44.32]], z: [28.1,31.67], roof_material: roof}
+  - box: {ring: [[-9.98,15.2],[-9.98,34],[-22,34],[-22,15.2]], z: [28.1,31.45], roof_material: roof}
+  - box: {ring: [[-27.55,-44.32],[-27.55,-25],[-21.2,-3.2],[-21.3,18],[-21.04,34],[-31.8,34],[-36.76,30.5],[-39.2,9.3],[-36.3,9.3],[-40.7,-22.3],[-45.8,-22.3],[-46.6,-37.4],[-42.1,-41.6]], z: [28.09,31.45], roof_material: roof}
+  - box: {rect: [-20.9,15.1,-3.86,24.3], z: [31.1,32.2], material: roof}
+  - box: {rect: [-37.53,18.1,-32.2,23.15], z: [28,34.2], material: roof}
+  - box: {rect: [-47.17,-39.58,-38.91,-34.2], z: [24.5,34.41], material: roof}
+  - box: {rect: [-46.2,-34.2,-42.13,-31.1], z: [24.5,34.88], material: roof}
+  # Banks of rooftop plant and the long runs of ducting.
+  - row:
+      n: 2
+      from: [-8.23,0]
+      to: [-4.49,0]
+      parts:
+        - box: {rect: [-0.47,-21.7,0.39,3.8], z: [31.1,32.8], material: roof}
+        - box: {rect: [-0.42,-21.75,0.34,3.86], z: [32.8,33.66], material: pale}
+  - row:
+      n: 2
+      from: [-2.68,-3.6]
+      to: [0.29,-3.6]
+      parts:
+        - box: {rect: [-0.35,-30.45,0.35,-15.99], z: [31.1,33.29], material: roof}
+        - box: {rect: [-0.25,5,0.32,18.99], z: [31.1,33.07], material: roof}
+  - row:
+      n: 2
+      from: [-2.9,0]
+      to: [-6.7,0]
+      parts:
+        - box: {rect: [-1.85,-21.9,1.85,-20.5], z: [31.1,33.07], material: roof}
+  - row:
+      n: 2
+      from: [-2.8,-44.33]
+      to: [-2.8,-41.04]
+      parts:
+        - box: {ring: [[0,0],[0,0.91],[-28.9,7.16],[-28.9,6.25]], z: [31.13,33.4], material: roof}
+  # Former house front between the taller ranges, broken pitch of the zinc roof.
+  - box: {rect: [1.18,-25.1,14.23,2.52], z: [17.38,17.46], roof: taper, cap_rect: [2.26,-23.1,13.55,2.5], top: 19.24, material: roof}
+  - box: {rect: [2.26,-23.1,13.55,2.5], z: [19.24,19.84], roof: taper, cap_rect: [8.78,-22.7,9.98,2.49], top: 21.98, material: roof}
+  - row:
+      n: 6
+      from: [13.71,-22.7]
+      to: [13.71,0.25]
+      parts:
+        - box: {rect: [-2,-0.94,0.19,0.94], z: [17.45,19.74], roof: gable, top: 20.25, material: roof}
+        - box: {rect: [0.18,-0.68,0.22,0.68], z: [17.67,19.53], material: glass}
+        - box: {rect: [0.22,-0.04,0.28,0.04], z: [17.66,19.55], material: metal}
+  # Round entrance at the corner of Temple. The canopy has a rolled fascia.
+  - spindle: {at: [7.5,-54.1], sides: 48, profile: [[-1.25,7.36],[5.27,7.36]], material: glass}
+  - spindle: {at: [7.5,-54.1], sides: 48, profile: [[5.24,0],[5.24,10.05],[5.84,10.05],[5.91,9.95]], material: pale}
+  - spindle: {at: [7.5,-54.1], sides: 48, profile: [[5.86,10.1],[6.02,10.1]], material: metal}
+  - spindle: {at: [7.5,-54.1], sides: 48, profile: [[5.93,7.53],[17.31,7.53]], material: glass}
+  - spindle: {at: [7.5,-54.1], sides: 48, profile: [[7.35,7.59],[7.58,7.59],[7.61,7.52],[10.61,7.52],[10.66,7.62],[11.68,7.62],[11.72,7.52],[14.66,7.52],[14.68,7.63],[15.95,7.63]], material: metal}
+  - spindle: {at: [7.5,-54.1], sides: 48, profile: [[15.9,7.71],[16.18,7.96],[16.42,7.96],[16.47,7.77],[17.49,7.77],[17.61,8.24],[17.93,8.24],[18.2,7.48],[19.1,7.48],[19.23,7.72],[19.46,7.72]]}
+  - spindle: {at: [7.5,-54.1], sides: 48, profile: [[19.43,7.31],[21.04,7.31]], material: glass}
+  - spindle: {at: [7.5,-54.1], sides: 48, profile: [[21.01,7.58],[21.33,7.99],[21.61,7.99],[21.65,7.5],[22.36,7.5],[22.43,7.69],[22.62,7.69],[22.86,6.69],[23.36,6.69]]}
+  # Bell of the dome, lantern, cap and bare flagstaff.
+  - spindle: {at: [7.5,-54.1], sides: 48, profile: [[23.29,6.86],[24.4,6.62],[25.7,6.37],[27.2,5.98],[28.5,5.46],[29.65,4.87],[30.51,4.14],[31.5,3.2],[32.18,2.44]], material: roof}
+  - spindle: {at: [7.5,-54.1], sides: 32, profile: [[32.12,2.53],[32.35,2.78],[32.59,2.78],[32.8,2.28],[34.05,2.28],[34.18,2.53],[34.44,2.53]], material: metal}
+  - spindle: {at: [7.5,-54.1], sides: 32, profile: [[34.41,2.5],[34.67,1.98],[35.09,1.49],[35.55,0.93],[36.02,0.68],[36.83,0.68],[37.22,0.9],[37.56,0.77],[37.8,0.31]], material: roof}
+  - spindle: {at: [7.5,-54.1], profile: [[37.6,0.14],[44,0.065]], material: metal}
+  # Low terrace with raised runs about three sides. Lift room at the back.
+  - box: {rect: [-44.55,-4.12,-36.3,1.14], z: [20.7,30.77], material: roof}
+  - box: {rect: [-23.97,-19.53,-20.3,-8.6], z: [28.06,30.23], material: roof}
+  - box: {rect: [-21.48,-7.43,-12.33,-6.75], z: [28,30.01], material: roof}
+  - box: {rect: [-21.11,4.25,-20.09,15.2], z: [28.06,30.13], material: roof}
+  - row:
+      n: 2
+      from: [-15.72,0]
+      to: [-12.21,0]
+      parts:
+        - box: {rect: [-0.25,-22.51,0.25,-14.25], z: [28.07,29.93], material: roof}
+  - box: {rect: [-8.45,24.24,-7.87,36.23], z: [28,32.33], material: roof}
+  - box: {rect: [-32.83,9.3,-31,17.92], z: [31.1,32.05], material: roof}
+  - box: {rect: [-39.61,-4.1,-37,-0.5], z: [30.74,31.29], material: roof}
+  # Canopy. The separate heights follow the slope of Rivoli.
+  - box: {rect: [14.41,-48.9,19.85,-25.5], z: [5.24,5.83], material: pale}
+  - box: {rect: [19.78,-48.9,19.86,-25.5], z: [5.81,5.98], material: metal}
+  - box: {rect: [14.4,-25.5,20.06,2.4], z: [4.81,5.42], material: pale}
+  - box: {rect: [19.92,-25.5,20.12,2.4], z: [5.4,5.55], material: metal}
+  - box: {ring: [[14.4,2.4],[20.23,2.4],[20.23,35.88],[12.68,43.35],[-1,43.35],[-1,39.44],[8.95,39.44],[14.4,33.92]], z: [4.17,4.81], material: pale}
+  - box: {ring: [[20.02,2.4],[20.32,2.4],[20.32,35.94],[12.75,43.43],[-1,43.43],[-1,43.18],[12.62,43.18],[20.02,35.82]], z: [4.79,4.96], material: metal}
+  - box: {ring: [[-37.62,35.2],[-40.92,36.93],[-53.01,-39.8],[-53.09,-45.9],[-49.82,-50.32],[-45.62,-51.8],[2.5,-61.44],[3.3,-59.2],[-44.8,-48.9],[-49.9,-42]], z: [5.16,5.78], material: roof}
+  - box: {ring: [[-1,39.52],[-1,43.35],[-32,43.35],[-37.9,40.46],[-40.7,36.4],[-37.6,34],[-31,39.44]], z: [5.19,5.82], material: pale}
+  - box: {rect: [-32,43.19,-1,43.39], z: [5.81,5.96], material: metal}
+  - box: {rect: [-11.6,33.76,-4.03,38.2], z: [28.2,30.05], material: roof}
+  - box: {rect: [-19.66,-6.93,-12.67,-6.19], z: [28.15,31.02], material: roof}
+  - box: {rect: [-13.84,-26.68,-13.1,-20.4], z: [28.16,30.63], material: roof}
+  - box: {rect: [-12.97,-21.6,-11.67,-14.05], z: [28.16,30.46], material: roof}
+  - box: {rect: [-25.52,-19.14,-23.6,-10.65], z: [28.1,30.54], material: roof}
+  - box: {rect: [-15.17,-44.36,-14.22,-40.31], z: [31.49,33.53], material: roof}
+  - box: {rect: [-10.49,-44.9,-9.6,-41.86], z: [31.45,33.38], material: roof}
+  - row:
+      n: 2
+      from: [-25.51,-43]
+      to: [-22.75,-44]
+      parts:
+        - box: {rect: [-0.47,2.4,0.47,6.3], z: [31.44,33.66], material: roof}
+  # Rivoli. A skin of stone in front of the ordinary side windows, with
+  # three storeys of tall openings and the closer set lights of the attic.
+  - box: {rect: [15.2,-46.8,15.3,-25.5], z: [5.82,17.4], material: pale}
+  - box: {rect: [15.2,-25.5,15.35,2.4], z: [5.4,17.4]}
+  - box: {rect: [15.22,2.4,15.66,34.9], z: [4.8,17.4]}
+  - box: {rect: [15.3,2.4,15.83,34.9], z: [17.36,21.14], material: pale}
+  - box: {rect: [15.28,-46.8,15.38,-25.5], z: [17.36,21.14], material: pale}
+  - row:
+      n: 5
+      from: [15.31,-44.3]
+      to: [15.31,-27.9]
+      parts: &bays
+        - box: {rect: [-0.08,-1.37,0.12,1.37], z: [6.14,16.79], material: pale}
+        - box: {rect: [0.09,-1.12,0.16,1.12], z: [6.36,16.61], material: glass}
+        - box: {rect: [0.16,-0.035,0.22,0.035], z: [6.36,16.61], material: metal}
+        - box: {rect: [0.11,-1.16,0.26,1.16], z: [9.18,10.05]}
+        - box: {rect: [0.11,-1.16,0.26,1.16], z: [12.85,13.63]}
+        - box: {rect: [0.16,-1.14,0.24,1.14], z: [8.6,8.69], material: metal}
+        - box: {rect: [0.16,-1.14,0.24,1.14], z: [12.19,12.28], material: metal}
+        - box: {rect: [0.16,-1.14,0.24,1.14], z: [15.93,16.02], material: metal}
+        - box: {rect: [0.16,-1.24,0.39,1.24], z: [6.21,6.39]}
+        - box: {rect: [0.16,-1.24,0.39,1.24], z: [9.94,10.1]}
+        - box: {rect: [0.16,-1.24,0.39,1.24], z: [13.52,13.68]}
+        - box: {rect: [0.34,-1.1,0.4,1.1], z: [7.03,7.1], material: metal}
+        - box: {rect: [0.34,-1.1,0.4,1.1], z: [10.77,10.84], material: metal}
+        - box: {rect: [0.34,-1.1,0.4,1.1], z: [14.35,14.42], material: metal}
+        - row:
+            n: 7
+            from: [0.366,-1.08]
+            to: [0.366,1.08]
+            parts:
+              - box: {rect: [-0.022,-0.02,0.022,0.02], z: [6.38,7.04], material: metal}
+              - box: {rect: [-0.022,-0.02,0.022,0.02], z: [10.08,10.78], material: metal}
+              - box: {rect: [-0.022,-0.02,0.022,0.02], z: [13.66,14.36], material: metal}
+  - row: {n: 9, from: [15.65,4.35], to: [15.65,33.05], parts: *bays}
+  - row: {n: 8, from: [15.35,-23.65], to: [15.35,0.58], parts: *bays}
+  - row:
+      n: 6
+      from: [15.3,-46.35]
+      to: [15.3,-25.85]
+      parts: &piers
+        - box: {rect: [-0.12,-0.32,0.25,0.32], z: [5.89,16.73]}
+        - box: {rect: [-0.1,-0.46,0.37,0.46], z: [16.4,16.75]}
+        - box: {rect: [-0.12,-0.44,0.32,0.44], z: [5.9,6.54]}
+  - row: {n: 10, from: [15.64,2.55], to: [15.64,34.82], parts: *piers}
+  - row: {n: 9, from: [15.34,-25.38], to: [15.34,2.31], parts: *piers}
+  - box: {rect: [15.19,-46.87,15.49,-25.44], z: [16.7,17.34], material: pale}
+  - box: {rect: [15.24,-25.47,15.48,2.41], z: [17.09,17.48]}
+  - box: {rect: [15.25,-25.47,15.93,2.41], z: [14.52,14.75]}
+  - box: {rect: [15.24,2.4,16.16,34.95], z: [16.62,17.25]}
+  - box: {rect: [15.39,2.4,16.05,34.9], z: [5.56,5.91]}
+  - box: {rect: [15.37,2.4,16.06,34.9], z: [9.3,9.52]}
+  - box: {rect: [15.37,2.4,16.06,34.9], z: [12.95,13.12]}
+  - row:
+      n: 65
+      from: [16.08,2.7]
+      to: [16.08,34.68]
+      parts:
+        - box: {rect: [-0.25,-0.095,0.08,0.095], z: [16.37,16.66]}
+  - row:
+      n: 20
+      from: [15.82,3.3]
+      to: [15.82,34.06]
+      parts: &attic
+        - box: {rect: [-0.06,-0.64,0.08,0.64], z: [17.71,19.5], material: glass}
+        - box: {rect: [0.05,-0.64,0.12,0.64], z: [19.08,19.17], material: metal}
+  - row: {n: 13, from: [15.33,-45.9], to: [15.33,-26.4], parts: *attic}
+  - box: {rect: [15.23,2.36,15.99,34.98], z: [20.72,21.23], material: pale}
+  - box: {rect: [15.12,-46.81,15.47,-25.2], z: [20.75,21.34], material: pale}
+  - box: {rect: [13.21,2.57,14.28,34.34], z: [23.06,23.31], material: roof}
+  - box: {rect: [10.18,2.63,10.49,32.81], z: [28.14,29.23], material: pale}
+  - box: {rect: [10,-47.33,10.29,-24.6], z: [28.14,28.93], material: pale}
+  # Street level. Glass divided by deep piers and a row of dark mullions.
+  - row:
+      n: 16
+      from: [14.58,-45.9]
+      to: [14.58,34.35]
+      parts:
+        - box: {rect: [-0.4,-0.36,0.56,0.36], z: [0,5.87]}
+        - box: {rect: [0.49,-0.38,0.62,0.38], z: [-1.2,0.46], material: metal}
+        - box: {rect: [0.4,-0.46,0.7,0.46], z: [3.85,4.16], material: bronze}
+  - row:
+      n: 15
+      from: [14.72,-43.225]
+      to: [14.72,31.675]
+      parts:
+        - box: {rect: [-0.11,-2.36,0.15,2.36], z: [3.26,3.68], material: metal}
+        - box: {rect: [-0.1,-2.36,0.14,2.36], z: [-1.2,0.36], material: metal}
+        - row:
+            n: 3
+            from: [0,-1.16]
+            to: [0,1.16]
+            parts:
+              - box: {rect: [-0.09,-0.05,0.09,0.05], z: [0.3,4.27], material: metal}
+        - box: {rect: [0,-2.34,0.11,2.34], z: [3.69,4.15], material: lamp}
+  - row:
+      n: 10
+      from: [8.98,39.97]
+      to: [-31.1,39.97]
+      parts:
+        - box: {rect: [-0.37,-0.38,0.37,0.35], z: [0,5.76]}
+        - box: {rect: [-0.41,0.29,0.41,0.4], z: [-1.2,0.4], material: metal}
+  - row:
+      n: 11
+      from: [-1.52,-58.99]
+      to: [-44.05,-49.83]
+      parts:
+        - box: {rect: [-0.29,-0.49,0.29,0.34], z: [0,5.18]}
+  - row:
+      n: 17
+      from: [-50.75,-39.4]
+      to: [-39.23,33.6]
+      parts:
+        - box: {rect: [-0.35,-0.32,0.38,0.32], z: [0,5.35]}
+  # Piers between the two tall curved lights, offset in each rotated frame.
+  - group:
+      about_deg: -98
+      parts:
+        - row:
+            n: 1
+            from: [52.530,14.956]
+            to: [52.530,14.956]
+            parts: &roundPiers
+              - box: {rect: [6.9,-0.52,7.63,0.52], z: [0,5.25]}
+              - box: {rect: [7.28,-0.92,7.97,0.92], z: [5.9,15.77]}
+              - box: {rect: [7.83,-0.59,8.07,0.59], z: [6.12,14.61], material: pale}
+              - box: {rect: [7.36,-1.03,8.18,1.03], z: [14.62,15.14]}
+              - box: {rect: [7.47,-1.18,8.26,1.18], z: [15.12,15.76]}
+              - box: {rect: [7.57,-1.28,8.41,1.28], z: [15.73,16.22]}
+              - box: {rect: [7.47,-0.68,8.07,0.68], z: [16.18,17.64]}
+              - box: {rect: [7.14,-0.58,7.78,0.58], z: [17.96,21.14]}
+              - box: {rect: [7.29,-0.68,8.05,0.68], z: [20.52,21.33]}
+              - box: {rect: [7.17,-0.44,7.78,0.44], z: [21.59,22.72]}
+  - group: {about_deg: -48, parts: [{row: {n: 1, from: [45.223,-30.626], to: [45.223,-30.626], parts: *roundPiers}}]}
+  - group: {about_deg: 2, parts: [{row: {n: 1, from: [5.607,-54.329], to: [5.607,-54.329], parts: *roundPiers}}]}
+  # Mullions in the corner windows.
+  - group:
+      about_deg: -90
+      parts:
+        - row:
+            n: 1
+            from: [54.100,7.500]
+            to: [54.100,7.500]
+            parts: &mullions
+              - box: {rect: [7.46,-0.055,7.67,0.055], z: [5.99,15.97], material: metal}
+              - box: {rect: [7.25,-0.058,7.44,0.058], z: [19.42,21.1], material: metal}
+              - box: {rect: [7.31,-0.057,7.47,0.057], z: [-1.2,5.24], material: metal}
+  - group: {about_deg: -82, parts: [{row: {n: 1, from: [54.617,-0.102], to: [54.617,-0.102], parts: *mullions}}]}
+  - group: {about_deg: -74, parts: [{row: {n: 1, from: [54.072,-7.703], to: [54.072,-7.703], parts: *mullions}}]}
+  - group: {about_deg: -66, parts: [{row: {n: 1, from: [52.473,-15.153], to: [52.473,-15.153], parts: *mullions}}]}
+  - group: {about_deg: -58, parts: [{row: {n: 1, from: [49.854,-22.308], to: [49.854,-22.308], parts: *mullions}}]}
+  - group: {about_deg: -38, parts: [{row: {n: 1, from: [39.217,-38.014], to: [39.217,-38.014], parts: *mullions}}]}
+  - group: {about_deg: -30, parts: [{row: {n: 1, from: [33.545,-43.102], to: [33.545,-43.102], parts: *mullions}}]}
+  - group: {about_deg: -22, parts: [{row: {n: 1, from: [27.220,-47.351], to: [27.220,-47.351], parts: *mullions}}]}
+  - group: {about_deg: -14, parts: [{row: {n: 1, from: [20.365,-50.679], to: [20.365,-50.679], parts: *mullions}}]}
+  - group: {about_deg: -6, parts: [{row: {n: 1, from: [13.114,-53.020], to: [13.114,-53.020], parts: *mullions}}]}
+  # Ribs on the dome, carried up onto the lantern.
+  - group:
+      about_deg: 0
+      parts:
+        - row:
+            n: 1
+            from: [7.500,-54.100]
+            to: [7.500,-54.100]
+            parts: &ribs
+              - limb: {from: [6.86,0,23.28], to: [6.38,0,25.72], r: 0.125, material: metal}
+              - limb: {from: [6.38,0,25.72], to: [5.99,0,27.23], r: 0.12, material: metal}
+              - limb: {from: [5.99,0,27.23], to: [5.48,0,28.54], r: 0.115, material: metal}
+              - limb: {from: [5.48,0,28.54], to: [4.89,0,29.67], r: 0.11, material: metal}
+              - limb: {from: [4.89,0,29.67], to: [4.16,0,30.54], r: 0.105, material: metal}
+              - limb: {from: [4.16,0,30.54], to: [3.21,0,31.53], r: 0.1, material: metal}
+              - limb: {from: [3.21,0,31.53], to: [2.41,0,32.26], r: 0.1, material: metal}
+              - box: {rect: [2.14,-0.41,2.32,0.41], z: [32.86,34.02], material: glass}
+  - group: {about_deg: 30, parts: [{row: {n: 1, from: [-20.555,-50.602], to: [-20.555,-50.602], parts: *ribs}}]}
+  - group: {about_deg: 60, parts: [{row: {n: 1, from: [-43.102,-33.545], to: [-43.102,-33.545], parts: *ribs}}]}
+  - group: {about_deg: 90, parts: [{row: {n: 1, from: [-54.100,-7.500], to: [-54.100,-7.500], parts: *ribs}}]}
+  - group: {about_deg: 120, parts: [{row: {n: 1, from: [-50.602,20.555], to: [-50.602,20.555], parts: *ribs}}]}
+  - group: {about_deg: 150, parts: [{row: {n: 1, from: [-33.545,43.102], to: [-33.545,43.102], parts: *ribs}}]}
+  - group: {about_deg: 180, parts: [{row: {n: 1, from: [-7.500,54.100], to: [-7.500,54.100], parts: *ribs}}]}
+  - group: {about_deg: 210, parts: [{row: {n: 1, from: [20.555,50.602], to: [20.555,50.602], parts: *ribs}}]}
+  - group: {about_deg: 240, parts: [{row: {n: 1, from: [43.102,33.545], to: [43.102,33.545], parts: *ribs}}]}
+  - group: {about_deg: 270, parts: [{row: {n: 1, from: [54.100,7.500], to: [54.100,7.500], parts: *ribs}}]}
+  - group: {about_deg: 300, parts: [{row: {n: 1, from: [50.602,-20.555], to: [50.602,-20.555], parts: *ribs}}]}
+  - group: {about_deg: 330, parts: [{row: {n: 1, from: [33.545,-43.102], to: [33.545,-43.102], parts: *ribs}}]}
+  # Louvres at the foot of the dome.
+  - group:
+      about_deg: -90
+      parts:
+        - row:
+            n: 1
+            from: [54.100,7.500]
+            to: [54.100,7.500]
+            parts: &louvres
+              - box: {rect: [6.03,-1.27,6.93,1.27], z: [23.47,24.3], material: metal}
+              - box: {rect: [5.54,-1.06,6.89,1.06], z: [24.28,25.23], roof: gable, top: 26.14, material: metal}
+              - box: {rect: [6.86,-0.75,6.95,0.75], z: [24.29,25.06], material: glass}
+  - group: {about_deg: 0, parts: [{row: {n: 1, from: [7.500,-54.100], to: [7.500,-54.100], parts: *louvres}}]}
+  - group: {about_deg: 90, parts: [{row: {n: 1, from: [-54.100,-7.500], to: [-54.100,-7.500], parts: *louvres}}]}
+  - group: {about_deg: 180, parts: [{row: {n: 1, from: [-7.500,54.100], to: [-7.500,54.100], parts: *louvres}}]}
+  # The cut corner at Archives and the cornice returning down the side.
+  - box: {ring: [[15.63,34.9],[9.85,40.95],[9.49,40.38],[15.1,34.61]], z: [5.66,16.76]}
+  - box: {ring: [[15.92,34.66],[9.84,41.08],[9.4,40.5],[15.11,34.47]], z: [16.64,17.27]}
+  - box: {ring: [[15.29,35.42],[10.23,40.7],[10.12,40.56],[15.14,35.3]], z: [6.57,15.92], material: pale}
+  - row:
+      n: 7
+      from: [15.03,35.52]
+      to: [10.47,40.04]
+      parts:
+        - box: {ring: [[0.12,-0.59],[0.44,-0.27],[-0.27,0.44],[-0.59,0.12]], z: [17.71,19.5], material: glass}
+  - box: {rect: [-32.58,40.22,9.92,41.28], z: [16.76,17.39]}
+  - box: {rect: [-31.55,40.23,9.92,40.92], z: [20.73,21.54], material: pale}
+  - box: {ring: [[-45,-50.3],[-45,-51.15],[-3.22,-60.37],[-3.20,-59.66]], z: [16.93,17.49]}
+  - box: {ring: [[-45,-50.11],[-45,-49.51],[-3.33,-58.72],[-3.33,-59.53]], z: [21.08,21.69], material: pale}
+  - box: {ring: [[-51.35,-39.32],[-51.97,-39.29],[-40.01,34.12],[-39.37,34.12]], z: [17.11,17.48]}
+  # Raised runs in the well and the two narrow projections over Temple.
+  - box: {rect: [-13.88,-6.54,-13.21,-1.14], z: [28.18,30.77], material: roof}
+  - box: {rect: [-19.15,-3.72,-18.04,-0.83], z: [28.15,30.77], material: roof}
+  - box: {rect: [-19.08,-1.48,-12.35,-1.04], z: [28.14,30.83], material: roof}
+  - box: {rect: [-12.44,1.05,-11.35,4.84], z: [28.1,30.83], material: roof}
+  - box: {rect: [-17.2,4.39,-11.96,5.1], z: [28.13,30.83], material: roof}
+  - box: {rect: [-20.83,6.09,-20.01,11.44], z: [28.16,30.48], material: roof}
+  - box: {rect: [-20.2,8.96,-16.25,9.44], z: [28.06,30.81], material: roof}
+  - box: {rect: [-12.66,14.61,-10.18,15.67], z: [28.08,32.52], material: roof}
+  - box: {rect: [-20.53,-12.5,-19.59,-6.78], z: [28.15,30.65], material: roof}
+  - box: {rect: [-21.34,-19.48,-18.32,-18.72], z: [28.22,30.74], material: roof}
+  - box: {rect: [-32.88,-37.77,-29.65,-36.57], z: [31.36,33.88], material: roof}
+  - box: {rect: [-32.4,-34.89,-29.7,-33.5], z: [31.44,33.88], material: roof}
+  - box: {rect: [-33.82,0.48,-26.05,1.45], z: [31.36,32.04], material: roof}
+  - box: {rect: [-24.41,6.24,-22.2,9.1], z: [31.36,32.04], material: roof}
+  - box: {rect: [-7.86,2.46,-1.7,3.74], z: [31.37,33.68], material: roof}
+  - box: {rect: [-21.17,-55.04,-20.18,-49.36], z: [20.96,30.57], material: roof}
+  - box: {rect: [-29.78,-52.87,-28.76,-46.82], z: [20.94,30.58], material: roof}
+
+  - box: {rect: [1.01,2.5,1.48,15.4], z: [31.31,33.76], material: roof}
+  - box: {rect: [-16.86,-24.86,-16.13,-20.77], z: [28.16,30.75], material: roof}
+  - box: {rect: [-15.99,-19.84,-15.08,-15.3], z: [28.12,30.69], material: roof}
+  - box: {rect: [-8.32,-27.92,-7.15,-26.06], z: [31.16,33.16], material: roof}
+  - box: {rect: [-11.11,9.21,-9.94,15.2], z: [28.12,31.28], material: roof}
+  - box: {rect: [-19.94,6.11,-17.35,7.44], z: [28.12,30.45], material: roof}
+  - box: {rect: [-13.03,-4.82,-12.23,-0.45], z: [28.12,30.5], material: roof}
+  - box: {rect: [-22.48,-11.29,-21.58,-6.99], z: [28.12,30.57], material: roof}
+  - box: {rect: [-8.03,13.87,-4.6,14.42], z: [31.11,33.2], material: roof}
+  # Lower ledges following the two oblique streets.
+  - box: {ring: [[-40.9,-49.67],[-40.9,-48.3],[-8.3,-55.29],[-8.3,-56.68]], z: [21.1,22.26], material: roof}
+  - box: {ring: [[-48.84,-30],[-39.36,30],[-38.29,30],[-47.77,-30]], z: [21.1,22.21], material: roof}

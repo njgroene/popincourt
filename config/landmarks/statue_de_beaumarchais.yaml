@@ -1,0 +1,307 @@
+# Monument à Beaumarchais, rue Saint-Antoine at rue des Tournelles. Bronze by Louis Clausade,
+# made in 1895, unveiled in 1897 (e-monumen, "Monument à Beaumarchais – Paris (75004)").
+# Clausade died in 1899 (Musée Carnavalet, Paris Musées, "59. - PARIS. - Statue de Beaumarchais.").
+# Over seventy years ago, so in the public domain under the statue rule.
+#
+# IGN LiDAR, read with _returns, including the points called vegetation. The stone stands
+# under the canopy, 5.2 m south and 1.2 m east of the register point, on BATIMENT0000000245197523_0.
+# Pavement at 35.34 m. Foot about 1.7 m across, narrowing to about 1.2 m at 1.35 m up.
+# The slab at 2.52 to 2.76 m spans 1.44 by 1.48 m. Five higher points at 2.83 to 2.95 m.
+# Only eleven more clear of the tree, from 4.71 to 5.60 m, across 0.71 m. These give the
+# shoulders and crown very roughly. Axis from the cap and the edges of the IGN footprint.
+#
+# Carnavalet describes the folded arms and the stick. For the way the stick bows under the right
+# elbow, the hand laid over the other sleeve, the queue, buttoned cuffs, breeches, shoe buckles,
+# flared coat and the scrolls at the corners of the stone, Wikimedia Commons, reference only:
+#   Chabe01, CC BY-SA 4.0, "Statue Beaumarchais Clausade Paris" 1, 2, 4, 5 and 7.jpg
+#   Jastrow, public domain, "Statue Beaumarchais Clausade Paris.jpg".
+# The front towards Saint-Antoine and the bellied foot also seen in Panoramax, OSM France,
+# 1b9700a5-3ba0-4fb0-8404-c8327e6a4fcd, 14 May 2025, CC BY-SA 4.0.
+# No outline traced or colour taken. The sweep of the stone, the back, the anatomy, folds
+# and features between these few heights are by eye. The panels are left blank.
+#
+# a faces the street, c to his left. The base alone closes the pavement.
+name: Statue de Beaumarchais
+place: [653560.80, 6861687.64]
+ground: 35.34
+axis_deg: -104
+stone: cream
+lit: false
+clear: 0
+site: [[-1.22, -1.05], [1.04, -1.05], [1.04, 1.05], [-1.22, 1.05]]
+parts:
+  # Stone. Cut corners, a spreading foot, the sides drawn in below the cornice.
+  - box: {ring: [[-0.98,-0.77],[-0.77,-0.98],[0.77,-0.98],[0.98,-0.77],[0.98,0.77],[0.77,0.98],[-0.77,0.98],[-0.98,0.77]], z: [-0.32,0.14]}
+  - box: {ring: [[-0.91,-0.71],[-0.71,-0.91],[0.71,-0.91],[0.91,-0.71],[0.91,0.71],[0.71,0.91],[-0.71,0.91],[-0.91,0.71]], z: [0.14,0.26]}
+  - skin:
+      sides: 32
+      between: 1
+      sections:
+        - {at: [0,0,0.25], r: 0.86, power: 7}
+        - {at: [0,0,0.30], r: 0.88, power: 7}
+        - {at: [0,0,0.39], r: 0.81, power: 7}
+        - {at: [0,0,0.50], r: 0.80, power: 7}
+        - {at: [0,0,0.58], r: 0.82, power: 7}
+        - {at: [0,0,0.74], r: 0.77, power: 7}
+        - {at: [0,0,1.14], r: 0.65, power: 7}
+        - {at: [0,0,1.65], r: 0.58, power: 7}
+        - {at: [0,0,2.13], r: 0.56, power: 7}
+        - {at: [0,0,2.34], r: 0.55, power: 8}
+        - {at: [0,0,2.48], r: 0.605, power: 9}
+        - {at: [0,0,2.54], r: 0.69, power: 10}
+  - ring:
+      n: 4
+      parts:
+        - skin:               # diagonal arris, rising into a reversed scroll
+            sides: 10
+            sections:
+              - {at: [0.69,0.69,0.32], r: 0.115}
+              - {at: [0.727,0.727,0.56], r: 0.115, folds: [5,0.13]}
+              - {at: [0.61,0.61,1.04], r: 0.085, folds: [5,0.16]}
+              - {at: [0.535,0.535,1.6], r: 0.063, folds: [5,0.13]}
+              - {at: [0.516,0.516,1.95], r: 0.068}
+              - {at: [0.525,0.525,2.02], r: 0.105}
+              - {at: [0.516,0.516,2.105], r: 0.085}
+        - skin:
+            path: free
+            sides: 10
+            sections:
+              - {at: [0.5,0.5,2.04], r: 0.1}
+              - {at: [0.55,0.55,2.13], r: 0.079}
+              - {at: [0.49,0.49,2.26], r: 0.075}
+              - {at: [0.505,0.505,2.39], r: 0.084}
+              - {at: [0.56,0.56,2.405], r: 0.079}
+              - {at: [0.579,0.579,2.34], r: 0.057}
+              - {at: [0.55,0.55,2.31], r: 0.025}
+        - skin: {path: free, sides: 8, between: 1, sections: [{at: [0.545,-0.41,2.04], r: 0.024}, {at: [0.56,-0.27,2.065], r: 0.03}, {at: [0.56,-0.12,2.19], r: 0.028}, {at: [0.56,0,2.23], r: 0.033}, {at: [0.56,0.12,2.19], r: 0.028}, {at: [0.56,0.27,2.065], r: 0.03}, {at: [0.545,0.41,2.04], r: 0.024}]}
+        - skin: {path: free, sides: 12, between: 1, sections: [{at: [0.54,0,2.18], r: 0.093}, {at: [0.59,0,2.18], r: 0.08, pleats: [6,0.13]}, {at: [0.62,0,2.18], r: 0.031}]}
+        - mirror:
+            parts:
+              - skin: {sides: 6, sections: [{at: [0.766,0.565,0.57], r: 0.029}, {at: [0.69,0.465,0.88], r: 0.025}, {at: [0.61,0.425,1.32], r: 0.019}, {at: [0.565,0.40,1.84], r: 0.021}, {at: [0.545,0.4,2.05], r: 0.023}]}
+  - box: {rect: [-0.735,-0.735,0.735,0.735], z: [2.525,2.58], roof: taper, top: 2.65, cap_rect: [-0.641,-0.641,0.641,0.641]}
+  - box: {rect: [-0.64,-0.64,0.64,0.64], z: [2.65,2.68], roof: taper, top: 2.755, cap_rect: [-0.57,-0.57,0.57,0.57]}
+  - box: {rect: [-0.54,-0.54,0.54,0.54], z: [2.75,2.86], material: patina}
+
+  # Right foot forward and over the edge. Heels, low cut shoes, tongues and buckles.
+  - box: {rect: [0.103,-0.285,0.221,-0.154], z: [2.86,2.92], material: bronze}
+  - box: {rect: [-0.305,0.105,-0.162,0.245], z: [2.86,2.92], material: bronze}
+  - skin:
+      material: patina
+      sides: 12
+      sections:
+        - {at: [0.343,-0.292,2.86], r: [0.242,0.081], turn: -21, power: 3}
+        - {at: [0.342,-0.29,2.901], r: [0.25,0.095], turn: -21, power: 3}
+        - {at: [0.305,-0.27,2.947], r: [0.222,0.097], turn: -21}
+        - {at: [0.24,-0.249,3.015], r: [0.14,0.089], turn: -21}
+        - {at: [0.206,-0.224,3.06], r: [0.097,0.079]}
+  - skin:
+      material: patina
+      sides: 12
+      sections:
+        - {at: [-0.082,0.283,2.86], r: [0.244,0.084], turn: 32, power: 3}
+        - {at: [-0.082,0.283,2.9], r: [0.253,0.09], turn: 32, power: 3}
+        - {at: [-0.105,0.267,2.951], r: [0.226,0.096], turn: 32}
+        - {at: [-0.168,0.225,3.012], r: [0.139,0.092], turn: 32}
+        - {at: [-0.203,0.201,3.055], r: [0.095,0.08]}
+  - limb: {from: [0.334,-0.353,2.99], to: [0.39,-0.208,2.99], r: 0.026, material: bronze}
+  - limb: {from: [-0.018,0.21,2.985], to: [-0.1,0.361,2.985], r: 0.026, material: bronze}
+  - box: {rect: [0.322,-0.313,0.387,-0.246], z: [2.98,3.027], material: patina}
+  - box: {rect: [-0.1,0.255,-0.032,0.319], z: [2.98,3.025], material: patina}
+
+  # Silk stockings, the full calves and gathered knees of the breeches.
+  - skin:
+      material: patina
+      sides: 14
+      sections:
+        - {at: [0.21,-0.224,2.99], r: 0.083}
+        - {at: [0.202,-0.224,3.088], r: [0.083,0.066]}
+        - {at: [0.149,-0.215,3.31], r: [0.103,0.085], ridge: [[0,0.09,35]]}
+        - {at: [0.118,-0.194,3.48], r: [0.126,0.109], ridge: [[0,0.08,35]]}
+        - {at: [0.135,-0.18,3.62], r: 0.109}
+        - {at: [0.15,-0.175,3.68], r: [0.12,0.11]}
+  - skin:
+      material: patina
+      sides: 14
+      sections:
+        - {at: [-0.209,0.2,2.99], r: 0.08}
+        - {at: [-0.195,0.197,3.087], r: [0.081,0.066]}
+        - {at: [-0.19,0.181,3.32], r: [0.106,0.089], ridge: [[0,0.08,35]]}
+        - {at: [-0.167,0.165,3.49], r: [0.126,0.105], ridge: [[0,0.09,35]]}
+        - {at: [-0.092,0.164,3.63], r: 0.106}
+        - {at: [-0.079,0.16,3.705], r: 0.115}
+  - skin:
+      material: patina
+      sides: 14
+      between: 1
+      sections:
+        - {at: [0.15,-0.175,3.617], r: [0.126,0.117]}
+        - {at: [0.147,-0.177,3.651], r: [0.14,0.125]}
+        - {at: [0.153,-0.175,3.68], r: [0.124,0.116]}
+        - {at: [0.155,-0.175,3.715], r: [0.148,0.131], folds: [4,0.048]}
+        - {at: [0.147,-0.175,3.759], r: 0.132, ridge: [[0,0.14,50]]}
+        - {at: [0.114,-0.17,3.81], r: [0.156,0.134], folds: [3,0.055]}
+        - {at: [0.076,-0.15,3.964], r: [0.19,0.148], ridge: [[45,-0.09,37]]}
+        - {at: [0.005,-0.145,4.175], r: [0.22,0.165]}
+        - {at: [-0.025,-0.14,4.35], r: [0.199,0.159]}
+  - skin:
+      material: patina
+      sides: 14
+      between: 1
+      sections:
+        - {at: [-0.09,0.163,3.62], r: 0.126}
+        - {at: [-0.08,0.16,3.66], r: [0.14,0.13]}
+        - {at: [-0.07,0.16,3.69], r: [0.12,0.117]}
+        - {at: [-0.065,0.16,3.734], r: [0.147,0.132], folds: [4,0.06,50]}
+        - {at: [-0.07,0.16,3.78], r: 0.131, ridge: [[0,0.15,52]]}
+        - {at: [-0.09,0.16,3.86], r: [0.159,0.136], folds: [3,0.052]}
+        - {at: [-0.1,0.153,4.04], r: [0.19,0.149]}
+        - {at: [-0.08,0.145,4.23], r: [0.223,0.16]}
+        - {at: [-0.05,0.135,4.36], r: [0.185,0.164]}
+
+  # The skirts stand free at the sides. The fronts of the waistcoat part over the thighs.
+  - skin:
+      material: patina
+      sides: 20
+      sections:
+        - {at: [-0.355,0,3.665], r: [0.092,0.416], pleats: [10,0.14,18], power: 3}
+        - {at: [-0.354,0,3.83], r: [0.102,0.399], pleats: [10,0.13,18], power: 3}
+        - {at: [-0.3,0,4.23], r: [0.123,0.337], pleats: [10,0.082], power: 3}
+        - {at: [-0.209,0,4.5], r: [0.1,0.274], ridge: [[180,-0.15,27]]}
+        - {at: [-0.187,0,4.82], r: [0.136,0.281], ridge: [[180,-0.08,25]]}
+        - {at: [-0.139,0,5.085], r: [0.139,0.248]}
+  - mirror:
+      parts:
+        - skin:
+            material: patina
+            sides: 12
+            sections:
+              - {at: [-0.223,0.401,3.66], r: [0.207,0.049], turn: 8, pleats: [6,0.095]}
+              - {at: [-0.199,0.37,3.95], r: [0.208,0.058], turn: 6, pleats: [6,0.095]}
+              - {at: [-0.106,0.306,4.32], r: [0.237,0.07], turn: -3, ridge: [[65,-0.16,30]]}
+              - {at: [-0.027,0.233,4.64], r: [0.2,0.095], turn: -19}
+              - {at: [-0.049,0.245,4.95], r: [0.183,0.105], turn: -15}
+              - {at: [-0.089,0.198,5.112], r: [0.117,0.093]}
+        - skin:
+            material: patina
+            sides: 12
+            sections:
+              - {at: [0.14,0.136,4.025], r: [0.064,0.023], turn: 22}
+              - {at: [0.107,0.191,4.128], r: [0.089,0.157], turn: 40, power: 3}
+              - {at: [0.091,0.17,4.265], r: [0.11,0.158], turn: 39, power: 3}
+              - {at: [0.09,0.145,4.47], r: [0.114,0.142], turn: 30}
+        - limb: {from: [0.215,0.082,4.241], to: [0.115,0.263,4.259], r: 0.023, material: patina}
+        - skin: {material: patina, sides: 8, path: free, sections: [{at: [0.034,0.311,4.11], r: 0.039}, {at: [0.113,0.26,4.325], r: 0.042}, {at: [0.153,0.186,4.554], r: 0.046}, {at: [0.142,0.146,4.96], r: 0.051}, {at: [0.09,0.13,5.13], r: 0.055}, {at: [-0.073,0.117,5.164], r: 0.053}]}
+        - limb: {from: [0.081,0.294,4.211], to: [0.114,0.306,4.211], r: 0.02, material: bronze}
+        - limb: {from: [0.134,0.263,4.316], to: [0.161,0.275,4.316], r: 0.02, material: bronze}
+        - limb: {from: [0.155,0.228,4.419], to: [0.183,0.239,4.419], r: 0.02, material: bronze}
+        - limb: {from: [0.177,0.199,4.511], to: [0.203,0.207,4.511], r: 0.02, material: bronze}
+        - limb: {from: [0.173,0.145,4.974], to: [0.197,0.15,4.974], r: 0.021, material: bronze}
+        - limb: {from: [0.137,0.138,5.065], to: [0.161,0.148,5.071], r: 0.02, material: bronze}
+  - skin:
+      material: patina
+      sides: 16
+      sections:
+        - {at: [-0.038,0,4.168], r: [0.217,0.275]}
+        - {at: [-0.024,0,4.331], r: [0.241,0.29], folds: [5,0.04]}
+        - {at: [-0.016,0,4.4], r: [0.215,0.265]}
+        - {at: [-0.018,0,4.437], r: [0.227,0.269], folds: [4,0.04]}
+        - {at: [-0.022,0,4.54], r: [0.212,0.26]}
+        - {at: [-0.031,0,4.851], r: [0.234,0.308]}
+        - {at: [-0.056,0,5.02], r: [0.194,0.319], power: 2.6}
+        - {at: [-0.048,0,5.1], r: [0.17,0.259]}
+        - {at: [-0.038,0,5.156], r: [0.14,0.139]}
+  - skin: {material: patina, sides: 12, sections: [{at: [0.197,0,4.854], r: [0.039,0.105], pleats: [6,0.17]}, {at: [0.179,-0.019,4.968], r: [0.043,0.074], pleats: [6,0.14,30]}, {at: [0.133,0,5.044], r: [0.043,0.042]}, {at: [0.092,0,5.119], r: [0.057,0.11], folds: [5,0.11]}]}
+
+  # The waistcoat pulls across the stomach. Pleats below the buttons and on the bent knee.
+  - skin: {material: patina, path: free, sides: 8, between: 1, sections: [{at: [0.119,-0.226,4.479], r: 0.021}, {at: [0.201,-0.105,4.436], r: 0.021}, {at: [0.209,0.027,4.41], r: 0.019}, {at: [0.156,0.167,4.418], r: 0.013}]}
+  - skin: {material: patina, path: free, sides: 8, between: 1, sections: [{at: [0.123,-0.213,4.397], r: 0.013}, {at: [0.206,-0.102,4.369], r: 0.024}, {at: [0.213,0.028,4.343], r: 0.017}, {at: [0.168,0.16,4.355], r: 0.014}]}
+  - skin: {material: patina, path: free, sides: 8, between: 1, sections: [{at: [0.135,-0.306,3.795], r: 0.014}, {at: [0.246,-0.259,3.782], r: 0.019}, {at: [0.296,-0.152,3.752], r: 0.016}, {at: [0.214,-0.062,3.719], r: 0.012}]}
+  - skin: {material: patina, path: free, sides: 8, between: 1, sections: [{at: [0.007,0.263,3.772], r: 0.014}, {at: [0.063,0.221,3.758], r: 0.019}, {at: [0.072,0.134,3.741], r: 0.016}, {at: [0.013,0.067,3.719], r: 0.012}]}
+  - limb: {from: [0.196,0.021,4.358], to: [0.233,0.021,4.358], r: 0.015, material: bronze}
+  - limb: {from: [0.191,0.02,4.44], to: [0.227,0.02,4.44], r: 0.015, material: bronze}
+  # His left forearm tucked under the right. The cuffs bell out over the lace.
+  - skin:
+      material: patina
+      path: free
+      sides: 14
+      sections:
+        - {at: [-0.108,0.206,5.025], r: 0.101}
+        - {at: [-0.024,0.304,4.969], r: 0.139}
+        - {at: [0.07,0.34,4.819], r: 0.127, folds: [5,0.067]}
+        - {at: [0.167,0.38,4.668], r: 0.113, pleats: [7,0.068]}
+        - {at: [0.216,0.359,4.606], r: 0.115}
+        - {at: [0.248,0.24,4.596], r: 0.113}
+        - {at: [0.267,0.082,4.613], r: 0.101}
+        - {at: [0.266,-0.086,4.632], r: 0.08}
+  - skin: {material: patina, path: free, sides: 12, between: 1, sections: [{at: [0.262,0.133,4.61], r: 0.109}, {at: [0.267,0.105,4.615], r: 0.128}, {at: [0.268,-0.075,4.631], r: 0.109}, {at: [0.265,-0.104,4.635], r: 0.092, pleats: [6,0.2]}]}
+  - skin: {material: patina, path: free, sides: 10, sections: [{at: [0.273,-0.08,4.641], r: 0.072}, {at: [0.258,-0.204,4.635], r: [0.076,0.088]}, {at: [0.219,-0.31,4.658], r: [0.065,0.068], pleats: [5,0.1]}, {at: [0.182,-0.353,4.706], r: 0.034}]}
+  - skin:
+      material: patina
+      path: free
+      sides: 14
+      sections:
+        - {at: [-0.116,-0.212,5.032], r: 0.101}
+        - {at: [-0.017,-0.311,4.984], r: 0.143}
+        - {at: [0.079,-0.347,4.891], r: 0.135, folds: [4,0.066]}
+        - {at: [0.218,-0.355,4.775], r: 0.117, pleats: [7,0.065]}
+        - {at: [0.281,-0.319,4.748], r: 0.12}
+        - {at: [0.302,-0.215,4.752], r: 0.122, folds: [6,0.04]}
+        - {at: [0.302,-0.056,4.775], r: 0.11}
+        - {at: [0.287,0.175,4.824], r: 0.077}
+  - skin: {material: patina, path: free, sides: 12, between: 1, sections: [{at: [0.301,-0.113,4.768], r: 0.119}, {at: [0.3,-0.093,4.774], r: 0.143, power: 2.7}, {at: [0.292,0.109,4.811], r: 0.114, power: 2.7}, {at: [0.287,0.144,4.822], r: 0.096, pleats: [6,0.19]}, {at: [0.282,0.174,4.824], r: 0.11, pleats: [6,0.19]}]}
+  - limb: {from: [0.427,-0.052,4.785], to: [0.454,-0.052,4.785], r: 0.022, material: bronze}
+  - limb: {from: [0.382,0.056,4.65], to: [0.404,0.056,4.65], r: 0.022, material: bronze}
+  - skin: {material: patina, path: free, sides: 10, sections: [{at: [0.285,0.132,4.822], r: 0.064}, {at: [0.26,0.234,4.825], r: [0.056,0.08]}, {at: [0.234,0.31,4.814], r: [0.043,0.074]}]}
+  - limb: {from: [0.248,0.265,4.866], to: [0.185,0.396,4.848], r: [0.024,0.014], material: patina}
+  - limb: {from: [0.254,0.263,4.83], to: [0.194,0.426,4.804], r: [0.024,0.015], material: patina}
+  - limb: {from: [0.251,0.262,4.798], to: [0.204,0.426,4.765], r: [0.022,0.015], material: patina}
+  - limb: {from: [0.235,0.267,4.766], to: [0.202,0.389,4.732], r: [0.02,0.013], material: patina}
+  - skin:               # curved stick and the flared end beyond the elbow
+      material: patina
+      sides: 10
+      path: free
+      sections:
+        - {at: [0.23,-0.635,4.881], r: 0.043, pleats: [5,0.1]}
+        - {at: [0.236,-0.612,4.864], r: 0.037}
+        - {at: [0.24,-0.55,4.823], r: 0.022}
+        - {at: [0.247,-0.316,4.639], r: 0.021}
+        - {at: [0.281,-0.087,4.487], r: 0.02}
+        - {at: [0.288,0.051,4.354], r: 0.019}
+        - {at: [0.274,0.135,4.201], r: 0.016}
+
+  # Head inclined towards the foot he has put forward. Hollows under the brows, nose and lips.
+  - skin:
+      material: patina
+      sides: 20
+      sections:
+        - {at: [-0.056,0,5.053], r: 0.115}
+        - {at: [-0.029,0,5.189], r: [0.116,0.097]}
+        - {at: [0.043,-0.021,5.213], r: [0.12,0.094], turn: -18, bulge: [[0,0.25,28]]}
+        - {at: [0.028,-0.015,5.247], r: [0.151,0.111], turn: -18, ridge: [[0,0.12,28]]}
+        - {at: [0.008,-0.013,5.297], r: [0.172,0.131], turn: -18, ridge: [[0,0.24,20]]}
+        - {at: [-0.003,-0.008,5.351], r: [0.174,0.14], turn: -18, bulge: [[24,-0.12,15],[-24,-0.12,15]], ridge: [[0,0.15,19]]}
+        - {at: [-0.024,0,5.384], r: [0.19,0.142], turn: -18, ridge: [[0,0.08,54]]}
+        - {at: [-0.036,0,5.476], r: [0.169,0.138], turn: -18}
+        - {at: [-0.046,0,5.547], r: [0.1,0.095]}
+  - skin: {material: patina, path: free, sides: 8, between: 1, sections: [{at: [0.159,-0.065,5.375], r: 0.014}, {at: [0.139,-0.095,5.385], r: 0.019}, {at: [0.081,-0.127,5.377], r: 0.009}]}
+  - skin: {material: patina, path: free, sides: 8, between: 1, sections: [{at: [0.169,-0.031,5.375], r: 0.014}, {at: [0.172,0.005,5.38], r: 0.018}, {at: [0.134,0.057,5.364], r: 0.008}]}
+  - limb: {from: [0.165,-0.083,5.254], to: [0.188,-0.017,5.25], r: 0.012, material: patina}
+  - limb: {from: [0.16,-0.046,5.383], to: [0.204,-0.061,5.303], r: [0.016,0.024], material: patina}
+  - skin:
+      material: patina
+      sides: 24
+      sections:
+        - {at: [-0.139,0.027,5.251], r: [0.081,0.09], pleats: [8,0.076]}
+        - {at: [-0.121,0.025,5.39], r: [0.13,0.16], pleats: [8,0.12,15]}
+        - {at: [-0.064,0.01,5.462], r: [0.196,0.164], turn: -18, pleats: [8,0.069,30]}
+        - {at: [-0.053,0.014,5.538], r: [0.17,0.145], turn: -18, pleats: [8,0.072,45]}
+        - {at: [-0.062,0.018,5.604], r: [0.06,0.058], pleats: [8,0.064,60]}
+  - group:
+      about_deg: -18
+      parts:
+        - mirror:
+            parts:
+              - skin: {material: patina, sides: 10, path: free, sections: [{at: [0.057,0.102,5.507], r: 0.042}, {at: [-0.019,0.153,5.465], r: 0.049}, {at: [-0.122,0.142,5.433], r: 0.048}, {at: [-0.167,0.107,5.409], r: 0.03}]}
+              - skin: {material: patina, sides: 10, path: free, sections: [{at: [0.043,0.129,5.427], r: 0.034}, {at: [-0.01,0.164,5.393], r: 0.046}, {at: [-0.118,0.144,5.366], r: 0.042}, {at: [-0.139,0.127,5.393], r: 0.021}]}
+  - skin: {material: patina, sides: 12, path: free, sections: [{at: [-0.17,0.048,5.35], r: 0.094}, {at: [-0.216,0.062,5.247], r: 0.051}, {at: [-0.263,0.075,5.183], r: 0.042}, {at: [-0.332,0.082,5.114], r: 0.066, pleats: [6,0.12]}, {at: [-0.351,0.089,5.05], r: 0.038, pleats: [6,0.14]}]}
+  - limb: {from: [-0.252,-0.037,5.21], to: [-0.242,0.173,5.215], r: [0.037,0.046], material: bronze}

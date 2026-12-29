@@ -11,3 +11,8 @@ Q3220549:                 # Le Botteleur, square Maurice-Gardette (Jacques Perri
 
 Q23646419:                # Répit du travailleur, esplanade Roger-Linet (Jules Pendariès, marble, 1925)
   pose: seated            # from its title, a worker at rest; no description of the pose was found
+
+Q18156540:                # Statue équestre d'Étienne Marcel, beside the Hôtel de Ville (Idrac and Marqueste, bronze, 1888)
+  # Wikidata's point is 19.5 m from the pedestal the LiDAR shows: with the place right, the stand-in gives way
+  # to the sculpted model (config/landmarks/statue_equestre_d_etienne_marcel.yaml)
+  place: [652461.97, 6861932.20]

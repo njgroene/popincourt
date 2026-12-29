@@ -1,0 +1,59 @@
+# Mémorial des Martyrs de la Déportation, square de l'Île-de-France.
+# Georges-Henri Pingusson, inaugurated on 12 April 1962.
+#
+# IGN returns, from the garden end towards the point. The two faces meet at
+# a = 0, the outer corners at about (6, +/-14.5). The white roof is 1.2 m
+# above the garden, falling to 0.7–0.85 m along the sides beyond a = 14.
+# The parvis, about 14 m wide at its foot, is 4.9–5 m down. It drops to
+# -5.4 near the slit at a = 25. The round end reaches a = 31.3. The river
+# is about 7.6 m down. IGN names this, but skips its fit against the building.
+#
+# Ministère des Armées, Chemins de mémoire, "Se souvenir des déportés" and
+# DPMA_06_MEMORIAL_MARTYRS.pdf, and fr.wikipedia, "Mémorial des martyrs de la
+# déportation", for the two descents, white concrete, crypt entrance and
+# barred opening towards the Seine. No photographs used.
+# Outer edges simplified in pairs. Tread count, bar spacing and the depth
+# of the reveals are estimates. A plain grille replaces the ironwork.
+# No inscriptions or rooms. Closed, including both flights and the parvis.
+# The smoothed terrain may show through at the foot of the crypt entrance.
+name: Mémorial des Martyrs de la Déportation
+place: [652475.5, 6861502.9]
+axis_deg: -45.35
+ground: 34.66
+clear: 0
+site: [[-0.6, 0], [5.8, -15.3], [29.5, -4.1], [32, -2], [32, 2], [29.5, 4.1], [5.8, 15.3]]
+lit: false
+stone: white
+parts:
+  # Pale concrete throughout, including the walls down to river level.
+  - box: {ring: [[0, 0], [3.8, -9.43], [11.77, -5.82], [9.18, 0], [11.77, 5.82], [3.8, 9.43]], z: [-5.55, 1.22], material: pale}
+  - mirror:
+      parts:
+        - box: {ring: [[4.39, 10.61], [6.12, 14.45], [14.03, 11.31], [12.87, 7.47]], z: [-7.95, 1.21], material: pale}
+        - box: {ring: [[12.86, 7.42], [14.01, 11.31], [29.09, 4.04], [30.44, 2.85], [31.13, 1.52], [31.32, 1.01], [27.36, 1.01], [25.04, 2.19]], z: [-7.95, 0.69], material: pale}
+        - box: {ring: [[12.84, 7.4], [13.21, 8.22], [25.46, 2.83], [27.99, 1], [27.22, 1]], z: [-5.8, 0.84], material: pale}
+        # Paired projections either side of the crypt door.
+        - box: {ring: [[9.45, 0.59], [9.97, 1.83], [12.28, 1.83], [12.28, 0.59]], z: [-5.1, -1.65], material: pale}
+        - box: {ring: [[3.79, 9.43], [4.39, 10.61], [4.22, 10.7], [3.63, 9.53]], z: [-4.6, -0.1], material: pale}
+  - box: {rect: [9.15, -0.6, 9.98, 0.6], z: [-5.1, -2.18], material: bronze}
+  # Local axis of each stair follows the splayed wall. Landings below.
+  - group:
+      about_deg: -24.4
+      parts:
+        - stairs: {from: [-0.5, -0.1], to: [8.52, -4.93], c: [10.14, 11.49], rise: 0.166, down_to: -5.45, material: pale}
+  - group:
+      about_deg: 24.4
+      parts:
+        - stairs: {from: [-0.5, -0.1], to: [8.52, -4.93], c: [-11.49, -10.14], rise: 0.166, down_to: -5.45, material: pale}
+  - box: {ring: [[9, 0], [12.83, -7.6], [23.9, -2.85], [23.9, 2.85], [12.83, 7.6]], z: [-7.86, -4.91], material: pale}
+  - stairs: {from: [23.88, -4.91], to: [24.78, -5.4], c: [-2.83, 2.83], down_to: -7.86, material: pale}
+  - box: {rect: [24.75, -2.48, 31.28, 2.48], z: [-7.86, -5.39], material: pale}
+  - box: {rect: [27.25, -1.16, 31.28, 1.16], z: [-0.94, 0.73], material: pale}
+  - row:
+      from: [27.36, -0.9]
+      to: [27.36, 0.9]
+      n: 11
+      parts:
+        - box: {rect: [-0.045, -0.03, 0.045, 0.03], z: [-5.41, -0.91], material: metal}
+  - box: {rect: [27.25, -1.04, 27.43, 1.04], z: [-4.92, -4.84], material: metal}
+  - box: {rect: [27.25, -1.04, 27.43, 1.04], z: [-1.41, -1.33], material: metal}
