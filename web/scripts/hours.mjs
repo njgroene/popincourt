@@ -54,7 +54,8 @@ for (const [k, row] of collision.timed ?? []) {
   }
 }
 
-const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port: 4188, strictPort: true }, logLevel: 'error' });
+const port = Number(process.env.PORT || 4188);
+const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port, strictPort: true }, logLevel: 'error' });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 const checks = [];
 const check = (what, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${detail ? `: ${detail}` : ''}`); };
@@ -68,7 +69,7 @@ try {
   const name = (n) => resolve(out, `${phone ? 'phone_' : ''}${n}.png`);
   const open = async (q) => {
     await page.bringToFront();
-    await page.goto(`http://localhost:4188/?${new URLSearchParams({ area, ...q })}`);
+    await page.goto(`http://localhost:${port}/?${new URLSearchParams({ area, ...q })}`);
     await page.waitForFunction(() => window.__state?.ready === true, null, { timeout: 90000 });
     await page.waitForTimeout(1500);
   };

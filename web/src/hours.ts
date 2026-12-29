@@ -10,8 +10,8 @@ import type { Collision } from './collision';
 import { stepOut } from './markets';
 
 type Week = [number, number][][];   // seven lists of [start, end] in minutes, Monday first; an end over 1440 runs past midnight
-/** places[i] is row i + 1: [table, 1 if assumed, kind, x, y, and the way its front faces: 0, 0 when none is drawn] */
-export interface HoursFile { kinds: string[]; tables: Week[]; places: ([number, number, number, number, number, number, number] | null)[]; counts: Record<string, number> }
+/** places[i] is row i + 1: [table, 1 if assumed, kind, x, y, and the way its front faces: 0, 0 when none is drawn, optional trade ID] */
+export interface HoursFile { kinds: string[]; tables: Week[]; places: ([number, number, number, number, number, number, number, number?] | null)[]; counts: Record<string, number> }
 
 export function openAt(week: Week, day: number, minutes: number): boolean {
   for (const [a, b] of week[day]) if (a <= minutes && minutes < b) return true;
@@ -53,15 +53,16 @@ export class Hours {
     const { places, tables } = this.file;
     const px = this.tex.lock() as Uint8Array;
     this.count.open = this.count.shut = 0;
-    this.open[0] = 1; px.fill(255, 0, 4);
+    this.open[0] = 1; px[0] = 255;
     for (let i = 0; i < places.length; i++) {
       const p = places[i], on = !p || all || openAt(tables[p[0]], t.day, t.minutes);
       this.open[i + 1] = on ? 1 : 0;
-      px.fill(on ? 255 : 0, (i + 1) * 4, (i + 2) * 4);
+      px[(i + 1) * 4] = on ? 255 : 0;
+      px[(i + 1) * 4 + 1] = p?.[7] ?? 0;
       if (p) this.count[on ? 'open' : 'shut']++;
     }
     this.tex.unlock();
-    this.material.setParameter('uHoursRows', all ? 0 : this.lines);   // a script's picture: drawn as if no hours were kept
+    this.material.setParameter('uHoursRows', all ? -this.lines : this.lines);   // scripted pictures keep the trade even when every door is open
     // the tables that stand out now are in the walker's way; the others are not
     const timed = this.collision.timed.filter((s) => this.isOpen(s.row));
     const out = timed.map((s) => s.row).join();

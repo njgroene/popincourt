@@ -8,6 +8,7 @@
 // Full-screen passes beyond the main render: 1.
 
 import * as pc from 'playcanvas';
+import { tradeShader, tradeTable } from './trades';
 
 export const PAPER = [0.957, 0.937, 0.894] as const; // #f4efe4
 export const FAR = 300; // metres; depth range of the packed depth and the camera far plane
@@ -31,7 +32,7 @@ varying vec2 vUv0;
 varying vec2 vUv1;
 varying float vShop;        // the place a front, a name or a terrace table goes by (its row in hours.json); 0 = none
 uniform sampler2D uHours;   // who is open now: one texel per place, 256 to a line
-uniform float uHoursRows;   // how many lines; 0 = no hours are kept, every place is open
+uniform float uHoursRows;   // line count, zero when absent, negative in an all-open picture
 uniform float uRow0;        // a place is numbered inside its cell: what this cell's numbers are counted from (index.json: rows)
 void main(void) {
     vec4 world = matrix_model * vec4(aPosition, 1.0);
@@ -86,7 +87,7 @@ uniform sampler2D uTreeShade;   // the trees' shadows on the ground
 uniform vec4 uShadeBox;     // their corner (x, z) and 1 / their size
 uniform vec4 uShear;        // how the first is laid out: each column (or row) shifted along the sun's rays
 uniform sampler2D uHours;   // who is open now: one texel per place, 256 to a line
-uniform float uHoursRows;   // how many lines; 0 = no hours are kept, every place is open
+uniform float uHoursRows;   // line count, zero when absent, negative in an all-open picture
 uniform float uHome;        // the share of windows lit at night: more in the evening, few in the small hours
 varying float vShop;
 varying vec3 vWorld;
@@ -163,7 +164,7 @@ vec3 clothPaint(float h) {
 // awning (none, festoon, stripes, words, bonnets, plain).
 // C: stock (sticks, boules, tarts, mixed, cake case), closure (boards, linen, grille,
 // roller), lamps (none, globe, cone, cluster), cloth paint. Picks and letters in export.py.
-uniform vec2 uFront;        // for pictures: x design (-1 by rule), y 1 food shops as bakeries, 2 ordinary shops as galleries
+uniform vec2 uFront;        // for pictures: x design (-1 by rule), y 1 food shops as bakeries, 2 ordinary shops as galleries, 3 trades by lot
 const vec3 PAINT[28] = vec3[28](
     vec3(0.240, 0.400, 0.320), vec3(0.520, 0.210, 0.240), vec3(0.210, 0.290, 0.480), vec3(0.940, 0.900, 0.790),   // 0 carriage green, bordeaux, navy, cream
     vec3(0.170, 0.170, 0.220), vec3(0.880, 0.710, 0.370), vec3(0.740, 0.290, 0.230), vec3(0.920, 0.740, 0.720),   // 4 black, ochre, oxblood, powder pink
@@ -738,6 +739,8 @@ vec3 gallery(int design, float sh, float x, float width, float v, float px, floa
     return c;
 }
 
+${tradeShader}
+
 void main(void) {
     float cls = floor(vColor.r * 255.0 / 40.0 + 0.5);
     float era = cls < 1.5 ? floor(vColor.r * 255.0 - cls * 40.0 + 0.5) : 0.0;   // walls and roofs: the building's period
@@ -752,7 +755,10 @@ void main(void) {
     // the place this belongs to, if it keeps hours, and whether it is shut at this hour
     float place = floor(vShop + 0.5);
     bool timed = place > 0.5 && uHoursRows > 0.5;
-    bool shut = timed && texture2D(uHours, vec2((mod(place, 256.0) + 0.5) / 256.0, (floor(place / 256.0) + 0.5) / uHoursRows)).r < 0.5;
+    // Scripted pictures retain the green trade byte but keep the older untimed lighting rule.
+    vec2 hours = place>0.5 && abs(uHoursRows)>0.5
+        ? texelFetch(uHours,ivec2(mod(place,256.0),floor(place/256.0)),0).rg : vec2(1.0,0.0);
+    bool shut = hours.r < 0.5;
     bool prop = tree && vColor.a > 0.08 && !crown;        // street furniture; alpha is its material
     // lettering on a shop fascia: a quad per letter, cut out of a distance field. It thins with distance
     // and is gone by 45 m, where it would only flicker.
@@ -1066,6 +1072,17 @@ void main(void) {
                     windowLight = 0.38 + 0.55*smoothstep(0.12,0.70,p.g);
                     if (p.a > 0.0 && (part < 0.5 || part > 2.5)) { band = p.rgb; lean = p.a; boxLit = part > 2.5 ? 1.0 : 0.0; }
                     else if (p.a > 0.0) { opening = 1.0; openCol = p.rgb; lean = p.a; unlit = part > 1.5; }
+                } else if (inBays && (kind==2.0 || kind==3.0 || kind==5.0) && (hours.g>0.0 || uFront.y==3.0)) {
+                    if (v <= gf - 0.14) {
+                        float sh = mod(h1*3.0+sFirst*7.0+h2,60.0);
+                        int trade = hours.g>0.0 ? int(hours.g*255.0+0.5) : 1+int(mod(sh+era*7.0,24.0));
+                        bool pane;
+                        vec3 c = tradeFront(trade,era,sh,u-margin-sFirst*w,sCount*w,v,code-184.0-kind*6.0,
+                                            shut,pxu,pane,spotLight);
+                        trim = 0.0; lean = 0.98; wseed = shut ? 1.0 : 0.0;
+                        if (pane) { opening = 1.0; openCol = c; unlit = true; }
+                        else band = c;
+                    }
                 } else if (kind > -0.5) {
                     if (v <= gf - 0.14) trim = 0.0;                        // a shopfront covers the wall's own lines
                     // A real shop (OpenStreetMap), drawn by type. The frame is always the Paris devanture en
@@ -1894,6 +1911,7 @@ export class Look {
       },
     });
     this.meshMaterial.setParameter('uPaper', this.paper);
+    this.meshMaterial.setParameter('uStock', tradeTable(device));
     this.meshMaterial.setParameter('uGlyphs', createGlyphTexture(device, null));
     this.meshMaterial.setParameter('uFar', FAR);
     this.meshMaterial.setParameter('uHours', this.paper);       // until hours.ts gives the table: no hours kept

@@ -1,6 +1,6 @@
 // The design sheets of a trade's shopfronts, drawn by the viewer's own shader (sheet.html, src/sheet.ts).
 // Usage: node scripts/sheet.mjs <out dir> [name:query ...]      e.g.  boulangeries_day:mode=day  one:only=7&scale=110
-// With no views: bakeries by day, by night and shut. Pass galleries as the only view for the gallery set.
+// With no views: bakeries by day, by night and shut. Pass galleries or trades as the only view for those sets.
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,8 +10,9 @@ import { createServer } from 'vite';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const [out = resolve(root, '../docs/design'), ...asked] = process.argv.slice(2);
 const galleries = asked.length === 1 && asked[0] === 'galleries';
-const views = asked.length && !galleries ? asked : ['day', 'night', 'shut'].map((mode) =>
-  galleries ? `galeries_${mode}:galleries&mode=${mode}` : `boulangeries_${mode}:mode=${mode}`);
+const trades = asked.length === 1 && asked[0] === 'trades';
+const views = asked.length && !galleries && !trades ? asked : ['day', 'night', 'shut'].map((mode) =>
+  trades ? `metiers_${mode}:trades&mode=${mode}` : galleries ? `galeries_${mode}:galleries&mode=${mode}` : `boulangeries_${mode}:mode=${mode}`);
 mkdirSync(out, { recursive: true });
 const port = Number(process.env.PORT || 5291);
 const server = await createServer({ root, server: { port, strictPort: true }, logLevel: 'error' });

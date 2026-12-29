@@ -217,6 +217,16 @@ From `web/`, run `node scripts/sheet.mjs ../docs/design galleries` to draw the t
 
 ![Sixteen gallery fronts by day](docs/design/galeries_day.png)
 
+Another twenty-four trades share a table of window displays. A florist sets out zinc pails, a
+bookseller a box of books, a butcher hangs cuts above the marble. The trade comes from OpenStreetMap
+or, where it is missing, from Apur’s survey. Each has three fronts, picked by the building’s period
+and the shop’s hash. The displays are drawn by rule. A shop with no name can say FLEURS or LIBRAIRIE.
+[After dark](docs/design/metiers_night.png) the lamps pick out the wares. [At closing](docs/design/metiers_shut.png)
+a bookseller takes in the box and leaves a dark window, a butcher rolls down a shutter.
+Run `node scripts/sheet.mjs ../docs/design trades` in `web/` for the sheets.
+
+![Twenty-four trades by day](docs/design/metiers_day.png)
+
 **13. `streetlife`.** Parking bays, bicycle parking and terrace permits come from the City's
 registers. Positions are surveyed; how many bays hold a car is drawn by lot, with cars laid out by
 rule along the kerb.
