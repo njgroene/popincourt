@@ -7,6 +7,8 @@ The code is MIT-licensed (`LICENSE`). The data is not: it keeps the licences bel
 the pipeline derives from it, including the cell files a built viewer serves. The viewer shows a credit
 line for that reason; keep it if you host a build.
 
+- **Apur** (Atelier parisien d'urbanisme, opendata.apur.org): "BDCOM 2023", the survey of shops made with the Ville de Paris and the CCI
+  Paris, under ODbL 1.0: the ground-floor premises OpenStreetMap has not got, and the house numbers of the places both have.
 - **Ville de Paris** (opendata.paris.fr): arrondissement boundaries and administrative quarters; "Volumes bâtis" (buildings missing from
   BD TOPO); "Les arbres" (tree positions, genus and trunk girth).
   "Plan de voirie - mobiliers urbains" and "Éclairage public" (street furniture and street lamps).

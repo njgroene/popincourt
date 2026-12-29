@@ -29,9 +29,10 @@ FILE = area.INTERIM / "consent.json"
 OVER = 1.5                          # a source may take this many times its estimate before the run asks again
 SLACK_BYTES, SLACK_REQUESTS = 5 * 1024**2, 2
 # small requests needed to draw up a plan: tag -> the most one answer may weigh
-PROBES = {"paris-outline": 2 * 1024**2, "ign-lidar-index": 2 * 1024**2, "ign-probe": 1024**2}
+PROBES = {"paris-outline": 2 * 1024**2, "ign-lidar-index": 2 * 1024**2, "ign-probe": 1024**2, "apur-probe": 64 * 1024}
 # the open-licence sources the pipeline may talk to at all; consent cannot add to this list
-ALLOWED = ("data.geopf.fr", "opendata.paris.fr", "overpass-api.de", "query.wikidata.org", "api.panoramax.xyz")
+ALLOWED = ("data.geopf.fr", "opendata.paris.fr", "overpass-api.de", "query.wikidata.org", "api.panoramax.xyz",
+           "carto2.apur.org")      # APUR's map server: the survey of shops (bdcom.py), ODbL
 # Panoramax's catalogue holds no photographs: each stays on the instance it was given to. Those hosts may be
 # asked for photograph files only (reference.py, fronts.py), never for anything else.
 # The third is the storage the IGN instance keeps its files on: the address the catalogue gives for them.

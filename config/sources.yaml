@@ -227,6 +227,17 @@ sources:
     retrieved: 2026-12-27
     verified: true
 
+  - id: apur-bdcom
+    title: "BDCOM 2023 : la base de données sur les commerces à Paris (Apur, Ville de Paris, CCI Paris)"
+    used_for: the ground-floor shops, galleries and restaurants OpenStreetMap has not got, and the house number and street of each place (pipeline/bdcom.py)
+    address: https://carto2.apur.org/apur/rest/services/BDCOM/bdcom2023/MapServer/0
+    fields: [num, let, typ_voie, lib_voie, sit, type, codact, ens, surf]
+    notes: "A survey on foot of every premises with a shop window, every three years; one point per premises at its address, Lambert-93. Queried once per area with the build-area bounding box, 1,000 premises a page; never the whole city at once. The layer leaves vacant premises out. OpenStreetMap stays the first source: the survey only fills what it lacks. Open data portal: https://opendata.apur.org (dataset 'BDCOM 2023'). Added 2026-12-29 under the person's standing leave to add open-licence sources that are listed to them."
+    licence: ODbL 1.0
+    attribution: "Apur - BDCOM 2023 (ODbL)"
+    retrieved: 2026-12-29
+    verified: true
+
 # Identified but not used in this handoff (addresses verified to exist on 2026-12-26).
 not_used:
   - id: paris-emprise-batie

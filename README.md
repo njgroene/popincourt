@@ -906,7 +906,7 @@ area's origin, degrees).
 
 The code is under the [MIT licence](LICENSE).
 
-The data stays outside this repository under its own licences: OpenStreetMap and Ville de Paris under
+The data stays outside this repository under its own licences: OpenStreetMap, Ville de Paris and Apur under
 ODbL 1.0, IGN under Licence Ouverte 2.0, and Wikidata under CC0. Sources and credits are in
 [ATTRIBUTION.md](ATTRIBUTION.md) and `config/sources.yaml`. Files the pipeline derives from that
 data, including the cells a built viewer serves, carry the same terms, so the viewer shows a credit

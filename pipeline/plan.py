@@ -39,7 +39,7 @@ ORTHO_TILE, LIDAR_TILE = 18.5 * MB, 130 * MB    # one 500 m aerial image; a LiDA
 # what is left to fetch. A step that fetches something not listed here is stopped by the gate, and the next plan shows it as a line of its own.
 WIKIDATA = ["box", "kinds", "details"]
 LICENCES = {"ign": "Licence Ouverte 2.0 (IGN)", "paris": "ODbL (Ville de Paris)", "osm": "ODbL (OpenStreetMap contributors)",
-            "wikidata": "CC0 (Wikidata)", "panoramax": "CC BY-SA 4.0 (Panoramax contributors)"}
+            "wikidata": "CC0 (Wikidata)", "panoramax": "CC BY-SA 4.0 (Panoramax contributors)", "apur": "ODbL (Apur)"}
 
 
 def _size(p) -> int:
@@ -225,6 +225,11 @@ def build() -> dict:
             item(markets.TAG, "City of Paris open data: open-air markets (Marchés découverts), those of the area", "paris",
                  "where street markets stand, on which days and at what hours", 0 if mf.exists() else 1, 0 if mf.exists() else 0.3 * MB,
                  mf.stat().st_size if mf.exists() else 0)
+        from . import bdcom
+        if bdcom.wanted():                            # the survey of shops: exact, the server is asked how many premises the box holds
+            n, size = bdcom.pending()
+            item(bdcom.TAG, "Apur BDCOM 2023: the survey of ground-floor shops, those of the area's box", "apur",
+                 "shops, galleries and restaurants OpenStreetMap has not got, with their house numbers", n, size, _size(bdcom.DIR), exact=True)
         if area.get("busyness", True):                # the City's counts: how busy each street usually is, hour by hour
             from . import busyness
             for tag, (_, _, name, what, n, rate, fixed) in busyness.SOURCES.items():

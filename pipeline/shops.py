@@ -4,6 +4,9 @@ Sources: the two cached Overpass answers (pipeline/osm.py). Each place gets one 
 Trades with their own tables of fronts (bakeries and galleries) go at the end of KINDS so that older
 kinds keep their numbers. The name is kept for the lettering on the fascia.
 Places tagged on a floor other than the ground floor are left out.
+
+After them come the premises the city's survey of shops has and OpenStreetMap has not (pipeline/bdcom.py), and each
+place the two share gets its house number and street from the survey: `source`, `num`, `street`.
 """
 from __future__ import annotations
 
@@ -77,8 +80,10 @@ def sign_name(t: dict) -> str:
 
 
 def load() -> gpd.GeoDataFrame:
-    # Reclassify cached places once when a new kind is added.
-    if OUT.exists() and STATS.exists() and json.loads(STATS.read_text()).get("kinds") == KINDS:
+    # Reclassify cached places once when a new kind is added, or when the survey of shops comes in or goes out.
+    from . import bdcom
+    had = json.loads(STATS.read_text()) if OUT.exists() and STATS.exists() else None
+    if had and had.get("kinds") == KINDS and bool(had.get("survey")) == bdcom.wanted():
         return gpd.read_file(OUT)
     p = osm.pois()
     p["kind"] = [kind(t) for t in p.tags]
@@ -86,11 +91,14 @@ def load() -> gpd.GeoDataFrame:
     p["name"] = [sign_name(t) for t in p.tags]
     p["cuisine"] = [t.get("cuisine", "") for t in p.tags]
     p = p.drop(columns=["tags"]).reset_index(drop=True)
+    survey = None
+    if bdcom.wanted():                 # the city's survey of shops: its premises OpenStreetMap has not got, and each place's house number
+        p, survey = bdcom.merge(p)
     area = test_area.polygon()
     inside = p[p.within(area)]
     p.to_file(OUT, driver="GPKG")
     STATS.write_text(json.dumps({
-        "kinds": KINDS,
+        "kinds": KINDS, "survey": survey,
         "district_buffer": {"places": len(p), **p.kind.value_counts().to_dict()},
         "test_area": {"places": len(inside), "named": int((inside.name != "").sum()), **inside.kind.value_counts().to_dict()},
     }, indent=1))
