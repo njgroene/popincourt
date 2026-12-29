@@ -272,6 +272,11 @@ def run() -> dict:
     own = owners(parts, ox, oy)
     walk = test_area.polygon()
 
+    # A new shop kind moves the two trailing hours kinds (terrace, display). Parts
+    # built before it still carry the old numbers. Only hours rows need remapping.
+    kinds = max((p.top["kinds"] for p in parts), key=len)
+    kind_ids = [[kinds.index(kind) for kind in p.top["kinds"]] for p in parts]
+
     # the cells: each mesh under a second name, each side file as its owner wrote it
     (OUT / "cells").mkdir(parents=True, exist_ok=True)
     sides, fresh, kept, built, holes, digests = [], 0, set(), {p.name: 0 for p in parts}, [], {}
@@ -279,6 +284,9 @@ def run() -> dict:
     for (ix, iy), k in sorted(own.items()):
         p, name = parts[k], gather_name(ix, iy)
         s = json.loads(p.sides[name].read_text())
+        if p.top["kinds"] != kinds:
+            for row in s["hours"]["rows"]:
+                row[2] = kind_ids[k][row[2]]
         if s.get("entry"):
             _link(p.out / "cells" / s["entry"]["file"], OUT / "cells" / s["entry"]["file"])
             digests[name] = hashlib.sha1((OUT / "cells" / s["entry"]["file"]).read_bytes()).hexdigest()[:16]
@@ -311,7 +319,7 @@ def run() -> dict:
     joined = lambda key: [_rings(q) for q in _polys(shapely.union_all(flat(key) or [Polygon()])) if q.area > 4.0]
     top = {
         "area": area.NAME, "title": area.TITLE, "origin": {"x": ox, "y": oy, "ground_altitude_ign69": frame["ground_altitude_ign69"]},
-        "cell_size": CELL, "ground_model": tops[0]["ground_model"], "class_6": tops[0]["class_6"], "kinds": tops[0]["kinds"],
+        "cell_size": CELL, "ground_model": tops[0]["ground_model"], "class_6": tops[0]["class_6"], "kinds": kinds,
         "start": start, "ground": ground, "railway": _tally(tops, "railway"), "streets_sheet": _tally(tops, "streets_sheet"),
         "gate_leaf": tops[0]["gate_leaf"], "flyover": area.get("flyover") or [],
         "shops": _tally(tops, "shops"), "life_rows": _tally(tops, "life_rows"),

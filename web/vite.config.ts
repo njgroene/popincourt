@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { cpSync, createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
@@ -17,12 +18,20 @@ console.log(`default area ${AREA}; in the build: ${AREAS.map((a) => a.name).join
 const MIME: Record<string, string> = { '.json': 'application/json', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream', '.png': 'image/png' };
 
 function cellData(): Plugin {
-  let outDir = resolve(__dirname, 'dist');
+  let outDir = resolve(import.meta.dirname, 'dist');
   let building = false;
   return {
     name: 'cell-data',
     configResolved(c) { outDir = resolve(c.root, c.build.outDir); building = c.command === 'build'; },
     configureServer(server) {
+      // Design sheets in a clean checkout can read the stroke alphabet without building an area.
+      let alphabet: string | undefined;
+      if (!AREAS.length) server.middlewares.use('/sheet-lettering.json', (_req, res) => {
+        res.setHeader('Content-Type', 'application/json');
+        alphabet ??= execFileSync('python3', ['-B', '-c', 'import json, lettering; print(json.dumps(lettering.alphabet()))'],
+          { cwd: resolve(import.meta.dirname, '../pipeline'), encoding: 'utf8' });
+        res.end(alphabet);
+      });
       server.middlewares.use('/data', (req, res, next) => {
         const url = decodeURIComponent((req.url ?? '').split('?')[0]);
         if (url === '/areas.json') { res.setHeader('Content-Type', 'application/json'); return res.end(LIST); }

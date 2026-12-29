@@ -253,7 +253,8 @@ def shops():
     fig, ax = _fig()
     _base(ax)
     s = _read(INTERIM / "shops.gpkg")
-    style = {"shop": ("#4f7fa8", "shop"), "food_shop": ("#d9a441", "food shop"), "bakery": ("#b9772f", "bakery"), "restaurant": ("#c04a3a", "restaurant"), "japanese": ("#3a4f8a", "Japanese restaurant"),
+    style = {"shop": ("#4f7fa8", "shop"), "food_shop": ("#d9a441", "food shop"), "bakery": ("#b9772f", "bakery"),
+             "gallery": ("#914c85", "gallery"), "restaurant": ("#c04a3a", "restaurant"), "japanese": ("#3a4f8a", "Japanese restaurant"),
              "cafe": ("#8a5a3c", "café"), "bar": ("#3f6b4f", "bar"), "fast_food": ("#e8743b", "fast food"), "pharmacy": ("#4caf6a", "pharmacy"),
              "service": ("#8f8fa3", "service"), "vacant": ("#c9c4b8", "closed")}
     for kind, (col, _) in style.items():

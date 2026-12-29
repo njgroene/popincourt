@@ -191,7 +191,7 @@ Saint-Martin area has seven.
 
 ![A basin, a swing bridge and a footbridge, the locks beyond](docs/stages/44_canal_above.png)
 
-**12. `shops`.** Each shop, restaurant, café and bar in OpenStreetMap is sorted into eleven front types;
+**12. `shops`.** Each shop, restaurant, café and bar in OpenStreetMap is sorted into twelve front types;
 the export finds its nearest street front and gives it bays, paint and its name in lettering. The
 `hours` step then reads each place's `opening_hours` into a weekly table, which the viewer opens and
 shuts the place by ([below](#opening-hours)).
@@ -206,6 +206,16 @@ of the 1950s does not turn up under a house of 1840. Nothing is surveyed: a fron
 of the shop. `cd web && node scripts/sheet.mjs` draws the sheets below with the viewer's own shader.
 
 ![The twenty bakery fronts, by day](docs/design/boulangeries_day.png)
+
+Galleries, print dealers and framers (`shop=art`, `tourism=gallery`, `shop=frame`) have sixteen fronts.
+One shows a single canvas across a white wall, another a whole salon in two rows. A print rack,
+mitred frame samples and bronzes on plinths fit in a single bay. The shader invents every work from
+a few washes or a solid silhouette. The shop's name comes from OpenStreetMap, or reads GALERIE.
+The works stay behind the glass [after closing](docs/design/galeries_shut.png). While the gallery
+is open [at night](docs/design/galeries_night.png), each work has its own pool of light.
+From `web/`, run `node scripts/sheet.mjs ../docs/design galleries` to draw the three sheets.
+
+![Sixteen gallery fronts by day](docs/design/galeries_day.png)
 
 **13. `streetlife`.** Parking bays, bicycle parking and terrace permits come from the City's
 registers. Positions are surveyed; how many bays hold a car is drawn by lot, with cars laid out by

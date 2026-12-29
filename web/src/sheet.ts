@@ -1,6 +1,7 @@
 // A design sheet: every design of a trade's shopfronts side by side, front-on, drawn by the viewer's own
 // facade shader on flat walls. Served by `vite` only (sheet.html is not part of the build); scripts/sheet.mjs
-// takes the pictures. ?mode=day|night|shut, ?cols=4, ?scale=56 (pixels a metre), ?bays=3, ?only=7.
+// takes the pictures. ?galleries for galleries, &arcade for a single 3.9 m bay.
+// ?mode=day|night|shut, ?cols=4, ?scale=56 (pixels a metre), ?bays=3, ?only=7.
 import * as pc from 'playcanvas';
 import { FAR, Look, PAPER } from './look';
 
@@ -30,6 +31,26 @@ export const BAKERY: [string, string, string, number, number][] = [
   ['Matin', 'white mosaic, blue canvas and a low scallop border', 'BON MATIN', 1, 8],
 ];
 
+// The galleries (GA_JOIN, GA_HANG, GA_WORK in look.ts). The signs here are examples.
+const GALLERY: typeof BAKERY = [
+  ['Grand blanc', 'white walls and one broad, unframed canvas', 'GALERIE', 1, 8],
+  ['Cabinet vert', 'bottle-green panels and two tiers of small oils', 'LE CABINET', 2, 1],
+  ['Taille-douce', 'mounted prints above a sloping rack of sheets', 'ESTAMPES', 0, 3],
+  ['Les fontes', 'bronzes on chalk plinths behind a single pane', 'LES FONTES', 1, 2],
+  ['Argentique', 'a hanging line of black and white photographs', 'ARGENTIQUE', 0, 6],
+  ['Fil de lumière', 'a bent neon tube against an aubergine wall', 'FIL', 0, 7],
+  ['La moulure', 'stacks of mitred samples beside a framed painting', 'ENCADREMENT', 2, 2],
+  ['Le marchand', 'gilt mouldings and landscapes under arched heads', 'TABLEAUX', 2, 1],
+  ['La cour', 'a glazed carriage entrance and carved stone', 'LA COUR', 2, 1],
+  ['Le pli', 'ash battens and a folded red slab on the floor', 'LE PLI', 1, 8],
+  ['Marée basse', 'a wide seascape in a deep blue surround', 'MAREE BASSE', 0, 5],
+  ['Terres roses', 'still lifes in rose bays with round corners', 'TERRES', 1, 4],
+  ['Cadence', 'tall striped panels in a yellow frame', 'CADENCE', 1, 6],
+  ['La forge', 'a steel grid and pale forms on dark stands', 'LA FORGE', 0, 5],
+  ['Le verger', 'a landscape and a bronze in sage joinery', 'LE VERGER', 1, 3],
+  ['La torsade', 'a twisting ochre column in a cobalt reveal', 'TORSADE', 0, 8],
+];
+
 type Font = { grid: number; cell: number; origin: number; glyphs: { c: string; w: number }[] };
 const SPACING = 0.17, SPACE = 0.36;                       // pipeline/lettering.py
 const BAY: [number, number][] = [[2.30, 0.22], [1.90, 0.12], [2.45, 0.12], [2.35, 0.14], [2.50, 0.16], [3.00, 0.24], [3.40, 0.34], [3.00, 0.28], [3.20, 0.36]];
@@ -54,16 +75,17 @@ class Batch {
 }
 
 /** One building front with a shop: `bays` bays for the shop and one for the building's own door. */
-function tile(b: Batch, font: Font | null, x: number, y: number, era: number, seed: number, bays: number, name: string, letters: number, row: number, corner: number) {
-  const h1 = (seed * 37 + 5) % 256;
+function tile(b: Batch, font: Font | null, x: number, y: number, era: number, seed: number, bays: number, name: string, letters: number, row: number, code: number, arcade: boolean) {
+  const h1 = arcade ? 6 : (seed * 37 + 5) % 256;
   const w = BAY[era][0] + (h1 % 4) * BAY[era][1], nb = bays + 1;
-  const U = Math.floor((2 * MARGIN + nb * w + 0.3) * 16) / 16;
+  // Two bays of 3.89 m, the shop and the house door. Period 2 at h1=6 fits exactly two.
+  const U = arcade ? 8.875 : Math.floor((2 * MARGIN + nb * w + 0.3) * 16) / 16;
   let h2 = 16 * 4 + (seed % 16);                           // four upper floors
   while (h2 % nb !== nb - 1) h2 = 16 * 4 + ((h2 + 1) % 16);  // the building's door in the last bay
   const bw = (U - 2 * MARGIN) / nb, cut = MARGIN + bays * bw;
   const wall = (u0: number, u1: number, alpha: number, seg: number, r: number) =>
     b.quad(x + u0, y - 0.3, x + u1, y + SHOWN, 0, [era, h1, h2, alpha], [u0, -0.3, u1, SHOWN], [U + 512 * r, HEIGHT + 128 * seg]);
-  wall(0, cut, 244 + corner, 128 * bays, row);
+  wall(0, cut, code, 128 * bays, row);
   wall(cut, U, 255, 0, 0);
   b.quad(x - 0.4, y - 0.42, x + U + 0.4, y - 0.3, 0.02, [120, 0, 0, 255], [0, 0, 1, 1], [0, 0]);   // the pavement, edge on
   if (font && name) {
@@ -88,7 +110,9 @@ async function sheet() {
   const q = new URLSearchParams(location.search);
   const num = (k: string, d: number) => (q.has(k) ? Number(q.get(k)) : d);
   const mode = q.get('mode') ?? 'day', cols = num('cols', 4), scale = num('scale', 50), bays = num('bays', 0);
-  const only = q.has('only') ? [Number(q.get('only'))] : BAKERY.map((_, i) => i);
+  const gallery = q.has('galleries'), arcade = q.has('arcade');
+  const designs = gallery ? GALLERY : BAKERY;
+  const only = q.has('only') ? [Number(q.get('only'))] : designs.map((_, i) => i);
   const canvas = document.getElementById('app') as HTMLCanvasElement;
   const device = await pc.createGraphicsDevice(canvas, { deviceTypes: ['webgl2'], antialias: false, alpha: false, depth: false, stencil: false });
   device.maxPixelRatio = 1;
@@ -100,7 +124,7 @@ async function sheet() {
   app.setCanvasFillMode(pc.FILLMODE_NONE);
   app.setCanvasResolution(pc.RESOLUTION_AUTO);
 
-  const TW = num('tile', 14.4), TH = 6.3, rows = Math.ceil(only.length / cols);
+  const TW = num('tile', 14.4), TH = gallery ? 6.85 : 6.3, rows = Math.ceil(only.length / cols);
   const PAD = 2.2, W = cols * TW + 2 * PAD, H = rows * TH + 0.4 + 2 * PAD;
   canvas.style.width = `${W * scale}px`; canvas.style.height = `${H * scale}px`;
   app.resizeCanvas(W * scale, H * scale);
@@ -113,19 +137,21 @@ async function sheet() {
   app.root.addChild(camera);
   const look = new Look(app, camera);
   const areas: { name: string }[] = await fetch(`${import.meta.env.BASE_URL}data/areas.json`).then((r) => r.json()).catch(() => []);
-  const font: Font | null = areas.length ? await fetch(`${import.meta.env.BASE_URL}data/${areas[0].name}/lettering.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
+  const source = areas.length ? `data/${areas[0].name}/lettering.json` : 'sheet-lettering.json';
+  const font: Font | null = await fetch(import.meta.env.BASE_URL + source).then((r) => r.ok ? r.json() : null).catch(() => null);
   if (font) look.setLettering(font);
 
   // the sky and the hour, as sky.ts and sun.ts would give them: a plain day, or night with every lamp lit
   const s = device.scope, night = mode === 'night';
   const black = new pc.Texture(device, { name: 'none', width: 1, height: 1, format: pc.PIXELFORMAT_R8, mipmaps: false, levels: [new Uint8Array(1)] });
   const set = (k: string, v: number | number[] | pc.Texture) => s.resolve(k).setValue(v);
+  set('uFloodOn', 0);
   set('uAmbient', night ? [0.36, 0.42, 0.62] : [1, 1, 1]); set('uGlow', night ? 1 : 0); set('uHome', 0.3);
   set('uSkyLow', night ? [0.33, 0.38, 0.58] : [...PAPER]); set('uSkyHigh', night ? [0.17, 0.21, 0.40] : [...PAPER]); set('uSkyRef', [1, 1, 1]);
   set('uSeason', [0, 0, 0, 0]); set('uFx', [0, 0, 0, 0]); set('uCloud', [0, 0, 0]); set('uMoon', [0, 1, 0, 0]);
   set('uCamRot', [1, 0, 0, 0, 1, 0, 0, 0, 1]);
   set('uSun', [0.42, 0.80, 0.43, 0]); set('uSunTint', [1, 1, 1]);
-  for (const k of ['uLights', 'uShade', 'uTreeShade']) set(k, black);
+  for (const k of ['uLights', 'uShade', 'uTreeShade', 'uFloods']) set(k, black);
   for (const k of ['uLightBox', 'uShadeBox', 'uShear']) set(k, [0, 0, 0, 0]);
   // hours: place 1 is open, place 2 is shut
   const px = new Uint8Array(256 * 4).fill(255);
@@ -137,15 +163,15 @@ async function sheet() {
 
   const labels = document.getElementById('labels')!;
   only.forEach((d, i) => {
-    const [name, line, sign, letters, era] = BAKERY[d];
+    const [name, line, sign, letters, era] = designs[d];
     const cx = i % cols, cy = rows - 1 - Math.floor(i / cols);
     const b = new Batch();
-    const n = bays || (era > 4 ? 2 : 3);
-    const U = tile(b, font, 0, 0, era, d * 7 + 3, n, sign, letters, mode === 'shut' ? 2 : 1, num('corner', 0));
+    const n = arcade ? 1 : bays || (era > 4 ? 2 : 3);
+    const U = tile(b, font, 0, 0, arcade ? 2 : era, d * 7 + 3, n, sign, letters, mode === 'shut' ? 2 : 1, (gallery ? 250 : 244) + num('corner', 0), arcade);
     const e = new pc.Entity(`front-${d}`);
     const mi = new pc.MeshInstance(b.mesh(device), look.meshMaterial);
     mi.cull = false;
-    mi.setParameter('uFront', [d, 0]);
+    mi.setParameter('uFront', [d, gallery ? 2 : 0]);
     e.addComponent('render', { type: 'asset', castShadows: false });
     e.render!.meshInstances = [mi];
     const x0 = PAD + cx * TW + (TW - U) / 2, y0 = PAD + cy * TH + 1.25;

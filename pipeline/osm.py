@@ -3,7 +3,7 @@ and kept for good. An identical query is never sent twice; a bundle an area need
 yet is one more query, not a new download of everything.
 
   base    streets, rails, green, water drawn as ways, barriers, amenities, stations (what every step reads)
-  shops   shops, crafts and offices
+  shops   shops, galleries, crafts and offices
   water   water mapped as relations (a canal or a basin with islands or locks), lock gates, waterway nodes
   extra   whatever `osm.extra` in the area config lists, e.g. ["way[bridge]", "relation[type=bridge]"]
 
@@ -40,13 +40,14 @@ REACH_FILE = RAW_AREA / "osm" / "reach.json"              # the shape an area's 
 SPARE = 150.0     # m past the outline that shape must still cover for its answers to be used again (the build area and 50 m)
 
 # bundle -> (selectors, how to write the answer out, ledger tag). {p} is the polygon filter.
+_GALLERIES = " node{p}[tourism=gallery]; way{p}[tourism=gallery];"
 BUNDLES = {
     "base": ("""way{p}[highway]; way{p}["area:highway"]; way{p}[railway]; way{p}[leisure]; way{p}[landuse]; way{p}[natural];
   way{p}[waterway]; way{p}[man_made]; way{p}[barrier]; way{p}[amenity];
   node{p}[railway]; node{p}[highway]; node{p}[natural]; node{p}[amenity]; node{p}[barrier]; node{p}[man_made];
   relation{p}[public_transport]; relation{p}[type=multipolygon][highway]; relation{p}[type=multipolygon][leisure];
   relation{p}[type=multipolygon][landuse];""", "out body geom;", "overpass"),
-    "shops": ("node{p}[shop]; way{p}[shop]; node{p}[craft]; way{p}[craft]; node{p}[office]; way{p}[office];", "out body center;", "overpass-shops"),
+    "shops": ("node{p}[shop]; way{p}[shop]; node{p}[craft]; way{p}[craft]; node{p}[office]; way{p}[office];" + _GALLERIES, "out body center;", "overpass-shops"),
     "water": ("relation{p}[natural=water]; relation{p}[waterway]; node{p}[waterway]; way{p}[water]; way{p}[lock]; node{p}[lock];", "out body geom;", "overpass"),
 }
 _SELECTOR = re.compile(r"^(node|way|relation)(\[[\w:\"=~^$|.* -]+\])+$")
@@ -114,7 +115,14 @@ def where(bundle: str):
     if scope == "arrondissement" and bundle != "extra":
         return wide, query(bundle, poly)
     q = query(bundle, poly)
-    return (RAW if scope == "arrondissement" else RAW_AREA) / "osm" / f"{bundle}_{hashlib.sha1(q.encode()).hexdigest()[:8]}.json", q
+    def path(request):
+        return (RAW if scope == "arrondissement" else RAW_AREA) / "osm" / f"{bundle}_{hashlib.sha1(request.encode()).hexdigest()[:8]}.json"
+    # Keep using an existing area's shop extract. It still has shop=art and shop=frame.
+    if bundle == "shops" and not path(q).exists():
+        old = q.replace(_GALLERIES.format(p=_filter(poly)), "")
+        if path(old).exists():
+            return path(old), old
+    return path(q), q
 
 
 @functools.lru_cache(maxsize=None)
@@ -141,7 +149,7 @@ def raw() -> dict:
 
 
 def shops_raw() -> dict:
-    """Shops, crafts and offices, which the base query leaves out."""
+    """Shops, galleries, crafts and offices, which the base query leaves out."""
     return bundle("shops")
 
 
@@ -161,7 +169,7 @@ def _elements() -> list[dict]:
 
 
 def pois() -> gpd.GeoDataFrame:
-    """Every shop, craft, office and amenity as a point (EPSG:2154), from both cached queries."""
+    """Every shop, gallery, craft, office and amenity as a point (EPSG:2154), from both cached queries."""
     rows, seen = [], set()
     def add(e, lon, lat):
         k = (e["type"], e["id"])
@@ -177,7 +185,7 @@ def pois() -> gpd.GeoDataFrame:
             add(e, e["center"]["lon"], e["center"]["lat"])
     for e in raw()["elements"]:
         t = e.get("tags", {})
-        if "amenity" not in t:
+        if "amenity" not in t and t.get("tourism") != "gallery":
             continue
         if e["type"] == "node":
             add(e, e["lon"], e["lat"])

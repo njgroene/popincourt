@@ -1,8 +1,8 @@
 """Real shops, restaurants and services from OpenStreetMap, as points with a front type.
 
-Sources: the two cached Overpass answers (pipeline/osm.py). Each place gets one of eleven kinds, which is
-all the viewer draws of it: the front type. A trade that has its own table of fronts in the viewer (so far
-the bakery) is a kind of its own, added at the end of KINDS so that the older kinds keep their numbers. The name is kept for later use (lettering is not drawn).
+Sources: the two cached Overpass answers (pipeline/osm.py). Each place gets one of twelve kinds.
+Trades with their own tables of fronts (bakeries and galleries) go at the end of KINDS so that older
+kinds keep their numbers. The name is kept for the lettering on the fascia.
 Places tagged on a floor other than the ground floor are left out.
 """
 from __future__ import annotations
@@ -18,7 +18,7 @@ from .common import INTERIM
 OUT = INTERIM / "shops.gpkg"
 STATS = INTERIM / "shops_stats.json"
 
-KINDS = ["restaurant", "japanese", "food_shop", "shop", "pharmacy", "service", "vacant", "cafe", "bar", "fast_food", "bakery"]
+KINDS = ["restaurant", "japanese", "food_shop", "shop", "pharmacy", "service", "vacant", "cafe", "bar", "fast_food", "bakery", "gallery"]
 DRINK = {"restaurant": "restaurant", "cafe": "cafe", "ice_cream": "cafe", "bar": "bar", "pub": "bar", "nightclub": "bar",
          "biergarten": "bar", "fast_food": "fast_food", "food_court": "fast_food"}
 JAPANESE = re.compile(r"japanese|sushi|ramen|udon|soba|izakaya|okonomiyaki|yakitori|bento|donburi|tempura|gyoza")
@@ -43,12 +43,14 @@ def kind(t: dict) -> str | None:
         return "pharmacy"
     if a in SERVICE_AMENITY:
         return "service"
+    if s == "vacant":
+        return "vacant"
+    if a != "arts_centre" and t.get("tourism") != "museum" and (s in ("art", "frame") or t.get("tourism") == "gallery"):
+        return "gallery"
     if s in (None, "no"):
         if "craft" in t:
             return "shop"
         return "service" if t.get("office") in OFFICE else None
-    if s == "vacant":
-        return "vacant"
     if s in BAKERY:
         return "bakery"
     if s in FOOD:
@@ -75,7 +77,8 @@ def sign_name(t: dict) -> str:
 
 
 def load() -> gpd.GeoDataFrame:
-    if OUT.exists():
+    # Reclassify cached places once when a new kind is added.
+    if OUT.exists() and STATS.exists() and json.loads(STATS.read_text()).get("kinds") == KINDS:
         return gpd.read_file(OUT)
     p = osm.pois()
     p["kind"] = [kind(t) for t in p.tags]
@@ -85,11 +88,12 @@ def load() -> gpd.GeoDataFrame:
     p = p.drop(columns=["tags"]).reset_index(drop=True)
     area = test_area.polygon()
     inside = p[p.within(area)]
+    p.to_file(OUT, driver="GPKG")
     STATS.write_text(json.dumps({
+        "kinds": KINDS,
         "district_buffer": {"places": len(p), **p.kind.value_counts().to_dict()},
         "test_area": {"places": len(inside), "named": int((inside.name != "").sum()), **inside.kind.value_counts().to_dict()},
     }, indent=1))
-    p.to_file(OUT, driver="GPKG")
     return p
 
 
