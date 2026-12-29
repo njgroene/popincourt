@@ -2,13 +2,13 @@
 
 The export makes each cell by itself: its mesh (`out/cells/<name>.glb`) and, beside it, a side file
 (`out/sides/<name>.json`) that holds everything else the viewer is told of what stands in that cell: the
-footprints, trees, posts and other solids it cannot walk through, its lamps, its métro entrances, its parks,
+footprints, trees, posts and other solids it cannot walk through, its seats, its lamps, its métro entrances, its parks,
 the decks of its bridges, the weekly table of each of its places, and what the export counted while it drew
 it. A cell is whole without its neighbours, so it can be made in parallel with them, kept while they are made
 again, and taken into a map from the area that owns it (compose.py).
 
 What a map needs as single files is written here from those side files, the same way for one area and for a
-map made of several: `cells/index.json`, `collision.json`, `hours.json`, `lamps.json`, `parks.json`, and the
+map made of several: `cells/index.json`, `collision.json`, `hours.json`, `lamps.json`, `parks.json`, `life/seats.json`, and the
 counts the report reads (`shops_placed.json`). What does not belong to a cell comes in `top`
 (`out/sides/_area.json`): the outline, the open water, the closed railway land, the heightfield, the start.
 
@@ -43,6 +43,7 @@ def write(out: Path, interim: Path, sides: list[dict], top: dict) -> dict:
     col = {"buildings": [], "trees": [], "posts": [], "solids": [], "timed": [], "metro": []}
     counts: dict = {k: {} for k in COUNTS}
     at = {"blind": [], "plaque": [], "steep": []}
+    seats = []
     fronts = 0
     for s in sides:
         first = len(places)                               # the rows of this cell follow those of the cells before it
@@ -59,6 +60,8 @@ def write(out: Path, interim: Path, sides: list[dict], top: dict) -> dict:
         col["solids"] += s["solids"] + s.get("walls", [])
         for k in ("buildings", "trees", "posts", "metro"):
             col[k] += s[k]
+        seats += [[x, y, z, face, first + row if row > 0 else row, cover, side]
+                  for x, y, z, face, row, cover, side in s.get("seats", [])]
         lamps += s["lamps"]
         lit += s.get("lit", [])
         parks += s["parks"]
@@ -94,6 +97,8 @@ def write(out: Path, interim: Path, sides: list[dict], top: dict) -> dict:
         **({"parts": top["parts"]} if top.get("parts") else {}),
         "cells": entries,
     }
+    (out / "life").mkdir(parents=True, exist_ok=True)
+    (out / "life" / "seats.json").write_text(json.dumps(seats, separators=(",", ":")))
     (out / "cells").mkdir(parents=True, exist_ok=True)
     steep = [t for t in at["steep"] if t[5]]
     (interim / "shops_placed.json").write_text(json.dumps({

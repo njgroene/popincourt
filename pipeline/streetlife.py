@@ -549,7 +549,7 @@ def add_hoop(m, c, u, z, hsh):
            -t / 2, t / 2, z, (6, hsh[0], hsh[1], 40))
 
 
-def add(m, o, z, timed=None):
+def add(m, o, z, timed=None, seat=None):
     """Draw one placed object on ground altitude z. `timed`: the TEXCOORD_1 that marks what is out only while
     the place it belongs to is open (export.py): the tables and parasols of a terrace, a pavement display."""
     from .export import _rect, add_prism, add_slab
@@ -568,7 +568,7 @@ def add(m, o, z, timed=None):
             add_bicycle(m, c + v * off + u * (along - (0.25 if o["kind"] == "dock" else 0.0)), u if paint % 2 or o["kind"] == "dock" else -u, z, bh,
                         5 if o["kind"] == "dock" else paint >> 3)
     elif o["kind"] in ("terrace", "deck"):
-        terraces.draw(m, o, z, timed)
+        terraces.draw(m, o, z, timed, seat)
     elif o["kind"] == "stall":
         since = len(m.uv1)
         L, W = o["L"], o["W"]
