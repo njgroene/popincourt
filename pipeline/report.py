@@ -188,6 +188,9 @@ def steps() -> list[dict]:
             made += f"; {p['placed']} fronts drawn, {p['signs']['lettered']} lettered"
             if p.get("under_arcades"):
                 made += f" ({p['under_arcades']} of them under the arcades of a hand model, on the wall at the back of its galleries)"
+            if "trade_osm" in p:
+                made += (f"; {p['trade_osm'] + p['trade_bdcom']} fronts by trade "
+                         f"({p['trade_osm']} from OpenStreetMap, {p['trade_bdcom']} from Apur)")
             if p.get("blinds"):
                 made += f"; {p['blinds']['out']} blinds ({p['blinds']['round_a_corner']} round a corner), {p['plaques']['placed']} street plaques at {p['plaques']['corners']} corners"
         note = f"{p['low_or_short'] + p['no_front'] + p['same_bay']} places found no front of their own" if p else "fronts are placed by the export"

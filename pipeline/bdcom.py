@@ -27,7 +27,7 @@ import numpy as np
 import shapely.prepared
 from shapely.geometry import Point
 
-from . import area, grid
+from . import area, grid, trades
 from .common import RAW_AREA, http_get
 
 LAYER = "https://carto2.apur.org/apur/rest/services/BDCOM/bdcom2023/MapServer/0/query"
@@ -191,6 +191,8 @@ def merge(p: gpd.GeoDataFrame) -> tuple[gpd.GeoDataFrame, dict]:
     stats = {"premises": len(b), "same_as_osm": 0, "added": 0, "held_back": 0, "second_doors": 0, "added_by_kind": {}, "addresses_given": 0}
     if not len(b):
         return p, stats
+    b["trade"] = b.code.map(trades.SURVEY).fillna("")
+    b["trade_source"] = ["bdcom" if t else "" for t in b.trade]
     pw = [_words(n) for n in p["name"]]
     px, py = p.geometry.x.values, p.geometry.y.values
     taken = np.zeros(len(p), bool)                     # an OpenStreetMap place is one premises of the survey at most
@@ -213,6 +215,9 @@ def merge(p: gpd.GeoDataFrame) -> tuple[gpd.GeoDataFrame, dict]:
                     break
             if best is not None:
                 same[i], taken[best] = True, True
+                if b.trade.iloc[i] and p.unspecified.iloc[best] and p.kind.iloc[best] in trades.GENERIC:
+                    p.at[p.index[best], "trade"] = b.trade.iloc[i]
+                    p.at[p.index[best], "trade_source"] = "bdcom"
                 if not p.at[p.index[best], "num"]:           # the place gets its address from the survey
                     p.at[p.index[best], "num"], p.at[p.index[best], "street"] = b.num.iloc[i], b.street.iloc[i]
                     stats["addresses_given"] += 1

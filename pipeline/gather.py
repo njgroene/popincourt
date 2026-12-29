@@ -108,7 +108,7 @@ def write(out: Path, interim: Path, sides: list[dict], top: dict) -> dict:
     # whose mesh carries i + 1 - rows
     if places:
         (out / "hours.json").write_text(json.dumps({
-            "about": "places[i] is row i + 1: [table, 1 if its hours are assumed, kind, x, y, and the way its front faces (0, 0 when no front is drawn)]. "
+            "about": "places[i] is row i + 1: [table, 1 if its hours are assumed, kind, x, y, and the way its front faces (0, 0 when no front is drawn), optional trade ID (trades.py, absent = generic)]. "
                      "tables: seven lists of [start, end] in minutes, Monday first; an end over 1440 runs past midnight. A place is numbered inside its "
                      "cell: the row of what a mesh carries is that number plus the cell's `rows` in cells/index.json. The tables of a terrace that "
                      "stand in the next cell to their café's have a row of their own there, with the café's table and the kind `terrace`.",

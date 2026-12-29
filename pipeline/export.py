@@ -31,7 +31,7 @@ import shapely.ops
 from shapely.geometry import LineString, Polygon, Point as Point
 from shapely.geometry.polygon import orient
 
-from . import area as area_cfg, bridges, gather, church, district, eras, fronts, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, parks as parks_step, infill, lettering, lidar, metro, osm, railway, roofs, shops, streetlife, terrain, test_area, trees
+from . import area as area_cfg, bridges, gather, church, district, eras, fronts, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, parks as parks_step, infill, lettering, lidar, metro, osm, railway, roofs, shops, streetlife, terrain, test_area, trees, trades
 from .common import CELL, OUT, ROOT, ground_altitude, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -446,7 +446,7 @@ def _knots(U, Z, tol=0.05):
         if d[k] > tol:
             keep.add(a + 1 + k); stack += [(a, a + 1 + k), (a + 1 + k, b)]
     return sorted(keep)
-SHOP_PLACED = {"placed": 0, "no_front": 0, "low_or_short": 0, "same_bay": 0, "arcade_houses": 0, "under_arcades": 0}
+SHOP_PLACED = {"placed": 0, "trade_osm": 0, "trade_bdcom": 0, "no_front": 0, "low_or_short": 0, "same_bay": 0, "arcade_houses": 0, "under_arcades": 0}
 SIGN_TWO = 0.235                  # a name smaller than this on one line is set on two, at most this high
 SIGN_CAP, SIGN_MIN = 0.32, 0.17   # height of a capital on a fascia, and the least it may shrink to
 SIGN_LIGHT, SIGN_DARK, SIGN_GILT = 212, 222, 217  # COLOR_0 alpha of lettering (class 6): pale, dark and gilt letters
@@ -478,7 +478,7 @@ GALLERY_PICK = [
     [0, 1, 3, 4, 5, 8, 9, 10, 11, 12, 14, 15],
 ]
 GALLERY_LETTERS = [True, 2, False, True, False, False, 2, 2, 2, True, False, True, True, False, True, False]
-TRADE_WORD = {"bakery": "BOULANGERIE", "gallery": "GALERIE"}   # lettered on the fascia of a place OpenStreetMap has no name for
+TRADE_WORD = {**trades.WORD, "bakery": "BOULANGERIE", "gallery": "GALERIE"}   # lettered on the fascia of a place OpenStreetMap has no name for
 SIGNS = {"lettered": 0, "no_name": 0, "no_room": 0, "shortened": 0, "two_lines": 0}
 SIGN_LINKS = {"DE", "DU", "DES", "D'", "LA", "LE", "LES", "L'", "ET", "&", "A", "AU", "AUX", "EN", "-", "+", "/", "THE", "OF", "AND"}
 PALE_PAINT = {3}
@@ -568,7 +568,7 @@ def _street_corner(ring, r):
 def _shop_bays(rings, pois, hq, hsh):
     """{(ring, run): per-bay (alpha, segment code) or None} for the places of one building."""
     found = {}
-    for x, y, kind, name, row in pois:
+    for x, y, kind, name, row, trade, source in pois:
         best = None
         for ri, (v, L, off, tot, rid, front, street) in enumerate(rings):
             for i in np.where(front)[0]:
@@ -596,7 +596,7 @@ def _shop_bays(rings, pois, hq, hsh):
         if bay in slot:
             SHOP_PLACED["same_bay"] += 1
             continue
-        slot[bay] = (kind, name, row)
+        slot[bay] = (kind, name, row, trade, source)
     out, signs, fronts, blinds = {}, [], [], []
     for key, slot in found.items():
         ri, r = key
@@ -620,8 +620,12 @@ def _shop_bays(rings, pois, hq, hsh):
             if not jp and kind_ in BLIND_SHARE and (hsh[0] * 7 + hsh[1] * 13 + lo * 29) % 100 < BLIND_SHARE[kind_] * 100:
                 blinds.append((ri, r, BAY_MARGIN + lo * w, BAY_MARGIN + (lo + n) * w, kind_, slot[bay][2], (hsh[0] * 5 + hsh[1] * 3 + lo * 11) % 251,
                                -1 if at_start and lo == 0 else 1 if at_end and lo + n == nb else 0, lettering.clean(slot[bay][1] or "")))
-            s = _sign(slot[bay][0], lo, n, hsh)
-            text = lettering.clean(slot[bay][1] or "") or TRADE_WORD.get(slot[bay][0], "")
+            trade, source = slot[bay][3:]
+            if trade:
+                SHOP_PLACED["trade_" + source] += 1
+            # All three paints of each trade take pale lettering across the full width.
+            s = (lo, n, False) if trade else _sign(kind_, lo, n, hsh)
+            text = lettering.clean(slot[bay][1] or "") or TRADE_WORD.get(trade or kind_, "")
             if len(text.replace(" ", "")) < 2:
                 SIGNS["no_name"] += 1
             elif s is None or s[1] <= 0:
@@ -2426,6 +2430,13 @@ def run(force: bool = False) -> dict:
     rows = [(rw if si < hours.MAX_ROWS else None) for si, rw in enumerate(hrs["rows"])] if hrs and len(hrs["rows"]) == len(sh) else []
     if hrs and not rows:
         issues.found("hours_not_of_these_places", "the hours on disk are of another list of places than the shops step now gives: run the hours step again; every place is drawn open meanwhile", step="export")
+    with_hours = bool(rows)
+    # With hours switched off only traded fronts need a texel. Keep them open, without
+    # assigning hours to any terrace or pavement display.
+    if not with_hours:
+        tables = [[[[0, 1440]] for _ in range(7)]]
+        rows = [[0, 1] if t and i < hours.MAX_ROWS else None for i, t in enumerate(sh.trade)]
+    stock = {i: (t, src) for i, (t, src) in enumerate(zip(sh.trade, sh.trade_source), 1) if t}
     row_of = lambda si: si + 1 if si < len(rows) and rows[si] else 0
     pois = {}
     for si, bi in zip(*near):
@@ -2439,7 +2450,7 @@ def run(force: bool = False) -> dict:
     # such place; one with none near takes a typical table of its own, in a row after the places
     FRONTS.clear()
     alone, timed_solids, life_rows = [], {}, {"terraces_with_a_place": 0, "terraces_alone": 0, "displays_with_a_place": 0, "displays_alone": 0}
-    if rows:
+    if with_hours:
         xy = np.array([[g.x, g.y] for g in sh.geometry.values])
         drinks = np.array([k in ("restaurant", "japanese", "cafe", "bar", "fast_food") for k in sh.kind.values])
         numbered = np.array([bool(rw) for rw in rows])
@@ -2572,7 +2583,10 @@ def run(force: bool = False) -> dict:
         own |= {q[4] for k in arc_at.get(key, ()) for q in arc_pois.get(k, ()) if q[4]}
         used = sorted(own | {o["row"] for o in mine if o.get("row")} | {row for _, row in here if row})
         loc = {g: k + 1 for k, g in enumerate(used)}
-        placed = lambda bid: [(x, y, kind, name, loc.get(row, 0)) for x, y, kind, name, row in pois[bid]] if bid in pois else None
+        def local_places(points):
+            return [(x, y, kind, name, loc.get(row, 0), *stock.get(row, ("", ""))) for x, y, kind, name, row in points]
+
+        placed = lambda bid: local_places(pois[bid]) if bid in pois else None
         c_posts, c_solids = [], [p for p, _ in here]
         m = Mesh()
         sel = b[(b.ix == ix) & (b.iy == iy)]
@@ -2620,7 +2634,7 @@ def run(force: bool = False) -> dict:
                 for p in _polys(r.geometry.intersection(cut)):
                     add_building(m, p, clear, g, g + r.height, hs, soffit=True, prof=prof, shape=shape)
         for k in arc_at.get(key, ()):                     # the fronts under the arcades of a hand model
-            add_arcade(m, arc[k], [(x, y, kind, name, loc.get(row, 0)) for x, y, kind, name, row in arc_pois.get(k, ())], z0)
+            add_arcade(m, arc[k], local_places(arc_pois.get(k, ())), z0)
         for bid, by_cell in spread.items():               # a landmark wider than a cell: each cell holds the solids that stand in it
             if (ix, iy) in by_cell:
                 lm, hsh = marks[bid], zlib.crc32(bid.encode())
@@ -2779,6 +2793,8 @@ def run(force: bool = False) -> dict:
             if week not in tabs:
                 tabs.append(week)
             hrows.append([tabs.index(week), assumed, kind, round(x - ox, 1), round(y - oy, 1), round(nx, 2), round(ny, 2)])
+            if g in own and g in stock:
+                hrows[-1].append(trades.ID[stock[g][0]])
         mouths = [e for e in entrances if box.contains(shapely.Point(e["top"]))]
         return {
             "cell": [ix, iy], "entry": entry,
