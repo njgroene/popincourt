@@ -93,7 +93,11 @@ try {
   await open({ when: 'tue-1230', x: g0.from[0], y: g0.from[1], yaw: g0.yaw });
   let s = await state();
   check('every park of the area is known to the viewer', s.parks.parks === parks.length, `${s.parks.parks} of ${parks.length}, ${s.parks.gates} gates`);
-  check('at half past twelve every park is open', s.parks.shut === 0, `${s.parks.shut} shut`);
+  // (but a garden the City posts as shut that day: the Hôtel de Ville's own opens on Fridays only)
+  const today = await page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+  const posted = parks.filter((p) => !p.always && p.posted && today >= p.posted.from && today <= p.posted.to && !(p.posted.week[1] && p.posted.week[1][0] <= 750 && p.posted.week[1][1] > 750));
+  check('at half past twelve every park is open, but those the City posts as shut on a Tuesday', s.parks.shut === posted.length,
+    `${s.parks.shut} shut${posted.length ? `; posted as shut: ${posted.map((p) => p.name).join(', ')}` : ''}`);
   check('the gates near the walker are drawn, and stand open', s.parks.drawn >= 1 && s.parks.ajar === s.parks.drawn, `${s.parks.drawn} park(s) drawn, ${s.parks.ajar} with open gates`);
   await page.screenshot({ path: name('gate_day') });
   check('there are gates to try', trial.length >= 1, `${trial.length} of ${gates.length} gates with open ground on both sides`);
