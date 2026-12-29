@@ -7,7 +7,8 @@
 // A key is the camera's place and what it looks at, at t seconds into the scene: x east and y north of the map's
 // origin in metres, h above the ground at that place (th above the ground at the place looked at). The scene lasts
 // as long as its last key says; scenes overlap by `fade` seconds where one fades into the next, and a scene with
-// "cut": true starts on a plain cut. STILLS=<dir> writes the first, middle and last frame of each scene as pictures
+// "cut": true starts on a plain cut; one with "heights": "map" gives h and th above the map's origin (the ground at
+// place de la République), for a flight low over water or under a bridge. STILLS=<dir> writes the first, middle and last frame of each scene as pictures
 // and no film: for looking at the framing before the long render. ffmpeg must be on the path.
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -40,7 +41,10 @@ try {
     await page.goto(`http://localhost:${PORT}/?${q}`);
     await page.waitForFunction(() => typeof window.__flyKeys === 'function' && window.__state?.ready === true, null, { timeout: 180000 });
     // heights above the ground become heights in the map's frame
-    const keys = await page.evaluate((ks) => ks.map(([t, x, y, h, tx, ty, th]) => [t, x, y, window.__groundAt(x, y) + h, tx, ty, window.__groundAt(tx, ty) + th]), sc.keys);
+    // (a scene with "heights": "map" gives them in the map's frame already: over a river or under a bridge the
+    // ground under the camera is the streets' sheet or the deck, not the water)
+    const keys = sc.heights === 'map' ? sc.keys
+      : await page.evaluate((ks) => ks.map(([t, x, y, h, tx, ty, th]) => [t, x, y, window.__groundAt(x, y) + h, tx, ty, window.__groundAt(tx, ty) + th]), sc.keys);
     await page.evaluate((ks) => { window.__flyKeys(ks); window.__flyTime(0); }, keys);
     const at = async (t) => {
       await page.evaluate((v) => window.__flyTime(v), t);
