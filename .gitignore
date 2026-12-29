@@ -10,3 +10,6 @@ __pycache__/
 *.jpeg
 *.JPG
 reports/STATUS.md
+
+/data
+!docs/landmarks/img/*.jpg

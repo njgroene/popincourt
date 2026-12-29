@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Landmarks of Paris · Popincourt</title>
+<style>
+:root { color-scheme:light dark; --paper:#f8f5ed; --ink:#242f40; --quiet:#505d69; --rule:#c8c3b6; --accent:#93432e; --field:#fffcf6 }
+@media (prefers-color-scheme:dark) {
+  :root { --paper:#192129; --ink:#f7f0dd; --quiet:#bec8cc; --rule:#505960; --accent:#f6ad86; --field:#222d37 }
+}
+* { box-sizing:border-box }
+body { margin:auto; padding:2.4rem clamp(1rem,4vw,4rem); max-width:1420px; background:var(--paper); color:var(--ink); font:1rem/1.53 Georgia,serif }
+header { border-top:3px double var(--ink); padding-top:1rem }
+h1,h2 { margin:.3em 0; font-weight:normal; line-height:1.08; text-wrap:balance }
+h1 { font-size:clamp(2.6rem,6vw,5.4rem); letter-spacing:-.045em }
+h2 { font-size:1.62rem; overflow-wrap:anywhere }
+p { margin:.65em 0 }
+header p { max-width:66ch; font-size:1.1rem }
+small,form,output,.place,article a,table { font: .88rem/1.5 system-ui,sans-serif }
+small { color:var(--accent); font-weight:650; letter-spacing:.09em; text-transform:uppercase; font-size:.75rem }
+form { display:grid; grid-template-columns:2fr 1.4fr 1fr auto; align-items:end; gap:.9rem; margin-top:1.7rem }
+label { min-width:0 }
+input,select,button { margin-top:.3rem; padding:.55rem .65rem; width:100%; min-height:2.8rem; border:1px solid var(--rule); border-radius:3px; background:var(--field); color:inherit; font:1rem system-ui,sans-serif }
+button { cursor:pointer; padding-inline:1.2rem; background:var(--ink); color:var(--paper) }
+:focus-visible { outline:3px solid var(--accent); outline-offset:3px }
+output { display:block; margin:1rem 0 1.25rem; border-bottom:1px solid var(--rule); padding-bottom:.9rem }
+main { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr)); gap:2.4rem 1.6rem }
+article { display:flex; flex-direction:column; align-items:start; border-bottom:1px solid var(--rule); padding-bottom:1rem }
+img { width:100%; height:auto; aspect-ratio:8/5; margin-bottom:1rem; background:var(--rule) }
+.place { color:var(--quiet); margin:0 }
+a { color:var(--accent); text-underline-offset:.2em }
+article a { margin-top:auto; padding-top:.35rem; font-weight:600 }
+section { margin-top:3rem }
+table { width:100%; text-align:left; border-collapse:collapse; overflow-wrap:anywhere }
+td,th { padding:.7rem .45rem; border-bottom:1px solid var(--rule) }
+@media(max-width:850px) {
+  form { grid-template-columns:1fr 1fr }
+  form label:first-child,form button { grid-column:1/-1 }
+  body { padding-top:1.3rem }
+  table { table-layout:fixed }
+  th:first-child { width:34% }
+  th:last-child { width:42% }
+}
+</style>
+<header>
+  <small>Popincourt &nbsp; / &nbsp; A field guide</small>
+  <h1>Landmarks of Paris</h1>
+  <p>Find a church, a garden or a crossing, then step into the map nearby.
+  Each illustration is a view of the model on a summer morning.</p>
+</header>
+<form role="search">
+  <label>Search the catalogue<input type="search" placeholder="Try Église, Bastille or 4e" autocomplete="off"></label>
+  <label>Kind<select id="kind"><option value="">All kinds</option></select></label>
+  <label>Arrondissement<select id="district"><option value="">All districts</option></select></label>
+  <button type="reset">Clear</button>
+</form>
+<output aria-live="polite"></output>
+<main></main>
+<section>
+  <h2>Stand-ins and Wallace fountains</h2>
+  <table>
+    <thead><tr><th>Work</th><th>Model</th><th>Walk here</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</section>
+<script>
+const entries = __ENTRIES__;
+const kinds = __KINDS__;
+const form = document.querySelector('form');
+const [search, kind, district] = form.elements;
+const cards = document.querySelector('main');
+const table = document.querySelector('tbody');
+const count = document.querySelector('output');
+for (const [key, title] of Object.entries(kinds)) kind.add(new Option(title, key));
+for (const n of new Set(entries.map(e => e.arrondissement))) district.add(new Option(n + 'e', n));
+
+function fold(text) {
+  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/œ/g,'oe').replace(/[^a-z0-9]+/g,' ').trim();
+}
+function element(parent, tag, text) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  parent.append(node);
+  return node;
+}
+for (const e of entries) {
+  const n = e.arrondissement + 'e';
+  e.terms = fold([e.name, ...e.other_names, e.street, n, e.kind, kinds[e.kind], ...e.keywords, e.description, e.model].join(' '));
+  e.place = [n + (e.edge ? ' boundary' : ''), e.street, e.lat.toFixed(5) + ', ' + e.lon.toFixed(5)].filter(Boolean).join(' · ');
+  e.href = 'https://njgroene.github.io/popincourt/?x=' + e.walk[0] + '&y=' + e.walk[1];
+}
+function show() {
+  const words = fold(search.value).split(' ');
+  cards.replaceChildren();
+  table.replaceChildren();
+  let total = 0;
+  for (const e of entries) {
+    if (kind.value && e.kind !== kind.value) continue;
+    if (district.value && String(e.arrondissement) !== district.value) continue;
+    if (!words.every(w => e.terms.includes(w))) continue;
+    total++;
+    if (!e.picture) {
+      const row = element(table, 'tr');
+      element(row, 'td', e.name);
+      element(row, 'td', e.description);
+      element(element(row, 'td'), 'a', e.place).href = e.href;
+      continue;
+    }
+    const card = element(cards, 'article');
+    card.id = e.slug;
+    const image = element(card, 'img');
+    image.loading = 'lazy';
+    image.alt = e.name;
+    image.src = e.picture;
+    element(card, 'small', kinds[e.kind]);
+    element(card, 'h2', e.name);
+    element(card, 'p', e.place).className = 'place';
+    element(card, 'p', e.description);
+    element(card, 'a', 'Walk here ↗').href = e.href;
+  }
+  document.querySelector('section').hidden = !table.children.length;
+  count.textContent = total ? total + ' of ' + entries.length + ' places' + (table.children.length ? ' · ' + table.children.length + ' in the table below' : '') : 'No matches. Try a shorter name or clear the filters.';
+}
+form.addEventListener('input', show);
+form.addEventListener('reset', () => requestAnimationFrame(show));
+form.addEventListener('submit', event => event.preventDefault());
+show();
+</script>
+</html>

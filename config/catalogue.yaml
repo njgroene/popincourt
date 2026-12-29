@@ -1,0 +1,901 @@
+# Notes condensed from the matching hand files. Keys are model stems or normalised names.
+# A view can set t (degrees from east towards north), turn, D (metres), el (degrees),
+# fov, or a full shot.mjs camera [x, y, yaw, pitch, eye, fov].
+annexe_de_l_hotel_de_ville:
+  street: avenue Victoria
+  about: This municipal annexe fronts the square beside the Hôtel de Ville and extends to rue de la Coutellerie.
+archives_nationales:
+  street: 60 rue des Francs-Bourgeois
+  about: Pierre-Alexis Delamair remade the Hôtel de Guise as the Hôtel de Soubise in 1705–09. The complex includes
+    the earlier gate of the Hôtel de Clisson.
+  view:
+    D: 106
+    el: 45
+    fov: 60
+atelier_brancusi:
+  street: Centre Pompidou
+  about: Renzo Piano’s reconstruction of the studio opened in 1997. Its entrance faces the garden.
+bazar_de_l_hotel_de_ville:
+  street: rue de Rivoli
+  about: This department store faces the Hôtel de Ville. Auguste Roy rebuilt it in 1912 and the rotunda opened
+    the following year.
+bibliotheque_de_l_arsenal:
+  street: 1 rue de Sully
+  about: The library occupies the house of the grand masters of artillery. Germain Boffrand added the river wing
+    in the eighteenth century.
+boulevard_de_la_chapelle_1436949937:
+  street: boulevard de la Chapelle
+  about: The boulevard crosses the Gare du Nord tracks below two bowed spans of the métro viaduct.
+  name: Boulevard de la Chapelle — Gare du Nord
+  view:
+    D: 112
+    el: 25
+    fov: 53
+boulevard_de_la_chapelle_31297649:
+  street: boulevard de la Chapelle
+  about: Above the Gare de l’Est tracks, the two carriageways and both pavements share a single bridge beneath
+    the métro.
+  name: Boulevard de la Chapelle — Gare de l’Est
+  view:
+    turn: 180
+    D: 80
+    el: 35
+bridge_568554108:
+  street: Écluse de l’Arsenal
+  about: A narrow footway crosses the upper pair of mitre gates at the Arsenal lock.
+  name: Passerelle de l’écluse de l’Arsenal
+  view:
+    D: 21
+    el: 46
+    turn: 180
+    fov: 51
+caran:
+  street: rue des Quatre-Fils
+  about: Stanislas Fiszer designed the Centre d’accueil et de recherche des Archives nationales in 1988, across
+    the garden from the archives’ hôtels.
+  aliases: [Centre d’accueil et de recherche des Archives nationales]
+caserne_des_celestins:
+  street: boulevard Henri-IV
+  about: Jacques Hermant’s barracks of 1895–1901 include the Garde républicaine headquarters, a riding school
+    and stables around an open court.
+  view:
+    D: 95
+    el: 42
+    fov: 74
+cathedrale_notre_dame:
+  street: Île de la Cité
+  about: Work on the cathedral began in 1163 and continued at the east end into the fourteenth century. Jean de
+    Chelles and Pierre de Montreuil worked on the transepts.
+  aliases: [Notre-Dame de Paris]
+  view:
+    D: 146
+    el: 26
+    fov: 55
+cathedrale_sainte_croix_des_armeniens:
+  street: 13 rue du Perche
+  about: The Armenian Catholic cathedral grew from the Marais Capuchins’ chapel. Victor Baltard added the porch
+    in 1855.
+  view:
+    D: 52
+    el: 46
+centre_maayan:
+  view:
+    cam: [720.6, -829.4, 140.0, -56.0, 55.4, 52.0]
+centre_pompidou:
+  street: plateau Beaubourg
+  about: The centre opened in 1977, the work of Renzo Piano, Richard and Su Rogers and Gianfranco Franchini. Its
+    main front faces the piazza.
+  aliases: [Beaubourg]
+  view:
+    D: 120
+    el: 35
+    fov: 60
+charlemagne_et_ses_leudes:
+  street: parvis Notre-Dame
+  about: Louis Rochet (died 1878) and his brother Charles (died 1900) made this bronze group. It came to the parvis
+    in 1882.
+  view:
+    turn: 150
+    D: 22
+    el: 12
+cirque_d_hiver:
+  street: rue Amelot
+  about: Jacques Hittorff designed this circus in 1852.
+  model: The round hall retains its LiDAR fit, with the entrance modelled by hand.
+  view:
+    fov: 54
+colonne_de_juillet:
+  street: place de la Bastille
+  about: The bronze shaft carries a gallery wider than the column beneath it.
+  model: The hand model follows the LiDAR profile and uses a gilded finial for Le Génie de la Liberté.
+  view:
+    fov: 56
+    turn: 130
+colonnes_du_trone:
+  street: avenue du Trône
+  about: Two columns rise from the guard houses of Claude-Nicolas Ledoux’s toll barrier of 1787.
+  model: The hand model repeats one LiDAR profile, with plain figures for Saint Louis and Philippe Auguste.
+  name: Colonnes du Trône
+  aliases: [Colonne du Trône (Philippe Auguste)]
+  view:
+    fov: 53
+eglise_des_billettes:
+  street: 24 rue des Archives
+  about: The City dates the rebuilding of this Lutheran church to 1756–58. The architect’s identity remains disputed.
+eglise_du_bon_pasteur:
+  street: 177 rue de Charonne
+  about: Bernard Casnin’s church opened in 1972, sunk into a housing estate with a garden on its roof.
+  model: The LiDAR fit supplies the hall and planted roof, and a hand model adds the monumental door.
+  view:
+    cam: [2072.7, -1288.8, 22.1, -28, 22, 50]
+eglise_evangelique_lutherienne_de_france_de_bon_secours:
+  view:
+    cam: [1708.4, -1733.9, 116.0, -54.0, 64.7, 54.0]
+eglise_evangelique_paris_metropole:
+  view:
+    cam: [674.8, -1447.5, 125.0, -59.0, 66.9, 56.0]
+eglise_notre_dame_des_blancs_manteaux:
+  street: rue des Blancs-Manteaux
+  about: Charles Duval built the abbey church in 1685–90. Victor Baltard extended the nave and brought the front
+    from Saint-Éloi-des-Barnabites in 1863.
+eglise_notre_dame_reconciliatrice:
+  view:
+    cam: [1111.1, 197.1, -15.0, -56.0, 69.3, 50.0]
+eglise_protestante_chinoise_de_paris:
+  view:
+    cam: [1093.3, 238.8, 36.0, -54.0, 37.7, 54.0]
+eglise_reformee_de_france_du_foyer_de_l_ame:
+  view:
+    cam: [411.1, -1329.4, -40.0, -55.0, 51.4, 56.0]
+eglise_saint_ambroise:
+  view:
+    cam: [810.9, -793.9, -47.0, -24.0, 82.3, 52.0]
+eglise_saint_denys_du_saint_sacrement:
+  street: 68 bis rue de Turenne
+  about: Étienne-Hippolyte Godde’s basilica of 1826–35 has a four-column portico and a small bell turret at the
+    opposite end.
+eglise_saint_gervais_saint_protais:
+  street: place Saint-Gervais
+  about: The Gothic church dates from 1494. Its classical front followed in 1616–21.
+  view:
+    fov: 51
+eglise_saint_joseph_des_nations:
+  street: rue Saint-Maur
+  about: Théodore Ballu designed this church of 1867–74.
+  model: The hand model follows the LiDAR survey of the nave, spire and apse.
+  view:
+    turn: -32
+    fov: 48
+eglise_saint_louis_en_l_ile:
+  street: Île Saint-Louis
+  about: Work on François Le Vau’s church ran from 1664 to 1726. The pierced steeple followed in 1765.
+  view:
+    turn: 22
+    fov: 52
+eglise_saint_martin_des_champs:
+  view:
+    cam: [-79.4, 241.6, -42.0, -55.0, 67.7, 54.0]
+eglise_saint_merri:
+  street: rue Saint-Martin
+  about: The nave of this Flamboyant Gothic church was complete by 1520. The west tower lost its third storey
+    in 1871.
+eglise_saint_nicolas_des_champs:
+  street: 254 rue Saint-Martin
+  about: The church grew in five campaigns between about 1420 and 1615. The last added the choir, double ambulatory
+    and chapels.
+eglise_saint_paul_saint_louis:
+  street: rue Saint-Antoine
+  about: Étienne Martellange and François Derand built this church for the Jesuits in 1627–41.
+eglise_saint_vincent_de_paul:
+  view:
+    cam: [-908.3, 1184.2, -32.0, -32.0, 82.1, 56.0]
+eglise_sainte_elisabeth_de_hongrie:
+  street: 195 rue du Temple
+  about: Marie de Médicis laid the first stone of this Franciscan convent church in 1628. It was consecrated in
+    1646.
+eglise_sainte_marguerite:
+  street: 36 rue Saint-Bernard
+  about: A chapel of 1625 grew into this church over the seventeenth and eighteenth centuries.
+  model: The hand model separates the low nave from the two transept arms that the initial LiDAR fit joined under
+    one roof.
+  view:
+    fov: 54
+enceinte_de_philippe_auguste:
+  street: rue des Jardins-Saint-Paul
+  about: This section of the right-bank city wall dates from 1190–1209.
+  model: The hand model follows the surviving face for almost 123 m, including the cut corner measured in the
+    LiDAR survey.
+  view:
+    D: 52
+    el: 22
+    fov: 58
+fontaine_de_la_vierge:
+  street: square Jean-XXIII
+  about: Alphonse Vigoureux’s fountain dates from 1845. Louis-Parfait Merlieux (died 1855) carved the Virgin and
+    Child.
+  model: The hand model uses the surveyed basins and plain figures for the archangels by Léopold Kretz (died 1990).
+  aliases: [Fontaine de l’Archevêché]
+fontaine_du_palmier:
+  street: place du Châtelet
+  about: François-Jean Bralle’s fountain of 1806–08 stands on a later basin by Gabriel Davioud.
+  model: The hand model combines LiDAR measurements with the figures of Louis-Simon Boizot (died 1809) and the
+    sphinxes of Henri-Alfred Jacquemart (died 1896).
+  aliases: [Fontaine de la Victoire]
+  view:
+    t: 262
+    el: 18
+    D: 21
+    fov: 70
+fontaine_stravinsky:
+  street: place Igor-Stravinsky
+  about: Jean Tinguely (died 1991) and Niki de Saint Phalle (died 2002) made the sculptures for this fountain
+    of 1983.
+  model: The hand model sets sixteen plain blocks and drums in the basin measured by LiDAR.
+gare_de_l_est:
+  street: place du 11-Novembre-1918
+  about: The west half is François Duquesney’s Strasbourg terminus of 1849. Bernaut’s rebuilding in 1924–31 added
+    its eastern twin and the long connecting front.
+  model: The hand model joins fourteen mapped footprints using about 1.6 million LiDAR returns.
+  view:
+    cam: [-285, 936, -3, -12, 25, 72]
+gare_du_nord:
+  street: place Napoléon-III
+  about: Jacques Ignace Hittorff’s stone front of 1861–65 stands before the train hall and its two side halls.
+    The eastern glass hall dates from 2001.
+  model: The hand model brings seven mapped footprints together using some 1.5 million LiDAR returns.
+  view:
+    cam: [-635, 1308, -1.7, -13, 43, 65]
+hotel_amelot_de_bisseuil:
+  street: 47 rue Vieille-du-Temple
+  about: Pierre Cottard remodelled the house in 1657–60. It also goes by the name Hôtel des Ambassadeurs de Hollande.
+  view:
+    D: 38
+    el: 52
+    fov: 52
+hotel_d_albret:
+  street: 29 bis and 31 rue des Francs-Bourgeois
+  about: The house built for Pierre Le Jay dates from the mid-sixteenth century. Bandini’s main range followed
+    around 1586–88.
+  view:
+    el: 50
+hotel_d_aumont:
+  street: 7 rue de Jouy
+  about: Louis Le Vau and François Mansart worked on this house in the 1640s. It now houses the Tribunal administratif
+    de Paris.
+hotel_d_hallwyll:
+  street: 28 rue Michel-le-Comte
+  about: Claude-Nicolas Ledoux remodelled the house in 1766–70. It extends to 17 rue de Montmorency.
+  view:
+    el: 52
+hotel_de_beauvais:
+  street: 68 rue François-Miron
+  about: Antoine Le Pautre designed the house for Catherine Bellier and Pierre de Beauvais. It now houses the
+    Cour administrative d’appel de Paris.
+hotel_de_chalon_luxembourg:
+  street: 26 rue Geoffroy-l’Asnier
+  about: The house dates from about 1623–25. The entrance wing and its great gate came later.
+  view:
+    el: 52
+    D: 40
+hotel_de_chenizot:
+  street: 51–53 rue Saint-Louis-en-l’Île
+  about: Pierre Vigné de Vigny recast this seventeenth-century house in 1726. Nicolas Viennot made the ironwork.
+  view:
+    el: 47
+hotel_de_coulanges:
+  street: 35–37 rue des Francs-Bourgeois
+  about: Beaugier’s gateway dates from 1707. The smaller house at number 37 joined the property in 1748.
+  view:
+    el: 52
+    D: 74
+    fov: 54
+    turn: 165
+hotel_de_donon:
+  street: 8 rue Elzévir
+  about: The house begun around 1575 for Médéric de Donon now holds the Musée Cognacq-Jay.
+  aliases: [Musée Cognacq-Jay]
+  view:
+    el: 48
+    D: 45
+hotel_de_guenegaud:
+  street: 60 rue des Archives
+  about: François Mansart built the house in 1651–55. Together with the Hôtel de Mongelas it houses the Musée
+    de la Chasse et de la Nature.
+hotel_de_jassaud:
+  street: 19 quai de Bourbon
+  about: This private house runs from the quay to 26 rue Le Regrattier.
+  view:
+    el: 35
+    fov: 53
+hotel_de_lamoignon:
+  street: 24 rue Pavée
+  about: The Hôtel d’Angoulême Lamoignon, begun in 1559, now houses the Bibliothèque historique de la Ville de
+    Paris.
+  aliases: [Hôtel d’Angoulême Lamoignon]
+  view:
+    D: 52
+    el: 36
+hotel_de_lauzun:
+  street: 17 quai d’Anjou
+  about: Charles Gruyn commissioned this house on the Île Saint-Louis in 1656. The City attributes it to Charles
+    Chamois.
+  view:
+    el: 38
+    fov: 52
+hotel_de_marle:
+  street: 11 rue Payenne
+  about: The Institut suédois occupies a late sixteenth-century house enlarged over the next two centuries.
+hotel_de_mayenne:
+  street: 21 rue Saint-Antoine
+  about: The Hôtel de Mayenne, also known as the Hôtel d’Ormesson, now houses the École des Francs-Bourgeois.
+hotel_de_mongelas:
+  street: 62 rue des Archives
+  about: The early seventeenth-century house of Antoine Foucquet was remodelled around 1705. It adjoins the Hôtel
+    de Guénégaud.
+  view:
+    el: 54
+hotel_de_rohan:
+  street: 87 rue Vieille-du-Temple
+  about: Pierre-Alexis Delamair built this hôtel in 1705–08. The site includes the stable square and the little
+    court of Boisgelin.
+  view:
+    el: 46
+    D: 104
+    fov: 52
+hotel_de_saint_aignan:
+  street: 71 rue du Temple
+  about: Pierre Le Muet built the Hôtel d’Avaux for Claude de Mesmes in 1644–50. It now houses the Musée d’art
+    et d’histoire du Judaïsme.
+hotel_de_sens:
+  street: 1 rue du Figuier
+  about: The former residence of the archbishops of Sens now holds the Bibliothèque Forney. Tristan de Salazar
+    commissioned the house.
+  aliases: [Bibliothèque Forney]
+hotel_de_sully:
+  street: 62 rue Saint-Antoine
+  about: The main house dates from 1625–30. Siméon Lambert added the west garden wing in 1660.
+  view:
+    el: 51
+    D: 87
+    fov: 51
+hotel_de_ville:
+  street: place de l’Hôtel-de-Ville
+  about: Théodore Ballu and Édouard Deperthes rebuilt Paris’s city hall in 1874–82.
+  name: Hôtel de Ville de Paris
+hotel_dieu:
+  street: quai de la Corse
+  about: Émile-Jacques Gilbert and Arthur-Stanislas Diet’s hospital of 1866–77 stretches from the cathedral forecourt
+    to the quay.
+  view:
+    D: 111
+    el: 47
+    fov: 74
+hotel_herouet:
+  street: 54 rue Vieille-du-Temple
+  about: The house on the corner of rue des Francs-Bourgeois dates from about 1510–20. Rebuilding in the 1970s
+    followed damage in 1944.
+hotel_lambert:
+  street: 2 rue Saint-Louis-en-l’Île
+  about: Louis Le Vau designed the house for Jean-Baptiste Lambert around 1640–44. Its gallery runs along the
+    raised garden.
+hotel_liberal_bruant:
+  street: 1 rue de la Perle
+  about: Libéral Bruant built this house for himself around 1685. It later housed the Musée de la Serrure.
+hotel_sale:
+  street: 5 rue de Thorigny
+  about: The Musée national Picasso-Paris occupies the Hôtel Salé, built by Jean Boullier de Bourges in 1656–59.
+  name: Hôtel Salé — Musée national Picasso
+hotels_des_archives:
+  street: rue des Francs-Bourgeois
+  about: Four neighbouring hôtels share the archives site. Pierre Le Muet worked on the Hôtel d’Assy in 1642.
+  view:
+    el: 52
+    D: 68
+    fov: 54
+ircam:
+  street: 1 place Igor-Stravinsky
+  about: Renzo Piano’s tower of 1989–90 looks onto the square beside the Stravinsky fountain.
+jardin_berthe_weill:
+  view:
+    cam: [-93.7, -890.8, 127.0, -58.0, 38.2, 51.0]
+jardin_de_la_folie_regnault:
+  view:
+    cam: [1749.4, -1127.7, -140.0, -67.0, 55.2, 56.0]
+jardin_des_archives_nationales:
+  street: ruelle de la Roche
+  about: The garden links the Hôtels de Rohan and de Soubise. Louis Benech’s design opened to the public in 2011.
+  view:
+    el: 48
+    D: 67
+    fov: 58
+jardin_du_clos_des_blancs_manteaux_francesca_dandolo:
+  view:
+    cam: [-523.8, -1013.5, 45.0, -64.0, 40.0, 54.0]
+jardin_lazare_rachline:
+  view:
+    cam: [-137.3, -1052.0, -168.0, -63.0, 39.3, 55.0]
+jardin_may_picqueray:
+  view:
+    cam: [641.3, -435.1, 118.0, -43.0, 79.5, 59.0]
+jardin_monica_vitti:
+  view:
+    cam: [-366.0, -1508.1, 150.0, -65.0, 57.8, 53.0]
+jardin_pierre_joseph_redoute:
+  view:
+    cam: [1771.3, -1431.5, -60.0, -65.0, 46.0, 56.0]
+jardin_roger_priou_valjean:
+  view:
+    cam: [-346.9, -1523.6, -76.0, -72.0, 74.9, 49.0]
+jardin_truillot:
+  view:
+    cam: [759.3, -877.4, 10.0, -39.0, 71.0, 62.0]
+jardin_villemin_mahsa_jina_amini:
+  view:
+    cam: [-196.6, 776.7, -47.0, -43.0, 86.9, 57.0]
+jardin_ylmaz_guney:
+  view:
+    cam: [-983.5, 389.3, -82.0, -70.0, 50.5, 54.0]
+l_atelier_des_lumieres:
+  view:
+    cam: [1231.4, -661.4, -69.0, -58.0, 79.6, 57.0]
+l_homme_qui_porte_la_lune:
+  view:
+    cam: [-552, 881, 22, -29, 5, 68]
+  description: IGN identifies a statue here. The LiDAR fit is only 1.2 m high and the figure cannot be seen in the rendered lawn.
+la_victoire_carnavalet:
+  street: cour de la Victoire, musée Carnavalet
+  about: Louis-Simon Boizot (died 1809) made this figure in 1806–08. A copy went to the Châtelet fountain in 1900.
+  model: The hand model uses the museum dimensions and the few LiDAR returns above the pedestal.
+  aliases: [L’Immortalité]
+le_bataclan:
+  street: 50 boulevard Voltaire
+  about: Charles Duval designed this performance hall in 1864.
+le_louxor:
+  view:
+    cam: [-1007.7, 1804.6, -145.0, -44.0, 42.8, 58.0]
+le_triomphe_de_la_republique:
+  street: place de la Nation
+  about: Jules Dalou’s bronze group of 1899 stands on an oval base.
+  model: The hand model uses plain figures along the long axis measured in the LiDAR returns.
+  view:
+    turn: 160
+    D: 21
+    fov: 51
+lycee_charlemagne:
+  street: 14 rue Charlemagne
+  about: The Jesuits’ professed house of 1627–47 became a lycée in 1804. The collège stands across the street.
+  view:
+    D: 85
+    el: 49
+    fov: 58
+lycee_massillon:
+  street: 2 bis quai des Célestins
+  about: The former Hôtel Fieubet has housed a school since 1877. Its two wings reach towards the quay.
+  view:
+    el: 43
+    fov: 51
+mairie_de_paris_centre:
+  street: 2 rue Eugène-Spuller
+  about: The former town hall of the 3rd has served the four central arrondissements since 2020. Its forecourt
+    faces the Square du Temple.
+mairie_du_10e:
+  street: 72 rue du Faubourg-Saint-Martin
+  about: Eugène Rouyer designed the town hall of the 10th arrondissement, built in 1892–96.
+mairie_du_11e:
+  street: place Léon-Blum
+  about: Gancel’s town hall of 1862–65 has two wings that splay out behind its front block.
+  model: The hand model restores the clock tower that the first LiDAR fit missed.
+  view:
+    fov: 55
+maison_europeenne_de_la_photographie:
+  street: 5–7 rue de Fourcy
+  about: Yves Lion converted and extended the Hôtel Hénault de Cantobre in 1991–96. Its garden faces rue de Fourcy.
+  view:
+    el: 53
+marche_alibert:
+  view:
+    cam: [360.5, 469.8, -48.0, -12.0, 4.6, 60.0]
+marche_barbes:
+  name: Marché Barbès
+  view:
+    cam: [-717.5, 1836.1, -108.6, -12.0, 4.6, 60.0]
+marche_bastille:
+  view:
+    cam: [428.7, -1470.8, -19, -1, 1.9, 62]
+marche_baudoyer:
+  view:
+    cam: [-619, -1271, 63, -16, 7, 59]
+marche_belleville:
+  view:
+    cam: [1075.1, 325.0, -116.0, -12.0, 4.6, 60.0]
+marche_charonne:
+  view:
+    cam: [2314.2, -1424.8, -128.9, -12.0, 4.6, 60.0]
+marche_des_enfants_rouges:
+  street: 39 rue de Bretagne
+  about: A market has stood here since 1615. The iron and glass sheds date from after 1912.
+  model: The hand model follows the LiDAR survey taken before the fire recorded in OpenStreetMap.
+  view:
+    el: 42
+    turn: -32
+marche_elisabeth_ii_fleurs:
+  name: Marché Elisabeth II – Fleurs
+  view:
+    cam: [-1190.4, -1284.4, 91.4, -12.0, 4.6, 60.0]
+marche_menilmontant:
+  name: Marché Ménilmontant
+  view:
+    cam: [1542.1, -290.7, 12.3, -12.0, 4.6, 60.0]
+marche_pere_chaillet_bio:
+  view:
+    cam: [1118.2, -1206.5, -1.6, -12.0, 4.6, 60.0]
+marche_popincourt:
+  view:
+    cam: [479.0, -337.9, -129.0, -12.0, 4.6, 60.0]
+marche_villette:
+  view:
+    cam: [747.0, 809.9, -167.9, -12.0, 4.6, 60.0]
+memorial_de_la_shoah:
+  street: 17 rue Geoffroy-l’Asnier
+  about: Alexandre Persitz and Georges Goldberg designed the memorial in 1953–56. The enlarged site opened in
+    2005.
+  view:
+    D: 55
+    el: 40
+memorial_des_martyrs_de_la_deportation:
+  street: square de l’Île-de-France
+  about: Georges-Henri Pingusson’s memorial opened in 1962.
+  model: The hand model follows LiDAR levels down almost five metres from the garden to the forecourt.
+  view:
+    fov: 54
+monument_a_barye:
+  street: square Barye
+  about: The monument opened in 1894. Laurent Marqueste (died 1920) copied two stone groups by Antoine-Louis Barye
+    (died 1875).
+  model: The hand model leaves the portrait medallion blank.
+  view:
+    t: 270
+    D: 15
+    el: 6
+    fov: 55
+monument_a_la_republique:
+  street: place de la République
+  about: Sculptor Léopold Morice (died 1920) and his brother François-Charles designed the monument of 1883.
+  model: The hand model uses LiDAR to place the raised hand, the three seated figures and the lion below.
+musee_carnavalet:
+  street: 23 rue de Sévigné
+  about: Paris’s history museum includes the Hôtel des Ligneris, begun in 1548. François Mansart raised its portal
+    and completed the wings in 1655–61.
+  view:
+    D: 92
+    el: 46
+    fov: 57
+musee_des_arts_et_metiers:
+  street: rue Saint-Martin
+  about: The museum and conservatory occupy the former priory of Saint-Martin-des-Champs. Its thirteenth-century
+    refectory became a library in 1852.
+  view:
+    D: 120
+    el: 42
+    fov: 64
+passerelle_arletty:
+  street: canal Saint-Martin
+  about: Stairs in line with the walkway climb to this iron arch above the canal.
+  view:
+    t: 289
+    D: 26
+    el: 17
+    fov: 55
+passerelle_emmanuelle_riva:
+  street: canal Saint-Martin
+  about: The iron footbridge dates from the 1860s. Steps turn along the quays in opposite directions from the
+    two stone landings.
+passerelle_jane_birkin:
+  street: canal Saint-Martin
+  about: An iron arch carries this footbridge between two flights of steps on the line of the crossing.
+  view:
+    turn: -22
+    el: 14
+    D: 32
+passerelle_jim_morrison:
+  street: port de l’Arsenal
+  about: Formerly the Passerelle Mornay, this truss footbridge connects the boulevards on either side of the basin.
+  aliases: [Passerelle Mornay]
+passerelle_maria_schneider:
+  street: canal Saint-Martin
+  about: Flights of steps lead straight onto the iron arch of this canal crossing.
+  view:
+    turn: -22
+    D: 31
+    el: 14
+    fov: 52
+passerelle_michele_morgan:
+  street: canal Saint-Martin
+  about: The steps and arched iron walkway share one straight axis across the canal.
+  view:
+    turn: -22
+    el: 14
+    D: 32
+pavillon_de_bretonvilliers:
+  street: 3 rue de Bretonvilliers
+  about: An arch from Jean Androuet du Cerceau’s ensemble of about 1637–43 still spans the street where it meets
+    rue Saint-Louis-en-l’Île.
+  view:
+    fov: 55
+    el: 42
+pavillon_de_l_arsenal:
+  street: 21 boulevard Morland
+  about: A. Clément built this hall in 1878–79 as a museum for Laurent-Louis Borniche’s pictures.
+  view:
+    el: 41
+    fov: 56
+petit_pont_cardinal_lustiger:
+  street: Seine
+  about: Michal and Gariel built this river crossing in 1852–53.
+place_des_vosges:
+  street: place des Vosges
+  about: Henri IV’s project of 1605 opened in 1612 as the place Royale.
+  model: The hand model follows the changing rhythm of roofs and dormers measured in the LiDAR survey around the
+    square.
+  aliases: [Place Royale]
+  view:
+    D: 98
+    el: 42
+    fov: 74
+place_renee_vivien:
+  view:
+    cam: [-490.2, -643.9, 165.0, -74.0, 24.4, 66.0]
+pont_au_change:
+  street: Seine
+  about: De Lagalisserie and Vaudrey’s bridge opened in 1860 after two years of work.
+pont_au_double:
+  street: Seine
+  about: Henri-Prosper Bernard and Jules Lax designed this cast-iron crossing with steel ties and copper-clad
+    railings.
+pont_bernadette_lafont:
+  street: canal Saint-Martin
+  about: This road crossing runs level with the quays above the canal.
+  view:
+    turn: -22
+    D: 38
+    el: 14
+    fov: 51
+pont_d_arcole:
+  street: Seine
+  about: Alphonse Oudry and Nicolas Cadiat’s bridge of 1856 was strengthened in 1889.
+pont_de_l_archeveche:
+  street: Seine
+  about: Plouard’s crossing of 1828 is the narrowest Paris road bridge over the Seine.
+pont_de_la_tournelle:
+  street: Seine
+  about: The stone-clad reinforced concrete crossing dates from 1924–28. A tall pylon stands on the upstream side.
+pont_de_sully_146497601:
+  street: Seine
+  about: This arm of the Pont de Sully links the left bank to the island. Paul Vaudrey and Gustave Brosselin’s
+    crossing opened in 1877.
+  name: Pont de Sully — grand bras
+  view:
+    D: 115
+    el: 24
+    fov: 53
+pont_de_sully_146497603:
+  street: Seine
+  about: This arm of the Pont de Sully links the island to the right bank. The bridge crosses the river on a skew.
+  name: Pont de Sully — petit bras
+pont_helene_duc:
+  street: canal Saint-Martin
+  about: This swing bridge can turn aside for boats. In the viewer it stays across the canal.
+  view:
+    turn: -32
+    D: 32
+    el: 26
+    fov: 53
+pont_louis_philippe:
+  street: Seine
+  about: Garnuchot worked under the direction of Féline-Romany on this crossing of 1861–62.
+pont_maria_casares:
+  street: canal Saint-Martin
+  about: The roadway crosses the canal on a short deck level with the quays.
+pont_maria_pacome:
+  street: rue Louis Blanc
+  about: This wide crossing carries rue Louis Blanc over the canal Saint-Martin.
+pont_marie:
+  street: Seine
+  about: Christophe Marie and his successors built this five-arch bridge in 1614–35. Two spans required rebuilding
+    after the flood of 1658.
+pont_metro_morland:
+  street: Écluse de l’Arsenal
+  about: A riveted truss carries métro line 5 across the lock. The crossing dates from 1904–06.
+pont_morland:
+  street: Écluse de l’Arsenal
+  about: The road bridge over the ninth lock opened in 1879 and was widened in 1928.
+pont_notre_dame:
+  street: Seine
+  about: The masonry of 1853 survives at the banks. The centre was rebuilt before the bridge reopened in 1919.
+pont_saint_louis:
+  street: Seine
+  about: This crossing between the Île de la Cité and Île Saint-Louis dates from 1969–70.
+pont_saint_michel:
+  street: Seine
+  about: Vaudrey and de Lagalisserie’s bridge of 1857 crosses the river on three elliptical masonry arches.
+porte_saint_denis:
+  street: rue Saint-Denis
+  about: François Blondel designed this triumphal arch in 1672, with sculpture by Michel Anguier.
+  view:
+    t: 200
+    D: 46
+    el: 16
+    fov: 50
+porte_saint_martin:
+  street: rue Saint-Martin
+  about: Pierre Bullet’s triumphal arch of 1674 stands at the head of the street.
+  view:
+    t: 246
+    D: 41
+    el: 14
+    fov: 57
+prefecture_de_police:
+  street: place Louis-Lépine
+  about: The Préfecture moved into Pierre-Victor Calliat’s former Caserne de la Cité in 1871.
+  view:
+    D: 108
+    el: 47
+    fov: 66
+promenade_richard_lenoir_pelee_saint_sebastien:
+  view:
+    cam: [690.5, -724.0, 100.0, -51.0, 70.7, 65.0]
+rue_de_l_aqueduc:
+  street: rue de l’Aqueduc
+  about: Two tall girders flank the roadway above the tracks of the Gare de l’Est.
+  view:
+    D: 96
+    el: 31
+    turn: -18
+rue_la_fayette:
+  street: rue La Fayette
+  about: Concrete girders with crossed bars flank the road and pavements above the Gare de l’Est tracks.
+  view:
+    D: 110
+    el: 28
+    turn: -14
+square_breguet_sabin:
+  view:
+    cam: [601.5, -1141.9, 105.0, -42.0, 72.3, 58.0]
+square_couperin:
+  view:
+    cam: [-613.0, -1333.2, -74.0, -69.0, 38.5, 57.0]
+square_de_l_ile_de_france:
+  view:
+    cam: [-866.0, -1781.3, -6.0, -48.0, 73.1, 52.0]
+square_de_la_roquette:
+  view:
+    cam: [1602.2, -949.1, 56.0, -46.0, 89.9, 63.0]
+square_des_recollets:
+  description: The map draws two sections of garden alongside the canal. The outline combines the City’s register
+    and OpenStreetMap.
+square_du_temple_elie_wiesel:
+  name: Square du Temple – Elie Wiesel
+square_eugene_varlin:
+  view:
+    cam: [131.6, 1185.0, -122.0, -45.0, 47.0, 51.0]
+square_francis_lemarque:
+  view:
+    cam: [968.8, -1277.0, 131.0, -64.0, 52.3, 59.0]
+square_georges_sarre:
+  description: OpenStreetMap divides this square into three planted strips. The map draws each separately, with
+    the largest shown here.
+square_henri_christine:
+  view:
+    cam: [231.5, 1128.9, 64.0, -43.0, 43.0, 53.0]
+square_jean_xxiii:
+  name: Square Jean-XXIII
+  view:
+    cam: [-926.0, -1748.6, 48.0, -45.0, 93.0, 58.0]
+square_louis_xiii:
+  street: place des Vosges
+  about: Jean-François Ménager’s four fountains of 1840 stand in the garden at the centre of the square.
+  model: The hand model repeats two diminishing bowls above each basin, following the circles measured in the
+    LiDAR returns.
+  name: Square Louis-XIII et ses fontaines
+square_madeleine_tribolati:
+  view:
+    cam: [51.8, 1082.7, -168.0, -68.0, 58.9, 48.0]
+square_richard_lenoir:
+  view:
+    cam: [663.3, -946.8, 94.0, -43.0, 75.8, 58.0]
+square_saint_laurent:
+  view:
+    cam: [-420.1, 767.9, -82.0, -62.0, 45.3, 52.0]
+statue_de_beaumarchais:
+  street: rue Saint-Antoine at rue des Tournelles
+  about: Louis Clausade (died 1899) made this bronze in 1895. It was unveiled two years later.
+statue_de_louis_xiv_carnavalet:
+  street: cour d’honneur, musée Carnavalet
+  about: Antoine Coysevox (died 1720) made this bronze for the Hôtel de Ville. It was unveiled on 14 July 1689.
+  view:
+    D: 7.8
+    turn: -19
+    el: 12
+    fov: 50
+statue_equestre_d_etienne_marcel:
+  street: jardin de l’Hôtel de Ville
+  about: Jean-Antoine-Marie Idrac (died 1884) began the statue and Laurent Marqueste (died 1920) completed it.
+    The rider looks over the Seine.
+  view:
+    el: 9
+    D: 22
+    fov: 49
+    cam: [-856, -1342, 14, 0, 7, 50]
+statue_equestre_de_louis_xiii:
+  street: square Louis-XIII, place des Vosges
+  about: Jean-Pierre Cortot (died 1843) carved the white marble group after a model by Charles Dupaty (died 1825).
+  view:
+    el: 7
+    D: 14
+    fov: 50
+    cam: [135, -1342, 58, -6, 5.3, 50]
+synagogue_agoudas_hakehilos:
+  street: 10 rue Pavée
+  about: Hector Guimard’s synagogue went up between April 1913 and June 1914.
+  view:
+    D: 41
+    el: 45
+    fov: 48
+    cam: [-252, -1286, -119, -3, 9, 102]
+synagogue_des_vosges:
+  keep_name: false
+  street: rue des Tournelles
+  about: Marcellin-Emmanuel Varcollier’s synagogue was completed in 1876. IGN names the plot for the separate
+    Charles Liché synagogue on place des Vosges.
+  model: The hand model follows the surveyed Tournelles hall and its rear connection.
+  name: Synagogue de la rue des Tournelles
+  view:
+    fov: 52
+    el: 38
+synagogue_don_isaac_abravanel:
+  view:
+    cam: [917.2, -1282.1, -175.0, -48.0, 39.9, 63.0]
+synagogue_nazareth:
+  street: 15 rue Notre-Dame-de-Nazareth
+  about: Alexandre Thierry designed this synagogue in 1852.
+  view:
+    el: 48
+    fov: 49
+synagogue_ora_vesimha:
+  view:
+    cam: [767.5, -40.1, 21.0, -60.0, 62.2, 58.0]
+temple_du_marais:
+  street: 17 rue Saint-Antoine
+  about: Michel Villedo built the convent church of the Visitation Sainte-Marie to François Mansart’s plans in
+    1632–34.
+theatre_antoine:
+  view:
+    cam: [-635.7, 331.8, -95.0, -55.0, 57.1, 50.0]
+theatre_de_la_renaissance:
+  view:
+    cam: [-569.2, 135.5, -50.0, -47.0, 65.5, 52.0]
+theatre_de_la_ville:
+  street: 2 place du Châtelet
+  about: Gabriel Davioud’s Théâtre-Lyrique of 1860–62 was rebuilt after the fire of 1871.
+  aliases: [Théâtre Sarah-Bernhardt]
+theatre_du_gymnase_marie_bell:
+  view:
+    cam: [-1092.3, 330.7, -7.0, -57.0, 73.7, 51.0]
+tour_saint_jacques:
+  street: square de la Tour Saint-Jacques
+  about: The bell tower of Saint-Jacques-la-Boucherie dates from 1509–23. Restoration in the 1850s included rebuilding
+    the base.
+tribunal_de_commerce:
+  street: 1 quai de la Corse
+  about: Antoine-Nicolas Bailly designed the commercial court, built in 1860–65.
+  view:
+    el: 36
+    fov: 53
+voie_mazas:
+  street: voie Mazas
+  about: The bridge of 1958 carries the road over the outlet of the Arsenal lock.
+  name: Pont Mazas
+  view:
+    D: 95
+    el: 36
+    fov: 58

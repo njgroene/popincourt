@@ -44,6 +44,16 @@ it must bring to the person (the download plan, the decision gates, hand models,
    (`?fly=film`), so the street life moves by the film's clock, and the scenes are joined by cross-fades
    (`cut: true` on a scene for a plain cut). `config/films/paris.json` is the thirty-second tour.
 
+   To remake the [landmark catalogue](LANDMARKS.md) after composing `paris` and building the viewer,
+   run `uv run python -m pipeline.catalogue` from the repository root. Set `DIST=dist-cat` for a viewer
+   in `web/dist-cat` instead of `web/dist`. The command reads the parts and the composed map, renders
+   missing pictures with `shot.mjs`, and writes this guide’s Markdown, JSON and searchable
+   [offline page](landmarks/index.html). Keep the page beside its `img` directory. Add `--retake`
+   to replace all the pictures or `--retake pont_marie` to replace one. Add `--pictures-only` to
+   leave the pages alone. `config/catalogue.yaml` holds camera corrections and notes drawn from the
+   hand files. Sites are assigned by the centre of their model, with the market register’s point for
+   long pitches. Only hand models are included beyond the walking boundary, under the nearest district.
+
    `config/active_area` names the default for both the pipeline and the viewer: it is the map, `paris`
    (so far the 3rd, 10th and 11th), which is what a plain `npm run build` holds and `npm run deploy`
    publishes, and no other. The map is not built: it is put together from its parts, the arrondissements,
