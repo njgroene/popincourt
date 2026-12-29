@@ -1,0 +1,351 @@
+# Lycée Charlemagne, 14 rue Charlemagne. The Jesuits' professed house, built
+# 1627–47, attributed to Brother Charles Turmel, altered in 1687 by Sylvain
+# Cartaud and François Ponsard. A lycée since 1804. Across the street stands
+# the collège Charlemagne, formerly the petit lycée.
+#
+# IGN LiDAR above 35.97 m. The long front runs about 64 m. Its ledges are at
+# 4.6, 8.9, 11.6 and 15.1 m. Eaves about 18, main ridge 21.2, dropping to
+# 19.6 by the porch. North ridge 19.75, rising to 22.6 at the stair end.
+# The large court measures about 47 by 28 m. The returns reach 12.7 and
+# 15.7. In the lower entrance court the porch spans c = 20.5 to 33.5, with
+# its curved crown at 6.5 m. The east ranges reach 12.9, 13.8 and 6.9 m.
+# The second site takes just the collège footprint shared by both towers of
+# the enceinte. In that survey frame above 35.01 m, the long ridges are
+# 19 and 20.2 m, the central cap 21.8 and the dormer heads around 18.5.
+# The street front turns about 8.5 degrees across the wall frame.
+#
+# French Wikipedia, Lycée Charlemagne, for the dates, the two schools and
+# the rebuilt porch. Paris Promeneurs, La maison professe des Jésuites,
+# for Turmel, the rebuilding, the two courts, the stair and the panelled
+# north wing. OpenStreetMap for the school boundaries. No nearby Panoramax
+# photo in the local selection. The ledges and attic rhythm come from returns.
+#
+# Window numbers, glazing, ashlar, the leaves folded against the porch walls,
+# the collège door and the underside of the arch are estimates. The viewer
+# supplies most courtyard windows. The courts retain the viewer's terrain
+# in place of the two-metre change of level. No model of the courtyard statue.
+# Use together with enceinte_de_philippe_auguste.yaml. The wall stands just
+# clear of the collège. Rue and passage Charlemagne and the passage beside
+# the church stay open. The church has its own file.
+name: Lycée Charlemagne
+place: [653093, 6861790]
+axis_deg: -113.5
+ground: 35.97
+clear: 0
+site:
+  - [[-17.8, -45.4], [27, -44.9], [31.9, -44.1], [29.1, -24], [28.95, 19.5], [25.1, 19.5], [23.65, 50.55], [19.9, 50.9], [19.9, 52.15], [-5.1, 52.7], [-5.1, 38], [-3.4, 34.6], [3, 34], [17, 33.2], [17, 19.6], [-17.8, 20]]
+  - [[106.31, -38.62], [106.21, -30.87], [47.89, -30.93], [46.34, 2.42], [106.01, -3.8], [105.65, 5.28], [47.27, 11.37], [46.36, 14.18], [36.21, 15.23], [38.67, -37.4], [40.59, -39.21]]
+stone: cream
+lit: false
+parts:
+  # Rue Charlemagne. The ridge steps down just before the porch.
+  - box: {ring: [[17.95, -45], [31.45, -44.25], [28.95, -23], [17.95, -23]], z: [0, 18.05], roof: taper, top: 21.2, cap: [[25.65, -44.6], [25.7, -44.6], [24.35, -23], [24.3, -23]], roof_material: roof}
+  - box: {rect: [17.95, -23, 29, 12], z: [0, 18.05], roof: taper, top: 21.2, cap_rect: [24.25, -23, 24.34, 12], roof_material: roof}
+  - box: {rect: [20, 12, 28.85, 20.05], z: [0, 17.4], roof: taper, top: 19.65, cap_rect: [24.5, 12, 24.54, 16.9], roof_material: roof}
+  # The other three sides of the large court.
+  - box: {rect: [-17.76, -45.45, -10, 11.9], z: [0, 17.7], walls: front, roof: gable, top: 19.75, roof_material: roof}
+  - box: {rect: [-17.77, 11.9, -10, 20.28], z: [0, 20.3], walls: front, roof: taper, top: 22.6, cap_rect: [-14.2, 14, -14.1, 17.15], roof_material: roof}
+  - box: {rect: [-10, 11.25, 20, 20.45], z: [0, 12.5], walls: front, roof: gable, top: 15.7, roof_material: roof}
+  - box: {rect: [-10, -45, 17.95, -36], z: [0, 12.66], walls: front}
+  # The entrance court and the dogleg round the apse. The middle of the porch stays open.
+  - box: {rect: [16.65, 20.45, 25, 24.9], z: [0, 4.7]}
+  - box: {rect: [16.65, 29.8, 24.45, 33.6], z: [0, 4.7]}
+  - box: {rect: [16.65, 24.9, 24.95, 29.8], z: [4.38, 4.7], roof: gable, top: 5.96, roof_material: roof}
+  - box: {ring: [[2.75, 34.1], [24.6, 33.44], [24.1, 41.55], [2.75, 42.85]], z: [0, 11.9], walls: front, roof: gable, top: 12.92, roof_material: roof}
+  - box: {rect: [-5.01, 38, 3.8, 52.4], z: [0, 12.2], walls: front, roof: gable, top: 13.85, roof_material: roof}
+  - box: {rect: [3.8, 43.2, 23.75, 50.51], z: [0, 5.02], walls: front, roof: taper, top: 6.9, cap_rect: [3.8, 48.15, 23.75, 48.2], roof_material: roof}
+  - box: {rect: [3.8, 50.51, 19.95, 52.35], z: [0, 5.54]}
+  # Across the street, only the three wings of the collège which share the IGN outline of both towers.
+  # This row moves into the wall frame. Subtract 0.96 m from heights read in that frame.
+  - group:
+      about_deg: 84.05
+      parts:
+        - row:
+            n: 1
+            from: [20.205, -98.837]
+            to: [20.205, -98.837]
+            parts:
+              - box: {rect: [-13.65, -6, -3.48, 49], z: [0, 15.25], walls: front, roof: gable, top: 18.06, roof_material: roof}
+              - box: {rect: [-15.45, -6, -13.65, 29.7], z: [0, 6.04], walls: front}
+              - box: {rect: [-3.49, 23.33, -1.05, 54.1], z: [0, 4.08]}
+              - box: {ring: [[-47.55, -11.05], [-38.8, -10.05], [-45.98, 52.5], [-54.9, 54.55]], z: [0, 17.2], walls: front, roof: gable, top: 19.29, roof_material: roof}
+              - box: {ring: [[-54.21, 47.26], [-1.19, 54.46], [-1.19, 64.45], [-53.45, 56.57]], z: [0, 17.02], walls: front, roof: gable, top: 19.24, roof_material: roof}
+              - box: {ring: [[-38.4, 49], [-26, 50.6], [-26, 60.46], [-38.4, 58.74]], z: [16, 17.3], roof: taper, top: 20.58, cap: [[-37, 50.9], [-27.3, 52.25], [-27.3, 59.25], [-37, 57.95]], roof_material: roof}
+              - box: {rect: [-10, 48.75, -3.6, 55], z: [0, 17.02], walls: front, roof: gable, top: 18.7, roof_material: roof}
+  # Long street range. The five horizontal lines follow the ledges in the survey.
+  - box: {rect: [28.83, -23, 29.13, 12], z: [4.41, 4.57]}
+  - box: {ring: [[31.31, -44.25], [31.56, -44.25], [29.13, -23], [28.84, -23]], z: [4.41, 4.57]}
+  - box: {rect: [28.76, 12, 28.96, 20.05], z: [4.41, 4.57]}
+  - box: {rect: [28.83, -23, 29.13, 12], z: [8.69, 8.85]}
+  - box: {ring: [[31.31, -44.25], [31.56, -44.25], [29.13, -23], [28.84, -23]], z: [8.69, 8.85]}
+  - box: {rect: [28.76, 12, 28.96, 20.05], z: [8.69, 8.85]}
+  - box: {rect: [28.83, -23, 29.13, 12], z: [11.39, 11.55]}
+  - box: {ring: [[31.31, -44.25], [31.56, -44.25], [29.13, -23], [28.84, -23]], z: [11.39, 11.55]}
+  - box: {rect: [28.76, 12, 28.96, 20.05], z: [11.39, 11.55]}
+  - box: {rect: [28.83, -23, 29.13, 12], z: [14.89, 15.05]}
+  - box: {ring: [[31.31, -44.25], [31.56, -44.25], [29.13, -23], [28.84, -23]], z: [14.89, 15.05]}
+  - box: {rect: [28.76, 12, 28.96, 20.05], z: [14.89, 15.05]}
+  - box: {rect: [28.83, -23, 29.13, 12], z: [17.89, 18.05]}
+  - box: {ring: [[31.31, -44.25], [31.56, -44.25], [29.13, -23], [28.84, -23]], z: [17.89, 18.05]}
+  - row:
+      n: 11
+      from: [29, -21.5]
+      to: [29, 10.48]
+      parts:
+        - box: {rect: [-0.08, -0.66, 0.048, 0.66], z: [1.74, 4.14], material: glass}
+        - box: {rect: [-0.08, -0.039, 0.091, 0.039], z: [1.74, 4.14], material: pale}
+        - box: {rect: [-0.08, -0.66, 0.089, 0.66], z: [3.332, 3.412], material: pale}
+        - box: {rect: [-0.08, -0.82, 0.19, 0.82], z: [1.61, 1.74]}
+        - box: {rect: [-0.08, -0.66, 0.048, 0.66], z: [5.67, 8.32], material: glass}
+        - box: {rect: [-0.08, -0.039, 0.091, 0.039], z: [5.67, 8.32], material: pale}
+        - box: {rect: [-0.08, -0.66, 0.089, 0.66], z: [7.432, 7.512], material: pale}
+        - box: {rect: [-0.08, -0.82, 0.19, 0.82], z: [5.54, 5.67]}
+        - box: {rect: [-0.08, -0.66, 0.048, 0.66], z: [9.46, 11.24], material: glass}
+        - box: {rect: [-0.08, -0.039, 0.091, 0.039], z: [9.46, 11.24], material: pale}
+        - box: {rect: [-0.08, -0.66, 0.089, 0.66], z: [10.63, 10.71], material: pale}
+        - box: {rect: [-0.08, -0.82, 0.19, 0.82], z: [9.33, 9.46]}
+        - box: {rect: [-0.08, -0.66, 0.048, 0.66], z: [12.48, 14.68], material: glass}
+        - box: {rect: [-0.08, -0.039, 0.091, 0.039], z: [12.48, 14.68], material: pale}
+        - box: {rect: [-0.08, -0.66, 0.089, 0.66], z: [13.936, 14.016], material: pale}
+        - box: {rect: [-0.08, -0.82, 0.19, 0.82], z: [12.35, 12.48]}
+        - box: {rect: [-0.08, -0.57, 0.048, 0.57], z: [15.58, 17.35], material: glass}
+        - box: {rect: [-0.08, -0.039, 0.091, 0.039], z: [15.58, 17.35], material: pale}
+        - box: {rect: [-0.08, -0.57, 0.089, 0.57], z: [16.744, 16.824], material: pale}
+        - box: {rect: [-0.08, -0.73, 0.19, 0.73], z: [15.45, 15.58]}
+  - group:
+      about_deg: 6.71
+      parts:
+        - row:
+            n: 6
+            from: [26.06, -46.61]
+            to: [26.06, -29.4]
+            parts:
+              - box: {rect: [-0.08, -0.66, 0.048, 0.66], z: [1.74, 4.14], material: glass}
+              - box: {rect: [-0.08, -0.039, 0.091, 0.039], z: [1.74, 4.14], material: pale}
+              - box: {rect: [-0.08, -0.66, 0.089, 0.66], z: [3.332, 3.412], material: pale}
+              - box: {rect: [-0.08, -0.82, 0.19, 0.82], z: [1.61, 1.74]}
+              - box: {rect: [-0.08, -0.66, 0.048, 0.66], z: [5.67, 8.32], material: glass}
+              - box: {rect: [-0.08, -0.039, 0.091, 0.039], z: [5.67, 8.32], material: pale}
+              - box: {rect: [-0.08, -0.66, 0.089, 0.66], z: [7.432, 7.512], material: pale}
+              - box: {rect: [-0.08, -0.82, 0.19, 0.82], z: [5.54, 5.67]}
+              - box: {rect: [-0.08, -0.66, 0.048, 0.66], z: [9.46, 11.24], material: glass}
+              - box: {rect: [-0.08, -0.039, 0.091, 0.039], z: [9.46, 11.24], material: pale}
+              - box: {rect: [-0.08, -0.66, 0.089, 0.66], z: [10.63, 10.71], material: pale}
+              - box: {rect: [-0.08, -0.82, 0.19, 0.82], z: [9.33, 9.46]}
+              - box: {rect: [-0.08, -0.66, 0.048, 0.66], z: [12.48, 14.68], material: glass}
+              - box: {rect: [-0.08, -0.039, 0.091, 0.039], z: [12.48, 14.68], material: pale}
+              - box: {rect: [-0.08, -0.66, 0.089, 0.66], z: [13.936, 14.016], material: pale}
+              - box: {rect: [-0.08, -0.82, 0.19, 0.82], z: [12.35, 12.48]}
+              - box: {rect: [-0.08, -0.57, 0.048, 0.57], z: [15.58, 17.35], material: glass}
+              - box: {rect: [-0.08, -0.039, 0.091, 0.039], z: [15.58, 17.35], material: pale}
+              - box: {rect: [-0.08, -0.57, 0.089, 0.57], z: [16.744, 16.824], material: pale}
+              - box: {rect: [-0.08, -0.73, 0.19, 0.73], z: [15.45, 15.58]}
+  - row:
+      n: 2
+      from: [28.85, 13.99]
+      to: [28.85, 18.06]
+      parts:
+        - box: {rect: [-0.08, -0.66, 0.048, 0.66], z: [1.74, 4.14], material: glass}
+        - box: {rect: [-0.08, -0.039, 0.091, 0.039], z: [1.74, 4.14], material: pale}
+        - box: {rect: [-0.08, -0.66, 0.089, 0.66], z: [3.332, 3.412], material: pale}
+        - box: {rect: [-0.08, -0.82, 0.19, 0.82], z: [1.61, 1.74]}
+        - box: {rect: [-0.08, -0.66, 0.048, 0.66], z: [5.67, 8.32], material: glass}
+        - box: {rect: [-0.08, -0.039, 0.091, 0.039], z: [5.67, 8.32], material: pale}
+        - box: {rect: [-0.08, -0.66, 0.089, 0.66], z: [7.432, 7.512], material: pale}
+        - box: {rect: [-0.08, -0.82, 0.19, 0.82], z: [5.54, 5.67]}
+        - box: {rect: [-0.08, -0.66, 0.048, 0.66], z: [9.46, 11.24], material: glass}
+        - box: {rect: [-0.08, -0.039, 0.091, 0.039], z: [9.46, 11.24], material: pale}
+        - box: {rect: [-0.08, -0.66, 0.089, 0.66], z: [10.63, 10.71], material: pale}
+        - box: {rect: [-0.08, -0.82, 0.19, 0.82], z: [9.33, 9.46]}
+        - box: {rect: [-0.08, -0.66, 0.048, 0.66], z: [12.48, 14.68], material: glass}
+        - box: {rect: [-0.08, -0.039, 0.091, 0.039], z: [12.48, 14.68], material: pale}
+        - box: {rect: [-0.08, -0.66, 0.089, 0.66], z: [13.936, 14.016], material: pale}
+        - box: {rect: [-0.08, -0.82, 0.19, 0.82], z: [12.35, 12.48]}
+        - box: {rect: [-0.08, -0.57, 0.048, 0.57], z: [15.58, 17.35], material: glass}
+        - box: {rect: [-0.08, -0.039, 0.091, 0.039], z: [15.58, 17.35], material: pale}
+        - box: {rect: [-0.08, -0.57, 0.089, 0.57], z: [16.744, 16.824], material: pale}
+        - box: {rect: [-0.08, -0.73, 0.19, 0.73], z: [15.45, 15.58]}
+  # The inward face of the teaching wing, and the dressed northern range across from it.
+  - row:
+      n: 14
+      from: [17.95, -34.2]
+      to: [17.95, 9.2]
+      parts:
+        - box: {rect: [-0.048, -0.735, 0.08, 0.735], z: [3.91, 6.26], material: glass}
+        - box: {rect: [-0.091, -0.039, 0.08, 0.039], z: [3.91, 6.26], material: pale}
+        - box: {rect: [-0.089, -0.735, 0.08, 0.735], z: [5.468, 5.548], material: pale}
+        - box: {rect: [-0.19, -0.895, 0.08, 0.895], z: [3.78, 3.91]}
+        - box: {rect: [-0.048, -0.735, 0.08, 0.735], z: [7.5, 9.85], material: glass}
+        - box: {rect: [-0.091, -0.039, 0.08, 0.039], z: [7.5, 9.85], material: pale}
+        - box: {rect: [-0.089, -0.735, 0.08, 0.735], z: [9.058, 9.138], material: pale}
+        - box: {rect: [-0.19, -0.895, 0.08, 0.895], z: [7.37, 7.5]}
+        - box: {rect: [-0.048, -0.735, 0.08, 0.735], z: [11.04, 13.39], material: glass}
+        - box: {rect: [-0.091, -0.039, 0.08, 0.039], z: [11.04, 13.39], material: pale}
+        - box: {rect: [-0.089, -0.735, 0.08, 0.735], z: [12.598, 12.678], material: pale}
+        - box: {rect: [-0.19, -0.895, 0.08, 0.895], z: [10.91, 11.04]}
+        - box: {rect: [-0.048, -0.735, 0.08, 0.735], z: [14.48, 16.83], material: glass}
+        - box: {rect: [-0.091, -0.039, 0.08, 0.039], z: [14.48, 16.83], material: pale}
+        - box: {rect: [-0.089, -0.735, 0.08, 0.735], z: [16.038, 16.118], material: pale}
+        - box: {rect: [-0.19, -0.895, 0.08, 0.895], z: [14.35, 14.48]}
+  - box: {rect: [-10.14, -36, -9.82, 11.35], z: [5.84, 5.97]}
+  - box: {rect: [-10.14, -36, -9.82, 11.35], z: [9.77, 9.9]}
+  - box: {rect: [-10.14, -36, -9.82, 11.35], z: [13.44, 13.57]}
+  - box: {rect: [-10.14, -36, -9.82, 11.35], z: [17.27, 17.4]}
+  - row:
+      n: 13
+      from: [-9.96, -34.1]
+      to: [-9.96, 9.68]
+      parts:
+        - box: {rect: [-0.08, -0.85, 0.1, 0.85], z: [6.35, 6.87], material: pale}
+        - box: {rect: [-0.09, -0.16, 0.22, 0.16], z: [9.11, 9.66]}
+  # The arched mouth and its matching opening inside the court.
+  - ribbon: {across: true, a: [16.65, 24.95], along: [[24.9, 2.8], [25.18, 3.54], [26.06, 4.16], [27.35, 4.38], [28.64, 4.16], [29.52, 3.54], [29.8, 2.8]], dz: [0, 0], material: stone, up_to: 4.52, curve: true, every: 0.27}
+  - ribbon: {across: true, a: [16.42, 16.86], along: [[24.9, 2.8], [25.18, 3.54], [26.06, 4.16], [27.35, 4.38], [28.64, 4.16], [29.52, 3.54], [29.8, 2.8]], dz: [-0.09, 0.22], material: stone, curve: true, every: 0.27}
+  - row:
+      n: 2
+      from: [16.64, 24.67]
+      to: [16.64, 30.03]
+      parts:
+        - box: {rect: [-0.23, -0.24, 0.23, 0.24], z: [0, 2.84]}
+        - box: {rect: [-0.29, -0.34, 0.29, 0.34], z: [2.61, 2.87], material: pale}
+  - ribbon: {across: true, a: [24.74, 25.18], along: [[24.9, 2.8], [25.18, 3.54], [26.06, 4.16], [27.35, 4.38], [28.64, 4.16], [29.52, 3.54], [29.8, 2.8]], dz: [-0.09, 0.22], material: stone, curve: true, every: 0.27}
+  - row:
+      n: 2
+      from: [24.96, 24.67]
+      to: [24.96, 30.03]
+      parts:
+        - box: {rect: [-0.23, -0.24, 0.23, 0.24], z: [0, 2.84]}
+        - box: {rect: [-0.29, -0.34, 0.29, 0.34], z: [2.61, 2.87], material: pale}
+  # The collège street front. The tall rounded dormers repeat along the skew eave.
+  - group:
+      about_deg: 84.05
+      parts:
+        - row:
+            n: 1
+            from: [20.205, -98.837]
+            to: [20.205, -98.837]
+            parts:
+              - box: {ring: [[-53.34, 56.35], [-1.28, 64.23], [-1.28, 64.65], [-53.34, 56.8]], z: [5.58, 5.78]}
+              - box: {ring: [[-53.34, 56.35], [-1.28, 64.23], [-1.28, 64.65], [-53.34, 56.8]], z: [10.02, 10.22]}
+              - box: {ring: [[-53.34, 56.35], [-1.28, 64.23], [-1.28, 64.65], [-53.34, 56.8]], z: [14.41, 14.61]}
+              - row:
+                  n: 5
+                  from: [-51, 56.96]
+                  to: [-39.96, 58.62]
+                  parts:
+                    - box: {rect: [-1.06, -0.8, 1.06, 0.16], z: [14.53, 16.9]}
+                    - box: {rect: [-0.67, 0.09, 0.67, 0.21], z: [14.95, 16.85], material: glass}
+                    - box: {rect: [-0.036, 0.15, 0.036, 0.25], z: [14.95, 16.85], material: pale}
+                    - ribbon: {c: [-0.99, 0.29], along: [[-1.08, 17.03], [-0.54, 17.29], [0, 17.41], [0.54, 17.29], [1.08, 17.03]], dz: [-0.18, 0.06], material: roof}
+              - row:
+                  n: 5
+                  from: [-23.85, 61.06]
+                  to: [-12.86, 62.71]
+                  parts:
+                    - box: {rect: [-1.06, -0.8, 1.06, 0.16], z: [14.53, 16.9]}
+                    - box: {rect: [-0.67, 0.09, 0.67, 0.21], z: [14.95, 16.85], material: glass}
+                    - box: {rect: [-0.036, 0.15, 0.036, 0.25], z: [14.95, 16.85], material: pale}
+                    - ribbon: {c: [-0.99, 0.29], along: [[-1.08, 17.03], [-0.54, 17.29], [0, 17.41], [0.54, 17.29], [1.08, 17.03]], dz: [-0.18, 0.06], material: roof}
+              - row:
+                  n: 3
+                  from: [-9.1, 63.27]
+                  to: [-3.22, 64.14]
+                  parts:
+                    - box: {rect: [-1.06, -0.8, 1.06, 0.16], z: [14.53, 16.9]}
+                    - box: {rect: [-0.67, 0.09, 0.67, 0.21], z: [14.95, 16.85], material: glass}
+                    - box: {rect: [-0.036, 0.15, 0.036, 0.25], z: [14.95, 16.85], material: pale}
+                    - ribbon: {c: [-0.99, 0.29], along: [[-1.08, 17.03], [-0.54, 17.29], [0, 17.41], [0.54, 17.29], [1.08, 17.03]], dz: [-0.18, 0.06], material: roof}
+  # A deep cornice and a bowed coping rise together above the coach opening.
+  - ribbon: {across: true, a: [24.68, 25.25], along: [[20.56, 5.08], [23.27, 5.11], [24.33, 5.51], [25.15, 5.95], [26.28, 6.34], [27.35, 6.47], [28.42, 6.34], [29.55, 5.95], [30.37, 5.51], [31.43, 5.11], [33.5, 5.08]], dz: [-0.23, 0], material: stone, curve: true, every: 0.34}
+  - ribbon: {across: true, a: [24.56, 25.09], along: [[20.56, 5.01], [23.27, 5.04], [24.33, 5.44], [25.15, 5.88], [26.28, 6.27], [27.35, 6.4], [28.42, 6.27], [29.55, 5.88], [30.37, 5.44], [31.43, 5.04], [33.5, 5.01]], dz: [-0.77, -0.06], material: stone, curve: true, every: 0.34}
+  - box: {rect: [24.35, 29.8, 24.95, 33.5], z: [0, 4.76]}
+  - row:
+      n: 2
+      from: [25, 24.41]
+      to: [25, 30.29]
+      parts:
+        - box: {rect: [-0.53, -0.42, 0.26, 0.42], z: [0, 0.68]}
+        - box: {rect: [-0.41, -0.35, 0.17, 0.35], z: [0.68, 4.73]}
+        - box: {rect: [-0.12, -0.38, 0.21, 0.38], z: [0.81, 1.24], material: pale}
+        - box: {rect: [-0.12, -0.38, 0.21, 0.38], z: [1.31, 1.74], material: pale}
+        - box: {rect: [-0.12, -0.38, 0.21, 0.38], z: [1.81, 2.24], material: pale}
+        - box: {rect: [-0.12, -0.38, 0.21, 0.38], z: [2.31, 2.74], material: pale}
+        - box: {rect: [-0.12, -0.38, 0.21, 0.38], z: [2.81, 3.24], material: pale}
+        - box: {rect: [-0.12, -0.38, 0.21, 0.38], z: [3.31, 3.74], material: pale}
+        - box: {rect: [-0.12, -0.38, 0.21, 0.38], z: [3.81, 4.24], material: pale}
+        - box: {rect: [-0.12, -0.38, 0.21, 0.38], z: [4.31, 4.74], material: pale}
+        - box: {rect: [-0.4, -0.48, 0.29, 0.48], z: [4.68, 4.98]}
+        - box: {rect: [-0.44, -0.52, 0.31, 0.52], z: [4.97, 5.18], material: pale}
+  - box: {rect: [24.87, 27.1, 25.29, 27.6], z: [4.25, 4.99]}
+  - box: {rect: [25.02, 26.06, 25.18, 28.64], z: [5.08, 5.72], material: pale}
+  - row:
+      n: 2
+      from: [25.02, 22.47]
+      to: [25.02, 32.15]
+      parts:
+        - box: {rect: [-0.12, -0.9, 0.05, 0.9], z: [0.82, 3.31], material: pale}
+        - box: {rect: [-0.05, -0.65, 0.11, 0.65], z: [1.31, 2.92], material: metal}
+        - row:
+            n: 5
+            from: [0.12, -0.54]
+            to: [0.12, 0.54]
+            parts:
+              - box: {rect: [-0.02, -0.023, 0.025, 0.023], z: [1.31, 2.92], material: bronze}
+        - box: {rect: [-0.12, -0.82, 0.22, 0.82], z: [1.14, 1.31]}
+  # Opened leaves line the passage. The middle remains clear.
+  - row:
+      n: 2
+      from: [0, 24.98]
+      to: [0, 29.72]
+      parts:
+        - box: {rect: [22.27, -0.08, 24.85, 0.08], z: [0.04, 3.2], material: green}
+        - box: {rect: [22.28, -0.12, 24.8, 0.12], z: [0.36, 0.46], material: bronze}
+        - box: {rect: [22.28, -0.12, 24.8, 0.12], z: [1.81, 1.91], material: bronze}
+        - box: {rect: [22.28, -0.12, 24.8, 0.12], z: [2.95, 3.05], material: bronze}
+  # The stair pavilion and the returns either side of the main court.
+  - box: {rect: [19.98, 20.04, 28.78, 20.84], z: [0, 14.95], walls: front}
+  - box: {rect: [19.95, 20.05, 28.88, 20.91], z: [14.88, 15.1]}
+  - box: {rect: [20.1, 19.74, 28.67, 20.02], z: [15, 15.16]}
+  - box: {rect: [11.9, 10.87, 17.92, 11.31], z: [0, 12.41], walls: front}
+  - box: {rect: [2.93, 33.86, 16.91, 34.21], z: [0, 4.27], walls: front}
+  - row:
+      n: 2
+      from: [24.24, 35.18]
+      to: [24.24, 39.86]
+      parts:
+        - box: {rect: [-0.4, -0.38, 0.32, 0.38], z: [0, 11.85]}
+        - box: {rect: [-0.48, -0.52, 0.43, 0.52], z: [11.57, 12.19]}
+  - box: {rect: [23.95, 33.52, 24.7, 41.71], z: [12.05, 12.37]}
+  - box: {rect: [23.6, 43.2, 23.99, 50.51], z: [4.82, 5.23]}
+  # The entrance of the collège, between two banks of attic lights.
+  - group:
+      about_deg: 84.05
+      parts:
+        - row:
+            n: 1
+            from: [20.205, -98.837]
+            to: [20.205, -98.837]
+            parts:
+              - box: {ring: [[-33.8, 58.17], [-30.01, 58.7], [-30.01, 60.24], [-33.8, 59.62]], z: [0.4, 6.02], material: green}
+              - row:
+                  n: 2
+                  from: [-34, 59.23]
+                  to: [-29.82, 59.86]
+                  parts:
+                    - box: {rect: [-0.32, -0.57, 0.32, 0.44], z: [0.33, 5.92]}
+                    - box: {rect: [-0.48, -0.67, 0.48, 0.56], z: [5.47, 5.96], material: pale}
+              - box: {ring: [[-34.42, 59.5], [-29.24, 60.25], [-29.24, 60.79], [-34.42, 60.02]], z: [5.91, 6.29]}
+              - ribbon: {c: [59.54, 60.41], along: [[-34.15, 6.25], [-31.89, 7.23], [-29.51, 6.25]], dz: [-0.16, 0.06]}
+              - box: {rect: [-31.93, 59.93, -31.85, 60.03], z: [0.46, 5.87], material: bronze}
+              - row:
+                  n: 2
+                  from: [-35.28, 59.13]
+                  to: [-27.81, 60.24]
+                  parts:
+                    - box: {rect: [-1.06, -0.8, 1.06, 0.16], z: [14.53, 16.9]}
+                    - box: {rect: [-0.67, 0.09, 0.67, 0.21], z: [14.95, 16.85], material: glass}
+                    - box: {rect: [-0.036, 0.15, 0.036, 0.25], z: [14.95, 16.85], material: pale}
+                    - ribbon: {c: [-0.99, 0.29], along: [[-1.08, 17.03], [-0.54, 17.29], [0, 17.41], [0.54, 17.29], [1.08, 17.03]], dz: [-0.18, 0.06], material: roof}
+              - box: {rect: [-33.56, 58.15, -30.18, 59.93], z: [14.45, 17.26]}
+              - box: {rect: [-32.68, 59.81, -31.08, 60.01], z: [15.02, 17], material: glass}
+              - ribbon: {c: [58.02, 60.13], along: [[-33.83, 17.13], [-31.87, 17.97], [-29.94, 17.13]], dz: [-0.24, 0]}

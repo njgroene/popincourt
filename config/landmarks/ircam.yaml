@@ -1,0 +1,279 @@
+# IRCAM, 1 place Igor-Stravinsky. Renzo Piano's tower of 1989–90,
+# with the former school and baths brought into the institute by 1996.
+# The rooms below the square are omitted. The front faces the fountain.
+#
+# IGN LiDAR above 36.37 m. The tower is about 5.6 by 11.2 m, with
+# panel edges at 3.15, 14.55, 17.4 and 20.25 m, roof at 23.2–23.3,
+# and steelwork to 25.5. Glazed link to 14.66. The school front runs
+# from c -21 to -1, with ledges near 5.8 and 9.4 and eaves at 15.1.
+# Ridge at 18.9. The street return rises from 16.3 to 19.3 and the
+# party wall behind reaches 25.9. Two groups of pipes stand at a 14,
+# with mouths reaching 4.5 and 10 m. IGN gives the party boundaries.
+#
+# IRCAM, Le bâtiment de l'Ircam, for the tower, school, baths and dates.
+# Fondazione Renzo Piano, IRCAM, for the six upper levels and entrance
+# across the skylights. Panoramax, CC BY-SA 4.0, reference only:
+# de9fb692-26e5-483d-9e88-9e2fe7afecbc.jpg for the breaks in the
+# terracotta, the stair and the three bays on rue Saint-Merri.
+# 3cfd8df4-af24-477a-9c84-3567075f002e.jpg for the classroom windows,
+# brick piers, bands of stone, glazed joint and white elbows.
+#
+# Estimated panel divisions, stair enclosure, window and door details,
+# number of partly hidden bays and pipe bends. The party stacks may be
+# shared. The street wall is drawn back about 0.4 m to keep the paving
+# clear. Only the vents stand out on the square. No deck or wall art.
+name: IRCAM
+place: [652399.55, 6862393.33]
+axis_deg: -28.45
+ground: 36.37
+clear: 0
+site:
+  - [[7.5,13.4],[7.5,17.8],[12.8,17.8],[12.8,7.1],[11.3,7.1],[11.3,-1],[11.7,-1],[11.7,-20.9],[1.45,-19.8],[0.65,-6.8],[-3.1,-6.5],[-2.35,0],[-6.45,0],[-6.04,13.4]]
+stone: rose
+lit: false
+parts:
+  # Tower. Two slots in the face. The narrow south end meets the glazed link.
+  - box: {rect: [7.05,6.12,12.41,17.13], z: [0,3.15], material: metal}
+  - box: {rect: [6.83,6.15,11.67,17.06], z: [3.15,23.12], walls: curtain, roof_material: roof}
+  - box: {rect: [11.65,7,12.46,11.36], z: [3.15,20.22], walls: curtain, roof_material: roof}
+  - box: {rect: [6.68,11.25,12.55,17.18], z: [3.15,23.29], material: red, roof_material: roof}
+  - box: {rect: [6.85,5.94,12.55,7.02], z: [3.15,23.17], material: red, roof_material: roof}
+  - box: {rect: [11.58,8.52,12.52,9.3], z: [3.15,23.22], material: red, roof_material: roof}
+  - box: {rect: [8.14,7.16,10.38,9.6], z: [23.07,23.68], material: roof}
+  - box: {rect: [6.67,-0.98,10.88,6.14], z: [3.15,14.66], walls: curtain, roof_material: glass}
+  # Three ranges round the well, the one on rue Saint-Merri under a cross ridge.
+  - box: {rect: [-3.02,6.62,7.06,12.85], z: [0,15.62], roof_material: roof}
+  - box: {ring: [[-6.38,0],[-2.52,0],[-2.52,12.98],[-6.02,13.01]], z: [0,18.3], walls: front, roof_material: roof}
+  - box: {rect: [-6.19,3.65,-2.61,13.34], z: [18.3,18.32], roof: taper, cap_rect: [-6.19,9.6,-2.61,9.6], top: 21.98, material: roof}
+  - box: {ring: [[-3.23,-6.7],[2.34,-6.7],[2.34,6.73],[-2.62,6.73],[-2.62,-0.2]], z: [0,14.93], walls: front, roof_material: roof}
+  - box: {rect: [-2.7,-5.88,2.38,6.8], z: [14.93,14.93], roof: taper, cap_rect: [-2.7,-5.88,-2.7,6.8], top: 19.21, material: roof}
+  - box: {rect: [2.26,5.48,6.85,6.67], z: [0,15.92], walls: front, roof_material: roof}
+  - box: {rect: [2.26,-6.99,6.8,-0.32], z: [0,15.02], roof: taper, cap_rect: [2.26,-6.99,6.8,-6.99], top: 19.12, roof_material: roof}
+  # The school. The roof falls away on the back of the last bays.
+  - box: {ring: [[2.29,-20.08],[5.53,-20.5],[11.28,-20.94],[11.04,-0.86],[6.68,-0.86],[6.68,-6.9],[2.29,-6.9]], z: [0,15.07]}
+  - box: {rect: [0.82,-11.72,4.1,-6.79], z: [0,18.76], walls: front, roof_material: roof}
+  - box: {ring: [[1.39,-19.88],[2.3,-20.08],[2.3,-11.7],[0.82,-11.7]], z: [0,6.42], roof_material: glass}
+  - box: {rect: [2.29,-21.43,7.42,-11.72], z: [15.07,15.12], roof: taper, cap_rect: [7.42,-21.43,7.42,-11.72], top: 18.94, material: roof}
+  - box: {rect: [3.45,-11.72,7.42,-6.82], z: [15.07,18.71], material: roof}
+  - box: {ring: [[7.35,-21.63],[11.93,-21.63],[11.71,-5.24],[7.35,-5.24]], z: [15.02,15.16], roof: taper, cap: [[7.35,-21.63],[7.35,-21.63],[7.35,-5.24],[7.35,-5.24]], top: 18.91, material: roof}
+  - box: {rect: [7.31,-5.25,11.68,-0.85], z: [15.07,15.15], roof: taper, cap_rect: [7.31,-5.25,7.31,-5.25], top: 18.39, material: roof}
+  - box: {rect: [-3.18,-6.74,2.38,-5.68], z: [14.93,18.79], material: roof}
+  - box: {rect: [-3.04,-5.65,0,-0.45], z: [15.08,15.12], roof: taper, cap_rect: [-3.04,-5.65,0,-5.65], top: 18.92, material: roof}
+  - box: {rect: [10.54,7.17,11.27,8.89], z: [23.07,23.53], material: metal}
+
+  - box: {rect: [-3.02,7.96,6.97,13.49], z: [15.62,15.95], roof: taper, cap_rect: [-3.02,10.06,6.97,10.06], top: 19.35, material: roof}
+  - box: {rect: [-2.57,5.6,6.87,8.52], z: [15.62,15.67], roof: taper, cap_rect: [-2.57,8.52,6.87,8.52], top: 16.4, material: roof}
+  # Party parapets where the pitched roofs butt into the neighbours.
+  - box: {rect: [-6.25,0.07,-5.78,13.51], z: [16.12,20.56], roof_material: roof}
+  - box: {rect: [-6.25,6.86,-5.6,12.27], z: [18.38,25.89], roof_material: roof}
+  - box: {rect: [-6.37,-0.21,-2.55,0.33], z: [15,24.33], roof_material: roof}
+  - box: {rect: [-3.12,-6.67,-2.65,-0.27], z: [14.78,21.82], roof_material: roof}
+  - box: {rect: [-2.87,-0.1,-2.39,7.86], z: [15.04,19.87], roof_material: roof}
+  - box: {rect: [6.61,-5.75,7.5,-1.16], z: [15.09,15.45], roof: taper, cap_rect: [6.61,-5.75,7.5,-5.75], top: 18.41, material: roof}
+  # The base and the entrance in the joint, reached from the square.
+  - box: {rect: [6.69,-0.94,9.54,6.14], z: [0,3.15], walls: curtain}
+  - box: {rect: [9.5,-0.94,10.86,1.67], z: [0,3.15], material: glass}
+  - box: {rect: [9.5,1.63,9.64,5.91], z: [-0.48,3.12], material: glass}
+  - box: {rect: [9.51,1.62,11.08,5.99], z: [3.03,3.19], material: metal}
+  - row:
+      n: 5
+      from: [9.68,1.64]
+      to: [9.68,5.9]
+      parts:
+        - box: {rect: [-0.07,-0.05,0.07,0.05], z: [-0.32,3.1], material: metal}
+  - box: {rect: [9.58,1.61,9.76,5.91], z: [2.34,2.45], material: metal}
+  - box: {rect: [10.86,-0.81,11.01,6.03], z: [3.29,14.4], material: glass}
+  - row:
+      n: 6
+      from: [11,-0.79]
+      to: [11,5.92]
+      parts:
+        - box: {rect: [-0.07,-0.043,0.08,0.043], z: [3.15,14.65], material: metal}
+  - box: {rect: [10.89,-0.85,11.12,6.08], z: [5.31,5.45], material: metal}
+  - box: {rect: [10.89,-0.85,11.12,6.08], z: [8.14,8.28], material: metal}
+  - box: {rect: [10.89,-0.85,11.12,6.08], z: [11.01,11.15], material: metal}
+  - box: {rect: [10.85,-0.85,11.14,6.08], z: [14.37,14.65], material: metal}
+  # The terracotta panels stop either side of two strips of glass.
+  - box: {rect: [12.42,7,12.5,8.56], z: [3.16,20.18], material: glass}
+  - box: {rect: [12.42,9.28,12.5,11.26], z: [3.16,20.18], material: glass}
+  - box: {rect: [12.38,9.26,12.58,17.13], z: [-0.37,3.15], material: red}
+  - box: {rect: [7.03,17.06,12.48,17.19], z: [-0.36,3.16], material: red}
+  - box: {rect: [6.65,13.35,7.06,15.46], z: [-0.39,23.14], material: glass}
+  - row:
+      n: 4
+      from: [12.58,11.31]
+      to: [12.58,17.15]
+      parts:
+        - box: {rect: [-0.055,-0.033,0.045,0.033], z: [0.04,23.31], material: metal}
+  - row:
+      n: 4
+      from: [7.05,17.2]
+      to: [12.56,17.2]
+      parts:
+        - box: {rect: [-0.034,-0.06,0.034,0.035], z: [0.02,23.32], material: metal}
+  - row:
+      n: 2
+      from: [12.57,6.12]
+      to: [12.57,6.97]
+      parts:
+        - box: {rect: [-0.05,-0.038,0.05,0.038], z: [3.11,23.23], material: metal}
+  - row:
+      n: 2
+      from: [12.56,8.57]
+      to: [12.56,9.26]
+      parts:
+        - box: {rect: [-0.07,-0.04,0.04,0.04], z: [3.11,23.23], material: metal}
+  - box: {rect: [11.39,6.04,12.57,7.03], z: [0.07,3.15], material: red}
+  - box: {rect: [12.39,7.05,12.47,9.26], z: [-0.45,3.08], material: glass}
+  - row:
+      n: 3
+      from: [12.51,7.06]
+      to: [12.51,9.24]
+      parts:
+        - box: {rect: [-0.06,-0.04,0.06,0.04], z: [-0.39,3.15], material: metal}
+  - box: {rect: [12.46, 6.05, 12.65, 17.24], z: [3.085,3.215], material: metal}
+  - box: {rect: [6.91, 17.13, 12.56, 17.28], z: [3.085,3.215], material: metal}
+  - box: {rect: [6.58, 13.43, 7.05, 17.24], z: [3.085,3.215], material: metal}
+  - box: {rect: [6.92, 5.98, 12.56, 6.14], z: [3.085,3.215], material: metal}
+  - box: {rect: [12.46, 6.05, 12.65, 17.24], z: [5.935,6.065], material: metal}
+  - box: {rect: [6.91, 17.13, 12.56, 17.28], z: [5.935,6.065], material: metal}
+  - box: {rect: [6.58, 13.43, 7.05, 17.24], z: [5.935,6.065], material: metal}
+  - box: {rect: [6.92, 5.98, 12.56, 6.14], z: [5.935,6.065], material: metal}
+  - box: {rect: [12.46, 6.05, 12.65, 17.24], z: [8.785,8.915], material: metal}
+  - box: {rect: [6.91, 17.13, 12.56, 17.28], z: [8.785,8.915], material: metal}
+  - box: {rect: [6.58, 13.43, 7.05, 17.24], z: [8.785,8.915], material: metal}
+  - box: {rect: [6.92, 5.98, 12.56, 6.14], z: [8.785,8.915], material: metal}
+  - box: {rect: [12.46, 6.05, 12.65, 17.24], z: [11.635,11.765], material: metal}
+  - box: {rect: [6.91, 17.13, 12.56, 17.28], z: [11.635,11.765], material: metal}
+  - box: {rect: [6.58, 13.43, 7.05, 17.24], z: [11.635,11.765], material: metal}
+  - box: {rect: [6.92, 5.98, 12.56, 6.14], z: [11.635,11.765], material: metal}
+  - box: {rect: [12.46, 6.05, 12.65, 17.24], z: [14.485,14.615], material: metal}
+  - box: {rect: [6.91, 17.13, 12.56, 17.28], z: [14.485,14.615], material: metal}
+  - box: {rect: [6.58, 13.43, 7.05, 17.24], z: [14.485,14.615], material: metal}
+  - box: {rect: [6.92, 5.98, 12.56, 6.14], z: [14.485,14.615], material: metal}
+  - box: {rect: [12.46, 6.05, 12.65, 17.24], z: [17.335,17.465], material: metal}
+  - box: {rect: [6.91, 17.13, 12.56, 17.28], z: [17.335,17.465], material: metal}
+  - box: {rect: [6.58, 13.43, 7.05, 17.24], z: [17.335,17.465], material: metal}
+  - box: {rect: [6.92, 5.98, 12.56, 6.14], z: [17.335,17.465], material: metal}
+  - box: {rect: [12.46, 6.05, 12.65, 17.24], z: [20.185,20.315], material: metal}
+  - box: {rect: [6.91, 17.13, 12.56, 17.28], z: [20.185,20.315], material: metal}
+  - box: {rect: [6.58, 13.43, 7.05, 17.24], z: [20.185,20.315], material: metal}
+  - box: {rect: [6.92, 5.98, 12.56, 6.14], z: [20.185,20.315], material: metal}
+  - box: {rect: [12.46, 11.26, 12.65, 17.24], z: [23.035,23.165], material: metal}
+  - box: {rect: [6.91, 17.13, 12.56, 17.28], z: [23.035,23.165], material: metal}
+  - box: {rect: [6.58, 13.43, 7.05, 17.24], z: [23.035,23.165], material: metal}
+  - box: {rect: [6.92, 5.98, 12.56, 6.14], z: [23.035,23.165], material: metal}
+  # Five school bays. A smaller opening in the rusticated base,
+  # three lights to each classroom, shallow segmental heads above.
+  - box: {rect: [11,-20.95,11.41,-0.87], z: [0,5.92], material: pale}
+  - box: {rect: [11,-20.95,11.37,-0.87], z: [5.92,14.95], material: red}
+  - box: {rect: [10.99,-21.52,11.7,-0.82], z: [5.62,5.96], material: pale}
+  - box: {rect: [11.29,-21.5,11.58,-0.81], z: [9.28,9.49], material: pale}
+  - box: {rect: [11.09,-21.56,11.78,-0.79], z: [14.57,14.86], material: pale}
+  - box: {rect: [10.99,-21.59,11.94,-0.78], z: [14.86,15.16], material: roof}
+  - row:
+      n: 5
+      from: [11.4,-19.31]
+      to: [11.4,-3.02]
+      parts:
+        - box: {rect: [-0.08,-1.02,0.07,1.02], z: [2.83,5.11], material: glass}
+        - box: {rect: [-0.04,-1.12,0.17,1.12], z: [2.75,2.94]}
+        - ribbon: {across: true, a: [-0.04,0.16], along: [[-1.11,4.89],[0,5.23],[1.11,4.89]], curve: true, every: 0.3, dz: [-0.18,0.12]}
+        - box: {rect: [-0.12,-1.35,0.05,1.35], z: [6.36,8.97], material: glass}
+        - box: {rect: [-0.12,-1.35,0.05,1.35], z: [9.96,12.09], material: glass}
+        - box: {rect: [-0.12,-1.35,0.05,1.35], z: [12.49,14.1], material: glass}
+        - box: {rect: [-0.07,-1.49,0.21,1.49], z: [6.19,6.43], material: pale}
+        - box: {rect: [-0.07,-1.49,0.19,1.49], z: [8.88,9.07], material: pale}
+        - box: {rect: [-0.07,-1.49,0.19,1.49], z: [9.83,10.06], material: pale}
+        - box: {rect: [-0.07,-1.49,0.19,1.49], z: [12.08,12.5], material: pale}
+        - ribbon: {across: true, a: [-0.08,0.19], along: [[-1.5,13.88],[0,14.36],[1.5,13.88]], every: 0.37, curve: true, dz: [-0.23,0.07], material: pale}
+        - row:
+            n: 4
+            from: [0,-1.37]
+            to: [0,1.37]
+            parts:
+              - box: {rect: [-0.05,-0.072,0.12,0.072], z: [6.42,8.96], material: pale}
+              - box: {rect: [-0.05,-0.072,0.12,0.072], z: [9.94,14.01], material: pale}
+        - row:
+            n: 3
+            from: [0,-0.93]
+            to: [0,0.93]
+            parts:
+              - box: {rect: [0.03,-0.04,0.12,0.04], z: [2.92,4.98], material: pale}
+              - box: {rect: [0.02,-0.31,0.13,0.31], z: [9.51,9.78], material: roof}
+  - row:
+      n: 2
+      from: [11.36,-20.75]
+      to: [11.36,-1.1]
+      parts:
+        - box: {rect: [-0.07,-0.21,0.16,0.21], z: [0,14.71], material: pale}
+  # Three bays on Saint-Merri. Low attic lights and a central stone door surround.
+  - box: {rect: [-3.34,12.48,6.86,12.89], z: [0,16.12], material: red}
+  - box: {rect: [-3.36,12.52,6.86,13.00], z: [0,1.75], material: roof}
+  - box: {rect: [-3.36,12.68,6.64,13.04], z: [5.17,5.37], material: pale}
+  - box: {rect: [-3.36,12.68,6.64,13.04], z: [12.65,12.97], material: pale}
+  - box: {rect: [-3.36,12.68,6.64,13.18], z: [15.92,16.27], material: roof}
+  - row:
+      n: 3
+      from: [-1.4,12.85]
+      to: [4.67,12.85]
+      parts:
+        - box: {rect: [-1.03,-0.1,1.03,0.08], z: [0.04,4.7], material: metal}
+        - box: {rect: [-0.89,0.06,0.89,0.13], z: [1.73,4.51], material: glass}
+        - box: {rect: [-0.055,0.1,0.055,0.19], z: [0.17,4.56], material: metal}
+        - box: {rect: [-1.06,0.03,1.06,0.17], z: [3.84,4.02], material: metal}
+        - box: {rect: [-1.12,-0.07,1.12,0.06], z: [6.82,8.99], material: glass}
+        - box: {rect: [-1.12,-0.07,1.12,0.06], z: [10.38,12.28], material: glass}
+        - box: {rect: [-0.69,-0.07,0.69,0.06], z: [13.47,15.12], material: glass}
+        - box: {rect: [-1.23,-0.05,1.23,0.2], z: [6.66,6.91], material: pale}
+        - box: {rect: [-1.23,-0.05,1.23,0.2], z: [8.87,9.08], material: pale}
+        - box: {rect: [-1.23,-0.05,1.23,0.2], z: [10.26,10.46], material: pale}
+        - box: {rect: [-1.23,-0.05,1.23,0.2], z: [12.24,12.41], material: pale}
+        - box: {rect: [-0.8,-0.05,0.8,0.18], z: [15.08,15.25], material: pale}
+        - box: {rect: [-0.05,-0.05,0.05,0.13], z: [13.47,15.1], material: pale}
+        - row:
+            n: 4
+            from: [-1.13,0]
+            to: [1.13,0]
+            parts:
+              - box: {rect: [-0.065,-0.05,0.065,0.15], z: [6.83,8.98], material: pale}
+              - box: {rect: [-0.065,-0.05,0.065,0.15], z: [10.34,12.36], material: pale}
+  - box: {rect: [0.36,12.86,2.91,13.22], z: [4.67,5.54], material: pale}
+  - box: {rect: [0.93,12.86,2.34,13.05], z: [5.65,6.48], material: pale}
+  # The open steel frame over the tower. Exhaust elbows rise from the skylights.
+  - row:
+      n: 2
+      from: [10.51,0]
+      to: [11.35,0]
+      parts:
+        - limb: {from: [0,7.09,23.16], to: [0,7.09,25.58], r: 0.065, material: metal}
+        - limb: {from: [0,8.98,23.16], to: [0,8.98,25.58], r: 0.065, material: metal}
+        - limb: {from: [0,7.09,25.58], to: [0,8.98,25.58], r: 0.065, material: metal}
+        - limb: {from: [0,7.09,23.25], to: [0,8.98,25.58], r: 0.052, material: metal}
+  - row:
+      n: 4
+      from: [14.06,-4.55]
+      to: [14.06,-0.29]
+      parts:
+        - spindle: {sides: 12, profile: [[-0.65,0.63],[3.32,0.63],[3.83,0.51],[4.19,0.21]], material: pale}
+        - limb: {from: [0,0,3.44], to: [0.41,0,3.91], r: 0.63, sides: 12, material: pale}
+        - limb: {from: [0.41,0,3.91], to: [0.94,0,3.91], r: 0.63, sides: 12, material: pale}
+        - limb: {from: [0.93,0,3.91], to: [0.97,0,3.91], r: 0.53, sides: 12, material: metal}
+  - row:
+      n: 4
+      from: [14.06,-26.91]
+      to: [14.06,-21.59]
+      parts:
+        - spindle: {sides: 12, profile: [[-0.68,0.8],[8.46,0.8],[9.09,0.61],[9.62,0.22]], material: pale}
+        - limb: {from: [0,0,8.53], to: [0.52,0,9.22], r: 0.8, sides: 12, material: pale}
+        - limb: {from: [0.52,0,9.22], to: [1.12,0,9.22], r: 0.8, sides: 12, material: pale}
+        - limb: {from: [1.11,0,9.22], to: [1.16,0,9.22], r: 0.68, sides: 12, material: metal}
+
+  # A slit of glass at the north-west corner, with exposed stair landings.
+  - box: {rect: [6.91,15.29,8.48,17.26], z: [3.19,23.14], material: glass}
+  - row:
+      n: 2
+      from: [7,17.27]
+      to: [8.44,17.27]
+      parts:
+        - box: {rect: [-0.043,-0.05,0.043,0.05], z: [3.1,23.22], material: metal}

@@ -1,0 +1,349 @@
+# Maison Européenne de la Photographie, 5–7 rue de Fourcy. Hôtel Hénault
+# de Cantobre, attributed to Edme Fourier, 1706–07. Yves Lion's extension
+# and conversion, 1991–96. The garden faces the rue de Fourcy.
+#
+# IGN LiDAR above 36.35 m. Old house on the skew, about 21 m on rue
+# François-Miron. Balcony at 5.65, upper cornice 15.5, main ridge 23.
+# Long narrow tops at 23.7–23.9 cross the roof. Eaves on Fourcy drop
+# from 13.6 to 12.5. Garden return 21.5 m long, strings near 5.6 and
+# 10.9, eaves 15.15, roof break near 17.9, high edge about 22.4 and
+# three transverse stacks at 23.3. Flat roof of new wing 12.2, raised
+# centre 13.6. Thin street shelter about 13 m long. IGN party boundaries.
+#
+# MEP, Les coulisses de la MEP, dates the house to 1706. French Wikipedia,
+# Hôtel du Président Hénault, gives Fourier and 1707. Mérimée PA00086313
+# for the protected street front, ironwork and balcony. Ateliers Lion
+# associés, Maison Européenne de la Photographie – Paris IV, for the dates,
+# extension and garden. Panoramax, CC BY-SA 4.0, reference only:
+# 1dd5ac80-ebb4-40ea-ae2d-055abce8486b.jpg for the pale panelled wing,
+# glass joint, tall old windows and fence on a stone base. The dark cap
+# to the long wall is also seen in 85e1bb3f-3a74-4b20-b88a-ace7d8ac358f.jpg.
+#
+# No clear street picture of the François-Miron front on disk. Bay and
+# dormer counts, gate, door, window sections, ironwork, the roof well
+# and the use of the long stacks are estimates. The entrance follows the
+# mapped footway. The shelter is raised from about 2.2 to 2.8 to clear
+# it. The garden path remains at grade, with no separate exterior steps.
+match: Maison Européenne de la Photographie
+replace: true
+origin: [652973.53, 6861861.55]
+axis_deg: -33.54
+ground: 36.35
+stone: cream
+lit: false
+parts:
+  # House on François-Miron, with the bend on Fourcy and the little roof well.
+  - box: {ring: [[-8.29,11.95],[-5,12.0],[-4.87,15.65],[12.32,15.86],[11.11,37.22],[-8.5,29.8],[-8.3,27.2],[-9.18,25.15]], z: [0,14.28]}
+  - box: {ring: [[-8.7,15.45],[12.38,15.62],[12.18,18.1],[-8.83,18.1]], z: [14.27,16.49], roof: taper, cap: [[-8.7,18.1],[12.18,18.1],[12.18,18.1],[-8.7,18.1]], top: 19.7, roof_material: roof}
+  - box: {ring: [[-8.85,18.08],[4.61,18.08],[4.25,23.08],[-9.13,22.63]], z: [14.27,19.36], roof: taper, cap: [[-9.13,22.63],[4.25,23.08],[4.25,23.08],[-9.13,22.63]], top: 23, material: roof}
+  - box: {ring: [[-9.14,22.51],[4.27,22.91],[3.22,34.45],[-8.54,29.87]], z: [14.27,15.84], roof: taper, cap: [[-9.14,22.51],[4.27,22.91],[4.27,22.91],[-9.14,22.51]], top: 23, material: roof}
+  - box: {ring: [[4.56,18],[12.2,18],[11.68,26.8],[6.77,26.8],[6.93,20.94],[4.4,20.94]], z: [14.27,15.91], material: roof}
+  - box: {rect: [4.51,18.1,10.92,20.97], z: [15.91,17.06], roof: taper, cap_rect: [4.51,18.1,4.51,20.97], top: 20.86, material: roof}
+  - box: {rect: [6.28,20.89,10.3,26.8], z: [15.91,15.97], roof: taper, cap_rect: [7.16,20.89,7.16,26.8], top: 18.88, material: roof}
+  - box: {ring: [[3.98,25.53],[6.98,25.53],[6.98,26.74],[11.77,26.74],[11.12,37.26],[3.2,34.42]], z: [14.27,14.82], material: roof}
+  - box: {ring: [[3.91,25.5],[8.49,26.72],[8.33,36.03],[3.19,34.46]], z: [14.82,16.07], roof: taper, cap: [[3.91,29.8],[8.49,29.8],[8.49,29.8],[3.91,29.8]], top: 19.39, material: roof}
+  # The return of the old house, with a steep foot to the slate.
+  - box: {ring: [[-11.21,-5.52],[-4.18,-5.75],[-4.84,15.74],[-8.59,15.74],[-8.29,11.85],[-12.32,11.74]], z: [0,15.15]}
+  - box: {ring: [[-11.34,-5.75],[-4.18,-5.75],[-4.84,15.74],[-8.76,15.74],[-8.38,11.96],[-12.38,11.8]], z: [15.15,15.15], roof: taper, cap: [[-11.34,-5.75],[-5.28,-5.75],[-5.86,15.74],[-8.76,15.74],[-8.38,11.96],[-12.38,11.8]], top: 17.93, material: roof}
+  - box: {ring: [[-11.34,-5.75],[-5.28,-5.75],[-5.78,11.97],[-12.28,11.97]], z: [17.93,17.93], roof: taper, cap: [[-11.34,-5.75],[-11.34,-5.75],[-12.28,11.97],[-12.28,11.97]], top: 22.46, material: roof}
+  # Lion's wing, the glass joint and the raised roof set back on it.
+  - box: {ring: [[-11.63,-25.23],[-5.93,-25.23],[-5.93,-21.65],[-3.34,-21.65],[-4.02,-7.18],[-4.57,-7.18],[-4.57,-8.82],[-6.71,-8.82],[-6.71,-7.18],[-10.42,-7.18]], z: [0,12.21], roof_material: roof}
+  - box: {ring: [[-10.41,-7.19],[-6.74,-7.19],[-6.74,-5.53],[-10.25,-5.53]], z: [0,12.15], walls: curtain, roof_material: glass}
+  - box: {ring: [[-9.2,-21.54],[-3.34,-21.54],[-4.01,-7.23],[-9.75,-7.23]], z: [12.2,13.57], material: roof}
+  - box: {rect: [-10.66,-12.66,-9.4,-7.26], z: [12.2,13.87], material: roof}
+  - box: {ring: [[9,-20.6],[10.4,-20.54],[9.81,-7.43],[8.33,-7.5]], z: [2.66,2.79], material: metal}
+  # Long, narrow stacks crossing the two roofs. Their tops stand nearly level.
+  - box: {ring: [[-9.17,12.58],[-7.51,12.58],[-7.86,26.06],[-9.69,26.06]], z: [17.64,23.73], roof_material: roof}
+  - box: {ring: [[-0.8,17.86],[-0.06,17.86],[-0.62,29.32],[-1.46,29.32]], z: [17.54,23.71], roof_material: roof}
+  - box: {ring: [[3.05,18.4],[3.92,18.4],[3.54,29.92],[2.53,29.92]], z: [17.4,23.86], roof_material: roof}
+  - box: {ring: [[7.92,28.28],[9.15,28.28],[8.49,35.63],[7.41,35.63]], z: [14.69,20.18], roof_material: roof}
+  - box: {rect: [8.57,18.53,9.39,21.5], z: [16.28,21.56], roof_material: roof}
+  - box: {rect: [4.34,19.77,8.7,22.37], z: [16.28,20.54], material: roof}
+  - box: {rect: [-11.42,-5.77,-7.08,-4.65], z: [17.92,23.24], roof_material: roof}
+  - box: {rect: [-11.52,-2.94,-7.02,-2.04], z: [17.92,23.25], roof_material: roof}
+  - box: {rect: [-11.76,2.58,-7.02,3.93], z: [17.92,23.29], roof_material: roof}
+  - box: {ring: [[-8.38,11.94],[-5.75,11.94],[-5.85,15.72],[-8.76,15.72]], z: [17.91,17.93], roof: taper, cap: [[-8.38,11.94],[-8.38,11.94],[-8.76,15.72],[-8.76,15.72]], top: 19.67, material: roof}
+
+  # Fold in the roof behind the stacks, two small roof terraces and a curb.
+  - box: {ring: [[-0.7,22.25],[3.28,22.25],[2.86,30.27],[-0.96,28.96]], z: [18.16,19.63], roof: taper, cap: [[-0.7,23.91],[3.28,23.91],[3.28,23.91],[-0.7,23.91]], top: 22.87, material: roof}
+  - box: {ring: [[-11.42,-5.76],[-10.87,-5.76],[-11.39,11.78],[-12.28,11.78]], z: [18.03,22.93], roof_material: roof}
+  - box: {ring: [[-10.91,-12.75],[-10.34,-12.75],[-10.16,-5.77],[-10.26,-5.77]], z: [0,15.39], roof_material: roof}
+  - box: {rect: [6.19,22.31,8.93,26.74], z: [16.25,18.41], material: roof}
+  - box: {rect: [3.84,24.69,6.33,26.19], z: [14.28,18.1], material: roof}
+  - box: {rect: [4.06,22.24,4.76,24.79], z: [14.27,19.1], material: roof}
+  # Seven bays facing the entrance garden, on the line of the long return.
+  - group:
+      about_deg: 1.76
+      parts:
+        - box: {rect: [-4.57,-5.61,-4.15,15.89], z: [5.43,5.69]}
+        - box: {rect: [-4.57,-5.61,-4.19,15.89], z: [10.78,11]}
+        - box: {rect: [-4.57,-5.61,-4.14,15.89], z: [14.61,14.88]}
+        - box: {rect: [-4.57,-5.61,-4.02,15.89], z: [14.88,15.16]}
+        - row:
+            n: 7
+            from: [-4.35,-4.05]
+            to: [-4.35,14.17]
+            parts:
+              - box: {rect: [-0.19,-0.74,0.055,0.74], z: [2.56,5.04], material: glass}
+              - box: {rect: [-0.12,-0.86,0.19,0.86], z: [2.41,2.60], material: pale}
+              - box: {rect: [0.03,-0.038,0.12,0.038], z: [2.56,5.04], material: pale}
+              - box: {rect: [0.04,-0.74,0.13,0.74], z: [4.22,4.30], material: pale}
+              - box: {rect: [-0.19,-0.81,0.055,0.81], z: [6.16,10.22], material: glass}
+              - box: {rect: [-0.12,-0.93,0.19,0.93], z: [6.01,6.20], material: pale}
+              - box: {rect: [0.03,-0.038,0.12,0.038], z: [6.16,10.22], material: pale}
+              - box: {rect: [0.04,-0.81,0.13,0.81], z: [9.40,9.48], material: pale}
+              - box: {rect: [-0.13,-0.95,0.16,0.95], z: [10.22,10.38]}
+              - box: {rect: [0.03,-0.81,0.21,0.81], z: [6.71,6.78], material: metal}
+              - box: {rect: [-0.19,-0.71,0.055,0.71], z: [11.45,14.01], material: glass}
+              - box: {rect: [-0.12,-0.83,0.19,0.83], z: [11.30,11.49], material: pale}
+              - box: {rect: [0.03,-0.038,0.12,0.038], z: [11.45,14.01], material: pale}
+              - box: {rect: [0.04,-0.71,0.13,0.71], z: [13.19,13.27], material: pale}
+  # The second face on the garden.
+  - group:
+      about_deg: -89.3
+      parts:
+        - box: {rect: [-15.93,-4.52,-15.51,12.5], z: [5.43,5.69]}
+        - box: {rect: [-15.93,-4.52,-15.55,12.5], z: [10.78,11]}
+        - box: {rect: [-15.93,-4.52,-15.50,12.5], z: [14.61,14.88]}
+        - box: {rect: [-15.93,-4.52,-15.38,12.5], z: [14.88,15.16]}
+        - row:
+            n: 5
+            from: [-15.71,-2.61]
+            to: [-15.71,10.4]
+            parts:
+              - box: {rect: [-0.19,-0.74,0.055,0.74], z: [2.56,5.04], material: glass}
+              - box: {rect: [-0.12,-0.86,0.19,0.86], z: [2.41,2.60], material: pale}
+              - box: {rect: [0.03,-0.038,0.12,0.038], z: [2.56,5.04], material: pale}
+              - box: {rect: [0.04,-0.74,0.13,0.74], z: [4.22,4.30], material: pale}
+              - box: {rect: [-0.19,-0.81,0.055,0.81], z: [6.16,10.22], material: glass}
+              - box: {rect: [-0.12,-0.93,0.19,0.93], z: [6.01,6.20], material: pale}
+              - box: {rect: [0.03,-0.038,0.12,0.038], z: [6.16,10.22], material: pale}
+              - box: {rect: [0.04,-0.81,0.13,0.81], z: [9.40,9.48], material: pale}
+              - box: {rect: [-0.13,-0.95,0.16,0.95], z: [10.22,10.38]}
+              - box: {rect: [0.03,-0.81,0.21,0.81], z: [6.71,6.78], material: metal}
+              - box: {rect: [-0.19,-0.71,0.055,0.71], z: [11.45,14.01], material: glass}
+              - box: {rect: [-0.12,-0.83,0.19,0.83], z: [11.30,11.49], material: pale}
+              - box: {rect: [0.03,-0.038,0.12,0.038], z: [11.45,14.01], material: pale}
+              - box: {rect: [0.04,-0.71,0.13,0.71], z: [13.19,13.27], material: pale}
+  # The two lower eaves on rue de Fourcy.
+  - group:
+      about_deg: 3.25
+      parts:
+        - box: {rect: [12.98,15.22,13.36,25.95], z: [4.56,4.81]}
+        - box: {rect: [12.98,15.22,13.35,25.95], z: [9.74,9.95]}
+        - box: {rect: [12.98,15.22,13.46,25.95], z: [13.33,13.61]}
+        - row:
+            n: 3
+            from: [13.2,17.29]
+            to: [13.2,23.96]
+            parts:
+              - box: {rect: [-0.19,-0.68,0.055,0.68], z: [0.65,4.27], material: glass}
+              - box: {rect: [-0.12,-0.80,0.19,0.80], z: [0.50,0.69], material: pale}
+              - box: {rect: [0.03,-0.038,0.12,0.038], z: [0.65,4.27], material: pale}
+              - box: {rect: [0.04,-0.68,0.13,0.68], z: [3.45,3.53], material: pale}
+              - box: {rect: [-0.19,-0.74,0.055,0.74], z: [5.37,9.43], material: glass}
+              - box: {rect: [-0.12,-0.86,0.19,0.86], z: [5.22,5.41], material: pale}
+              - box: {rect: [0.03,-0.038,0.12,0.038], z: [5.37,9.43], material: pale}
+              - box: {rect: [0.04,-0.74,0.13,0.74], z: [8.61,8.69], material: pale}
+              - box: {rect: [-0.13,-0.88,0.16,0.88], z: [9.43,9.59]}
+              - box: {rect: [0.03,-0.74,0.21,0.74], z: [5.92,5.99], material: metal}
+              - box: {rect: [-0.19,-0.66,0.055,0.66], z: [10.27,12.89], material: glass}
+              - box: {rect: [-0.12,-0.78,0.19,0.78], z: [10.12,10.31], material: pale}
+              - box: {rect: [0.03,-0.038,0.12,0.038], z: [10.27,12.89], material: pale}
+              - box: {rect: [0.04,-0.66,0.13,0.66], z: [12.07,12.15], material: pale}
+  # Corner range, its string courses lower again.
+  - group:
+      about_deg: 3.25
+      parts:
+        - box: {rect: [12.98,25.95,13.37,36.44], z: [2.91,3.15]}
+        - box: {rect: [12.98,25.95,13.34,36.44], z: [6.58,6.78]}
+        - box: {rect: [12.98,25.95,13.43,36.44], z: [12.21,12.51]}
+        - row:
+            n: 3
+            from: [13.2,27.83]
+            to: [13.2,34.49]
+            parts:
+              - box: {rect: [-0.19,-0.66,0.055,0.66], z: [0.26,2.79], material: glass}
+              - box: {rect: [-0.12,-0.78,0.19,0.78], z: [0.11,0.30], material: pale}
+              - box: {rect: [0.03,-0.038,0.12,0.038], z: [0.26,2.79], material: pale}
+              - box: {rect: [0.04,-0.66,0.13,0.66], z: [1.97,2.05], material: pale}
+              - box: {rect: [-0.19,-0.72,0.055,0.72], z: [3.41,6.17], material: glass}
+              - box: {rect: [-0.12,-0.84,0.19,0.84], z: [3.26,3.45], material: pale}
+              - box: {rect: [0.03,-0.038,0.12,0.038], z: [3.41,6.17], material: pale}
+              - box: {rect: [0.04,-0.72,0.13,0.72], z: [5.35,5.43], material: pale}
+              - box: {rect: [-0.13,-0.86,0.16,0.86], z: [6.17,6.33]}
+              - box: {rect: [0.03,-0.72,0.21,0.72], z: [3.96,4.03], material: metal}
+              - box: {rect: [-0.19,-0.68,0.055,0.68], z: [7.22,9.52], material: glass}
+              - box: {rect: [-0.12,-0.80,0.19,0.80], z: [7.07,7.26], material: pale}
+              - box: {rect: [0.03,-0.038,0.12,0.038], z: [7.22,9.52], material: pale}
+              - box: {rect: [0.04,-0.68,0.13,0.68], z: [8.70,8.78], material: pale}
+              - box: {rect: [-0.19,-0.58,0.055,0.58], z: [10.28,11.86], material: glass}
+              - box: {rect: [-0.12,-0.70,0.19,0.70], z: [10.13,10.32], material: pale}
+              - box: {rect: [0.03,-0.038,0.12,0.038], z: [10.28,11.86], material: pale}
+              - box: {rect: [0.04,-0.58,0.13,0.58], z: [11.04,11.12], material: pale}
+  # François-Miron. Two floors over the carriage door and basement lights.
+  - group:
+      about_deg: 111.05
+      parts:
+        - box: {rect: [30.63,-17,31.06,-2.91], z: [5.4,5.64]}
+        - box: {rect: [30.63,-17,30.98,-2.91], z: [10.59,10.86]}
+        - box: {rect: [30.63,-17,31.04,-2.91], z: [15.03,15.29]}
+        - box: {rect: [30.63,-17,31.14,-2.91], z: [15.29,15.55]}
+        - row:
+            n: 5
+            from: [30.85,-15.41]
+            to: [30.85,-4.42]
+            parts:
+              - box: {rect: [-0.19,-0.84,0.055,0.84], z: [5.82,10.11], material: glass}
+              - box: {rect: [-0.12,-0.96,0.19,0.96], z: [5.67,5.86], material: pale}
+              - box: {rect: [0.03,-0.038,0.12,0.038], z: [5.82,10.11], material: pale}
+              - box: {rect: [0.04,-0.84,0.13,0.84], z: [9.29,9.37], material: pale}
+              - box: {rect: [-0.19,-0.73,0.055,0.73], z: [11.14,14.44], material: glass}
+              - box: {rect: [-0.12,-0.85,0.19,0.85], z: [10.99,11.18], material: pale}
+              - box: {rect: [0.03,-0.038,0.12,0.038], z: [11.14,14.44], material: pale}
+              - box: {rect: [0.04,-0.73,0.13,0.73], z: [13.62,13.70], material: pale}
+              - box: {rect: [-0.13,-0.87,0.16,0.87], z: [14.44,14.60]}
+  # The short length turning the corner.
+  - group:
+      about_deg: 111.05
+      parts:
+        - box: {rect: [30.60,-23.65,31.00,-17], z: [2.81,3.09]}
+        - box: {rect: [30.60,-23.65,30.95,-17], z: [6.68,6.87]}
+        - box: {rect: [30.60,-23.65,31.06,-17], z: [12.31,12.6]}
+        - row:
+            n: 2
+            from: [30.82,-22]
+            to: [30.82,-18.68]
+            parts:
+              - box: {rect: [-0.19,-0.71,0.055,0.71], z: [0.07,2.58], material: glass}
+              - box: {rect: [-0.12,-0.83,0.19,0.83], z: [-0.08,0.11], material: pale}
+              - box: {rect: [0.03,-0.038,0.12,0.038], z: [0.07,2.58], material: pale}
+              - box: {rect: [0.04,-0.71,0.13,0.71], z: [1.76,1.84], material: pale}
+              - box: {rect: [-0.19,-0.76,0.055,0.76], z: [3.51,6.48], material: glass}
+              - box: {rect: [-0.12,-0.88,0.19,0.88], z: [3.36,3.55], material: pale}
+              - box: {rect: [0.03,-0.038,0.12,0.038], z: [3.51,6.48], material: pale}
+              - box: {rect: [0.04,-0.76,0.13,0.76], z: [5.66,5.74], material: pale}
+              - box: {rect: [-0.13,-0.90,0.16,0.90], z: [6.48,6.64]}
+              - box: {rect: [-0.19,-0.72,0.055,0.72], z: [7.2,9.8], material: glass}
+              - box: {rect: [-0.12,-0.84,0.19,0.84], z: [7.05,7.24], material: pale}
+              - box: {rect: [0.03,-0.038,0.12,0.038], z: [7.2,9.8], material: pale}
+              - box: {rect: [0.04,-0.72,0.13,0.72], z: [8.98,9.06], material: pale}
+              - box: {rect: [-0.19,-0.65,0.055,0.65], z: [10.4,11.98], material: glass}
+              - box: {rect: [-0.12,-0.77,0.19,0.77], z: [10.25,10.44], material: pale}
+              - box: {rect: [0.03,-0.038,0.12,0.038], z: [10.4,11.98], material: pale}
+              - box: {rect: [0.04,-0.65,0.13,0.65], z: [11.16,11.24], material: pale}
+  # Door frame and plain arched tympanum. The ironwork is reduced to bars.
+  - group:
+      about_deg: 111.05
+      parts:
+        - box: {rect: [30.74,-11.55,30.97,-8.25], z: [-1.57,3.49], material: wood}
+        - box: {rect: [30.88,-9.96,31.04,-9.84], z: [-1.57,3.58], material: bronze}
+        - box: {rect: [30.83,-11.56,31.06,-8.24], z: [3.23,3.5], material: bronze}
+        - ribbon: {across: true, a: [30.69,30.97], along: [[-11.54,3.43],[-11.23,4.29],[-10.56,4.83],[-9.9,4.98],[-9.24,4.83],[-8.57,4.29],[-8.26,3.43]], curve: true, every: 0.21, dz: [-1.59,0], material: bronze}
+        - ribbon: {across: true, a: [30.72,31.16], along: [[-11.64,3.43],[-11.34,4.43],[-10.6,4.99],[-9.9,5.13],[-9.2,4.99],[-8.46,4.43],[-8.16,3.43]], curve: true, every: 0.21, dz: [-0.22,0.08], material: pale}
+        - row:
+            n: 2
+            from: [30.86,-11.73]
+            to: [30.86,-8.07]
+            parts:
+              - box: {rect: [-0.16,-0.19,0.31,0.19], z: [0,3.54], material: stone}
+              - box: {rect: [-0.14,-0.28,0.38,0.28], z: [3.21,3.51]}
+        - row:
+            n: 2
+            from: [30.87,-14.29]
+            to: [30.87,-5.49]
+            parts:
+              - box: {rect: [-0.19,-1.49,0.04,1.49], z: [-1.48,3.31], material: glass}
+              - box: {rect: [-0.13,-1.58,0.14,1.58], z: [3.24,3.49]}
+              - box: {rect: [0,-0.06,0.13,0.06], z: [-1.49,3.27], material: metal}
+              - box: {rect: [0,-1.47,0.13,1.47], z: [2.26,2.39], material: metal}
+        - box: {rect: [30.71,-12.16,31.98,-5.8], z: [5.36,5.67]}
+        - railing: {across: true, a: 31.91, along: [[-12.1,5.67],[-5.86,5.67]], height: 1.01, every: 0.78, material: bronze}
+        - row:
+            n: 2
+            from: [0,-12.1]
+            to: [0,-5.86]
+            parts:
+              - railing: {along: [[30.87,5.67],[31.91,5.67]], c: 0, height: 1.01, every: 0.52, material: bronze}
+        - row:
+            n: 4
+            from: [30.87,-11.96]
+            to: [30.87,-6]
+            parts:
+              - limb: {from: [0,0,4.69], to: [0.93,0,5.39], r: [0.13,0.2], sides: 6}
+        - box: {rect: [30.78,-16.52,31.39,-14.26], z: [5.45,5.65]}
+        - railing: {across: true, a: 31.33, along: [[-16.47,5.65],[-14.31,5.65]], every: 0.54, material: bronze}
+        - row:
+            n: 5
+            from: [30.07,-15.41]
+            to: [30.07,-4.42]
+            parts:
+              - box: {rect: [-1.18,-0.75,0.48,0.75], z: [15.39,17.39], roof: gable, top: 17.73, roof_material: roof}
+              - box: {rect: [0.43,-0.57,0.54,0.57], z: [15.75,17.2], material: glass}
+              - box: {rect: [0.48,-0.04,0.61,0.04], z: [15.71,17.22], material: pale}
+  # Lion's unpierced stone screen, framed by glazing and a deep roof edge.
+  - group:
+      about_deg: 2.69
+      parts:
+        - box: {rect: [-4.47,-21.45,-4.29,-7.06], z: [0.21,12.31], material: pale}
+        - box: {rect: [-4.48,-21.45,-4.25,-7.06], z: [0.2,0.58], material: roof}
+        - box: {rect: [-4.47,-21.45,-4.24,-7.06], z: [11.84,12.26], material: glass}
+        - box: {rect: [-4.66,-21.56,-3.96,-6.99], z: [12.26,12.49], material: roof}
+        - box: {rect: [-4.47,-21.44,-4.23,-7.09], z: [4.26,4.33]}
+        - box: {rect: [-4.47,-21.44,-4.23,-7.09], z: [8.14,8.21]}
+        - row:
+            n: 7
+            from: [-4.31,-21.41]
+            to: [-4.31,-7.12]
+            parts:
+              - box: {rect: [-0.06,-0.029,0.056,0.029], z: [0.54,11.87]}
+        - box: {rect: [-6.74,-7.06,-4.35,-6.95], z: [3.19,12.12], material: glass}
+        - row:
+            n: 3
+            from: [-6.54,-6.93]
+            to: [-4.37,-6.93]
+            parts:
+              - box: {rect: [-0.05,-0.08,0.05,0.07], z: [3.19,12.16], material: metal}
+  # Open between the railings and the end of the shelter, in line with the path.
+  - box: {ring: [[9.97,-20.56],[10.38,-20.54],[9.8,-7.45],[9.39,-7.47]], z: [0,2.67]}
+  - box: {ring: [[8.9,-20.56],[9.13,-20.55],[8.49,-7.49],[8.26,-7.5]], z: [2.44,2.67], material: metal}
+  - row:
+      n: 5
+      from: [9.07,-20.4]
+      to: [8.43,-7.64]
+      parts:
+        - limb: {from: [0,0,0.06], to: [0,0,2.66], r: 0.055, material: metal}
+        - limb: {from: [0,0,2.55], to: [1.09,0,2.55], r: 0.07, material: metal}
+  - group:
+      about_deg: 2.2
+      parts:
+        - box: {rect: [9.44,-4.47,9.89,15.27], z: [0,0.29]}
+        - box: {rect: [9.4,-4.47,9.94,15.27], z: [0.28,0.39], material: pale}
+        - box: {rect: [9.55,-4.47,9.77,15.27], z: [1.71,1.79], material: metal}
+        - box: {rect: [9.55,-4.47,9.77,15.27], z: [0.52,0.59], material: metal}
+        - row:
+            n: 73
+            from: [9.65,-4.41]
+            to: [9.65,15.17]
+            parts:
+              - box: {rect: [-0.034,-0.028,0.034,0.028], z: [0.34,1.92], material: metal}
+        - row:
+            n: 7
+            from: [9.64,-4.42]
+            to: [9.64,15.19]
+            parts:
+              - box: {rect: [-0.068,-0.065,0.068,0.065], z: [0.38,1.99], material: metal}
+  - box: {rect: [9.42,-7.61,9.98,-7.28], z: [0,2.77]}
+  - box: {rect: [9.65,-4.26,10.02,-3.9], z: [0,2.72]}
+  - box: {rect: [9.51,-7.31,9.98,-4.12], z: [2.66,2.8], material: metal}
+  # Recessed doors in the glass joint and canopy above the approach.
+  - box: {rect: [-6.82,-7.19,-6.57,-5.72], z: [0,3.09], material: glass}
+  - box: {rect: [-6.76,-7.23,-4.18,-5.58], z: [3.05,3.21], material: roof}
+  - box: {rect: [-6.71,-6.52,-6.52,-6.41], z: [0.04,2.97], material: metal}
+  - box: {rect: [-6.73,-7.17,-6.48,-5.74], z: [2.54,2.65], material: metal}
+
+  # The paved approach turns south under the end of the new wing.
+  - box: {rect: [-6.74,-8.85,-4.55,-7.16], z: [3.14,12.23], walls: curtain, roof_material: roof}
+  - box: {rect: [-6.7,-8.86,-4.58,-8.76], z: [0.09,3.15], material: glass}
+  - box: {rect: [-5.7,-8.79,-5.59,-8.71], z: [0.08,3.15], material: metal}
+  - box: {rect: [-6.71,-8.8,-4.56,-8.66], z: [2.67,2.77], material: metal}
