@@ -1,7 +1,7 @@
 // A design sheet: every design of a trade's shopfronts side by side, front-on, drawn by the viewer's own
 // facade shader on flat walls. Served by `vite` only (sheet.html is not part of the build); scripts/sheet.mjs
 // takes the pictures. ?trades or ?galleries for those sets, &arcade for a single 3.9 m bay.
-// ?mode=day|night|shut, ?cols=4, ?scale=56 (pixels a metre), ?bays=3, ?only=7.
+// ?mode=day|night|shut, ?cols=4, ?scale=56 (pixels a metre), ?bays=3, ?only=7, &ruler for a 10 cm grid with a heavier line every metre.
 import * as pc from 'playcanvas';
 import { FAR, Look, PAPER } from './look';
 
@@ -214,6 +214,18 @@ async function sheet() {
     el.style.left = `${(PAD + cx * TW) * scale}px`; el.style.width = `${TW * scale}px`; el.style.top = `${(H - y0 + 0.52) * scale}px`;
     el.innerHTML = `<b>${d + 1}. ${name}</b><span>${line}</span>`;
     labels.appendChild(el);
+    if (q.has('ruler')) {
+      const grid = document.createElement('div');
+      const lines = (step: number, colour: string) => ['right', 'top'].map(dir =>
+        `linear-gradient(to ${dir}, ${colour} 1px, transparent 1px) left bottom / ${step}px ${step}px`);
+      grid.style.position = 'absolute';
+      grid.style.left = `${(x0 + MARGIN) * scale}px`;
+      grid.style.top = `${(H - y0 - 3) * scale}px`;
+      grid.style.width = `${(U - 2 * MARGIN) * n / (n + 1) * scale}px`;
+      grid.style.height = `${3 * scale}px`;
+      grid.style.background = [...lines(scale, '#812b2b80'), ...lines(scale / 10, '#293a5a36')].join(',');
+      labels.appendChild(grid);
+    }
   });
   if (night) document.body.classList.add('night');
 

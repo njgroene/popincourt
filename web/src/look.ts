@@ -259,43 +259,45 @@ vec3 facing(float frame, vec3 c, vec2 p, float px) {
 vec4 baked(float stock, float x, float y, float seed, vec3 wood, float fine) {
     vec3 crust = vec3(0.90,0.54,0.20), flour = vec3(1.0,0.87,0.57), dark = vec3(0.31,0.20,0.18);
     if (y < 0.0) return vec4(y > -0.055 ? dark : y > -0.10 ? flour : wood * 0.82, 0.88);
-    float bin = floor(x / 0.74), u = mod(x,0.74) - 0.37;
-    if (stock == 2.0 && mod(bin,3.0) == 1.0) {
+    // Each 64 cm board holds a basket, a salver or two loaves abreast.
+    float bin = floor(x/0.64+0.5), u = x-bin*0.64;
+    bool centre = mod(bin,3.0)==0.0;
+    if (stock == 2.0 && centre) {
         // A cake on a raised salver, with a second tier and a crown of berries.
         float a = abs(u);
-        if (y<0.24 && a<0.035+max(0.0,0.15-y*1.6)) return vec4(flour,0.94);
-        if (abs(y-0.24)<0.028 && a<0.34) return vec4(dark,0.96);
-        if (y>0.26 && y<0.64 && a<(y<0.46 ? 0.28 : 0.17))
-            return vec4(mod(y-0.26,0.19)<0.048 ? crust : vec3(1.0,0.91,0.79),0.94);
-        if (length(vec2(a-0.074,y-0.65))<0.065) return vec4(vec3(0.77,0.12,0.18),0.96);
-    } else if (stock == 0.0 || (stock == 3.0 && mod(bin,3.0) == 1.0)) {
-        // Five scored sticks fan out from a woven hamper.
-        float pitch = 0.089 + 0.043*y, k = clamp(floor(u/pitch+0.5),-2.0,2.0);
-        float r = hash1(bin+seed,k), dx = u-k*pitch, h = 0.81 + 0.27*r - 0.06*abs(k);
-        if (y < 0.32 && abs(u) < 0.22+0.21*y) {
-            float weave = step(0.5,fract(u*9.0+floor(y*18.0)*0.5));
-            return vec4(y > 0.27 ? dark : mix(crust,dark,0.32+0.23*fine*weave),0.91);
+        if (y<0.24 && a<0.019+max(0.0,0.10-y*1.6)) return vec4(flour,0.94);
+        if (abs(y-0.24)<0.015 && a<0.16) return vec4(dark,0.96);
+        if (y>0.25 && y<0.47 && a<(y<0.36 ? 0.125 : 0.085))
+            return vec4(mod(y-0.25,0.11)<0.028 ? crust : vec3(1.0,0.91,0.79),0.94);
+        if (length(vec2(a-0.045,y-0.47))<0.025) return vec4(vec3(0.77,0.12,0.18),0.96);
+    } else if (stock == 0.0 || (stock == 3.0 && centre)) {
+        // Seven scored sticks fan out from a woven hamper.
+        float pitch = 0.055+0.047*y, k = clamp(floor(u/pitch+0.5),-3.0,3.0);
+        float r = hash1(bin+seed,k), dx = u-k*pitch, h = 0.60+0.05*r-0.022*abs(k);
+        if (y < 0.22 && abs(u) < 0.18+0.24*y) {
+            float weave = step(0.5,fract(u*12.0+floor(y*22.0)*0.5));
+            return vec4(y > 0.18 ? dark : mix(crust,dark,0.32+0.23*fine*weave),0.91);
         }
-        float d = length(vec2(dx, max(0.0,y-h)*0.55));
-        if (d < 0.065) {
-            float cut = step(0.68,fract(y*5.6-dx*4.5+r))*step(abs(dx),0.041);
-            return vec4(d > 0.049 ? dark : mix(crust,flour,0.18*r+0.76*cut),0.96);
+        float d = length(vec2(dx, max(0.0,y-h)));
+        if (d < 0.033) {
+            float cut = step(0.68,fract(y*8.6-dx*7.5+r))*step(abs(dx),0.023);
+            return vec4(d > 0.026 ? dark : mix(crust,flour,0.18*r+0.76*cut),0.96);
         }
     } else {
         bool cake = stock == 2.0 || stock == 4.0;
-        float spacing = cake ? 0.39 : 0.47, row = floor(y/spacing), t = mod(y,spacing);
-        float a = x/(cake ? 0.40 : 0.55)+row*0.5, b = abs(fract(a)-0.5);
+        float spacing = cake ? 0.32 : 0.36, row = floor(y/spacing), t = mod(y,spacing);
+        float a = x/0.32, b = abs(fract(a)-0.5)*0.32;
         float r = hash1(floor(a)+seed,row);
         if (row < (stock == 2.0 ? 1.0 : 2.0)) {
-            if (t < 0.047) return vec4(dark,0.95);
+            if (t < 0.032) return vec4(dark,0.95);
             if (cake) {
-                float h = 0.16 + 0.10*r;
+                float h = 0.12+0.065*r;
                 vec3 berry = vec3(0.72,0.12,0.19);
-                if (b < 0.39 && t < h) return vec4(t < h-0.045 ? mix(flour,dark,0.7*step(0.5,r)) : vec3(1.0,0.93,0.84),0.94);
-                if (length(vec2(b*0.40,t-h)) < 0.057) return vec4(berry,0.96);
+                if (b < 0.115 && t < h) return vec4(t < h-0.03 ? mix(flour,dark,0.7*step(0.5,r)) : vec3(1.0,0.93,0.84),0.94);
+                if (length(vec2(b-0.045,t-h)) < 0.026) return vec4(berry,0.96);
             } else {
-                float d = length(vec2(b*2.15,(t-0.11)/(0.17+0.08*r)));
-                if (d < 1.0) return vec4(d > 0.85 ? dark : mix(crust,flour,0.2*r+0.69*step(0.68,fract(a*4.0+t*2.3))),0.94);
+                float d = length(vec2(b/0.145,(t-0.072)/(0.105+0.045*r)));
+                if (d < 1.0) return vec4(d > 0.85 ? dark : mix(crust,flour,0.2*r+0.69*step(0.68,fract(a*3.0+t*3.3))),0.94);
             }
         }
     }
@@ -438,11 +440,7 @@ vec4 front(vec4 A, vec4 B, vec4 C, float sh, float x, float SW, float v, float p
             if (length(vec2(a,y))<0.112) { part = 3.0; return vec4(vec3(1.0,0.97,0.77),0.99); }
             if (abs(a)<0.012 && y>0.0) return vec4(ink,0.81);
         }
-        float clearW = w-2.0*inset;
-        float bins = max(1.0,floor(clearW/0.74+0.5));
-        float shelfX = (u/clearW+0.5)*bins*0.74;
-        if (bins == 1.0 && (C.x == 2.0 || C.x == 3.0)) shelfX += 0.74;
-        vec4 goods = baked(C.x,shelfX,v-max(sill,0.79),sh,mix(body,PAINT[13],0.48),fine);
+        vec4 goods = baked(C.x,u,v-max(sill,0.79),sh,mix(body,PAINT[13],0.48),fine);
         if (goods.a>0.0) return goods;
     }
     part = 1.0;
@@ -461,15 +459,15 @@ const vec4 GA_JOIN[16] = vec4[16](
     vec4(21,16,5,2), vec4(14,4,3,0), vec4(2,10,0,1), vec4(7,24,2,2),
     vec4(25,4,0,1), vec4(15,4,4,0), vec4(8,3,1,2), vec4(18,10,0,1));
 const vec4 GA_HANG[16] = vec4[16](
-    vec4(0,10,1.56,0.12), vec4(1,1.30,1.63,0.58), vec4(2,1.20,1.89,0.46), vec4(3,1.85,1.40,0.13),
+    vec4(0,10,1.56,0.12), vec4(1,1.30,1.56,0.58), vec4(2,1.20,1.89,0.46), vec4(3,1.85,1.40,0.13),
     vec4(4,1.24,1.63,0.20), vec4(5,9,1.50,0.14), vec4(6,3.8,1.57,0.43), vec4(0,2.7,1.58,0.54),
     vec4(3,2.5,1.32,0.35), vec4(7,10,1.42,0.10), vec4(0,10,1.64,0.31), vec4(0,2.2,1.50,0.46),
     vec4(0,1.8,1.54,0.18), vec4(3,2.1,1.42,0.18), vec4(8,1.78,1.42,0.48), vec4(7,10,1.4,0.16));
 const vec4 GA_WORK[16] = vec4[16](
-    vec4(0,0,0,1.86), vec4(1,2,2,0.78), vec4(2,3,3,0.87), vec4(0,0,0,1.19),
+    vec4(0,0,0,1.02), vec4(1,2,2,0.78), vec4(2,3,3,0.87), vec4(0,0,0,0.78),
     vec4(2,4,3,0.78), vec4(0,0,0,1.32), vec4(3,1,2,1.40), vec4(1,2,2,1.30),
-    vec4(1,1,0,1.09), vec4(2,2,0,1.96), vec4(4,1,1,1.24), vec4(3,0,1,1.48),
-    vec4(5,3,0,1.85), vec4(0,1,0,1.18), vec4(1,2,1,1.18), vec4(3,3,0,2.1));
+    vec4(1,1,0,0.72), vec4(2,2,0,1.96), vec4(4,1,1,0.65), vec4(3,0,1,1.48),
+    vec4(5,3,0,1.50), vec4(0,1,0,0.76), vec4(1,2,1,1.18), vec4(3,3,0,2.1));
 const float GA_PICK[108] = float[108](
     0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 14.0,
     1.0, 2.0, 3.0, 4.0, 6.0, 7.0, 8.0, 0.0, 10.0, 11.0, 13.0, 14.0,
@@ -533,8 +531,8 @@ vec3 washes(vec2 p, float motif, float palette, float seed) {
 
 // Sculptures stand on the floor or on a two-faced plinth. The dark edge and the
 // light plane are part of the drawing, so the modelling survives at street scale.
-vec3 carving(vec3 room, vec2 p, float width, float base, float height, float form, float material) {
-    float w = min(0.38*width,0.43*height), x = p.x/w, y = (p.y-base)/height;
+vec3 carving(vec3 room, vec2 p, float base, float height, float form, float material) {
+    float w = 0.43*height, x = p.x/w, y = (p.y-base)/height;
     if (abs(x)<1.02 && y<0.0 && p.y>0.32) {
         vec3 stone = material==1.0 ? PAINT[15] : PAINT[10];
         return stone * (x>0.56 ? 0.68 : y> -0.055 ? 0.78 : 0.94);
@@ -570,16 +568,17 @@ vec3 exhibit(vec3 room, vec2 p, float span, vec4 hang, vec4 work, float seed, fl
     vec3 ink = PAINT[4], brass = PAINT[16];
     if (mode==3.0 || mode==7.0 || (mode==8.0 && mod(index,2.0)==1.0)) {
         float form = mode==8.0 ? mod(floor(index*0.5),4.0) : mod(work.x+index,4.0);
-        float base = mode==7.0 ? 0.34 : centre-0.46+0.10*mod(index,2.0);
-        return carving(room,p,span,base,h,form,mode==8.0 ? 0.0 : work.y);
+        float base = mode==7.0 ? 0.34 : 1.32;
+        return carving(room,p,base,mode==8.0 ? 0.75 : h,form,mode==8.0 ? 0.0 : work.y);
     }
     if (mode==5.0) {
-        float x = u/min(span*0.42,2.4);
+        float x = u/2.4;
         float d = abs(v-centre-0.45*sin(x*5.2+seed*0.4)-0.21*x);
         if (abs(x)>1.0) return room;
         return d<0.039 ? vec3(1.0,0.92,0.73) : mix(room,vec3(1.0,0.12,0.26),0.84*(1.0-smoothstep(0.02,0.25,d)));
     }
-    float width = min(span*0.78,h*(work.x==4.0 ? 3.3 : work.x==0.0 ? 1.84 : work.x==5.0 ? 0.65 : 1.21));
+    // Set the picture size once. The spacing between works can vary with the glass.
+    float width = min(1.50,min(hang.y*0.78,h*(work.x==4.0 ? 3.3 : work.x==0.0 ? 1.84 : work.x==5.0 ? 0.65 : 1.21)));
     if (mode==4.0 || mode==2.0) {
         // Vary the silhouettes in a series of photographs or mounted prints.
         work.x = mod(index,3.0)==1.0 ? 1.0 : mod(index,3.0)==2.0 ? 4.0 : 2.0;
@@ -595,14 +594,14 @@ vec3 exhibit(vec3 room, vec2 p, float span, vec4 hang, vec4 work, float seed, fl
         work.x = mod(seed,4.0);
         work.y = mod(seed,3.0);
     } else if (mode==2.0 && v<1.38) {
-        float rack = floor(span/0.55+0.5), w = span/max(rack,1.0);
+        float w = 0.55, rack = max(1.0,floor(span/w+0.5));
         seed += floor(u/w+rack*0.5)+5.0;
-        u = mod(u+0.5*span,w)-w*0.5+(v-0.88)*0.12;
+        u = mod(u+0.5*rack*w,w)-w*0.5+(v-0.88)*0.12;
         if (v<0.84 && v>0.52) return v>0.775 ? brass : PAINT[13];
         centre = 0.94+mod(seed,3.0)*0.065;
         width = 0.88*w; h = 0.63; work.y = mod(seed,4.0);
     } else if (mode==6.0) {             // mitred corners in two tall fans
-        float f = abs(u)/span;
+        float f = abs(u)/hang.y;
         if (f>0.22) {
             float y = v-1.54+abs(f-0.347)*2.5;
             if (f<0.446 && abs(y)<0.82) {
@@ -613,7 +612,7 @@ vec3 exhibit(vec3 room, vec2 p, float span, vec4 hang, vec4 work, float seed, fl
             }
             return room;
         }
-        width = min(width,span*0.39);
+        width = min(width,hang.y*0.39);
     }
     vec2 halfSize = vec2(width,h)*0.5;
     vec2 q = vec2(u,v-centre);
@@ -632,7 +631,7 @@ vec3 exhibit(vec3 room, vec2 p, float span, vec4 hang, vec4 work, float seed, fl
 }
 
 // x runs along the entire shop, irrespective of how many building bays it took.
-// A narrow frontage loses exhibits before it loses the door or cuts a work in two.
+// A narrow frontage loses exhibits first, then the jambs may hide their edges.
 vec3 gallery(int design, float sh, float x, float width, float v, float px, float corner, bool shut,
              out bool pane, out float light) {
     vec4 joinery = GA_JOIN[design], hang = GA_HANG[design], work = GA_WORK[design];
@@ -1203,11 +1202,13 @@ void main(void) {
                             float dv = v - rz - 0.07;                      // above the sill
                             if (food) {
                                 // a food shop: crates of produce tilted up to the glass, in three rows
-                                float cw = 0.34, cu = fract(fu / cw + 0.5), ci = floor(fu / cw + 0.5), row = floor(dv / 0.24);
-                                if (dv > 0.0 && dv < 0.72) {
+                                float cw = 0.50, cu = fract(fu / cw + 0.5), ci = floor(fu / cw + 0.5), row = floor(dv / 0.30);
+                                if (dv > 0.0 && dv < 0.90) {
                                     float pk = mod(ci * 3.0 + row * 5.0 + sh, 4.0);
                                     vec3 fruit = pk < 0.5 ? vec3(0.560, 0.700, 0.400) : pk < 1.5 ? vec3(0.880, 0.480, 0.300) : pk < 2.5 ? vec3(0.930, 0.790, 0.380) : vec3(0.700, 0.360, 0.420);
-                                    bool slat = cu < 0.08 || cu > 0.92 || fract(dv / 0.24) < 0.14;
+                                    bool slat = cu < 0.06 || cu > 0.94 || fract(dv / 0.30) < 0.20;
+                                    vec2 pip = fract(vec2(cu*7.0, dv/0.075))-0.5;
+                                    fruit *= 1.0-0.24*smoothstep(0.37,0.52,length(pip));
                                     openCol = slat ? vec3(0.780, 0.640, 0.460) : fruit; lean = slat ? 0.62 : 0.58;
                                 }
                             } else if (service) {
@@ -1217,9 +1218,9 @@ void main(void) {
                                 // a shop: a pale display step with a few things on it
                                 if (dv > 0.0 && dv < 0.20) { openCol = washi; lean = 0.80; }
                                 else if (dv >= 0.20) {
-                                    float cw = 0.58, cu = (fract(fu / cw + 0.5) - 0.5) * cw, ci = floor(fu / cw + 0.5);
-                                    float hh = 0.24 + 0.34 * fract(sin((ci + sh) * 12.9898) * 43758.5453);
-                                    if (abs(cu) < 0.13 && dv < 0.20 + hh) { openCol = mod(ci + sh, 3.0) < 1.0 ? loud : mod(ci + sh, 3.0) < 2.0 ? timber : indigo; lean = 0.72; }
+                                    float cw = 0.32, cu = (fract(fu / cw + 0.5) - 0.5) * cw, ci = floor(fu / cw + 0.5);
+                                    float hh = 0.14 + 0.18 * fract(sin((ci + sh) * 12.9898) * 43758.5453);
+                                    if (abs(cu) < 0.10 && dv < 0.20 + hh) { openCol = mod(ci + sh, 3.0) < 1.0 ? loud : mod(ci + sh, 3.0) < 2.0 ? timber : indigo; lean = 0.72; }
                                 }
                             }
                         } else if (st > 3.5) {

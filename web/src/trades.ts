@@ -18,229 +18,248 @@ const fronts = [
   [21,2,26,17,12,2.5,2], [6,18,0,25,3,2.3,0], [27,13,15,14,12,2.9,0], [1,24,4,7,3,2.1,0],
 ];
 
-// One repeat, 100 by 100, measured up from its foot. A stroke is a rectangle
+// One repeat in centimetres, measured up from its foot. A stroke is a rectangle
 // (optionally tapered) or an ellipse. Angles are in degrees from the horizontal.
 function displays() {
-  const stock: number[][][] = [];
-  const foot: number[][][] = [];
-  let shapes: number[][] = [];
-  // Draw subsequent strokes in front of the glass, where they can cover the
-  // joinery, disappear at closing and take a different wash from the interior.
-  const pavement = () => { shapes = []; foot.push(shapes); };
-  const begin = () => { shapes = []; stock.push(shapes); };
+  type Display = { width: number; height: number; rows: number; shapes: number[][] };
+  const stock: Display[] = [], foot: Display[] = [];
+  let shapes: number[][] = [], width: number;
+  // A short repeat keeps small, closely packed goods cheap to draw. Pavement
+  // displays cover the joinery and disappear at closing.
+  const begin = (w: number, height: number, rows = 1, list = stock) => {
+    width = w;
+    shapes = [];
+    list.push({ width, height, rows, shapes });
+  };
+  const pavement = (w: number, h: number) => begin(w,h,1,foot);
   const rect = (x: number, y: number, w: number, h: number, colour: number, angle = 0, taper = 0) => {
     const a = angle * Math.PI / 180;
     shapes.push([x, y, w / 2, h / 2, Math.cos(a), Math.sin(a), colour, taper]);
   };
   const oval = (x: number, y: number, w: number, h: number, c: number, a = 0) => rect(x,y,w,h,c,a,-2);
-  const shelf = (y: number) => { rect(50,y,100,4,13); rect(50,y+1,100,1,14); };
+  const shelf = (y: number) => { rect(width/2,y-2,width,4,13); rect(width/2,y-1,width,1,14); };
   const paper = 3, ink = 4, gold = 16, red = 6, accent = 28, second = 29;
   const colours = [accent,9,25,0,red,14,second,7,18,3];
 
-  begin(); // florist: sprays, wrapped bunches, zinc pails out in front
-  for (const [x,y,s] of [[22,32,1],[72,27,1.15],[48,0,.92],[12,0,.64],[87,0,.7]]) {
-    if (x===48) pavement();
+  // Florist: sprays in zinc pails on steps, a second rank on the pavement.
+  const bunch = (x: number, y: number, c: number) => {
     for (let j=-2; j<=2; j++) {
-      oval(x+j*6*s,y+(38-j*j*3)*s,11*s,36*s,j%2 ? 27 : 8,-j*24);
-      oval(x+j*7*s,y+(49-j*j*2)*s,10*s,11*s,[25,7,accent,10,17][(j+2+x)%5]);
-      oval(x+j*7*s+1,y+(50-j*j*2)*s,4*s,4*s,16);
+      oval(x+j*6,y+41-j*j*2,9,38,j%2 ? 27 : 8,-j*19);
+      oval(x+j*8,y+60-j*j*2,10,10,j%2 ? 7 : c);
+      oval(x+j*8,y+61-j*j*2,4,4,gold);
     }
-    rect(x,y+13*s,21*s,26*s,x===48 ? 26 : 9,0,.22);
-    rect(x,y+25*s,27*s,4*s,11);
-  }
-
-  begin(); // books: uneven spines, stacks, the tilted box of second-hand books
-  for (let j=0; j<4; j++) {
-    const y = 9+21*j;
-    for (let i=0; i<14; i++) {
-      const h = 12+(i*3+j*5)%8, x = 5+6.6*i;
-      rect(x,y+h/2,6,h,colours[(i*7+j)%10],i===13 ? -17 : 0);
-      if (i%2) rect(x,y+h-3,4,1.6,paper);
-    }
-    shelf(y);
-  }
-  pavement();
-  for (let i=0; i<4; i++) rect(20+19*i,19,17,24,[9,7,3,17][i],8-i*4);
-  rect(50,8,90,16,14,0,.04); rect(50,14,94,3,13);
-
-  begin(); // butcher: legs hanging by the shank, veined cuts on marble
-  rect(50,85,100,3,15);
-  for (const [x,y,a] of [[21,57,-12],[49,52,10],[79,60,-6]]) {
-    rect(x,77,2,16,ink); oval(x,70,7,7,3); rect(x,y+7,9,21,1,a,-.5);
-    oval(x,y,21,26,6,a); oval(x-2,y-2,17,19,7,a); oval(x-1,y-2,13,14,1,a); oval(x,y,4,5,3);
-  }
-  rect(50,11,100,22,11); rect(50,21,100,3,10);
-  for (let i=0; i<5; i++) { oval(i*20+10,29,20,12,red,12); oval(i*20+9,30,12,5,7,12); }
-  begin(); // cheese wheels in piles and wedges on boards
-  for (const y of [16,54]) {
-    shelf(y);
-    for (const [x,h,w,c] of [[20,9,36,17],[20,20,32,16],[47,7,18,3],[47,15,16,10],[76,9,34,16]]) {
-      rect(x,y+h,w,9,c); oval(x,y+h+4,w,6,c===17 ? 16 : 25);
-    }
-    rect(76,y+20,17,24,25,-90,.94);
-    for (const x of [70,77]) oval(x,y+20,3,3,17);
-  }
-  begin(); // fish on beds of ice
-  for (let j=0; j<4; j++) for (let i=0; i<8; i++) rect(i*13+5,10+j*19,12,18,(i+j)%2 ? 10 : 9);
-  for (const y of [16,47]) {
-    rect(50,y,100,12,10); rect(50,y-6,100,4,18);
-    for (const x of [21,71]) {
-      rect(x+18,y+12,16,14,2,90,.92); oval(x,y+9,35,16,21,10);
-      oval(x,y+7,33,12,11,10); oval(x-10,y+10,4,4,ink); rect(x,y+15,7,7,2,20,-.9);
-    }
-  }
-  begin(); // greengrocer: slatted crates, the top row stepped back
-  const crate = (x: number,y: number,c: number) => {
-    rect(x,y+8,48,20,13);
-    for (let i=0; i<5; i++) for (let j=0; j<2; j++) oval(x-18+9*i+j*2,y+12+j*8,10,10,c);
-    rect(x,y+2,46,9,14); rect(x,y+3,18,2,13); rect(x+11,y+17,10,6,paper,-8);
+    rect(x,y+14,24,28,c===accent ? 26 : 9,0,.2);
+    rect(x,y+28,31,4,11);
   };
-  pavement();
-  for (let i=0; i<6; i++) crate(25+i%2*50,4+Math.floor(i/2)*24,[6,23,17,27,25,6][i]);
+  begin(96,154);
+  rect(48,26,96,52,13); rect(24,70,48,36,14);
+  bunch(24,88,10); bunch(72,52,accent);
+  pavement(96,82);
+  bunch(24,0,accent); rect(72,8,38,16,13); bunch(72,16,25);
 
-  begin(); // wine bottles, capsules and labels
-  for (const y of [8,36,64]) {
-    for (let i=0; i<7; i++) {
-      const x=8+i*14, c=i%3 ? 0 : 24;
-      rect(x,y+11,10,17,c); oval(x,y+18,10,7,c); rect(x,y+22,4,10,c);
-      rect(x,y+25,4,4,i%2 ? 6 : 16); rect(x,y+11,9,8,i%3 ? paper : gold);
+  begin(60,70,2); // books: uneven spines and a tilted box of second-hand books
+  for (const y of [5,40]) {
+    for (let i=0; i<14; i++) {
+      const h=20+(i*3+y)%6, x=2+4*i;
+      rect(x,y+h/2,3.8,h,colours[(i*7+y)%10],i===13 ? -18 : 0);
+      if (i%2) rect(x,y+h-5,3,2,paper);
     }
     shelf(y);
   }
-  begin(); // truffles under stacked ballotins tied in ribbons
-  for (const y of [14,50]) {
+  pavement(84,58);
+  rect(42,14,76,28,13);
+  for (let i=0; i<4; i++) rect(13+19*i,39,17,25,[9,7,3,17][i],8-i*4);
+  rect(42,27,76,16,14,0,.04); rect(42,34,80,3,13);
+
+  begin(108,158); // butcher: legs hanging by the shank, veined cuts on marble
+  rect(54,154,108,4,15);
+  for (const [x,y,a] of [[27,96,-12],[80,91,10]]) {
+    rect(x,y+51,2,24,ink); oval(x,y+43,7,7,3); rect(x,y+23,12,42,1,a,-.5);
+    oval(x,y,36,50,6,a); oval(x-2,y-2,30,39,7,a); oval(x-1,y-2,24,30,1,a); oval(x,y,6,7,3);
+  }
+  rect(54,22,108,44,11); rect(54,43,108,4,10);
+  for (let i=0; i<4; i++) { oval(i*27+13,51,26,14,red,12); oval(i*27+12,52,16,6,7,12); }
+
+  begin(96,44,3); // cheese wheels in piles and wedges on boards
+  shelf(5);
+  for (const [x,y,w,c] of [[20,11,38,17],[20,23,34,16],[75,11,36,16]]) {
+    rect(x,y,w,12,c); oval(x,y+6,w,6,c===17 ? 16 : 25);
+  }
+  for (const y of [8,14,20]) { rect(48,y,12,6,3); oval(48,y+3,12,3,10); }
+  rect(75,24,10,27,25,-90,.94);
+  for (const x of [72,79]) oval(x,24,3,3,17);
+
+  begin(54,45,3); // silver fish on beds of ice
+  for (let i=0; i<4; i++) rect(i*13.5+6.75,22.5,13.5,45,i%2 ? 10 : 9);
+  rect(27,12,54,18,10); rect(27,4,54,6,18);
+  rect(45,25,16,11,2,90,.92); oval(22,22,38,16,21,10);
+  oval(22,20,36,12,11,10); oval(11,23,3,3,ink); rect(22,29,7,7,2,20,-.9);
+
+  // Fruit boxes with a slatted front and a little price ticket.
+  const crate = (x: number,y: number,c: number) => {
+    rect(x,y+14,50,28,13);
+    for (let j=0; j<3; j++) for (let i=0; i<5; i++) oval(x-19+9*i+j%2*2,y+9+j*8,8,8,c);
+    rect(x,y+4,48,8,14); rect(x,y+4,18,2,13); rect(x+11,y+21,10,6,paper,-8);
+  };
+  begin(104,156); // greengrocer: steps behind the pavement stall
+  rect(52,60,104,120,13);
+  crate(26,120,23); crate(78,120,17);
+  pavement(104,124);
+  for (let i=0; i<8; i++) crate(26+i%2*52,Math.floor(i/2)*30,[6,23,17,27,25,6,8,17][i]);
+
+  begin(60,40,4); // wine bottles, capsules and labels
+  shelf(5);
+  for (let i=0; i<5; i++) {
+    const x=6+i*12, c=i%3 ? 0 : 24;
+    rect(x,14,8,18,c); oval(x,23,8,7,c); rect(x,29,3,12,c);
+    rect(x,33,3,4,i%2 ? 6 : 16); rect(x,15,7,9,i%3 ? paper : gold);
+  }
+
+  begin(72,76,2); // ribboned ballotins and raised trays of truffles
+  for (const y of [5,43]) {
     shelf(y);
-    if (y===14) {
-      for (let i=0; i<10; i++) {
-        const x=i*10+5;
-        oval(x,y+7,10,10,i%2 ? 13 : 24); oval(x-1,y+9,4,3,14);
-        if (i<9) oval(x+5,y+15,10,10,i%3 ? 13 : 1);
-      }
-      continue;
-    }
-    for (const x of [24,76]) {
+    for (const x of [18,54]) {
       for (let j=0; j<3; j++) {
-        rect(x,y+6+j*8,38-j*8,8,[24,13,1][j]); rect(x,y+9+j*8,38-j*8,2,gold);
+        const w=22-j*4;
+        rect(x,y+3+j*6,w,6,[24,13,1][j]); rect(x,y+5+j*6,w,1.5,gold);
       }
-      rect(x,y+14,4,24,25);
-      for (const a of [-30,30]) oval(x+a*.18,y+29,14,6,16,a);
+      rect(x,y+9,3,18,25);
+      for (const a of [-30,30]) oval(x+a*.1,y+20,8,3,16,a);
     }
   }
-  begin(); // tabac: plain red carotte, packets in dark pigeonholes
-  for (let j=0; j<5; j++) {
-    for (let i=0; i<9; i++) rect(6+i*11,16+j*15,9,12,[3,13,1,12][(i+j)%4]);
-    shelf(9+j*15);
+  rect(36,18,4,26,14); rect(36,30,68,3,14);
+  for (let i=0; i<11; i++) oval(6+i*6,33,5,5,i%2 ? 13 : 24);
+
+  begin(48,32,5); // tabac: packets in dark pigeonholes
+  for (let j=0; j<2; j++) {
+    const y=4+j*16;
+    for (let i=0; i<6; i++) rect(4+i*8,y+5,7,10,[3,13,1,12][(i+j*2)%4]);
+    shelf(y);
   }
 
-  begin(); // newsagent: overlapping illustrated covers on wire racks
-  for (let j=3; j>=0; j--) {
-    const y=16+j*18;
-    for (let i=0; i<5; i++) {
-      const x=10+i*20, c=colours[(i+j*3)%10];
-      rect(x,y,19,25,10); rect(x,y+9,19,6,c); oval(x,y,12,10,colours[(i*3+j)%10]);
+  begin(96,56,3); // newsagent: illustrated covers on wire racks
+  for (const y of [42,14]) {
+    for (let i=0; i<4; i++) {
+      const x=12+i*24, c=colours[(i+y)%10];
+      rect(x,y,21,28,10); rect(x,y+10,21,7,c); oval(x,y,14,12,colours[(i*3+y)%10]);
     }
-    rect(50,y-6,100,2,15);
+    rect(48,y-9,96,2,15);
   }
-  begin(); // hairdresser: tall pier glass, hydraulic chair and footrest
-  oval(50,61,64,69,13); oval(50,61,59,64,9); rect(42,69,6,35,10,-29);
-  shelf(39);
-  for (const x of [10,85,92]) { rect(x,46,6,12,accent); rect(x,53,3,4,15); }
-  rect(50,15,6,22,15); oval(50,5,45,6,15);
-  rect(50,27,43,12,ink); rect(50,37,43,24,1,0,.12);
-  for (const x of [24,76]) rect(x,32,7,14,ink);
-  begin(); // optician: round, wide and oval frames
-  for (const [y,w,h,c] of [[21,33,22,1],[50,32,30,4],[79,36,19,21]]) {
-    rect(50,y+4,92,3,c);
-    for (const x of [31,69]) { oval(x,y,w,h,c); oval(x,y,w-6,h-6,9); rect(x-5,y+1,4,h*.45,10,-30); }
-  }
-  begin(); // two headless dress forms on stands
-  for (const [x,c] of [[26,accent],[73,second]]) {
-    rect(x,32,2,52,13); rect(x,6,24,3,15); rect(x,77,8,15,14); oval(x,86,5,5,13);
-    rect(x,63,21,23,c,0,.31); oval(x,73,28,8,c);
-    for (const side of [-1,1]) rect(x+side*15,66,8,x===26 ? 15 : 23,c,side*16);
-    rect(x,x===26 ? 37 : 44,x===26 ? 27 : 22,x===26 ? 32 : 20,c,0,x===26 ? -.45 : -.2);
-    rect(x,52,17,3,x===26 ? 16 : 4); rect(x,71,6,9,3,0,.99);
-    if (x===73) {
-      rect(x,55,1,29,4);
-      for (let j=0; j<4; j++) oval(x+2,46+j*6,1.6,1.6,16);
-    }
-  }
-  begin(); // boots and low shoes in profile
-  for (const y of [12,39,66]) {
-    shelf(y);
-    for (const x of [24,74]) {
-      const c=y===39 ? 6 : x===24 ? 13 : 4;
-      rect(x-9,y+(y===66 ? 16 : 10),16,y===66 ? 24 : 12,c); oval(x+2,y+8,32,10,c,-7);
-      rect(x+1,y+4,36,3,14); rect(x-1,y+12,6,2,10,-15);
-    }
-  }
-  begin(); // jeweller: velvet busts and gold chains
-  for (const [x,y] of [[25,15],[74,28]]) {
-    rect(x,y,40,6,14); rect(x,y+22,27,40,4,0,.32); oval(x,y+42,37,11,4); rect(x,y+48,17,19,4);
-    for (const side of [-1,1]) rect(x+side*6,y+35,2,29,25,-side*24);
-    oval(x,y+21,7,9,16); oval(x-1,y+22,3,4,10);
-  }
-  begin(); // laundry: steel rims, dark portholes, highlights
-  for (const y of [25,70]) for (const x of [25,75]) {
-    rect(x,y,49,44,10); rect(x,y+16,46,8,21); rect(x+12,y+16,10,4,25);
-    oval(x,y-4,33,32,15); oval(x,y-4,26,25,2); oval(x-5,y,6,12,9,-35);
-  }
-  begin(); // bank: recessed cash machine
-  rect(50,40,49,80,15); rect(50,36,40,71,11); rect(50,54,28,22,ink); rect(50,54,23,17,21);
-  rect(50,37,33,6,4); rect(50,35,21,2,22); rect(50,28,37,4,15); rect(50,78,52,6,2);
-  begin(); // estate agent: cards on wires, photographs over fine rules
-  for (const x of [18,50,82]) {
-    rect(x,50,1,100,11);
-    for (const y of [24,50,76]) {
-      rect(x,y,28,22,10); rect(x,y+3,24,12,9); rect(x-4,y+1,13,7,14);
-      rect(x-4,y+6,10,5,(x+y)%3 ? 2 : 6,0,-.8); rect(x,y-7,22,1,4);
-    }
-  }
-  begin(); // phones on their angled feet
-  for (const y of [14,51]) {
-    shelf(y);
-    for (const x of [17,50,83]) {
-      rect(x,y+16,19,30,4); rect(x,y+17,15,23,x===50 ? accent : 18);
-      rect(x-2,y+19,4,14,9,-28); oval(x,y+4,3,2,10);
-    }
-  }
-  begin(); // grocer: tins above the fruit boxes
-  for (const y of [31,51,71]) {
-    shelf(y);
-    for (let i=0; i<7; i++) {
-      rect(i*14+8,y+10,12,15,colours[(i+2*y)%10]); rect(i*14+8,y+12,12,4,3);
-    }
-  }
-  pavement();
-  crate(25,4,17); crate(75,4,8);
 
-  begin(); // cycle: diamonds of the frame, cranks, swept bars
-  for (const x of [22,78]) {
-    oval(x,32,41,43,4); oval(x,32,36,38,12); oval(x,32,5,5,4);
+  begin(140,184); // hairdresser: tall pier glass, hydraulic chair and footrest
+  oval(70,92,90,180,13); oval(70,92,84,174,9); rect(58,125,8,69,10,-29);
+  shelf(86);
+  for (const x of [14,118,129]) { rect(x,96,8,20,accent); rect(x,108,4,5,15); }
+  rect(70,25,9,42,15); oval(70,5,56,9,15);
+  rect(70,49,60,16,ink); rect(70,75,56,50,1,0,.12);
+  for (const x of [37,103]) rect(x,63,9,23,ink);
+
+  begin(72,40,3); // optician: round, wide and oval frames on slim stands
+  shelf(5);
+  for (const [x,h,c] of [[12,5,1],[36,7,4],[60,4,21]]) {
+    rect(x,12,2,14,15); rect(x,6,13,2,15); rect(x,21,17,2,c);
+    for (const a of [x-4.6,x+4.6]) { oval(a,20,8,h+1,c); oval(a,20,5.5,h-1.5,9); }
   }
-  rect(33,46,3,36,accent,-36); rect(36,31,29,3,accent,-6);
-  rect(46,45,4,40,accent,17); rect(54,58,27,4,accent);
-  rect(58,43,4,35,accent,-33); rect(72,49,3,39,ink,18);
-  rect(39,65,15,4,ink); rect(72,67,15,3,4); oval(51,30,10,10,15); oval(51,30,5,5,11);
-  begin(); // toys: wooden train and stacks of blocks
-  for (const [x,y,c] of [[18,50,18],[39,50,16],[28,70,6],[76,50,0],[76,70,17]]) rect(x,y,19,19,c);
-  rect(76,84,12,12,18,0,-1); oval(50,74,20,20,21);
-  rect(50,21,84,13,6); rect(22,33,21,14,2); rect(70,30,26,9,16); rect(80,37,6,13,4);
-  for (const x of [16,34,66,84]) { oval(x,12,13,13,4); oval(x,12,6,6,16); }
-  begin(); // interiors: a floor lamp beside the settee
-  rect(80,40,2,65,13); oval(80,8,20,4,13); rect(80,73,27,22,25,0,-.3);
-  for (const x of [15,56]) rect(x,12,4,14,13);
-  rect(36,37,53,34,21); rect(36,23,60,14,8);
-  for (const x of [9,63]) rect(x,32,9,26,0);
-  rect(24,41,17,18,accent,12); rect(48,40,16,16,3,-8);
-  begin(); // perfume: faceted stoppers and atomisers
-  for (const y of [15,52]) {
-    shelf(y);
-    for (const x of [17,50,83]) {
-      const c=x===50 ? 16 : y===15 ? 7 : 22;
-      oval(x,y+12,25,20,c); rect(x,y+10,24,14,c); rect(x,y+12,12,9,3);
-      rect(x,y+23,6,7,13); rect(x,y+29,13,6,16,0,.3);
+
+  begin(160,155); // two headless dress forms on stands
+  for (const [x,c] of [[40,accent],[120,second]]) {
+    rect(x,51,3,98,13); rect(x,3,38,6,15); rect(x,137,12,19,14); oval(x,148,8,6,13);
+    rect(x,109,33,40,c,0,.31); oval(x,127,45,13,c);
+    for (const side of [-1,1]) rect(x+side*24,115,12,x===40 ? 25 : 39,c,side*16);
+    rect(x,x===40 ? 63 : 75,x===40 ? 43 : 35,x===40 ? 54 : 31,c,0,x===40 ? -.45 : -.2);
+    rect(x,90,28,5,x===40 ? 16 : 4); rect(x,125,10,15,3,0,.99);
+    if (x===120) {
+      rect(x,96,2,48,4);
+      for (let j=0; j<4; j++) oval(x+4,80+j*10,3,3,16);
     }
+  }
+
+  begin(80,144); // boots and low shoes in profile, in pairs of colours
+  for (const y of [5,42,79,116]) {
+    shelf(y);
+    for (const x of [20,60]) {
+      const boot=y>50, c=y===42 || y===79 && x===60 ? 6 : x===20 ? 13 : 4;
+      rect(x-7,y+(boot ? 10 : 6),12,boot ? 16 : 8,c,0,.1); oval(x+1,y+5,25,7,c,-7);
+      oval(x-2,y+7,15,7,c,-23);
+      rect(x,y+1,28,2,14); rect(x-1,y+9,5,1.5,10,-15);
+    }
+  }
+
+  begin(72,44,3); // jeweller: velvet busts and gold chains on stepped blocks
+  shelf(5);
+  for (const [x,y] of [[18,5],[54,12]]) {
+    rect(x,(5+y)/2,28,y-3,14); rect(x,y+10,15,18,4,0,.32); oval(x,y+18,20,5,4); rect(x,y+21,9,8,4);
+    for (const side of [-1,1]) rect(x+side*3.4,y+15,1.5,14,25,-side*24);
+    oval(x,y+9,4,5,16); oval(x-1,y+10,1.5,2,10);
+  }
+
+  begin(64,86,2); // laundry: steel rims, dark portholes, highlights
+  rect(32,42.5,60,85,10); rect(32,74,56,15,21); rect(48,74,13,6,25);
+  oval(32,37,44,44,15); oval(32,37,35,35,2); oval(25,41,8,16,9,-35);
+
+  begin(100,160); // bank: recessed cash machine, measured from the pavement
+  rect(50,76,50,152,15); rect(50,74,43,147,11); rect(50,131,32,27,ink); rect(50,131,28,22,21);
+  rect(50,111,36,7,4); rect(50,109,24,2,22); rect(50,100,41,5,15); rect(50,152,54,6,2);
+
+  begin(72,42,4); // estate agent: landscape A4 cards on wires
+  for (const x of [18,54]) {
+    rect(x,21,1,42,11);
+    rect(x,21,30,21,10); rect(x,24,26,12,9); rect(x-4,22,13,7,14);
+    rect(x-4,27,10,5,x===18 ? 2 : 6,0,-.8); rect(x,14,23,1,4);
+  }
+
+  begin(72,40,3); // tablets and phones on their angled feet
+  shelf(5);
+  for (const x of [12,36,60]) {
+    const w=x===36 ? 18 : 8, h=x===36 ? 25 : 17;
+    rect(x,7,w+3,4,15); rect(x,8+h/2,w,h,4); rect(x,9+h/2,w-2,h-5,x===36 ? accent : 18);
+    rect(x-1,10+h/2,2,h*.45,9,-28); oval(x,10,1.5,1.5,10);
+  }
+
+  begin(60,36,3); // grocer: tins above the fruit boxes
+  shelf(5);
+  for (let i=0; i<6; i++) for (let j=0; j<2; j++) {
+    rect(i*10+5,11+j*12,9,12,colours[(i+2*j)%10]); rect(i*10+5,12+j*12,9,4,3);
+  }
+  pavement(104,60);
+  for (let i=0; i<4; i++) crate(26+i%2*52,Math.floor(i/2)*30,[17,8,6,23][i]);
+
+  begin(200,114); // cycle: diamonds of the frame, cranks, swept bars
+  for (const x of [46,154]) {
+    oval(x,34,68,68,4); oval(x,34,61,61,12); oval(x,34,8,8,4);
+  }
+  rect(63,57,4,58,accent,-36); rect(73,32,54,4,accent,-5);
+  rect(89,57,5,66,accent,18); rect(106,79,54,5,accent);
+  rect(118,54,5,64,accent,-36); rect(142,66,4,70,ink,20);
+  rect(79,92,24,6,ink); rect(134,100,27,5,4); oval(99,30,17,17,15); oval(99,30,9,9,11);
+
+  begin(72,80,2); // toys: wooden trains beneath villages of painted blocks
+  for (const y of [5,45]) shelf(y);
+  for (let i=0; i<4; i++) {
+    const x=9+i*18;
+    rect(x,11,15,5,6);
+    rect(x-3,17,7,8,i===3 ? 2 : 16);
+    if (i===3) rect(x+4,17,3,10,4);
+    for (const a of [x-5,x+5]) oval(a,7,4,4,4);
+    for (let j=0; j<2+i%2; j++) rect(x,48+j*6,6,6,colours[(i+j*3)%10]);
+    rect(x,60+i%2*6,6,6,18,0,-1);
+    oval(x+7,49,7,7,21);
+  }
+
+  begin(240,165); // interiors: a floor lamp beside the settee
+  rect(212,70,3,132,13); oval(212,4,36,7,13); rect(212,140,38,40,25,0,-.3);
+  for (const x of [32,158]) rect(x,14,7,28,13);
+  rect(95,56,160,58,21); rect(95,32,170,24,8);
+  for (const x of [14,176]) rect(x,46,18,47,0);
+  rect(63,61,38,37,accent,12); rect(126,60,34,34,3,-8);
+
+  begin(66,40,3); // perfume: faceted stoppers and atomisers on a stepped tray
+  rect(33,18,62,32,24); shelf(5);
+  for (let i=0; i<4; i++) {
+    const x=9+i*16, y=i===0 || i===3 ? 5 : 14, c=i===1 ? 16 : i===2 ? 7 : 22;
+    if (y>5) rect(x,9.5,16,9,14);
+    oval(x,y+5,11,10,c); rect(x,y+4,10,7,c); rect(x,y+5,5,4,3);
+    rect(x,y+10,3,4,13); rect(x,y+13,6,3,16,0,.3);
   }
   if (stock.length !== fronts.length) throw Error('A trade has no display');
   return stock.concat(foot);
@@ -251,15 +270,15 @@ function displays() {
 export function tradeTable(device: pc.GraphicsDevice) {
   const stock = displays();
   const bins: number[][] = [];
-  for (const shapes of stock) {
+  for (const { shapes, width, height } of stock) {
     const bins0 = bins.length;
     for (let i=0; i<64; i++) bins.push([]);
     for (const s of shapes.reverse()) {
       const [x,y,w,h,c,t,,k] = s;
       const r = w * (k === -2 ? 1 : 1+Math.abs(k));
       const dx = Math.abs(c)*r + Math.abs(t)*h, dy = Math.abs(t)*r + Math.abs(c)*h;
-      const cell = (v: number) => Math.min(7, Math.max(0, Math.floor(v*.08)));
-      for (let j=cell(y-dy); j<=cell(y+dy); j++) for (let i=cell(x-dx); i<=cell(x+dx); i++)
+      const cell = (v: number, size: number) => Math.min(7, Math.max(0, Math.floor(v*8/size)));
+      for (let j=cell(y-dy,height); j<=cell(y+dy,height); j++) for (let i=cell(x-dx,width); i<=cell(x+dx,width); i++)
         bins[bins0+j*8+i].push(...s);
     }
   }
@@ -268,6 +287,8 @@ export function tradeTable(device: pc.GraphicsDevice) {
   // Only the first bin of each shop needs the two texels describing its frame.
   fronts.forEach((front,i) => data.set(front,i*64*width*4));
   bins.forEach((b,i) => data.set([b.length/8,0,0,0,...b],i*width*4+8));
+  // The spare channels beside its stroke count give the repeat size and number of tiers.
+  stock.forEach(({ width: w, height, rows },i) => data.set([w,height,rows],i*64*width*4+9));
   return new pc.Texture(device, { name: 'trade drawings', width, height: bins.length, format: pc.PIXELFORMAT_RGBA32F,
     mipmaps: false, minFilter: pc.FILTER_NEAREST, magFilter: pc.FILTER_NEAREST, levels: [data] });
 }
@@ -275,8 +296,16 @@ export function tradeTable(device: pc.GraphicsDevice) {
 export const tradeShader = /* glsl */ `
 uniform highp sampler2D uStock;
 
-vec3 exhibit(int row, vec2 p, float seed, vec3 room) {
-    ivec2 cell = clamp(ivec2(p*0.08),ivec2(0),ivec2(7));
+vec3 exhibit(int row, vec2 p, float seed, vec3 room, float run) {
+    // A continuous shelf runs behind the jambs. Else centre as many complete
+    // groups as fit, down to a single piece in the narrowest bay.
+    vec3 size = texelFetch(uStock,ivec2(2,row),0).yzw;
+    if (p.y<0.0 || p.y>=size.y*size.z) return room;
+    float halfRun = 0.5*size.x*max(1.0,floor(run/size.x));
+    if (run!=0.0 && abs(p.x)>=halfRun) return room;
+    p.x += halfRun;
+    p = mod(p,size.xy);
+    ivec2 cell = min(ivec2(8.0*p/size.xy),ivec2(7));
     row += cell.x+8*cell.y;
     int end = 3+2*int(texelFetch(uStock,ivec2(2,row),0).x);
     for (int i=3; i<end; i+=2) {
@@ -287,7 +316,7 @@ vec3 exhibit(int row, vec2 p, float seed, vec3 room) {
         if (d>=0.0) {
             vec3 c = a.z<28.0 ? PAINT[int(a.z)] : clothPaint(seed+(a.z-28.0)*5.0);
             if (a.z>=28.0 && c.r>0.88 && c.g>0.80) c = PAINT[2];
-            return c*(0.78+0.22*smoothstep(0.0,0.94,d*min(b.z,b.w))+0.07*q.y);
+            return c*(0.78+0.22*smoothstep(0.0,1.88,d*min(b.z,b.w))+0.07*q.y);
         }
     }
     return room;
@@ -324,9 +353,8 @@ vec3 tradeFront(int id, float era, float sh, float x, float width, float v, floa
     float index = i+(side==0.5 && start>0.0 ? count : 0.0);
     float seed = sh+3.0*index+era;
     int foot = id==1 ? 0 : id==2 ? 1 : id==6 ? 2 : id==20 ? 3 : -1;
-    if (foot>=0 && !door && !shut && v>0.0 && v<(id==6 ? 1.88 : id==1 ? 1.24 : 0.86)) {
-        vec2 at = vec2(0.5+u/w,v/2.48);
-        vec3 goods = exhibit((${fronts.length}+foot)*64,100.0*at,seed,vec3(-1.0));
+    if (foot>=0 && !door && !shut && v>0.0 && v<(id==6 ? 1.24 : id==1 ? 0.82 : 0.60)) {
+        vec3 goods = exhibit((${fronts.length}+foot)*64,100.0*vec2(u,v),seed,vec3(-1.0),100.0*w);
         if (goods.r>=0.0) {
             pane = true; light = 0.33+0.21*v;
             return goods;
@@ -367,20 +395,19 @@ vec3 tradeFront(int id, float era, float sh, float x, float width, float v, floa
     float spot = 1.0-smoothstep(0.16,1.14,length(vec2(u*1.78/w,(v-1.45)*0.63)));
     vec3 room = PAINT[int(spec.x)]*(0.65+0.35*spot);
     if (jamb<post+0.12 || v<sill+0.12) room *= 0.77;
-    vec2 p = vec2(u/(w-2.0*post), (v-sill)/(2.46-sill));
-    p.x = p.x*(mod(index+sh,2.0)==0.0 ? 1.0 : -1.0)+0.5;
-    // In a single narrow bay show one complete figure or pair of shoes. Larger
-    // windows alternate a single focal piece with a full group.
-    bool single = w<1.84 || (w<2.8 && mod(index+sh,2.0)==0.0);
-    if (single && (id==8 || id==13 || id==14 || id==15))
-        p.x = p.x*0.5+0.5*mod(sh,2.0);
-    if (id==21 || id==17) {
-        float size = min(w-2.0*post,2.12);
-        p = vec2(0.5+u/size,(v-sill)/size);
-    }
+    // Small goods sit higher, on a counter. The cash machine is set from street level.
+    bool counter = id==8 || id==12 || id==15 || id==19 || id==20 || id==22 || id==24;
+    float bed = id==17 ? 0.0 : counter ? 0.64 : sill;
+    float dx = mod(index+sh,2.0)==0.0 ? u : -u;
+    bool oneForm = id==13 && w-2.0*post<1.52;
+    if (oneForm) dx += mod(sh,2.0)==0.0 ? -0.40 : 0.40;
+    if (id==23 && w<2.1) dx -= 0.25;
     if (id==6 && v<1.78) room *= 0.52;
     if (id==17 && index>0.0) return mix(PAINT[9],ink,0.22+v*0.12);
-    vec3 c = p.y>1.0 || abs(p.x-0.5)>0.5 ? room : exhibit(row,100.0*p,seed,room);
+    // A zero run repeats freely, a positive run fits whole groups, a negative one takes just one.
+    bool single = id==11 || id==13 || id==17 || id==21 || id==23;
+    float run = id==16 ? 100.0*(w-2.0*post) : single ? -1.0 : 0.0;
+    vec3 c = oneForm && abs(u)>=0.40 ? room : exhibit(row,100.0*vec2(dx,v-bed),seed,room,run);
     if (v>2.33 && abs(u)<0.15) {
         if (v>2.42) c = abs(u)<0.017 ? ink : room;
         else c = v>2.38 ? ink : shut ? PAINT[15] : PAINT[25];
