@@ -17,6 +17,8 @@ line for that reason; keep it if you host a build.
   terraces, parked cars and bicycle stands are).
   "Fontaines à boire" (where the Wallace fountains stand).
   "Marchés découverts" (the pitch, days, hours and length of stall front of each open-air market).
+  "Espaces verts et assimilés" (which parks and gardens are fenced, which stay open at night, and the
+  outline of those OpenStreetMap maps only as planted beds).
   Open Database License (ODbL) 1.0.
 - **IGN**: BD TOPO building footprints and LiDAR HD point clouds (building heights, ground model, trees and
   shrubs); BD ORTHO aerial photographs, used to classify ground cover only and not shipped.

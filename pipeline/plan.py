@@ -225,6 +225,12 @@ def build() -> dict:
             item(markets.TAG, "City of Paris open data: open-air markets (Marchés découverts), those of the area", "paris",
                  "where street markets stand, on which days and at what hours", 0 if mf.exists() else 1, 0 if mf.exists() else 0.3 * MB,
                  mf.stat().st_size if mf.exists() else 0)
+        from . import greens
+        if greens.wanted():                           # the register of green spaces: which gardens are railed in, which never shut
+            n, size = greens.estimate()
+            item(greens.TAG, "City of Paris open data: green spaces (Espaces verts et assimilés), those of the area's box", "paris",
+                 "which parks and gardens have a fence round them, and which stay open at night", n, size,
+                 greens.RAW_FILE.stat().st_size if greens.RAW_FILE.exists() else 0)
         from . import bdcom
         if bdcom.wanted():                            # the survey of shops: exact, the server is asked how many premises the box holds
             n, size = bdcom.pending()

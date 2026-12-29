@@ -4,17 +4,29 @@ In Paris a park is railed in, with shrubs behind the railing, and its gates are 
 outline of each park and garden, some of the fences, most of the gates and the paths that lead in; it gives hours for a
 handful only. So:
 
-  which parks   every public park or garden of FENCED_FROM m2 or more whose outline carries a mapped fence, wall or hedge
-                along a quarter of its open length, or that is called a square, a garden or a park. One that OpenStreetMap
-                says is open day and night is left open (no gates to shut), and fenced only where the fence is mapped.
+  which parks   every public park or garden of FENCED_FROM m2 or more that the City's register of green spaces says is
+                fenced (greens.py: `presence_cloture`), or, where the register is silent, whose outline carries a mapped
+                fence, wall or hedge along a quarter of its open length, or that is called a square, a garden or a park. One
+                the register says has no fence is left open unless OpenStreetMap maps the fence. One that is open day and
+                night (the register's `ouvert_ferme`, or OpenStreetMap's hours) keeps its railing and its gates stand open.
+  the outline   OpenStreetMap's, where it maps the garden as one ground. Where it maps only the planted beds inside (the
+                squares down the middle of the boulevard Richard-Lenoir), the register's outline is the railing, and the
+                beds are the garden's own.
+  the railing   the City's usual one, 1.7 m; round a promenade or a mall (the register's `categorie`) the low one, LOW m,
+                with the shrubs standing above it. By rule, from the photographs of one boulevard: not surveyed.
   the fence     along the whole outline, except where a building stands on it. (Surveyed: the outline. By rule: that the
                 railing runs all along it.)
-  the gates     where OpenStreetMap maps a gate on the outline, and where a mapped path crosses it; a park with neither gets
-                one gate, on the side nearest a street.
-  the hedge     a strip behind the fence, broken at the gates and where a path runs along the fence.
+  the gates     where OpenStreetMap maps a gate on the outline, and where a mapped path crosses it. A park with neither
+                gets, by rule, a gate where a pedestrian crossing comes up to its railing (two crossings that come up to
+                the two corners of one end make one gate, in the middle of that end), moved to the nearest break in the
+                shrubbery the LiDAR sees behind the railing; with no crossing either, one gate on the side nearest a street.
+  the hedge     a strip behind the fence, broken at the gates and where a path runs along the fence. Behind a low railing
+                it is the shrubbery itself, measured: where the LiDAR has vegetation between half a metre and two and a
+                half above the ground, within SHRUB_DEPTH m of the railing (so a side with no shrubs has none drawn).
   corrections   config/parks.yaml, by OpenStreetMap id: a garden mapped as public that is a house's own is left out
                 (`leave`, with the reason), and a garden whose ways in are doors of a hand model gets its gates where
-                they really are (`gates`, Lambert-93), in place of the ones found by rule.
+                they really are (`gates`, Lambert-93), in place of the ones found by rule; `railing: low` or `high`
+                says which railing stands round one, against the rule.
   the hours     by rule, the City's usual ones: from 8 on weekdays and 9 at the weekend, until an hour that follows the sun
                 through the year (CLOSE, by month). Not surveyed: the City posts each garden's hours at its gate and on
                 paris.fr, in no register this pipeline reads.
@@ -29,12 +41,13 @@ from __future__ import annotations
 import json
 import re
 
+import geopandas as gpd
 import numpy as np
 import shapely
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import substring
 
-from . import grid, heights, issues, osm
+from . import greens, grid, heights, issues, lidar, osm
 from .common import INTERIM, TO_L93
 
 RESULT, STATS = INTERIM / "parks.json", INTERIM / "parks_stats.json"
@@ -47,6 +60,13 @@ GATE_ROOM = 2.0         # m: a gate moved off a corner looks onto this much open
 STRAIGHT, GATE_SLIDE = 0.93, 4.0   # a gate's opening is this share of GATE_W from pier to pier at least; one on a corner slides this far at most
 WALL = 0.6              # m: no fence where a building stands this near the outline
 HEDGE = (0.35, 1.25)    # m behind the fence: where the hedge begins and ends
+LOW = 1.2               # m: the railing round the gardens of a promenade
+SHRUBS = (0.3, 2.3)     # m behind a low railing: the shrubbery, deeper and taller than a square's clipped hedge
+SHRUB_DEPTH, SHRUB_CELL, SHRUB_PIECE = 6.0, 0.5, 8.0   # m: how far behind a low railing shrubs are looked for, the grid they are read on, the length of one drawn mass
+CROSSING, ONE_END = 14.0, 26.0   # m: a pedestrian crossing that ends this near a railing with no gate mapped leads to one; two this near along the railing share it
+TRUNK = 2.2             # m: a gate set by rule keeps this far from a tree's trunk
+BREAK = (3, 10.0)       # a break in the shrubbery of this many metres at least, within this many metres of a gate set by rule, is where the gate stands
+PUBLIC = "promenades ouvertes"   # the register's type of the gardens one walks into: only these are fenced from its outline alone
 OPEN = (8 * 60, 9 * 60)                                                  # weekdays, weekends: minutes after midnight
 CLOSE = [17 * 60 + 30, 18 * 60, 19 * 60, 20 * 60 + 30, 21 * 60 + 30, 21 * 60 + 30, 21 * 60 + 30, 21 * 60 + 30, 20 * 60 + 30, 19 * 60 + 30, 17 * 60 + 30, 17 * 60]
 NAMED = re.compile(r"^(square|jardin|parc)\b", re.I)
@@ -54,6 +74,60 @@ NAMED = re.compile(r"^(square|jardin|parc)\b", re.I)
 
 def _lines(g):
     return [q for q in getattr(g, "geoms", [g]) if q.geom_type == "LineString" and q.length > 0]
+
+
+def _low_vegetation(g, veg, dtm):
+    """The LiDAR's vegetation returns between 0.5 and 2.5 m above the ground, over a garden: its shrubs (x, y)."""
+    x0, y0, x1, y1 = g.buffer(2).bounds
+    v = veg[(veg[:, 0] > x0) & (veg[:, 0] < x1) & (veg[:, 1] > y0) & (veg[:, 1] < y1)]
+    if not len(v):
+        return v[:, :2]
+    h = v[:, 2] - lidar.sample_dtm(dtm, v[:, 0], v[:, 1])
+    return v[(h > 0.5) & (h < 2.5)][:, :2]
+
+
+def _shrub_breaks(g, low):
+    """Along the outline, metre by metre: whether shrubs stand behind the railing there; and the middles of the breaks."""
+    ring, n = g.exterior, int(g.exterior.length) + 1
+    pts = shapely.points(low[:, 0], low[:, 1])
+    band = shapely.contains(g.buffer(0.5), pts) & ~shapely.contains(g.buffer(-3.5), pts)
+    cnt = np.bincount(np.array([ring.project(q) for q in pts[band]], int), minlength=n)[:n]
+    has = np.convolve(np.concatenate([cnt[-1:], cnt, cnt[:1]]), np.ones(3), "valid") >= 6
+    breaks, i = [], 0
+    while i < n:
+        j = i
+        while j < n and not has[j]:
+            j += 1
+        if j - i >= BREAK[0]:
+            breaks.append((i + j) / 2)
+        i = max(j, i + 1)
+    return has, breaks
+
+
+def _shrubbery(g, low) -> list:
+    """The masses of shrubs behind a railing, as the LiDAR has them: cells of SHRUB_CELL m that hold low vegetation,
+    closed, cleared of specks (a trunk, a bin), rounded, and cut into masses of SHRUB_PIECE m."""
+    from scipy import ndimage
+    x0, y0, x1, y1 = g.bounds
+    nx, ny = int(np.ceil((x1 - x0) / SHRUB_CELL)), int(np.ceil((y1 - y0) / SHRUB_CELL))
+    if not len(low) or nx < 2 or ny < 2:
+        return []
+    H = np.histogram2d(low[:, 0], low[:, 1], bins=[nx, ny], range=[[x0, x0 + nx * SHRUB_CELL], [y0, y0 + ny * SHRUB_CELL]])[0]
+    m = ndimage.binary_opening(ndimage.binary_closing(np.pad(H >= 1, 2), iterations=2)[2:-2, 2:-2], structure=np.ones((2, 2)))
+    lab, k = ndimage.label(m)
+    if not k:
+        return []
+    big = 1 + np.flatnonzero(ndimage.sum(m, lab, range(1, k + 1)) >= 3.0 / SHRUB_CELL ** 2)
+    ij = np.argwhere(np.isin(lab, big))
+    cells = shapely.box(x0 + ij[:, 0] * SHRUB_CELL, y0 + ij[:, 1] * SHRUB_CELL, x0 + (ij[:, 0] + 1) * SHRUB_CELL, y0 + (ij[:, 1] + 1) * SHRUB_CELL)
+    mass = shapely.union_all(cells).buffer(0.4, quad_segs=2).buffer(-0.3, quad_segs=2)
+    mass = mass.intersection(g.buffer(-SHRUBS[0])).intersection(g.exterior.buffer(SHRUB_DEPTH))
+    out = []
+    for bx in np.arange(x0, x1, SHRUB_PIECE):
+        for by in np.arange(y0, y1, SHRUB_PIECE):
+            q = mass.intersection(shapely.box(bx, by, bx + SHRUB_PIECE, by + SHRUB_PIECE))
+            out += [w for w in getattr(q, "geoms", [q]) if w.geom_type == "Polygon" and w.area > 1.0]
+    return out
 
 
 def load() -> list[dict]:
@@ -72,7 +146,32 @@ def run() -> list[dict]:
         found.append((r.geometry, r.tags, f"relation {getattr(r, 'osm_id', '')}"))
     found = [(g.intersection(here), t, i) for g, t, i in found if g.is_valid and not g.is_empty]
     found = [(max(getattr(g, "geoms", [g]), key=lambda q: q.area), t, i) for g, t, i in found if not g.is_empty]
-    found = sorted([f for f in found if f[0].geom_type == "Polygon" and f[0].area >= FENCED_FROM], key=lambda f: -f[0].area)
+    found = [f for f in found if f[0].geom_type == "Polygon" and f[0].area >= FENCED_FROM]
+    # what the City's register says of each: fenced or not, shut at night or not; and the gardens it alone outlines
+    said, register = {}, None
+    if greens.wanted():
+        reg = greens.load()
+        rg = [q.intersection(here) for q in reg.geometry.values]
+        tree = shapely.STRtree(rg) if rg else None
+        stood_for = set()
+        for g, t, i in found:
+            over = sorted(((g.intersection(rg[int(k)]).area, int(k)) for k in tree.query(g)), reverse=True) if tree is not None else []
+            if over and over[0][0] > 0.5 * g.area:                     # the garden lies in that record's ground
+                r = reg.iloc[over[0][1]]
+                said[i] = {"fenced": r.fenced, "always": r.always, "name": r["name"], "low": r.category.lower() in ("promenade", "mail")}
+            stood_for |= {k for a, k in over if a > 0.5 * rg[k].area}  # and stands for it, when it covers most of it
+        alone = []
+        for k, r in enumerate(reg.itertuples()):
+            if k in stood_for or r.fenced is not True or r.type.lower() != PUBLIC or rg[k].is_empty:
+                continue
+            q = max(getattr(rg[k], "geoms", [rg[k]]), key=lambda q_: q_.area)
+            if q.geom_type == "Polygon" and q.area >= FENCED_FROM:
+                i = f"green {r.id}"
+                found.append((Polygon(q.exterior).simplify(0.05), {"name": r.name}, i))
+                said[i] = {"fenced": True, "always": r.always, "name": r.name, "low": r.category.lower() in ("promenade", "mail")}
+                alone.append(r.name)
+        register = {"records": len(reg), "gardens_it_speaks_of": len(said) - len(alone), "outlined_by_it_alone": alone}
+    found = sorted(found, key=lambda f: -f[0].area)
     kept = []
     for g, t, i in found:                                   # a garden mapped inside a park is the park's
         if not any(g.intersection(k[0]).area > 0.8 * g.area for k in kept):
@@ -88,6 +187,13 @@ def run() -> list[dict]:
     is_path = ways.tags.map(lambda t: t["highway"] in ("footway", "path", "pedestrian", "steps", "cycleway") and t.get("tunnel") != "yes" and t.get("indoor") != "yes" and t.get("level", "0") in ("0", ""))
     paths, streets = list(ways[is_path].geometry.values), list(ways[~is_path].geometry.values)
     path_tree = shapely.STRtree(paths) if paths else None
+    crossings = list(ways[ways.tags.map(lambda t: t["highway"] in ("footway", "path", "cycleway") and "crossing" in (t.get("footway"), t.get("path"), t.get("cycleway")))].geometry.values)
+    cross_tree = shapely.STRtree(crossings) if crossings else None
+    trunks_file = INTERIM / "trees.gpkg"
+    trunks = list(gpd.read_file(trunks_file).geometry.values) if trunks_file.exists() else []
+    trunk_tree = shapely.STRtree(trunks) if trunks else None
+    veg_file = INTERIM / "lidar_vegetation.npz"
+    veg, dtm = (np.load(veg_file)["veg"], lidar.dtm()) if veg_file.exists() else (None, None)
     street_tree = shapely.STRtree(streets) if streets else None
 
     import yaml
@@ -112,7 +218,17 @@ def run() -> list[dict]:
         mapped = shapely.union_all([barriers[int(k)] for k in barrier_tree.query(ring.buffer(ALONG))]).buffer(ALONG) if barrier_tree is not None else Polygon()
         share = sum(ln.intersection(mapped).length for ln in free) / free_len
         always = str(t.get("opening_hours", "")).replace(" ", "") == "24/7"
-        if t.get("fenced") == "no" or (share < EVIDENCE and (always or not NAMED.match(name))):
+        word = said.get(ident) or {}
+        hours_from = "open day and night (OpenStreetMap)" if always else "the City's usual hours, by rule"
+        if word.get("always") and not always:
+            always, hours_from = True, "open day and night (the City's register of green spaces)"
+        if t.get("fenced") == "no":
+            left.append((name or ident, "open ground: OpenStreetMap says it has no fence"))
+            continue
+        if word.get("fenced") is False and share < EVIDENCE:
+            left.append((name or ident, "open ground: the City's register says no fence stands round it" + (", open day and night" if always else "")))
+            continue
+        if word.get("fenced") is not True and share < EVIDENCE and (always or not NAMED.match(name)):
             left.append((name or ident, "open ground: no fence mapped round it" + (", open day and night" if always else "")))
             continue
         # the gates: mapped on the outline, or where a path comes in
@@ -134,10 +250,42 @@ def run() -> list[dict]:
         if given:
             gates = sorted(given)
         by_rule = not gates
+        low = bool(word.get("low")) if fix.get("railing") not in ("low", "high") else fix["railing"] == "low"
+        shrubs = _low_vegetation(g, veg, dtm) if low and veg is not None else None
+        if by_rule and cross_tree is not None:               # none mapped: where a pedestrian crossing comes up to the railing
+            near = []
+            for k in cross_tree.query(ring.buffer(CROSSING)):
+                ends = sorted((Point(q) for q in (crossings[int(k)].coords[0], crossings[int(k)].coords[-1])), key=ring.distance)
+                if ends[0].distance(ring) <= CROSSING and not g.contains(ends[0]) and ends[1].distance(ring) > ends[0].distance(ring) + 3.0:
+                    near.append(ring.project(ends[0]))
+            near.sort()
+            groups = []
+            for s in near:
+                if groups and s - groups[-1][-1] <= ONE_END:
+                    groups[-1].append(s)
+                else:
+                    groups.append([s])
+            if len(groups) > 1 and groups[0][0] + ring.length - groups[-1][-1] <= ONE_END:
+                groups[0] = [s - ring.length for s in groups.pop()] + groups[0]
+            gates = [float(np.mean(q)) % ring.length for q in groups]
+            if gates and shrubs is not None and len(shrubs):  # and, near it, where the shrubbery behind the railing breaks
+                has, breaks = _shrub_breaks(g, shrubs)
+                away = lambda a, c: min(abs(a - c), ring.length - abs(a - c))
+                for i, s in enumerate(gates):
+                    if has[int(s) % len(has)] and breaks:
+                        to = min(breaks, key=lambda q: away(q, s))
+                        if away(to, s) <= BREAK[1]:
+                            gates[i] = to
+            if trunk_tree is not None:                       # not where a tree stands in the gateway: a few steps along
+                def treed(s):
+                    q = ring.interpolate(s % ring.length)
+                    return any(trunks[int(k)].distance(q) < TRUNK for k in trunk_tree.query(q.buffer(TRUNK)))
+                gates = [next((s + d for d in (0.0, 1.5, -1.5, 3.0, -3.0, 4.5, -4.5) if not treed(s + d)), s) % ring.length for s in gates]
+            gates = sorted(s for s in gates if any(ln.distance(ring.interpolate(s)) < 0.3 for ln in free))
         def chord(s):
             a, c = ring.interpolate((s - GATE_W / 2) % ring.length), ring.interpolate((s + GATE_W / 2) % ring.length)
             return a, c, np.array([c.x - a.x, c.y - a.y])
-        if by_rule and street_tree is not None:              # none mapped: one, on the side nearest a street
+        if not gates and street_tree is not None:            # and no crossing either: one, on the side nearest a street
             cand = [ln.interpolate(f, normalized=True) for ln in free for f in np.linspace(0.1, 0.9, max(2, int(ln.length / 4)))]
             straight = [p for p in cand if np.hypot(*chord(ring.project(p))[2]) > GATE_W * STRAIGHT]
             best = min(straight or cand, key=lambda p: streets[int(street_tree.nearest(p))].distance(p))
@@ -176,30 +324,39 @@ def run() -> list[dict]:
             holes.append(LineString([a, c]).buffer(0.25).union(ring.interpolate(s).buffer(GATE_W / 2 + 0.05)))
         cut = shapely.union_all(holes) if holes else Polygon()
         walked = shapely.union_all([paths[int(k)] for k in path_tree.query(g)]).buffer(1.3) if path_tree is not None else Polygon()
-        pend.append((name, ident, g, free, cut, walked, built, rows, by_rule, share, always))
+        pend.append((name, ident, g, free, cut, walked, built, rows, by_rule, share, always, hours_from, word, low, shrubs))
     # a gate is an opening in every fence that runs there: two gardens side by side share the line between them
     gaps = shapely.union_all([q[4] for q in pend]) if pend else Polygon()
-    for name, ident, g, free, cut, walked, built, rows, by_rule, share, always in pend:
+    for name, ident, g, free, cut, walked, built, rows, by_rule, share, always, hours_from, word, low, shrubs in pend:
         ring = g.exterior
         fence = [q for ln in free for q in _lines(ln.difference(gaps)) if q.length > 0.4]
         # the hedge: behind the fence, not across a gate, not on a path
-        strip = g.buffer(-HEDGE[0]).difference(g.buffer(-HEDGE[1]))
-        hedge = []
-        for ln in fence:
-            h = ln.buffer(HEDGE[1] + 0.1, cap_style="flat").intersection(strip).difference(shapely.union_all([gaps.buffer(1.2), walked, built]))
+        deep = SHRUBS if low else HEDGE
+        strip = g.buffer(-deep[0]).difference(g.buffer(-deep[1]))
+        hedge, measured = [], shrubs is not None and len(shrubs) > 0
+        if measured:                                         # the shrubbery as the LiDAR has it
+            clear = shapely.union_all([gaps.buffer(1.2), walked, built])
+            for q in _shrubbery(g, shrubs):
+                h = q.difference(clear)
+                hedge += [w for w in getattr(h, "geoms", [h]) if w.geom_type == "Polygon" and w.area > 1.0]
+        for ln in ([] if measured else fence):
+            h = ln.buffer(deep[1] + 0.1, cap_style="flat").intersection(strip).difference(shapely.union_all([gaps.buffer(1.2), walked, built]))
             hedge += [q for q in getattr(h, "geoms", [h]) if q.geom_type == "Polygon" and q.area > 1.0]
         out.append({"name": name, "osm": ident, "area_m2": round(g.area), "ring": [[round(x, 2), round(y, 2)] for x, y in ring.coords],
                     "fence": [[[round(x, 2), round(y, 2)] for x, y in ln.coords] for ln in fence],
                     "hedge": [[[round(x, 2), round(y, 2)] for x, y in q.exterior.coords] for q in hedge],
-                    "gates": rows, "gate_by_rule": by_rule, "mapped_share": round(share, 2), "always": always,
-                    "open": list(OPEN), "close": CLOSE, "hours_from": "open day and night (OpenStreetMap)" if always else "the City's usual hours, by rule"})
+                    "gates": rows, "gate_by_rule": by_rule, "mapped_share": round(share, 2), "always": always, "low": low, "shrubs": "measured" if measured else "by rule",
+                    "fenced_by": "the City's register" if word.get("fenced") else "OpenStreetMap's mapped fence" if share >= EVIDENCE else "its name, by rule",
+                    "open": list(OPEN), "close": CLOSE, "hours_from": hours_from})
     text = json.dumps(out)
     if not RESULT.exists() or RESULT.read_text() != text:    # the export is made again only when something changed
         RESULT.write_text(text)
     stats = {"parks": len(out), "fence_m": round(sum(LineString(f).length for p in out for f in p["fence"])), "gates": sum(len(p["gates"]) for p in out),
              "gate_by_rule": [p["name"] or p["osm"] for p in out if p["gate_by_rule"]], "hedge_m2": round(sum(Polygon(h).area for p in out for h in p["hedge"])),
              "always": [p["name"] or p["osm"] for p in out if p["always"]], "no_gate": [p["name"] or p["osm"] for p in out if not p["gates"]],
-             "left_open": [{"name": n, "why": w_} for n, w_ in left], "names": [p["name"] or p["osm"] for p in out]}
+             "left_open": [{"name": n, "why": w_} for n, w_ in left], "names": [p["name"] or p["osm"] for p in out],
+             "register": register and {**register, "outlined_by_it_alone": [p["name"] for p in out if p["osm"].startswith("green ")], "fenced_by_its_word": sum(p["fenced_by"] == "the City's register" for p in out),
+                                       "low_railings": sum(p["low"] for p in out)}}
     text = json.dumps(stats)
     if not STATS.exists() or STATS.read_text() != text:      # written only when it changed: the export is made again after it
         STATS.write_text(text)

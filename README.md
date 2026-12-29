@@ -42,7 +42,9 @@ The name is that of the quarter of the 11th where it began, round the Richard-Le
   statue whose sculptor died more than seventy years ago may be sculpted by hand to resemble it: the
   Monument à la République is the first.
 - **Parks behind their fences.** Every public park and garden has its railing, its hedge and its
-  gates, open by day and shut at night.
+  gates, open by day and shut at night. The City's register of green spaces says which are fenced;
+  round the gardens of a promenade the railing is the low one, with the shrubs the LiDAR sees
+  standing behind it.
 - **Street life and sound.** Cars, vans, buses and cyclists on the lanes and walkers on the
   pavements, as many as the hour asks for by the City's counts; lamps and headlights at night;
   traffic, rain and birds to hear.

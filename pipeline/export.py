@@ -1269,6 +1269,21 @@ def add_tree(m: Mesh, x, y, ground, height, crown_r, crown_base, trunk_r, hsh):
               np.zeros((len(p), 2)), (crown_r, rz), ICO_F.ravel())
 
 
+ICO_TOP = ICO_F[ICO_V[ICO_F].mean(axis=1)[:, 2] > -0.45]     # a shrub is the sphere's upper part: what lies under the ground is not drawn
+
+
+def add_shrub(m: Mesh, x, y, ground, r, h, col, rng):
+    """One clump of a shrubbery: a lumpy mound `r` wide and `h` high, in the paint of the plantings."""
+    s = np.ones(len(ICO_V))
+    for _ in range(3):
+        d = rng.normal(size=3); d /= np.linalg.norm(d)
+        s += 0.09 * np.sin(rng.uniform(2.0, 3.4) * (ICO_V @ d) + rng.uniform(0, 6.28))
+    rad = np.array([r, r, 0.6 * h])
+    nrm = ICO_V / rad
+    nrm /= np.linalg.norm(nrm, axis=1)[:, None]
+    m.add(ICO_V * s[:, None] * rad + np.array([x, y, ground + 0.4 * h]), nrm, col, np.zeros((len(ICO_V), 2)), (0, 0), ICO_TOP.ravel())
+
+
 METAL, WOOD, PALE, RED, YELLOW = 40, 80, 120, 160, 200  # COLOR_0 alpha of street furniture: its material
 LAMP = 132    # the glass of a street lamp: drawn as PALE by day, lit at night
 RED_LAMP, SIGN = 176, 204   # a red lamp and an enamel sign that are lit at night: RED and YELLOW by day
@@ -1379,11 +1394,14 @@ def add_fence(m: Mesh, line, zfun, hsh, wall=False, high=PARAPET_H):
 
 PARK_H, PARK_PANEL, PARK_BARS, PARK_PLINTH, HEDGE_H, PIER_H = 1.7, 2.0, 8, 0.22, 1.15, 2.15   # a park's railing on its stone foot, the hedge behind, a gate pier
 PARK_GREEN, PLANTING = 103, 146
+PARK_LOW, LOW_PLINTH, SHRUB_STEP, LOW_POST = 1.15, 0.08, 1.6, 1.3   # the low railing of a promenade's gardens on its kerb, how far apart the clumps of its shrubbery stand, its gate post
 
 
-def add_park_fence(m: Mesh, line, zfun, hsh):
+def add_park_fence(m: Mesh, line, zfun, hsh, low=False):
     """A park's railing: a low stone foot, a post every panel, two rails and upright bars with their points, in the green
-    of the City's gardens."""
+    of the City's gardens. The low one of a promenade: plain bars under a top rail, on a kerb, to the waist."""
+    if low:
+        return _add_low_fence(m, line, zfun, hsh)
     n = max(1, int(round(line.length / PARK_PANEL)))
     c = np.array([line.interpolate(k / n, normalized=True).coords[0][:2] for k in range(n + 1)])
     z = zfun(c[:, 0], c[:, 1]) + KERB
@@ -1401,6 +1419,26 @@ def add_park_fence(m: Mesh, line, zfun, hsh):
             q = a + (b - a) * k / (PARK_BARS + 1)
             add_prism(m, q[0], q[1], 0.014, zm + PARK_PLINTH, zm + PARK_H, 4, iron, taper=0.3 if k % 2 else 1.0)
     add_prism(m, c[-1][0], c[-1][1], 0.045, float(z[-1]) + PARK_PLINTH, float(z[-1]) + PARK_H + 0.12, 4, iron)
+
+
+def _add_low_fence(m: Mesh, line, zfun, hsh):
+    n = max(1, int(round(line.length / PARK_PANEL)))
+    c = np.array([line.interpolate(k / n, normalized=True).coords[0][:2] for k in range(n + 1)])
+    z = zfun(c[:, 0], c[:, 1]) + KERB
+    iron, stone = (CLASS_TREE, hsh[0], hsh[1], PARK_GREEN), (CLASS_TREE, hsh[0], hsh[1], PALE)
+    for i in range(n):
+        a, b = c[i], c[i + 1]
+        if np.hypot(*(b - a)) < 0.05:
+            continue
+        seg, lo, zm = LineString([a, b]), float(min(z[i], z[i + 1])), float((z[i] + z[i + 1]) / 2)
+        add_slab(m, seg.buffer(0.08, cap_style="flat"), lo - 0.3, zm + LOW_PLINTH, stone)
+        add_prism(m, a[0], a[1], 0.032, zm + LOW_PLINTH, zm + PARK_LOW + 0.03, 4, iron)
+        for z0_, z1_ in ((LOW_PLINTH + 0.08, LOW_PLINTH + 0.12), (PARK_LOW - 0.05, PARK_LOW)):
+            add_slab(m, seg.buffer(0.02, cap_style="flat"), zm + z0_, zm + z1_, iron, bottom=True)
+        for k in range(1, PARK_BARS + 5):
+            q = a + (b - a) * k / (PARK_BARS + 5)
+            add_prism(m, q[0], q[1], 0.011, zm + LOW_PLINTH, zm + PARK_LOW - 0.02, 4, iron)
+    add_prism(m, c[-1][0], c[-1][1], 0.032, float(z[-1]) + LOW_PLINTH, float(z[-1]) + PARK_LOW + 0.03, 4, iron)
 
 
 def park_gate_leaf() -> Mesh:
@@ -2547,7 +2585,7 @@ def run(force: bool = False) -> dict:
         if k:
             park_at.setdefault(k, []).append({"name": p_["name"], "ring": [loc_(q) for q in p_["ring"]],
                                               "gates": [{"a": loc_(g_["a"]), "b": loc_(g_["b"]), "in": g_["in"]} for g_ in p_["gates"]],
-                                              "always": p_["always"], "open": p_["open"], "close": p_["close"]})
+                                              "always": p_["always"], "open": p_["open"], "close": p_["close"], **({"low": True} if p_.get("low") else {})})
     for lm in spans:                                      # so is a bridge that is walked on: its deck and its two sides
         k = cell_at(*lm["at"]) if lm.get("walk") else None
         if k:
@@ -2657,18 +2695,33 @@ def run(force: bool = False) -> dict:
             for f in p_["fence"]:
                 for ln in _each_line(LineString(f).intersection(box)):
                     if ln.length > 0.2:
-                        add_park_fence(m, ln, zfun, ph)
-            for h in p_["hedge"]:
+                        add_park_fence(m, ln, zfun, ph, low=p_.get("low", False))
+            for j_, h in enumerate(p_["hedge"]):
                 hp = Polygon(h).buffer(0)
                 c_ = hp.representative_point()
                 if box.contains(c_) and not hp.is_empty:
                     hz = float(zfun(c_.x, c_.y)) + KERB
+                    if p_.get("low"):      # shrubs, not a clipped hedge: clumps of their own size, most of them above the railing
+                        rng_ = np.random.default_rng(zlib.crc32(f"shrub{k_},{j_}".encode()))
+                        add_slab(m, hp.simplify(0.08), hz - 0.3, hz + 0.45, (CLASS_TREE, ph[0], ph[1], PLANTING))
+                        edge_, x0_, y0_, x1_, y1_ = LineString(p_["ring"]), *hp.bounds
+                        for iy_, gy_ in enumerate(np.arange(y0_ + 0.5, y1_, SHRUB_STEP * 0.87)):
+                            for gx_ in np.arange(x0_ + 0.5 + (SHRUB_STEP / 2 if iy_ % 2 else 0.0), x1_, SHRUB_STEP):
+                                q_ = shapely.Point(gx_ + rng_.uniform(-0.3, 0.3), gy_ + rng_.uniform(-0.3, 0.3))
+                                if hp.contains(q_):
+                                    r_ = min(rng_.uniform(0.95, 1.45), max(0.5, edge_.distance(q_) - 0.08))
+                                    add_shrub(m, q_.x, q_.y, float(zfun(q_.x, q_.y)) + KERB, r_, rng_.uniform(1.25, 2.3) * min(1.0, 0.55 + r_ / 2.0),
+                                              (CLASS_TREE, ph[0], (ph[1] + int(rng_.integers(0, 110))) % 256, PLANTING), rng_)
+                        continue
                     add_slab(m, hp.buffer(-0.12).simplify(0.05), hz - 0.3, hz + HEDGE_H - 0.12, (CLASS_TREE, ph[0], (ph[1] + 40) % 256, PLANTING))
                     add_slab(m, hp.simplify(0.05), hz - 0.3, hz + HEDGE_H - 0.3, (CLASS_TREE, ph[0], ph[1], PLANTING))
             for g_ in p_["gates"]:
                 for e in ("a", "b"):
                     if box.contains(shapely.Point(g_[e])):
                         gz = float(zfun(*g_[e])) + KERB
+                        if p_.get("low"):  # a low railing's gate hangs on an iron post, not between stone piers
+                            add_prism(m, g_[e][0], g_[e][1], 0.05, gz - 0.2, gz + LOW_POST, 4, (CLASS_TREE, ph[0], ph[1], PARK_GREEN))
+                            continue
                         add_slab(m, shapely.Point(g_[e]).buffer(0.2, quad_segs=1), gz - 0.3, gz + PIER_H, (CLASS_TREE, ph[0], ph[1], PALE))
                         add_slab(m, shapely.Point(g_[e]).buffer(0.26, quad_segs=1), gz + PIER_H, gz + PIER_H + 0.1, (CLASS_TREE, ph[0], ph[1], PALE), bottom=True)
         if box.intersects(rail_near):

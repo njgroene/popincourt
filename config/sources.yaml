@@ -162,6 +162,18 @@ sources:
     retrieved: 2026-12-26
     verified: true
 
+  - id: paris-green-spaces
+    title: Espaces verts et assimilés (Ville de Paris)
+    used_for: which parks and gardens have a fence round them, which stay open day and night, and the outline of the gardens OpenStreetMap maps only as planted beds
+    address: https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/espaces_verts/exports/geojson
+    dataset_id: espaces_verts
+    fields: [nsq_espace_vert, nom_ev, type_ev, categorie, presence_cloture, ouvert_ferme, geom]
+    notes: "One record per green space the City looks after, 2,535 for all Paris, with planters, green walls and cemeteries among them (left out by `categorie`). It has no hours and no gates: those stay by rule (pipeline/parks.py). Queried once per area with the build-area bounding box (in_bbox on the outline), as a source of its own in the download plan (`paris-green`); 1.3 MB for the 11th."
+    licence: ODbL 1.0
+    attribution: "Ville de Paris - opendata.paris.fr (ODbL)"
+    retrieved: 2026-12-29
+    verified: true
+
   - id: paris-open-air-markets
     title: Marchés découverts (Ville de Paris)
     used_for: where each open-air market stands, the days it is held, its hours, and the length of stall front it has

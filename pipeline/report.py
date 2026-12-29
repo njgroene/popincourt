@@ -339,7 +339,12 @@ def steps() -> list[dict]:
             return "no park or garden to fence in the area", OK, ""
         made = (f"{s['parks']} park(s) and garden(s) railed in: {s['fence_m']} m of fence, {s['gates']} gate(s), {s['hedge_m2']} m2 of hedge; open from 8 (9 at the weekend) "
                 f"until an hour that follows the sun, by rule" + (f"; {len(s['always'])} open day and night" if s["always"] else ""))
-        note = "; ".join(x for x in (f"{len(s['left_open'])} left open (no fence mapped round them, or walled in)" if s["left_open"] else "",
+        r = s.get("register")
+        if r:
+            made += (f"; the City's register of green spaces speaks of {r['gardens_it_speaks_of']} of them and fences {r['fenced_by_its_word']}"
+                     + (f", {len(r['outlined_by_it_alone'])} on its own outline ({', '.join(r['outlined_by_it_alone'][:4])})" if r["outlined_by_it_alone"] else "")
+                     + (f"; {r['low_railings']} behind the low railing of a promenade, with the shrubs the LiDAR has" if r["low_railings"] else ""))
+        note = "; ".join(x for x in (f"{len(s['left_open'])} left open (no fence, by the register or the map, or walled in)" if s["left_open"] else "",
                                      f"{len(s['gate_by_rule'])} with a gate set by rule" if s["gate_by_rule"] else "") if x)
         return made, OK, note
 

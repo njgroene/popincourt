@@ -7,9 +7,10 @@ import { clock } from './clock';
 import type { Collision } from './collision';
 
 interface Gate { a: [number, number]; b: [number, number]; in: [number, number] }
-interface Park { name: string; ring: [number, number][]; gates: Gate[]; always: boolean; open: [number, number]; close: number[] }
+interface Park { name: string; ring: [number, number][]; gates: Gate[]; always: boolean; open: [number, number]; close: number[]; low?: boolean }
 interface Held { park: Park; box: [number, number, number, number]; shut: boolean; swing: number; leaves: pc.Entity[] | null }
 
+const LOW = 0.66;          // of a gate leaf's height: what the leaf of a low railing stands to (1.8 m to 1.2 m)
 const NEAR = 220;          // m: the gates of a park this near are drawn
 
 export class Parks {
@@ -63,6 +64,7 @@ export class Parks {
       this.app.root.addChild(e);
       const [x, y] = k ? g.b : g.a;
       e.setPosition(x, this.groundAt(x, y), -y);
+      if (h.park.low) e.setLocalScale(1, LOW, 1);            // the gate of a promenade's low railing: the same leaf, to the waist
       h.leaves.push(e);
     }
     this.pose(h);
