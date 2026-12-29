@@ -40,6 +40,7 @@
 # Frame: a = towards rue de Bretagne (north-east), c = to the left of someone walking out to it (north-west,
 # towards rue de Beauce); the origin is the middle of the market's outline. Heights above the hall's floor.
 name: Marché des Enfants Rouges
+lit: false            # a covered market among houses: no projector is trained on it
 place: [653191.79, 6862717.5]
 axis_deg: 52.73
 ground: 36.0

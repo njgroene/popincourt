@@ -7,7 +7,7 @@ import { AREA, areas } from './scripts/area.mjs';
 // /data/<area>; on build it is copied to dist/data/<area> so the static bundle is self-contained. A
 // build holds its own area and no other, unless AREAS names more (scripts/area.mjs); data/areas.json lists
 // them, the active area (AREA=<name>) first, and the viewer opens that one unless the address says ?area=<name>.
-const FILES = ['cells', 'collision.json', 'viewpoints.json', 'minimap.json', 'lettering.json', 'flyover.json', 'quarters.json', 'metro.json', 'markets.json', 'markets', 'life', 'parks.json', 'parks', 'hours.json', 'lamps.json', 'shade.json', 'shade.png'];
+const FILES = ['cells', 'collision.json', 'lit.json', 'viewpoints.json', 'minimap.json', 'lettering.json', 'flyover.json', 'quarters.json', 'metro.json', 'markets.json', 'markets', 'life', 'parks.json', 'parks', 'hours.json', 'lamps.json', 'shade.json', 'shade.png'];
 const AREAS = areas();
 // Every build has its own number. The viewer asks for version.json past the browser's cache on each start
 // and loads everything else with that number in the address, so a new build shows on the next reload.

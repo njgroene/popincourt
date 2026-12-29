@@ -11,6 +11,7 @@
 #
 # Frame: a = out of the door (west), c = to the left of someone walking out; heights above the ground.
 match: Cirque d'Hiver
+lit: true            # its front is lit of an evening
 replace: false
 origin: [653597.35, 6862774.74]
 axis_deg: 180

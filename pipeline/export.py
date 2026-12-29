@@ -2273,6 +2273,14 @@ def run(force: bool = False) -> dict:
             ring = np.array([q for g_ in _polys(landmarks.footprint(lm)) for q in g_.exterior.coords])      # its walls go down to the lowest ground it stands on
             spread_low[bid] = float(min(zfun(ring[:, 0], ring[:, 1]).min(), lm["ground"] - z0)) - 0.5 if len(ring) else lm["ground"] - z0 - 0.5
 
+    # the floodlit monuments: each one's ground, in the cell its middle lies in (the viewer lights what stands on it)
+    lit_at = {}
+    for rings_ in [*(landmarks.lit_rings(lm) for lm in landmarks.load() if landmarks.lit(lm)), *([[list(p.exterior.coords) for p in _polys(cf)]] if CHURCH else [])]:
+        for ring in rings_:
+            c_ = Polygon(ring).representative_point()
+            k_ = home(int(np.floor((c_.x - ox) / CELL)), int(np.floor((c_.y - oy) / CELL)))
+            if k_:
+                lit_at.setdefault(k_, []).append([[round(x - ox, 1), round(y - oy, 1)] for x, y in ring])
     era_of = eras.load()
     read_fronts = fronts.load()
     brick_share = fronts.brick_shares()
@@ -2525,6 +2533,7 @@ def run(force: bool = False) -> dict:
             "lamps": [[round((x - ox) * 10), round((y - oy) * 10), round(h * 10)] for x, y, h in [*since("lights"), *([e["top"][0], e["top"][1], 3.4] for e in mouths)]],
             "hours": {"tables": tabs, "rows": hrows},
             "parks": park_at.get(key, []),
+            "lit": lit_at.get(key, []),
             "decks": [{"name": lm["name"], "ring": [[round(x - ox, 2), round(y - oy, 2)] for x, y in pc["ring"]],
                        "o": [round(pc["o"][0] - ox, 2), round(pc["o"][1] - oy, 2)], "u": [round(v, 5) for v in pc["u"]],
                        "profile": [[a, round(zz + lm["ground"] - z0 + KERB, 3)] for a, zz in pc["profile"]]} for lm in deck_at.get(key, []) for pc in lm["walk"]["pieces"]],

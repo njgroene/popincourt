@@ -31,6 +31,10 @@ const KEY = 'popincourt-sky';
 // Paris, to two decimals: the same for every visitor and every area
 const FORECAST = 'https://api.open-meteo.com/v1/forecast?latitude=48.86&longitude=2.35&current=weather_code,temperature_2m,snow_depth,cloud_cover&timezone=Europe%2FParis';
 const LIGHT_RES = 2;   // metres per pixel of the lamp-light map
+// Monuments are floodlit from dusk. The City used to switch them off at one in the morning; since September 2022
+// its own (town halls, churches, municipal monuments) go dark at ten in the evening to save energy. The map
+// keeps the older hour, so that an evening walk and the Night button (eleven) still find them lit.
+const FLOODS_OFF = 60;   // minutes after midnight
 // The moon stands in the south-south-west, a third of the way up (X east, Y up, Z south). Its place is not
 // worked out from the date; its phase is, for "Paris now". A chosen night has a young crescent.
 const MOON = [-0.36, 0.56, 0.75], CRESCENT = 0.13;
@@ -143,6 +147,8 @@ export class Sky {
     this.shade = new Shade(device, shadeUrl.replace('*', 'json'), shadeUrl.replace('*', 'png'));
     const dark = new pc.Texture(device, { name: 'no-lights', width: 1, height: 1, format: pc.PIXELFORMAT_R8, mipmaps: false, levels: [new Uint8Array(1)] });
     this.scope.resolve('uLights').setValue(dark);
+    this.scope.resolve('uFloods').setValue(dark);
+    this.scope.resolve('uFloodOn').setValue(0);
     this.scope.resolve('uLightBox').setValue([0, 0, 0, 0]);
     // a first visit sees Paris as it is now; a picture taken by a script (no menu) is a clear day unless it says otherwise
     let saved: Partial<Choice> = { live: ui };
@@ -235,6 +241,26 @@ export class Sky {
     });
     this.scope.resolve('uLights').setValue(tex);
     this.scope.resolve('uLightBox').setValue([x0, z0, 1 / (w * LIGHT_RES), 1 / (h * LIGHT_RES)]);
+    // the floodlit monuments, in the same box: each one's own ground white, and a glow round its foot that fades over ten metres
+    const lit: number[][][] = await fetch(this.lampsUrl.replace('lamps.json', 'lit.json')).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+    if (!lit.length) return;
+    c.globalCompositeOperation = 'source-over';
+    c.fillStyle = '#000'; c.fillRect(0, 0, w, h);
+    c.lineJoin = 'round';
+    const trace = (ring: number[][]) => { c.beginPath(); ring.forEach(([x, y], i) => { const px = (x - x0) / LIGHT_RES, pz = (-y - z0) / LIGHT_RES; if (i) c.lineTo(px, pz); else c.moveTo(px, pz); }); c.closePath(); };
+    c.globalCompositeOperation = 'lighter';
+    for (const [width, grey] of [[20, 38], [10, 38]]) {
+      c.lineWidth = width / LIGHT_RES; c.strokeStyle = `rgb(${grey},${grey},${grey})`;
+      for (const ring of lit) { trace(ring); c.stroke(); }
+    }
+    c.fillStyle = '#fff';
+    for (const ring of lit) { trace(ring); c.fill(); }
+    const px = c.getImageData(0, 0, w, h).data, grey = new Uint8Array(w * h);
+    for (let i = 0; i < grey.length; i++) grey[i] = px[i * 4];
+    this.scope.resolve('uFloods').setValue(new pc.Texture(this.device, {
+      name: 'floodlit', width: w, height: h, format: pc.PIXELFORMAT_R8, mipmaps: false, levels: [grey],
+      minFilter: pc.FILTER_LINEAR, magFilter: pc.FILTER_LINEAR, addressU: pc.ADDRESS_CLAMP_TO_EDGE, addressV: pc.ADDRESS_CLAMP_TO_EDGE,
+    }));
   }
 
   /** A script's picture: its light is fixed, whatever the hour. */
@@ -243,8 +269,9 @@ export class Sky {
   /** For the tests: how far into the night the light is (0 day, 0.5 the sun on the horizon, 1 night), and whether it is a script's fixed light. */
   /** The weather the map shows: the real one when the menu follows it, else the one chosen. */
   get weather(): Weather { return this.choice.live && this.live ? this.live.weather : this.choice.weather; }
-  get state() { return { night: Math.round(this.night * 100) / 100, fixed: this.fixed, hour: this.choice.hour, live: this.choice.live, trees: this.choice.live ? seasonOf(clock.now().month) : this.choice.trees, button: this.box?.querySelector('button')?.textContent ?? '' }; }
+  get state() { return { floods: Math.round(this.floods * 100) / 100, night: Math.round(this.night * 100) / 100, fixed: this.fixed, hour: this.choice.hour, live: this.choice.live, trees: this.choice.live ? seasonOf(clock.now().month) : this.choice.trees, button: this.box?.querySelector('button')?.textContent ?? '' }; }
   private night = 0;
+  private floods = 1;
 
   /** For the readout and the tests: where the shadows have the sun (degrees), how strong they are, how long they took to draw. */
   get sunState() {
@@ -262,6 +289,10 @@ export class Sky {
     s.resolve('uSkyHigh').setValue([n[6], n[7], n[8]]);
     s.resolve('uSkyRef').setValue([0, 1, 2].map((j) => Math.min(1, (n[3 + j] + n[6 + j]) / 2 / Math.max(0.05, n[j]))));
     s.resolve('uGlow').setValue(n[9] < 0.003 ? 0 : n[9]);
+    // the monuments' projectors: on from dusk, off at one in the morning (FLOODS_OFF); a script's fixed night has them on
+    const m = clock.now().minutes, on = this.fixed || m >= 720 || m < FLOODS_OFF ? 1 : 0;
+    this.floods += (on - this.floods) * Math.min(1, dt / 1.5);
+    s.resolve('uFloodOn').setValue(n[9] < 0.003 ? 0 : n[9] * this.floods);
     s.resolve('uHome').setValue(this.fixed ? 0.3 : homeAt(clock.now().minutes));
     s.resolve('uSeason').setValue([n[11], g[12], n[13], n[14]]);   // twigs are cut out, not faded: they switch at once
     s.resolve('uFx').setValue([n[15], n[16], n[10] < 0.003 ? 0 : n[10], this.time]);

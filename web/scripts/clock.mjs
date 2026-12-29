@@ -61,7 +61,13 @@ try {
   s = await state();
   check('Night: the clock stands at 23:00, it is night, no market', !s.live && s.clock.endsWith('23:00') && s.sky.night === 1 && s.m.minutes === 23 * 60 && s.m.standing.length === 0, `${s.clock}, night ${s.sky.night}, ${s.sky.button}`);
   check('the set hour on the button stands clear of the mini map', await fits(), s.sky.button);
+  await page.waitForTimeout(5000);                      // their projectors come on over a few seconds
+  check('Night: the monuments are floodlit', (await state()).sky.floods > 0.9, `floods ${(await state()).sky.floods}`);
   await shot('2_night');
+  await page.evaluate(() => { const i = document.querySelector('#sky .time input'); i.value = '150'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.waitForTimeout(6000);
+  s = await state();
+  check('half past two in the morning: their projectors are off', s.sky.night === 1 && s.sky.floods < 0.1, `${s.clock}, floods ${s.sky.floods}`);
   await press('#sky .quick button[data-key="clear"]'); await page.waitForTimeout(1800);   // whatever the weather is in Paris today: shadows need a clear sky
   await pick('#sky .row[data-name="hour"] a[data-key="day"]');
   await page.waitForFunction(() => window.__state.sun.shown > 0.5, null, { timeout: 20000 }).catch(() => {});

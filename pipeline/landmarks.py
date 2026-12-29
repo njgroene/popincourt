@@ -989,6 +989,8 @@ def _place_bridge(hand: dict, out: list[dict]) -> bool:
     lm["hand_file"] = hand["file"]
     if hand.get("stone"):
         lm["stone"] = hand["stone"]
+    if hand.get("lit") is not None:
+        lm["lit"] = bool(hand["lit"])
     w = _walk(hand, o, e, g)
     if w:
         lm["walk"] = w
@@ -1034,6 +1036,8 @@ def _place(hand: dict, out: list[dict], id_: str, nature: str = "Monument") -> b
     lm["hand_file"] = hand["file"]
     if hand.get("stone"):
         lm["stone"] = hand["stone"]
+    if hand.get("lit") is not None:                       # floodlit after dark, or not: lit()
+        lm["lit"] = bool(hand["lit"])
     out.append(lm)
     return True
 
@@ -1056,6 +1060,8 @@ def _apply_hand(out: list[dict]) -> tuple[list[str], dict]:
                 lm["hand_file"] = hand["file"]
                 if hand.get("stone"):
                     lm["stone"] = hand["stone"]
+                if hand.get("lit") is not None:
+                    lm["lit"] = bool(hand["lit"])
                 if hand.get("name"):                      # IGN leaves some monuments unnamed
                     lm["name"] = hand["name"]
                 if hand.get("ground") is not None:        # the altitude the file's heights are measured from
@@ -1201,6 +1207,29 @@ def footprint(lm: dict) -> Polygon:
     # a hand ring may touch or cross itself (a wall drawn on the skew of its neighbour): made valid before the union
     polys += [g for g in (_solid_outline(h).buffer(0) for h in lm.get("hand", []) if h["type"] in ("box", "spindle") and (h["z"][0] if h["type"] == "box" else h["profile"][0][0]) <= 0.6) if not g.is_empty]
     return shapely.union_all(polys).buffer(0.05).buffer(-0.05)
+
+
+def lit(lm: dict) -> bool:
+    """Whether the landmark is floodlit after dark. A hand file says so itself (`lit: true` or `false`); else by
+    rule: the churches, the town halls, the railway stations, the opera, and the monuments that are not a statue
+    on a pedestal or a fountain (a column, a city gate, a great group like the Monument à la République). The
+    City lights some 300 such sites; which ones exactly is not in any register this pipeline reads."""
+    if lm.get("lit") is not None:
+        return bool(lm["lit"])
+    if lm["kind"] == "bridge" or lm["id"].startswith(("statue:", "wallace:")) or not lm.get("name"):
+        return False
+    return lm["kind"] in ("church", "monument") or lm.get("nature") in ("Mairie", STATION) or lm["name"].startswith(("Opéra", "Hôtel de Ville"))
+
+
+def lit_rings(lm: dict) -> list:
+    """The ground a floodlit landmark's light is on: the outer rings of its footprint; of a bridge, its deck
+    (what stands in the water under it is lit with it, and the water beside it takes the glow)."""
+    if lm["kind"] == "bridge":
+        from . import bridges
+        b = next((x for x in bridges.load() if lm["id"] == f"bridge:{x['id']}"), None)
+        return [[list(p) for p in lm["walk"]["ring"]]] if lm.get("walk") else [[list(p) for p in b["ring"]]] if b else []
+    g = footprint(lm)
+    return [list(p.exterior.simplify(0.3).coords) for p in (g.geoms if hasattr(g, "geoms") else [g]) if not p.is_empty and p.area > 1.0]
 
 
 # ---------------------------------------------------------------- meshing

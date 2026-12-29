@@ -684,6 +684,17 @@ route in the built viewer and prints the height the walker stood at on each leg.
   `export`); how far each one lights, and which windows and shop signs are lit, is by rule. The stars
   are scattered by a hash, not a star chart; the moon's phase is computed from the date, its place in
   the sky is fixed. Rain, snow and the state of the trees are choices in the viewer, not data.
+- **Floodlit monuments.** After dark the monuments stand lit: a warm white wash over the monument's own
+  walls from the ground to the top, a little less high up and on its roofs, gilding that answers it, and a
+  glow on the ground at its foot; the houses beside it stay dark. Which ones: by rule
+  (`landmarks.lit`): churches, town halls, railway stations, the opera, and monuments that are not a statue
+  on a pedestal or a fountain (the Colonne de Juillet, the city gates, the Monument à la République). A hand
+  file overrides it with `lit: true` or `lit: false`. The City lights some 300 sites, but no register this
+  pipeline reads lists them, so the rule is a guess at that list. The export writes each lit monument's
+  ground into its cell's side file and `lit.json` gathers them; the viewer draws them into a picture beside
+  the lamp light (`sky.ts`). They go on at dusk and off at one in the morning. That hour is given up to
+  play: since September 2022 the City switches its own monuments off at ten in the evening, and the map
+  keeps the older hour so that an evening walk, and the Night button at eleven, still find them lit.
 
 The look (ink and watercolour) is entirely in `web/src/look.ts` and does not depend on the area.
 

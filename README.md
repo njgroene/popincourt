@@ -516,7 +516,10 @@ below which one stands in shadow. No shadow map is rendered.
 At night the wash turns deep blue and the light comes from where it really stands: every street lamp
 in the city's lighting register throws a warm pool on the ground and walls around it, and one light
 hangs over each métro entrance. Shop signs stay lit, and so do the métro signs and the red lamps of
-the Art Nouveau entrances. Which windows are lit is drawn by lot. On a clear night there are stars
+the Art Nouveau entrances. Which windows are lit is drawn by lot. The monuments are floodlit, as
+the City lights them: churches, town halls, stations, the city gates, the Colonne de Juillet and the
+Monument à la République stand in a warm white wash from the ground up among dark houses, from dusk
+until one in the morning. On a clear night there are stars
 and a moon, fixed in the sky as you turn; the moon shows the phase of the clock's day (its place
 in the sky is not computed).
 

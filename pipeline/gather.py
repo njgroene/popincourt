@@ -39,7 +39,7 @@ def add(into: dict, more: dict) -> dict:
 def write(out: Path, interim: Path, sides: list[dict], top: dict) -> dict:
     """Write the map's files under `out` (and its counts under `interim`) from the cells' side files, in the
     order given, and what is not a cell's (`top`). Returns the index."""
-    entries, tables, places, lamps, parks, decks = [], [], [], [], [], []
+    entries, tables, places, lamps, parks, decks, lit = [], [], [], [], [], [], []
     col = {"buildings": [], "trees": [], "posts": [], "solids": [], "timed": [], "metro": []}
     counts: dict = {k: {} for k in COUNTS}
     at = {"blind": [], "plaque": [], "steep": []}
@@ -60,6 +60,7 @@ def write(out: Path, interim: Path, sides: list[dict], top: dict) -> dict:
         for k in ("buildings", "trees", "posts", "metro"):
             col[k] += s[k]
         lamps += s["lamps"]
+        lit += s.get("lit", [])
         parks += s["parks"]
         decks += s["decks"]
         add(counts, s["counts"])
@@ -118,6 +119,8 @@ def write(out: Path, interim: Path, sides: list[dict], top: dict) -> dict:
     (out / "flyover.json").write_text(json.dumps(top.get("flyover") or []))
     # every light, in decimetres from the origin: street lamps, and one over the mouth of each métro entrance
     (out / "lamps.json").write_text(json.dumps(lamps, separators=(",", ":")))
+    # the ground of every floodlit monument, as rings in metres: the viewer lights what stands on it after dark
+    (out / "lit.json").write_text(json.dumps(lit, separators=(",", ":")))
     # the parks for the viewer: each outline, its gates and the hours it is open; and one leaf of a gate, which it swings
     (out / "parks.json").write_text(json.dumps({"leaf": {"file": "parks/leaf.glb", "width": top["gate_leaf"]}, "parks": parks}, separators=(",", ":")))
     # collision: building footprints as 2D polygons in local coordinates, plus the walkable boundary

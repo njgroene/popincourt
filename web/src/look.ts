@@ -76,6 +76,8 @@ uniform float uGlow;        // how far lamps and windows are lit
 uniform vec3 uSkyRef;       // what a puddle shows of the sky, before the hour's wash
 uniform sampler2D uLights;  // lamp light over the area, seen from above
 uniform vec4 uLightBox;     // its corner (x, z) and 1 / its size
+uniform sampler2D uFloods;  // the floodlit monuments, seen from above in the same box: 1 on a monument's own ground, less round its foot
+uniform float uFloodOn;     // how far their projectors are on: after dark, until one in the morning
 // the sun (sun.ts): without it, an even light from one fixed side
 uniform vec4 uSun;          // the direction to the sun, and how strong its shadows are
 uniform vec3 uSunTint;      // the wash sunlit surfaces take: barely warm by day, orange at dusk
@@ -1212,8 +1214,19 @@ void main(void) {
             lamp *= wall ? exp(-max(vUv0.y, 0.0) / 5.0) : cls < 1.5 ? 0.0 : crown ? 0.6 : 1.0;
             lamp = clamp(lamp * uGlow * (1.0 + 0.25 * pud) * (1.0 - 0.5 * uSun.w), 0.0, 1.0);   // lamps count for less while the sun is still up
         }
+        // a floodlit monument: projectors at its foot wash its own walls from the ground to the top, a little less
+        // high up and on its roofs, and spill on the ground round it. A house beside it stays dark.
+        float flood = 0.0;
+        if (uFloodOn > 0.0) {
+            float f = texture2D(uFloods, (vWorld.xz - uLightBox.xy) * uLightBox.zw).r, own = smoothstep(0.42, 0.62, f);
+            flood = building ? (era < 0.5 ? own * (wall ? mix(1.0, 0.74, smoothstep(4.0, 46.0, vUv0.y)) : 0.62) : 0.0)
+                  : prop ? own : crown ? 0.35 * f : cls > 1.5 ? 0.6 * f : 0.0;
+            flood *= uFloodOn * (0.93 + 0.07 * blotch);
+        }
         vec3 day = col;
-        col *= mix(uAmbient, vec3(1.0, 0.87, 0.64), lamp);
+        col *= mix(uAmbient, mix(vec3(1.0, 0.87, 0.64), vec3(1.0, 0.925, 0.75), step(lamp, flood)), max(lamp, flood));
+        if (prop) col = mix(col, vec3(0.93, 0.80, 0.56), 0.36 * flood);           // bronze and iron are dark by day: under the projectors they show
+        if (prop && vColor.a > 0.775 && vColor.a < 0.79) col = mix(col, day * vec3(1.0, 0.95, 0.8), 0.8 * flood);   // gilding answers the light
         col = mix(col, vec3(1.0, 0.92, 0.72), 0.30 * pud * lamp);       // a puddle under a lamp shines
         if (uGlow > 0.0) {
             // a lit window, a shopfront left on, the glass of a street lamp
