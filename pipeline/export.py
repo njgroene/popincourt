@@ -2010,7 +2010,27 @@ def run(force: bool = False) -> dict:
             xy = np.column_stack([sym.geometry.x, sym.geometry.y])
             kd = cKDTree(xy)
             rows_ = np.array([len(v) for v in kd.query_ball_point(xy, LAWN_POSTS)]) >= 3          # itself and two more
-            pairs = [(a_, b_) for a_, b_ in kd.query_pairs(LAWN_POSTS) if rows_[a_] and rows_[b_]]
+            pairs = sorted(((a_, b_) for a_, b_ in kd.query_pairs(LAWN_POSTS) if rows_[a_] and rows_[b_]),
+                           key=lambda p_: float(np.hypot(*(xy[p_[0]] - xy[p_[1]]))))
+            # two rows nearer one another than that reach would be laced together in a zigzag: a post is joined to its
+            # nearest first, and a further join is kept only where it closes a ring of six posts or more (round a lawn)
+            lead, near_ = list(range(len(xy))), {}
+            def top_(k):
+                while lead[k] != k: lead[k] = lead[lead[k]]; k = lead[k]
+                return k
+            def apart_(a_, b_, most=5):          # joins between two posts along what is kept, counted up to `most`
+                seen, rim = {a_}, [a_]
+                for n_ in range(1, most + 1):
+                    rim = [c for k in rim for c in near_.get(k, ()) if c not in seen]
+                    if b_ in rim: return n_
+                    seen.update(rim)
+                return most + 1
+            kept = []
+            for a_, b_ in pairs:
+                if top_(a_) != top_(b_): lead[top_(a_)] = top_(b_)
+                elif apart_(a_, b_) <= 5: continue
+                kept.append((a_, b_)); near_.setdefault(a_, []).append(b_); near_.setdefault(b_, []).append(a_)
+            pairs = kept
             edge_ = shapely.line_merge(shapely.union_all([LineString([xy[a_], xy[b_]]) for a_, b_ in pairs])) if pairs else LineString()
             lines_ = [ln for ln in getattr(edge_, "geoms", [edge_]) if ln.geom_type == "LineString" and ln.length > 1.0]
             # in stretches of a dozen posts: each stands at the height of its own ground, in its own cell

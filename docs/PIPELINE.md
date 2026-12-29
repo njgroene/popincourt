@@ -354,7 +354,7 @@ is `look`. Places are given in the viewer's metres, and the page gives the addre
 | `landmarks` | a town hall on its fitted model; a railway station with no hand model; a named place with nothing to fit | open: names the file to write (both); noted |
 | `export` | railings and barriers of the street plan across a bridge; objects standing in open water; pavement posts just off the kerb | takes them off; leaves them out; stands them back on the pavement |
 | `export` | the street's own furniture inside a railed-in garden (bollards and posts of a street the garden was laid out on), anything of the street plan in a gateway, a hatching filed as a railing | takes them out: the plan is older than the garden, or the object would shut its gate |
-| `export` | rows of the street plan's small round symbol in a garden, two metres apart round every lawn (a litter bin, in a street) | draws each row as the lawn's low border, which the walker steps over |
+| `export` | rows of the street plan's small round symbol in a garden, two metres apart round every lawn (a litter bin, in a street) | draws each row as the lawn's low border, which the walker steps over; a post is joined to its nearest first, and joined again only to close a ring round a lawn, so that two rows close together are not laced into a trellis |
 | `export` | a tree that the survey alone found, standing on a statue, a column or a fountain that has a model | leaves it out: it is the monument |
 | `landmarks` | an unnamed monument of IGN's fitted within 3 m of a model placed by hand | takes it out: it is the same monument, read off whatever stood beside it |
 | `pathcheck` | the start stands on ground that leads nowhere | moves it to the nearest pavement of the main walkable ground |
