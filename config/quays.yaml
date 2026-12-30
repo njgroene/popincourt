@@ -13,6 +13,12 @@
 #       edges: ...             what stands along its borders
 #       join: true             a join: drawn on the street's sheet at its level and walked as a quay, between the
 #                              pieces and a quay of the bank rule that the region must not reach (quays.py, joins)
+#       paving: setts          its hard ground, drawn by rule with its joints along the piece's long side: setts,
+#                              flags, asphalt, concrete or gravel (lawns and beds stay as the street plan has them)
+#       kerb: [[x, y], ...]    the water's edge, straight: a line with the land on its left (or a list of such lines).
+#                              Inside the ring the water is cut on it, and a stone coping runs along it
+#       bollards: 12           a cast-iron mooring bollard every so many metres along the kerb line
+#       posts: 24              a pale-green service post (water and power for the boats) every so many metres
 #   walks:                     ways a walker must be able to take, checked in the viewer by web/scripts/quays.mjs:
 #     <name>: [[x, y], ...]    walked point to point at a run, there and back, never dropping more than a step
 #
@@ -57,6 +63,12 @@ Bassin de l'Arsenal:
       # two straight lines. Measured: 20308 returns, middle 30.46, half within 0.05.
       ring: [[653469.35, 6861000.77], [653583.01, 6861372.79], [653628.95, 6861518.22], [653645.02, 6861513.34], [653487.67, 6860995.21]]
       level: 30.46
+      paving: flags
+      # the water's edge, straightened on OpenStreetMap's (0.02 m off it at most), with mooring bollards along it and the
+      # pale-green service posts of the moorings
+      kerb: [[653473.54, 6860999.95], [653537.67, 6861208.99], [653632.93, 6861517.0]]
+      bollards: 12
+      posts: 24
       surface: "pale paving and setts (Commons photographs; OpenStreetMap's footway along it)"
       edges: "the tall battered wall of dark stone on the street side, the stairways coming down it on a slant from boulevard Bourdon; pale-green service posts and a low railing at the water, boats moored along it"
     south quay:
@@ -67,6 +79,8 @@ Bassin de l'Arsenal:
              [653492.7, 6860966.71], [653499.43, 6860957.88], [653542.16, 6860969.88], [653545.04, 6860978.83], [653526.23, 6860984.54],
              [653487.67, 6860995.21]]
       level: 30.35
+      paving: setts
+      kerb: [[653539.7, 6860980.44], [653504.52, 6860969.96]]
       surface: "granite setts (Commons photographs; seen from the bridge, photograph 2db6451b)"
       edges: "the harbour office's arched opening in the wall under the boulevard, the pont Morland's stone parapet and white railing above on the south, the lock's head on the west, a gangway down to the pontoon, the water"
     east quay:
@@ -82,6 +96,11 @@ Bassin de l'Arsenal:
              [653686.46, 6861460.52], [653691.56, 6861465.24], [653645.15, 6861479.33], [653497.52, 6860993.26]]
       ramp: [[653538.58, 6860983.92], [653555.17, 6861072.94]]
       levels: [30.35, 31.12]
+      paving: setts
+      # two straight lines (0.3 m off the mapped edge at most), and between them the slipway's notch as mapped
+      kerb: [[[653680.51, 6861468.59], [653625.98, 6861378.08]],
+             [[653625.97, 6861358.34], [653567.12, 6861159.35], [653540.51, 6860981.16]]]
+      bollards: 15
       surface: "granite setts (OpenStreetMap's footway along it, surface=sett)"
       edges: "a stone kerb at the water, black lanterns and benches along it, the marina's long floating timber piers with their railings off it (Commons photographs); the lawns and the garden's retaining walls on the land side"
     east quay, north end:
@@ -89,6 +108,7 @@ Bassin de l'Arsenal:
       ring: [[653691.56, 6861465.24], [653694.15, 6861467.59], [653694.82, 6861467.38], [653702.67, 6861493.22], [653673.0, 6861502.23], [653664.29, 6861473.52]]
       ramp: [[653683.42, 6861467.71], [653697.88, 6861494.67]]
       levels: [31.12, 30.84]
+      paving: setts
       surface: "granite setts"
       edges: "the garden's retaining wall under the boulevard de la Bastille"
     north end:
@@ -96,6 +116,7 @@ Bassin de l'Arsenal:
       # the region. Measured: 188 returns (the viaduct hides the rest), middle 30.78.
       ring: [[653628.51, 6861515.74], [653630.25, 6861521.48], [653704.41, 6861498.96], [653702.67, 6861493.22]]
       level: 30.78
+      paving: concrete
       surface: "paving (not seen: a narrow quay running on into the vault under the place de la Bastille, a Commons photograph)"
       edges: "the water, the viaduct's piers"
     lawn bank:
@@ -156,6 +177,7 @@ Bassin de l'Arsenal:
       ring: [[653479.32, 6860983.79], [653462.42, 6860969.47], [653461.52, 6860970.53], [653478.42, 6860984.85]]
       ramp: [[653478.11, 6860983.67], [653463.11, 6860970.97]]
       levels: [30.40, 30.80]
+      paving: concrete
       surface: "concrete, in a vaulted passage (OpenStreetMap surface=concrete; photograph P1310686)"
       edges: "the abutment's masonry on both sides and overhead"
     lock side:
@@ -168,6 +190,7 @@ Bassin de l'Arsenal:
              [653427.82, 6860949.49], [653425.18, 6860952.51], [653431.43, 6860957.66], [653428.89, 6860964.69]]
       ramp: [[653458.0, 6860972.0], [653428.0, 6860953.0]]
       levels: [30.95, 30.35]
+      paving: setts
       surface: "granite setts, a concrete walk along the lock (OpenStreetMap surface=sett; photographs Écluse Arsenal Paris 1 and 2)"
       edges: "the lock's coping with a pale-green railing and bollards, the métro bridge's lattice girders overhead, the retaining wall under the quai Henri IV and the foot of its stairway"
     under the Voie Mazas:
@@ -176,6 +199,7 @@ Bassin de l'Arsenal:
       ring: [[653409.28, 6860938.94], [653389.77, 6860952.12], [653391.23, 6860954.28], [653409.32, 6860942.06], [653425.3, 6860952.29], [653426.7, 6860950.11]]
       ramp: [[653424.0, 6860949.5], [653392.0, 6860953.0]]
       levels: [30.32, 30.55]
+      paving: setts
       surface: "granite setts (OpenStreetMap)"
       edges: "the abutment's concrete face on the water side, the retaining wall under the quai Henri IV"
     join to the port Henri IV:
@@ -186,5 +210,6 @@ Bassin de l'Arsenal:
       join: true
       ring: [[653412.54, 6860944.12], [653414.8, 6860942.48], [653413.17, 6860941.44], [653410.91, 6860943.08]]
       level: 30.41
+      paving: setts
       surface: "granite setts, as the passage"
       edges: "the abutment's face on both sides"

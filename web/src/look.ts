@@ -1198,6 +1198,31 @@ vec3 houseFront(vec2 p, vec4 S, vec4 L, float H, float px, out float part, out f
     return wash;
 }
 
+// A quay's hand-laid paving (config/quays.yaml, pipeline/quays.py marks): its code and the angle of its joints come in
+// the ground's two middle bytes. Setts, flags, asphalt, concrete, gravel, each a wash of its own; the joints of setts,
+// flags and concrete slabs drawn by rule along the piece's long side, and gone where they would be finer than a pixel.
+vec3 paving(float code, float angByte, vec2 p) {
+    float a = (angByte - 1.0) / 254.0 * 3.14159265;
+    vec2 d = vec2(cos(a), -sin(a));                       // the long side, from Lambert-93 (north up) to the viewer's x, z
+    vec2 q = vec2(dot(p, d), dot(p, vec2(-d.y, d.x)));
+    vec2 size = code < 1.5 ? vec2(0.20, 0.14) : code < 2.5 ? vec2(0.90, 0.60) : vec2(2.50, 2.50);
+    vec2 g = q / size;
+    if (code < 2.5) g.x += 0.5 * mod(floor(g.y), 2.0);   // setts and flags: each course shifted by half
+    vec2 cell = floor(g);
+    float h = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+    vec2 f = (0.5 - abs(fract(g) - 0.5)) * size;        // metres to the nearest joint, along and across
+    float px = max(length(fwidth(q)), 1e-4);
+    float jw = code < 1.5 ? 0.012 : 0.008;
+    float joint = (1.0 - smoothstep(jw, jw + px, min(f.x, f.y))) * (1.0 - smoothstep(0.012, 0.05, px));
+    vec3 c = code < 1.5 ? vec3(0.775, 0.780, 0.795) * (0.95 + 0.10 * h)      // granite setts, grey, each its own
+           : code < 2.5 ? vec3(0.905, 0.880, 0.825) * (0.97 + 0.06 * h)      // limestone flags, pale and warm
+           : code < 3.5 ? vec3(0.715, 0.730, 0.760)                           // asphalt: a darker, cooler grey
+           : code < 4.5 ? vec3(0.870, 0.865, 0.845) * (0.98 + 0.04 * h)      // concrete in slabs
+           : vec3(0.930, 0.885, 0.770);                                       // gravel
+    if (code < 1.5 || (code > 1.5 && code < 2.5) || (code > 3.5 && code < 4.5)) c *= 1.0 - (code < 1.5 ? 0.24 : 0.16) * joint;
+    return c;
+}
+
 void main(void) {
     float cls = floor(vColor.r * 255.0 / 40.0 + 0.5);
     float era = cls < 1.5 ? floor(vColor.r * 255.0 - cls * 40.0 + 0.5) : 0.0;   // walls and roofs: the building's period
@@ -2052,9 +2077,11 @@ void main(void) {
             base = vColor.a > 0.89 ? vec3(0.800, 0.822, 0.850)      // roadway: cooler grey wash
                  : vColor.a > 0.63 ? vec3(0.965, 0.960, 0.940)      // white paint of a crossing
                  : vec3(0.790, 0.845, 0.800);                       // cycle track: the same wash leaning green
+            if (h1 > 0.5) base = paving(h1, h2, vWorld.xz);
             wuv = vWorld.xz;
         } else if (cls < 3.5) {
             base = vec3(0.912, 0.892, 0.858);                 // pavement: light warm grey wash
+            if (h1 > 0.5) base = paving(h1, h2, vWorld.xz);
             wuv = vWorld.xz;
         } else if (cls < 4.5) {
             base = cover < 0.5 ? vec3(0.905, 0.895, 0.835)    // courtyards and other ground
@@ -2064,6 +2091,7 @@ void main(void) {
                  : cover < 4.5 ? vec3(0.640, 0.790, 0.880)    // water
                  : cover < 5.5 ? vec3(0.880, 0.720, 0.620)    // play surface
                  : vec3(0.745, 0.715, 0.690);                 // the ballast of a railway
+            if (h1 > 0.5 && cover < 0.5) base = paving(h1, h2, vWorld.xz);
             wuv = vWorld.xz * (cover > 0.5 && cover < 2.5 ? 2.2 : 1.0);
         } else if (cls < 5.5) {
             base = vec3(0.840, 0.825, 0.790);                 // kerb stone

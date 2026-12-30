@@ -22,6 +22,11 @@ file instead, under the assumption that a quay's surfaces are flat and neatly bo
     within JOIN_REACH of it, the walker counts it among the quays (collision.json, `low`), and the quays' edge round
     it stands as a wall seen from below. It keeps the region off the bank rule's quay: a region that touches one
     makes the export draw that whole quay again, and its parapets and walls shift a hair all along it;
+  - what a piece is laid with and what stands on its edge is drawn by rule from a few words of the file, read off
+    photographs: `paving` (setts, flags, asphalt, concrete, gravel: a code in the ground's colour that look.ts draws
+    as a wash with its joints along the piece's long side), `kerb` (the water's edge as a straight line, with a
+    stone coping along it: the water is cut on that line inside the ring, `kerbed`), `bollards` and `posts` (a
+    mooring bollard, a service post, every so many metres along the kerb line). No photograph is drawn from;
   - `walks` names routes on the quays, each a line of points, that web/scripts/quays.mjs walks there and back;
   - what is on a piece is written beside it in words (`surface`, `edges`), read off photographs. The drawing
     takes its ground classes from the street plan as everywhere; the words are the record a person checks.
@@ -96,6 +101,7 @@ def entries() -> list[dict]:
         region = Polygon(e["region"]).buffer(0)
         # and every other stretch of water the region reaches (a lock's chambers beside a basin): no piece covers water
         wet = shapely.union_all(wet + [water.shape(o) for o in stretches if o.get("name") != name and water.shape(o).intersects(region)])
+        wet = kerbed(wet, e)
         pieces, joins, taken = [], [], Polygon()
         for pname, spec in (e.get("pieces") or {}).items():
             if len(spec.get("ring") or []) < 3 or not (("level" in spec) ^ ("ramp" in spec and "levels" in spec)):
@@ -112,6 +118,69 @@ def entries() -> list[dict]:
         rim = land.buffer(RIM, join_style="mitre").intersection(wet).intersection(region)
         out.append({"name": name, "water": wet, "region": region, "pieces": pieces, "joins": joins,
                     "zone": shapely.union_all([land, rim]).intersection(region).buffer(0)})
+    return out
+
+
+PAVING = {"setts": 1, "flags": 2, "asphalt": 3, "concrete": 4, "gravel": 5}   # a piece's hard ground: its code in the ground's colour (look.ts)
+COPING = 0.45      # m: the width of the stone coping along a kerb line
+BOLLARD_IN = 0.35  # m in from the kerb line: where a mooring bollard stands
+
+
+def _kerbs(e: dict):
+    """The kerb lines of a stretch's pieces (raw config entry): [(line, ring, spec)]. A line has the land on its left."""
+    out = []
+    for spec in (e.get("pieces") or {}).values():
+        k = spec.get("kerb") or []
+        for line in (k if k and isinstance(k[0][0], list) else [k] if k else []):     # one line, or several
+            if len(line) >= 2:
+                out.append((LineString(line), Polygon(spec["ring"]).buffer(0), spec))
+    return out
+
+
+def kerbed(geom, e: dict | None = None):
+    """Water with its edge on the kerb lines: inside a piece's ring, what lies left of its kerb line is land and what
+    lies within 3 m right of it is water, so that the water's edge runs straight along the coping instead of on the
+    mapped outline. `e`: one stretch's config entry; all of them if None."""
+    ks = [k for e_ in ([e] if e is not None else config().values()) for k in _kerbs(e_)]
+    if not ks or geom.is_empty:
+        return geom
+    land = shapely.union_all([ring.intersection(ln.buffer(40.0, single_sided=True)) for ln, ring, _ in ks])
+    wet = shapely.union_all([ring.intersection(ln.buffer(-3.0, single_sided=True)).difference(land) for ln, ring, _ in ks])
+    out = geom.difference(land)
+    if out.intersects(wet.buffer(0.5)):
+        out = shapely.union_all([out, wet])
+    return shapely.union_all([q for q in getattr(out.buffer(0), "geoms", [out.buffer(0)]) if q.geom_type == "Polygon" and q.area > 1.0] or [Polygon()])
+
+
+def marks() -> dict:
+    """What the export draws on the pieces (Lambert-93): 'paving' [(polygon, code, angle byte)], the hard ground of a
+    piece laid in its `paving`, its joints along the piece's long side; 'coping' [(strip, fn)], the stone along each
+    kerb line; 'bollards' [(x, y, fn, kind)]: a mooring bollard every `bollards` metres along it, a service post (water
+    and power for the boats) every `posts` metres."""
+    out = {"paving": [], "coping": [], "bollards": []}
+    cfg = config()
+    for e in entries():
+        for p in e["pieces"] + e["joins"]:
+            kind = p["spec"].get("paving")
+            if kind is None:
+                continue
+            if kind not in PAVING:
+                raise SystemExit(f"{FILE.name}: {e['name']}: {p['name']}: paving {kind!r} is not one of {', '.join(PAVING)}")
+            r = np.asarray(p["poly"].minimum_rotated_rectangle.exterior.coords) if not p["poly"].is_empty else np.zeros((5, 2))
+            a, b = r[1] - r[0], r[2] - r[1]
+            u = a if np.hypot(*a) >= np.hypot(*b) else b
+            ang = float(np.degrees(np.arctan2(u[1], u[0]))) % 180.0
+            out["paving"].append((p["poly"], PAVING[kind], int(round(ang / 180.0 * 254.0)) + 1))
+        for ln, ring, spec in _kerbs(cfg.get(e["name"], {})):
+            fn = level_fn(spec)
+            strip = ln.buffer(COPING, single_sided=True, cap_style="flat").intersection(ring)
+            out["coping"].append((strip, fn))
+            inner = ln.offset_curve(BOLLARD_IN)
+            for key, kind, first in (("bollards", "bollard", 0.5), ("posts", "post", 0.0)):
+                step = float(spec.get(key) or 0.0)
+                for s_ in np.arange(step * first + (2.0 if kind == "post" else 0.0), inner.length, step) if step > 0 else []:
+                    q = inner.interpolate(s_)
+                    out["bollards"].append((q.x, q.y, fn, kind))
     return out
 
 

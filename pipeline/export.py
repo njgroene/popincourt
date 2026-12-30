@@ -2059,8 +2059,9 @@ def _facet_cuts(a, b, x0, y0):
     return [t for k, t in enumerate(ts) if k == 0 or t - ts[k - 1] > 1e-6]
 
 
-def add_surface(m: Mesh, geom, box, cls, dz, zfun, alpha=255):
-    """Lay a flat polygon class on the ground: cut on the ground's triangles, triangulate, lift by dz."""
+def add_surface(m: Mesh, geom, box, cls, dz, zfun, alpha=255, hb=(0, 0)):
+    """Lay a flat polygon class on the ground: cut on the ground's triangles, triangulate, lift by dz. `hb`: the colour's
+    two middle bytes (a hand-laid paving's code and the angle of its joints, quays.marks)."""
     x0, y0, _, _ = box.bounds
     part = geom.intersection(box)
     if part.is_empty:
@@ -2083,7 +2084,7 @@ def add_surface(m: Mesh, geom, box, cls, dz, zfun, alpha=255):
                 if not len(tri):
                     continue
                 pos = np.column_stack([verts, zfun(verts[:, 0], verts[:, 1]) + dz])
-                m.add(pos, (0, 0, 1), (cls, 0, 0, alpha), verts, (0, 0), tri)
+                m.add(pos, (0, 0, 1), (cls, hb[0], hb[1], alpha), verts, (0, 0), tri)
 
 
 GATE_OVER = 0.9       # a lock gate stands this far above the upper water
@@ -2256,7 +2257,7 @@ MADE_FROM = SIDES / "_made_from.json"
 COVERED = {"alone", "arc", "arc_at", "arc_pois", "area", "b", "bands", "bank_faces", "bank_low", "bank_near", "bank_parapets", "bank_shore",
            "bank_under", "bank_walls", "boat_rows", "book_rows", "brick_share", "cells", "covers", "cut", "deck_at", "entrances", "era_of", "fu",
            "gables", "gates", "ground", "hand_doors", "hand_fronts", "levelled", "levels", "life", "lit_at", "marks", "ox", "oy", "park_at", "park_rows", "pavement",
-           "passage_clear", "pitches", "plain_road", "play_rows", "pois", "profiles", "quays", "rail_faces", "rail_fences", "rail_mouths", "rail_near",
+           "passage_clear", "pitches", "plain_road", "play_rows", "pois", "profiles", "quay_marks", "quays", "rail_faces", "rail_fences", "rail_mouths", "rail_near",
            "rail_parapets", "rail_piers", "rail_platforms", "rail_tracks", "rail_walls", "read_fronts", "roadway", "rows", "sh", "shape",
            "span_wet", "spans", "spread", "spread_low", "stair_at", "stair_shapes", "stair_z", "stock", "stood", "stretches", "tables", "tr",
            "tracks", "z0", "zbank", "zbed", "zfun", "zlow", "zmax", "zone", "zrim", "zstreet",
@@ -2436,6 +2437,8 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         ground_from = {}
         ground_model = "flat"
     joins_ = quays_hand.joins() if not quays.is_empty else Polygon()    # config/quays.yaml: walked as a quay, drawn on the street's sheet
+    # and what is laid and set on the pieces: their paving, the coping along a kerb line, the mooring bollards on it
+    quay_marks = quays_hand.marks() if not quays.is_empty else {"paving": [], "coping": [], "bollards": []}
     roadway, pavement, ground = ground_classes(b, cut)
     tr = trees.load()
     tr = tr[~tr.intersects(zone)] if not zone.is_empty else tr          # nothing of the street stands on the bed
@@ -2569,7 +2572,8 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
             geom = shapely.union_all(list(sel[sel.source != "ortho"].geometry.values) + [photo.intersection(public)])
         geom = geom.intersection(open_ground).difference(taken)
         if name == "water":                               # a plain deck is ground, not water; a modelled bridge has water under it (bridges.py)
-            geom = geom.difference(plain_decks)
+            # (and where config/quays.yaml draws a kerb line the water's edge is that line)
+            geom = quays_hand.kerbed(geom).intersection(open_ground).difference(taken).difference(plain_decks)
         geom = shapely.union_all([p for p in _polys(geom.buffer(0)) if p.area > 1.0] or [Polygon()])
         taken = taken.union(geom)
         key = {"pitch": "gravel", "park": "gravel"}.get(name, name)
@@ -2756,11 +2760,11 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
     # draws; drawn on the street sheet it would hang down to the river and fill the arches
     span_wet = Polygon()
     if not wet.is_empty and not modelled.is_empty:
-        span_wet = shapely.union_all([water.shape(o) for o in water.load()]).intersection(modelled).intersection(grid.build_area()).difference(wet)
+        span_wet = shapely.union_all([quays_hand.kerbed(water.shape(o)) for o in water.load()]).intersection(modelled).intersection(grid.build_area()).difference(wet)
         span_wet = shapely.union_all([p for p in _polys(span_wet.buffer(0)) if p.area > 1.0] or [Polygon()])
     wet_all = shapely.union_all([wet, span_wet])
     for o in water.load() if not wet.is_empty else []:
-        g = water.shape(o).intersection(wet_all)
+        g = quays_hand.kerbed(water.shape(o)).intersection(wet_all)
         if not g.is_empty:
             stretches.append((g, float(o["level"]) - z0, o))
     levelled = shapely.union_all([g for g, _, _ in stretches] or [Polygon()])
@@ -3240,15 +3244,45 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         low_here = quays.intersection(box) if not quays.is_empty and box.intersects(bank_near) else Polygon()
         span_here = span_wet.intersection(box) if not span_wet.is_empty and box.intersects(span_wet) else Polygon()
 
+        pav_here = [(p_.intersection(box), code, ang) for p_, code, ang in quay_marks["paving"] if p_.intersects(box)]
+
+        def put(geom, cls, dz, on, alpha):
+            """A class of ground, and on a piece of config/quays.yaml that names its paving, its hard ground in that paving."""
+            # (gravel too: on a quay it is the aerial picture's guess, and the hand file says what the ground is)
+            if pav_here and cls in (CLASS_ROAD, CLASS_PAVEMENT, CLASS_GROUND) and alpha in (255, COVER["gravel"]):
+                geom = geom.intersection(box)
+                for p_, code, ang in pav_here:
+                    add_surface(m, geom.intersection(p_), box, cls, dz, on, 255, (code, ang))
+                    geom = geom.difference(p_)
+            add_surface(m, geom, box, cls, dz, on, alpha)
+
         def lay(geom, cls, dz, alpha=255, on=zstreet):
             """A class of ground on its sheet: on a lower quay, the quay's."""
             if on is zstreet and not span_here.is_empty:  # nothing of the street's under a modelled bridge, over its water
                 geom = geom.intersection(box).difference(span_here)
             if low_here.is_empty or on is not zstreet:
-                return add_surface(m, geom, box, cls, dz, on, alpha)
+                return put(geom, cls, dz, on, alpha)
             part = geom.intersection(box)
-            add_surface(m, part.difference(low_here), box, cls, dz, zstreet, alpha)
-            add_surface(m, part.intersection(low_here), box, cls, dz, zlow, alpha)
+            put(part.difference(low_here), cls, dz, zstreet, alpha)
+            put(part.intersection(low_here), cls, dz, zlow, alpha)
+        # the stone coping along a kerb line, a hand's breadth proud of the quay, and the bollards on it (quays.marks)
+        for strip, fn_ in quay_marks["coping"]:
+            for p_ in _polys(strip.intersection(box)):
+                for q_ in _polys(shapely.intersection(p_, shapely.MultiPolygon([shapely.box(x_, y_, x_ + 2.0, y_ + 2.0)
+                                                                             for x_ in np.arange(p_.bounds[0], p_.bounds[2], 2.0)
+                                                                             for y_ in np.arange(p_.bounds[1], p_.bounds[3], 2.0)]))):
+                    c_ = q_.representative_point()
+                    zc = float(fn_(np.array([c_.x]), np.array([c_.y]))[0]) - z0 + KERB
+                    add_slab(m, q_, zc - 0.3, zc + 0.06, (CLASS_KERB, 0, 0, 255))
+        for bx_, by_, fn_, kind_ in quay_marks["bollards"]:
+            if box.contains(shapely.Point(bx_, by_)):
+                zc = float(fn_(np.array([bx_]), np.array([by_]))[0]) - z0 + KERB + 0.06
+                if kind_ == "bollard":                    # cast iron, black: a waisted post and its cap
+                    add_prism(m, bx_, by_, 0.11, zc, zc + 0.42, 8, (CLASS_TREE, 9, 9, DARK), taper=0.8)
+                    add_prism(m, bx_, by_, 0.15, zc + 0.42, zc + 0.48, 8, (CLASS_TREE, 9, 9, DARK))
+                else:                                     # a service post, painted pale green, with a darker cap
+                    add_prism(m, bx_, by_, 0.13, zc, zc + 1.05, 8, (CLASS_TREE, 9, 9, METAL))
+                    add_prism(m, bx_, by_, 0.16, zc + 1.05, zc + 1.15, 8, (CLASS_TREE, 9, 9, DARK))
         if not bank_parapets.is_empty and box.intersects(bank_parapets):
             bh = zlib.crc32(f"bank{ix},{iy}".encode())
             shore_here = bank_shore.intersection(box.buffer(1.0)).buffer(0.1)
@@ -3450,6 +3484,10 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         d("ground", [g_.intersection(box) for g_ in (plain_road, tracks, bands, pavement, ground)], [(k, g_.intersection(box)) for k, g_ in covers.items()],
           levelled.intersection(box.buffer(1.0)))
         d("water", [(geom, lvl) for geom, lvl, _ in stretches if geom.intersects(box.buffer(1.0))])
+        d("quay_marks", [(p_.intersection(box), c_, a_) for p_, c_, a_ in quay_marks["paving"] if p_.intersects(box)],
+          [(st_.intersection(box), [float(v_) for v_ in fn_(np.array(st_.bounds)[[0, 2, 0, 2]], np.array(st_.bounds)[[1, 1, 3, 3]])])
+           for st_, fn_ in quay_marks["coping"] if st_.intersects(box)],
+          [(bx_, by_, float(fn_(np.array([bx_]), np.array([by_]))[0]), k_) for bx_, by_, fn_, k_ in quay_marks["bollards"] if box.contains(shapely.Point(bx_, by_))])
         d("locks", [(k, leaf, lo, hi) for k, (leaf, lo, hi) in enumerate(gates) if box.contains(leaf.representative_point())])
         d("spans", [lm for lm in spans if box.contains(shapely.Point(lm["at"]))])
         d("pitches", [(k, p) for k, p in enumerate(pitches) if box.contains(p.representative_point())])
