@@ -200,7 +200,7 @@ Sources: [Wikipédia (fr)](https://fr.wikipedia.org/wiki/Caf%C3%A9_des_Phares) �
 
 ![Café Français](shops/img/cafe_francais.jpg)
 
-3 place de la Bastille, between rue Saint-Antoine and boulevard Henri-IV · 4e · 48.85312, 2.36806 · [Walk here](https://njgroene.github.io/popincourt/?x=317.1&y=-1618.1&yaw=74)
+3 place de la Bastille, between rue Saint-Antoine and boulevard Henri-IV · 4e · 48.85312, 2.36806 · [Walk here](https://njgroene.github.io/popincourt/?x=329.5&y=-1621.7&yaw=74)
 
 A large café at 3 place de la Bastille, on the corner block between rue Saint-Antoine and boulevard Henri-IV. Gilbert and Thierry Costes reopened it after about two years of work, joining the former Corso to the old Café Français; it was open again by 2013. India Mahdavi and the studio M/M designed the rooms in blue, white and red, and Louis Benzoni the upper floor.
 

@@ -588,6 +588,7 @@ aux_anysetiers_du_roy:
 # ---------------------------------------------------------------- the second sweep (3rd, 4th, 10th, 11th)
 
 cafe_francais:
+  view: {D: 24, eye: 2.4}   # from the square, beyond the terrace
   about: >-
     A large café at 3 place de la Bastille, on the corner block between rue Saint-Antoine and boulevard Henri-IV.
     Gilbert and Thierry Costes reopened it after about two years of work, joining the former Corso to the old

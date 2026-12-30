@@ -150,6 +150,8 @@ def collect():
     notes = (yaml.safe_load(NOTES.read_text()) or {}) if NOTES.exists() else {}
     entries, shots, missing = [], {}, []
     for front in yaml.safe_load(FRONTS.read_text())["fronts"]:
+        if front.get("with"):      # a second front of a place that has its own entry: the place is listed once
+            continue
         key = str(front["id"])
         drawn = [p for p in parts if key in p.at]
         if not drawn:
