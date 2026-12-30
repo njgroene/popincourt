@@ -312,6 +312,29 @@ roof by the export; and an entresol seen on a row of old fronts, which overrides
 before 1850 that is high enough has one chance in four of one, and keeps it only where its floors leave room). A house with no photograph has no entry.
 The `doors` step sets both, and names those whose wall was not found.
 
+### Shop fronts
+
+A shop's front is drawn by rule for its trade. A front that is known (a listed brasserie, a café whose case is
+the street's landmark) is described by hand in `config/shopfronts.yaml`, in the words its header gives; the
+export draws it in place of the rule's front for that shop alone. Add fronts when the person asks, as for a
+landmark; for each:
+
+- `shop` is its OpenStreetMap id, its row in `interim/shops.gpkg`; a front whose place cannot be established (shut,
+  another trade, two shops at the address) is written with `untied:` and the reason, and is drawn nowhere;
+- what it looks like is read off photographs you look at (Wikimedia Commons, a street photograph already on
+  disk) and do not ship, and the entry's last line (`# Seen:`) says what was seen. A coarse or distant view gives
+  layout and colour only; a front you have no photograph of is left to the rule;
+- nothing is lettered but the shop's own name; a painted panel is a plain panel in its border, a sign a plain
+  board; no emblem, no mascot, no poster, no person;
+- a front under a hand model's arcade goes into that model.
+
+```
+AREA=<name> uv run python -m pipeline.shopfronts   # each front: drawn, no such place, no wall found, untied
+```
+
+Then look at each from 8 to 10 m out (`node scripts/shot.mjs`) beside its photograph: the case, its colour, the
+awning or the marquise, the terrace, at their true size; correct the entry and run again (only its cells are made).
+
 ### 6. Read the report, and pass it on
 
 ```
@@ -334,6 +357,7 @@ found. Give the person the whole table, not a summary of it, then deal with each
 | `parks`: gardens fenced on the register's word, gates set by rule, a garden of the register not on the map | the garden rule: "Parks and gardens" above. Settle each, or pass on what stays open |
 | `landmarks`: a railway station with no hand model | write it: "Railway stations" below. The run goes on without it, but the area is not finished |
 | `doors`: a door of `config/doors.yaml` whose wall was not found | the plaque is across a court or the building has a hand model: correct `at` or `faces`, or take the entry out and put the door into the model |
+| `shopfronts`: a front with no such place, no wall found, or untied | "Shop fronts" above: correct `shop`, or `bays` and `over_door`; an untied front waits for someone to establish its place |
 | `stairs`: a stairway with no entry, or still a draft; `water`: a stairway not drawn | "A river" above: draft it, correct it on its plan, look at it |
 | `review`: periods wait for a decision | step 8 |
 | `pathcheck`: a target not reached, a street cut off | the outline probably runs along a street: move its edge and run again |
