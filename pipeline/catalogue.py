@@ -392,6 +392,8 @@ def markdown(entries):
              "[searchable catalogue](landmarks/index.html) locally to filter by name, kind and arrondissement. "
              "Coordinates mark the model. The links start on nearby pavement where possible. "
              "Border models outside the walkable outline appear under the nearest arrondissement.",
+             "The cafés, restaurants and old shopfronts whose fronts are drawn by hand have a guide of their own: "
+             "[Shops and restaurants of Paris](SHOPS.md).",
              "## A to Z"]
     for letter, group in groupby(sorted(cards, key=lambda e: slug(e["name"])), lambda e: slug(e["name"])[0].upper()):
         lines.append(f"**{letter}** · " + " · ".join(f"[{e['name']}](#site-{e['slug']})" for e in group))
@@ -416,11 +418,26 @@ def markdown(entries):
     return "\n\n".join(lines) + "\n"
 
 
+def page(template, **fill):
+    """A guide's page: its template, the shared stylesheet, and each __KEY__ replaced by its value as JSON."""
+    text = Path(__file__).with_name(template).read_text()
+    text = text.replace("__STYLE__", Path(__file__).with_name("guide.css").read_text().rstrip("\n"))
+    for key, value in fill.items():
+        text = text.replace(key, json.dumps(value, ensure_ascii=False).replace("<", r"\u003c"))
+    return text
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--retake", nargs="*", metavar="SLUG", help="retake selected pictures, or all if no slugs follow")
     parser.add_argument("--pictures-only", action="store_true", help="leave the pages and catalogue.json unchanged")
+    parser.add_argument("--page-only", action="store_true", help="write the page and LANDMARKS.md again from catalogue.json, with no map")
     args = parser.parse_args()
+    if args.page_only:
+        entries = read(DOC / "catalogue.json")
+        (DOC.parent / "LANDMARKS.md").write_text(markdown(entries))
+        (DOC / "index.html").write_text(page("catalogue.html", __KINDS__=KINDS, __ENTRIES__=entries))
+        return
     entries, shots = collect()
     unknown = set(args.retake or []) - shots.keys()
     if unknown:
@@ -438,9 +455,7 @@ def main():
     if not args.pictures_only:
         (DOC / "catalogue.json").write_text(json.dumps(entries, indent=2, ensure_ascii=False) + "\n")
         (DOC.parent / "LANDMARKS.md").write_text(markdown(entries))
-        template = Path(__file__).with_name("catalogue.html").read_text()
-        data = json.dumps(entries, ensure_ascii=False).replace("<", r"\u003c")
-        (DOC / "index.html").write_text(template.replace("__KINDS__", json.dumps(KINDS)).replace("__ENTRIES__", data))
+        (DOC / "index.html").write_text(page("catalogue.html", __KINDS__=KINDS, __ENTRIES__=entries))
     print(f"{len(shots)} pictures and {len(entries) - len(shots)} table rows")
     for f in sorted(HAND.glob("*.yaml")):
         if f.stem not in shots:

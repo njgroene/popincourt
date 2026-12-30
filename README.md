@@ -125,6 +125,7 @@ models and whether to push or deploy.
 [AGENTS.md](AGENTS.md) is the agent’s brief. The [pipeline reference](docs/PIPELINE.md)
 covers every step and config option. The [illustrated walkthrough](docs/TOUR.md#how-it-is-built)
 shows how the map takes shape. Browse the [landmark catalogue](docs/LANDMARKS.md), or [search it online](https://njgroene.github.io/popincourt/landmarks/).
+The cafés, brasseries and old shopfronts drawn by hand have a [guide of their own](docs/SHOPS.md), [also online](https://njgroene.github.io/popincourt/shops/).
 
 ### Build commands
 

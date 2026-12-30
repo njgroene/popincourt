@@ -18,6 +18,8 @@ try {
   cpSync(dist, tmp, { recursive: true });
   const guide = resolve(web, '../docs/landmarks');      // the landmark guide, served at /landmarks/
   if (existsSync(join(guide, 'index.html'))) cpSync(guide, join(tmp, 'landmarks'), { recursive: true });
+  const shops = resolve(web, '../docs/shops');         // the guide to the shops and restaurants, served at /shops/
+  if (existsSync(join(shops, 'index.html'))) cpSync(shops, join(tmp, 'shops'), { recursive: true });
   writeFileSync(join(tmp, '.nojekyll'), '');          // serve the files as they are
   git(tmp, 'init', '-q', '-b', 'gh-pages');
   git(tmp, 'add', '-A');

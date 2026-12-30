@@ -337,6 +337,14 @@ AREA=<name> uv run python -m pipeline.shopfronts   # each front: drawn, no such 
 Then look at each from 8 to 10 m out (`node scripts/shot.mjs`) beside its photograph: the case, its colour, the
 awning or the marquise, the terrace, at their true size; correct the entry and run again (only its cells are made).
 
+Each front drawn also has an entry in the guide to the shops and restaurants (`docs/SHOPS.md`, `docs/shops/`,
+made by `pipeline/shopguide.py`). Its note goes into `config/shopguide.yaml` under the front's `id`: three to five
+sentences about the place (when it opened and under whom, what it is known for, what became of it, whether its
+front is a listed monument), each fact from a page you opened and name under `sources` (Wikipedia, the Ministry
+of Culture's POP base, paris.fr, the place's own site), in your own words; where nothing is found, say what the
+front is and no more. Nothing about how the model is made: the page says that once. A front with no note still
+appears, and the generator names it.
+
 ### 6. Read the report, and pass it on
 
 ```

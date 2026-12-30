@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shops and restaurants of Paris · Popincourt</title>
+<style>
+__STYLE__
+.how { max-width:66ch; color:var(--quiet); font-size:1rem }
+article p.listed, article ul { font:.84rem/1.5 system-ui,sans-serif; color:var(--quiet) }
+article p.listed { margin:.2em 0 .5em }
+article ul { list-style:none; margin:.1rem 0 .4rem; padding:0 }
+article ul li { display:inline }
+article ul li + li + li::before { content:" · " }
+article ul li:first-child { margin-right:.35em }
+article ul a, article p.listed a { margin:0; padding:0; font-weight:500 }
+article p.about { margin-bottom:.4em }
+</style>
+<header>
+  <nav><small>Popincourt &nbsp; / &nbsp; A field guide</small> <span><a href="../landmarks/">Landmarks</a> · <b>Shops and restaurants</b></span></nav>
+  <h1>Shops and restaurants of Paris</h1>
+  <p>The brasseries, cafés, restaurants and old shopfronts that have fronts of their own on the map: what each place
+  is, how it came to be there, and a step into the street outside.</p>
+  <p class="how"></p>
+</header>
+<form role="search">
+  <label>Search the guide<input type="search" placeholder="Try Bofinger, boulangerie or 10e" autocomplete="off"></label>
+  <label>Kind<select id="kind"><option value="">All kinds</option></select></label>
+  <label>Arrondissement<select id="district"><option value="">All districts</option></select></label>
+  <button type="reset">Clear</button>
+</form>
+<output aria-live="polite"></output>
+<main></main>
+<script>
+const entries = __ENTRIES__;
+const kinds = __KINDS__;
+document.querySelector('.how').textContent = __INTRO__;
+const form = document.querySelector('form');
+const [search, kind, district] = form.elements;
+const cards = document.querySelector('main');
+const count = document.querySelector('output');
+for (const [key, title] of Object.entries(kinds)) if (entries.some(e => e.kind === key)) kind.add(new Option(title, key));
+for (const n of [...new Set(entries.map(e => e.arrondissement))].sort((a, b) => a - b)) district.add(new Option(n + 'e', n));
+
+function fold(text) {
+  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/œ/g,'oe').replace(/[^a-z0-9]+/g,' ').trim();
+}
+function element(parent, tag, text) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  parent.append(node);
+  return node;
+}
+function link(parent, text, href) {
+  const a = element(parent, 'a', text);
+  a.href = href;
+  return a;
+}
+for (const e of entries) {
+  const n = e.arrondissement + 'e';
+  e.terms = fold([e.name, ...e.other_names, e.address, n, e.kind, kinds[e.kind], e.about, e.drawing, e.listed, e.merimee].join(' '));
+  e.place = [e.address, n, e.lat.toFixed(5) + ', ' + e.lon.toFixed(5)].filter(Boolean).join(' · ');
+  e.href = 'https://njgroene.github.io/popincourt/?x=' + e.walk[0] + '&y=' + e.walk[1] + '&yaw=' + e.walk[2];
+}
+function show() {
+  const words = fold(search.value).split(' ');
+  cards.replaceChildren();
+  let total = 0;
+  for (const e of entries) {
+    if (kind.value && e.kind !== kind.value) continue;
+    if (district.value && String(e.arrondissement) !== district.value) continue;
+    if (!words.every(w => e.terms.includes(w))) continue;
+    total++;
+    const card = element(cards, 'article');
+    card.id = e.slug;
+    const image = element(card, 'img');
+    image.loading = 'lazy';
+    image.alt = 'The front of ' + e.name + ' in the viewer';
+    image.src = e.picture;
+    element(card, 'small', kinds[e.kind]);
+    element(card, 'h2', e.name);
+    element(card, 'p', e.place).className = 'place';
+    const text = [e.about, e.drawing].filter(Boolean).join(' ');
+    if (text) element(card, 'p', text).className = 'about';
+    if (e.listed) {
+      const p = element(card, 'p', 'Historic monument: ' + e.listed + (e.merimee ? ' · ' : ''));
+      p.className = 'listed';
+      if (e.merimee) link(p, 'Mérimée ' + e.merimee, 'https://pop.culture.gouv.fr/notice/merimee/' + e.merimee);
+    }
+    if (e.sources.length) {
+      const list = element(card, 'ul');
+      list.setAttribute('aria-label', 'Sources');
+      element(list, 'li', 'Sources:');
+      for (const s of e.sources) link(element(list, 'li'), s.label, s.url);
+    }
+    link(card, 'Walk here ↗', e.href);
+  }
+  count.textContent = total ? total + ' of ' + entries.length + ' places' : 'No matches. Try a shorter name or clear the filters.';
+}
+form.addEventListener('input', show);
+form.addEventListener('reset', () => requestAnimationFrame(show));
+form.addEventListener('submit', event => event.preventDefault());
+show();
+</script>
+</html>
