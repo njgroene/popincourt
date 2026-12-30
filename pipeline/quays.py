@@ -137,19 +137,30 @@ def _kerbs(e: dict):
     return out
 
 
-def kerbed(geom, e: dict | None = None):
+def kerbed(geom, e: dict | None = None, clip=None):
     """Water with its edge on the kerb lines: inside a piece's ring, what lies left of its kerb line is land and what
     lies within 3 m right of it is water, so that the water's edge runs straight along the coping instead of on the
-    mapped outline. `e`: one stretch's config entry; all of them if None."""
+    mapped outline. `e`: one stretch's config entry; all of them if None. `clip`: applied to what was cut, alone."""
     ks = [k for e_ in ([e] if e is not None else config().values()) for k in _kerbs(e_)]
     if not ks or geom.is_empty:
         return geom
     land = shapely.union_all([ring.intersection(ln.buffer(40.0, single_sided=True)) for ln, ring, _ in ks])
     wet = shapely.union_all([ring.intersection(ln.buffer(-3.0, single_sided=True)).difference(land) for ln, ring, _ in ks])
-    out = geom.difference(land)
+    # only the polygons the kerbs reach are cut, and in their place: the others are handed back as they came, so that
+    # nothing of the water elsewhere (the river, a fountain) moves by a micrometre
+    near = shapely.union_all([land, wet]).buffer(1.0)
+    parts = list(getattr(geom, "geoms", [geom]))
+    hit = [i for i, p in enumerate(parts) if p.intersects(near)]
+    if not hit:
+        return geom
+    out = shapely.union_all([parts[i] for i in hit]).difference(land)
     if out.intersects(wet.buffer(0.5)):
         out = shapely.union_all([out, wet])
-    return shapely.union_all([q for q in getattr(out.buffer(0), "geoms", [out.buffer(0)]) if q.geom_type == "Polygon" and q.area > 1.0] or [Polygon()])
+    if clip is not None:
+        out = clip(out)
+    new = [q for q in getattr(out.buffer(0), "geoms", [out.buffer(0)]) if q.geom_type == "Polygon" and q.area > 1.0]
+    res = [p for i, p in enumerate(parts) if i < hit[0] and i not in hit] + new + [p for i, p in enumerate(parts) if i > hit[0] and i not in hit]
+    return (shapely.MultiPolygon(res) if len(res) != 1 else res[0]) if res else Polygon()
 
 
 def marks() -> dict:

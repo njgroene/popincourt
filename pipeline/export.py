@@ -2572,9 +2572,11 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
             geom = shapely.union_all(list(sel[sel.source != "ortho"].geometry.values) + [photo.intersection(public)])
         geom = geom.intersection(open_ground).difference(taken)
         if name == "water":                               # a plain deck is ground, not water; a modelled bridge has water under it (bridges.py)
-            # (and where config/quays.yaml draws a kerb line the water's edge is that line)
-            geom = quays_hand.kerbed(geom).intersection(open_ground).difference(taken).difference(plain_decks)
+            geom = geom.difference(plain_decks)
         geom = shapely.union_all([p for p in _polys(geom.buffer(0)) if p.area > 1.0] or [Polygon()])
+        if name == "water":                               # where config/quays.yaml draws a kerb line the water's edge is that line:
+            # cut last, and only on the polygons the kerbs reach, so that no other water moves by a micrometre
+            geom = quays_hand.kerbed(geom, clip=lambda g_: g_.intersection(open_ground).difference(taken).difference(plain_decks))
         taken = taken.union(geom)
         key = {"pitch": "gravel", "park": "gravel"}.get(name, name)
         covers[key] = covers[key].union(geom) if key in covers else geom
