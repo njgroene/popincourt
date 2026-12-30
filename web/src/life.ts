@@ -3,7 +3,9 @@
 // when far, as many as the hour asks for (the City's counts for the cars and the bicycles, a rule for people on foot,
 // fewer in rain). A car keeps behind the one ahead, stops for the walker and for anyone on a crossing, and takes a turn
 // at each crossing by the traffic of the streets that leave it; a bus keeps to the streets of its line and halts at its
-// stops. Nothing obeys a traffic light. ?life=off leaves the streets empty.
+// stops. Nothing obeys a traffic light, and no two ever stand in one place: two whose ways over a crossing meet take it
+// in turn, nobody goes on to it without room beyond, and one caught in a tangle out of sight is taken away rather than
+// let through another. ?life=off leaves the streets empty.
 //
 // For a picture of the models alone: ?show=walker_a1,bus,... &sx= &sy= (where the row starts) &syaw= (the way it runs,
 // degrees from east towards north) &sgap= (metres between two) &sface= (the way each faces, default along the row)
@@ -19,7 +21,8 @@ interface Path extends Line { a: number; b: number; crossing: boolean; room: num
 interface Turn { x0: number; y0: number; x1: number; y1: number; x2: number; y2: number; x3: number; y3: number; len: number; t: number }
 interface Vehicle {
   kind: 'car' | 'bus' | 'bike'; e: pc.Entity; lane: number; next: number; s: number; v: number; turn: Turn | null; half: number; wide: number; side: number;
-  x: number; y: number; hx: number; hy: number; line: number; halt: number; served: number; stuck: number; bold: number; pace: number; wait: number; from: number; at: number; gone: number; id: number;
+  x: number; y: number; hx: number; hy: number; line: number; halt: number; served: number; stuck: number; stood: number; queued: boolean; bold: number; pace: number; wait: number; from: number; gone: number; id: number;
+  via: number[]; over: number[];   // the crossings its next turn goes over (more than one where the lane between is shorter than itself), and those it is on
 }
 interface Walker {
   name: string; dress: number; look: number; shut: number; poses: pc.Entity[]; stand: pc.Entity; path: number; dir: number; s: number; walked: number; speed: number; side: number; stride: number;
@@ -33,6 +36,7 @@ const ON_FOOT = [0.12, 0.08, 0.05, 0.03, 0.03, 0.06, 0.15, 0.4, 0.75, 0.7, 0.65,
 const NEAR = 300, FAR = 360;          // m: vehicles are set down within NEAR of the walker and taken away beyond FAR
 const NEAR_FOOT = 85, FAR_FOOT = 110;
 const LIVELY = 6;
+const STOOD = 10;                      // s: a vehicle that has stood this long out of sight is caught in a tangle, and taken away
 const BRISK = 1.5;                     // the traffic against the pace the network gives (30 km/h on a boulevard): the walker can run, and a car must still pass them                    // the street a little busier than the counts make it: it is the life near one that is seen
 const out4 = [0, 0, 0, 0];
 
@@ -52,6 +56,15 @@ function along(l: Line, s: number): number[] {
   out4[2] = (p[2 * i + 2] - p[2 * i]) / d; out4[3] = (p[2 * i + 3] - p[2 * i + 1]) / d;
   out4[0] = p[2 * i] + (p[2 * i + 2] - p[2 * i]) * t; out4[1] = p[2 * i + 1] + (p[2 * i + 3] - p[2 * i + 1]) * t;
   return out4;
+}
+
+const out2 = [0, 0];
+/** The point `t` of the way across a crossing, in out2. */
+function bez(b: Turn, t: number): number[] {
+  const u = 1 - t;
+  out2[0] = u * u * u * b.x0 + 3 * u * u * t * b.x1 + 3 * u * t * t * b.x2 + t * t * t * b.x3;
+  out2[1] = u * u * u * b.y0 + 3 * u * u * t * b.y1 + 3 * u * t * t * b.y2 + t * t * t * b.y3;
+  return out2;
 }
 
 function pick<T>(items: T[], weight: (t: T) => number): T | null {
@@ -81,7 +94,7 @@ export class Life {
   private week = { cars: [] as number[], bikes: [] as number[] };
   private vehicles: Vehicle[] = [];
   private serial = 0;
-  private taken = new Map<number, Vehicle>();   // the crossings a vehicle is on: one at a time goes over, and those behind it from its own lane
+  private taken = new Map<number, Vehicle[]>(); // who is on each crossing, made again each frame
   private walkers: Walker[] = [];
   private nearLanes: Lane[] = [];
   private nearPaths: Path[] = [];
@@ -223,16 +236,33 @@ export class Life {
     const v: Vehicle = {
       kind, e: this.set(model), lane: this.lanes.indexOf(lane), next: -1, s, v: kind === 'bike' ? 4 : lane.v * 0.8, turn: null,
       half: this.models[name].length / 2, wide: kind === 'bus' ? 1.3 : kind === 'bike' ? 0.3 : 0.9, side: kind === 'bike' ? 1.6 : 0,
-      x, y, hx, hy, line: kind === 'bus' ? runs(lane)[Math.floor(Math.random() * runs(lane).length)] : -1, halt: 0, served: -1, stuck: 0, bold: 0, wait: 0, from: -1, at: -1, gone: 0, id: this.serial++,
+      x, y, hx, hy, line: kind === 'bus' ? runs(lane)[Math.floor(Math.random() * runs(lane).length)] : -1, halt: 0, served: -1, stuck: 0, stood: 0, queued: false, bold: 0, wait: 0, from: -1, gone: 0, id: this.serial++, via: [], over: [],
       pace: kind === 'bike' ? 5.4 + Math.random() * 1.2 : kind === 'bus' ? 0.85 : 0.9 + Math.random() * 0.2,
     };
     v.next = this.onward(v);
     this.vehicles.push(v);
   }
 
-  /** The lane a vehicle takes after the one it is on: by the traffic of each, straight on rather than round a corner; a bus by its line. */
+  /** The lane a vehicle takes after the one it is on: by the traffic of each, straight on rather than round a corner; a bus by its line.
+   *  A lane shorter than the vehicle is no place to stand: it is part of the crossing, and the turn goes over it to the lane
+   *  after, holding both crossings (`via`). Where so short a lane leads nowhere, it is the lane taken. */
   private onward(v: Vehicle): number {
-    const from = this.lanes[v.lane], [, , hx, hy] = along(from, from.len);
+    v.via = [];
+    let from = this.lanes[v.lane], to = this.choose(v, from);
+    if (to < 0) return -1;
+    v.via.push(from.b);
+    while (this.lanes[to].len < 2 * v.half + 2 && v.via.length < 4) {
+      const after = this.choose(v, this.lanes[to]);
+      if (after < 0) break;
+      from = this.lanes[to];
+      v.via.push(from.b);
+      to = after;
+    }
+    return to;
+  }
+
+  private choose(v: Vehicle, from: Lane): number {
+    const [, , hx, hy] = along(from, from.len);
     let options = (this.leaving[from.b] ?? []).filter((i) => i !== from.twin && (v.kind === 'bus' || !this.lanes[i].only));
     if (v.kind === 'bus') { const mine = options.filter((i) => this.lanes[i].lines.includes(v.line)); if (mine.length) options = mine; }
     const to = pick(options, (i) => { const l = this.lanes[i], d = along(l, 0); return (l.q + 20) * (1.2 + d[2] * hx + d[3] * hy); });
@@ -320,7 +350,7 @@ export class Life {
         }
       }
     }
-    this.drive(dt, px, py);
+    this.drive(dt, px, py, yaw);
     this.walk(dt, px, py);
   }
 
@@ -343,32 +373,120 @@ export class Life {
         if (before > 0 && before < 14 && Math.abs(dx * o.hy - dy * o.hx) < 1.1 + v.wide) continue;
       }
       see(o.x, o.y, o.half, o.wide);
+      // one ahead on the same way across a crossing is not always straight ahead: measure along the way
+      const d = this.route(v, o);
+      if (d !== null && d < reach + o.half + v.half) gap = Math.min(gap, d - o.half - v.half);
     }
     return gap;
   }
 
-  private drive(dt: number, px: number, py: number) {
+  /** How far along its way a vehicle has to go to where another one is, when the other is ahead on that way; else null. */
+  private route(v: Vehicle, o: Vehicle): number | null {
+    const left = this.lanes[v.lane].len - v.s;
+    if (!v.turn) {
+      if (o.turn && o.from === v.lane) return left + o.turn.t * o.turn.len;                 // gone on to the crossing before it
+      if (!o.turn && o.lane === v.lane && o.s > v.s) return o.s - v.s;
+      return null;
+    }
+    const done = v.turn.t * v.turn.len;
+    if (o.turn && o.from === v.from && o.over[0] === v.over[0]) { const d = o.turn.t * o.turn.len - done; return d > 0 ? d : null; }
+    if (!o.turn && o.lane === v.next) return v.turn.len - done + o.s;
+    return null;
+  }
+
+  /** Room on the lane beyond a crossing for one more, behind whoever is on it and whoever is on the way to it: nobody stops
+   *  on a crossing for want of room to leave it. A cyclist keeps to the side: it neither asks for room nor takes it. */
+  private roomOn(v: Vehicle, to: number, coming = true): boolean {
+    if (v.kind === 'bike') return true;
+    let need = 2 * v.half + 1.5, free = 1e9;
+    for (const o of this.vehicles) {
+      if (o === v || o.kind === 'bike') continue;
+      if (o.turn && o.next === to) { if (coming) need += 2 * o.half + 1.5; }
+      else if (!o.turn && o.lane === to) free = Math.min(free, o.s - o.half + o.v * 1.5);
+    }
+    return free >= need;
+  }
+
+  /** The curve across a crossing from the end of one lane to the start of another, leaving and arriving straight. */
+  private curve(from: Lane, to: Lane): Turn {
+    const [x0, y0, ax, ay] = along(from, from.len), [x3, y3, bx, by] = along(to, 0), d = Math.hypot(x3 - x0, y3 - y0);
+    return { x0, y0, x1: x0 + ax * d * 0.4, y1: y0 + ay * d * 0.4, x2: x3 - bx * d * 0.4, y2: y3 - by * d * 0.4, x3, y3, len: Math.max(d * 1.1, 0.5), t: 0 };
+  }
+
+  /** Two ways across one crossing that come near each other, the one from where the other now is: those two do not go at
+   *  once. Two that keep apart (straight on from either side of a boulevard, two turns to the right) do. */
+  private meet(b: Turn, o: Vehicle): boolean {
+    const c = o.turn ?? this.curve(this.lanes[o.lane], this.lanes[o.next]), reach = 1.2 + o.wide + 0.9;   // on it, or about to be
+    for (let i = 0; i <= 10; i++) {
+      const [x, y] = bez(b, i / 10);
+      for (let j = 0; j <= 8; j++) {
+        const t = c.t + ((1 - c.t) * j) / 8, [ox, oy] = bez(c, t);
+        if (Math.abs(x - ox) < reach && Math.abs(y - oy) < reach && Math.hypot(x - ox, y - oy) < reach) return true;
+      }
+    }
+    return false;
+  }
+
+  /** Someone stands on the way across (one waiting at the end of another lane, the last of a queue): a car or a bus does not
+   *  go on to the crossing to stop against them there. A cyclist keeps to the side and slips by. `still`: only those standing. */
+  private blocked(v: Vehicle, b: Turn, still = false): boolean {
+    if (v.kind === 'bike') return false;
+    const mx = (b.x0 + b.x3) / 2, my = (b.y0 + b.y3) / 2, r = b.len / 2 + 8;
+    for (const o of this.vehicles) {
+      if (o === v || o.kind === 'bike' || Math.abs(o.x - mx) > r || Math.abs(o.y - my) > r) continue;
+      if ((o.turn && o.from === v.lane) || (still && o.v > 1)) continue;             // one going on ahead out of the same lane
+      // one waiting its turn at the end of another lane into the same crossing, short of it: the rules of the crossing say who goes
+      if (!o.turn && o.lane !== v.lane && !o.over.length && o.via[0] === v.via[0] && this.lanes[o.lane].len - o.s > o.half - 2 && this.lanes[o.lane].len - o.s < o.half + 1.5) continue;
+      for (let t = 0.1; t <= 1.001; t += 0.1) {
+        const [x, y] = bez(b, t);
+        const dx = x - o.x, dy = y - o.y;
+        if (Math.abs(dx * o.hx + dy * o.hy) - o.half < 1 && Math.abs(dx * o.hy - dy * o.hx) - o.wide < 1) return true;
+      }
+    }
+    return false;
+  }
+
+  private enter(v: Vehicle) {
+    v.over = v.via; v.from = v.lane; v.wait = 0;
+    if (v.kind !== 'bike') for (const n of v.over) { const on = this.taken.get(n); if (on) on.push(v); else this.taken.set(n, [v]); }
+  }
+
+  private drive(dt: number, px: number, py: number, yaw: number) {
+    this.taken.clear();
+    for (const v of this.vehicles) if (v.kind !== 'bike') for (const n of v.over) { const on = this.taken.get(n); if (on) on.push(v); else this.taken.set(n, [v]); }
     for (let k = this.vehicles.length - 1; k >= 0; k--) {
       const v = this.vehicles[k], lane = this.lanes[v.lane];
-      if (Math.hypot(v.x - px, v.y - py) > FAR || v.gone > 0.5) { v.e.destroy(); this.vehicles.splice(k, 1); if (this.taken.get(v.at) === v) this.taken.delete(v.at); continue; }
+      // far off, at the end of the road, or caught in a tangle long enough out of the walker's sight: taken away
+      v.stood = v.v < 0.2 && v.halt <= 0 ? v.stood + dt : 0;
+      if (Math.hypot(v.x - px, v.y - py) > FAR || v.gone > 0.5 || (v.stood > STOOD && this.unseen(v.x, v.y, px, py, yaw, 90, 40))) { v.e.destroy(); this.vehicles.splice(k, 1); continue; }
       const top = v.kind === 'bike' ? v.pace : lane.v * v.pace * (v.turn ? 0.55 : 1);
       let gap = this.clearAhead(v, (v.v * v.v) / 5 + 7, px, py) - 1.5;
-      // a crossing another is on: wait at the end of the lane, unless one follows it out of the same lane; not for ever
-      // the rules of the crossing. One at a time goes over, with those that follow it out of its own lane. Whoever comes
-      // on the roundabout or on the bigger road goes first. Nobody goes on to a crossing they cannot leave. And not for ever.
-      const on = this.taken.get(lane.b);
-      let barred = !v.turn && !!on && on !== v && on.from !== v.lane;
-      if (!v.turn && !barred && lane.len - v.s < 14) {
-        for (const o of this.vehicles) {
+      // the rules of the crossing. Nobody goes on to it while another is over it on a way that comes near their own (one
+      // following another out of the same lane may), nor without room to leave it on the lane beyond, nor while someone
+      // stands on the way across. These are never waived: waived, they put two vehicles in one place. Whoever comes on the
+      // roundabout or on the bigger road goes first, and that one is waived after a while, or a side street would wait for ever.
+      let barred = false;
+      v.queued = false;
+      if (!v.turn && v.next >= 0 && !v.over.length && lane.len - v.s < Math.max(14, (v.v * v.v) / 5 + 5)) {
+        const way = this.curve(lane, this.lanes[v.next]);
+        const taken = v.via.some((n) => this.taken.get(n)?.some((o) => o !== v && o.over.length > 0 && o.next >= 0 && o.from !== v.lane && this.meet(way, o)));
+        const room = this.roomOn(v, v.next), standing = this.blocked(v, way);
+        barred = taken || !room || standing;
+        // waiting at the end of the lane only for those on the crossing to be gone from it
+        v.queued = barred && lane.len - v.s < v.half + 1 && (room || this.roomOn(v, v.next, false)) && (!standing || !this.blocked(v, way, true));
+        // one who has long waited at the end of another lane for the crossing to come free goes next: those following each
+        // other over it out of one lane do not keep it for ever
+        if (!barred) for (const o of this.vehicles) if (o.queued && o.wait > 4 && o.wait > v.wait && o.lane !== v.lane && o.via[0] === v.via[0]) { barred = true; break; }
+        if (!barred && v.wait < 4 && lane.len - v.s < 14) for (const o of this.vehicles) {
           if (o === v || o.turn) continue;
           const ol = this.lanes[o.lane];
-          if ((ol.b === lane.b && o.lane !== v.lane && ol.rank > lane.rank * 1.5 && o.v > 0.5 && ol.len - o.s < o.v * 2.5 + 5)
-            || (o.lane === v.next && o.v < 1 && o.s < o.half + v.half * 2 + 2)) { barred = true; break; }
+          if (ol.b === lane.b && o.lane !== v.lane && ol.rank > lane.rank * 1.5 && o.v > 0.5 && ol.len - o.s < o.v * 2.5 + 5) { barred = true; break; }
         }
       }
-      barred = barred && v.wait < 8;
+      // its nose past the end of the lane and nothing in the way: it is on the crossing, and the others know it
+      if (!barred && !v.turn && v.next >= 0 && !v.over.length && lane.len - v.s < v.half) this.enter(v);
       if (v.next < 0 && !v.turn) { gap = Math.min(gap, lane.len - v.s + 2.5); if (lane.len - v.s < 3) v.gone += dt; }   // the end of the road: draw up, and be gone
-      if (barred) { gap = Math.min(gap, lane.len - v.s - 0.3); if (v.v < 0.3) v.wait += dt; }
+      if (barred) { gap = Math.min(gap, lane.len - v.s - v.half); if (v.v < 0.3) v.wait += dt; }    // short of the crossing, not with its nose in the way across
       if (v.kind === 'bus' && !v.turn) {
         if (v.halt > 0) { v.halt -= dt; gap = 0; }
         else lane.stops.forEach(([at, lines], i) => {
@@ -388,19 +506,16 @@ export class Life {
         const b = v.turn;
         b.t = Math.min(1, b.t + (v.v * dt) / b.len);
         const t = b.t, u = 1 - t;
-        x = u * u * u * b.x0 + 3 * u * u * t * b.x1 + 3 * u * t * t * b.x2 + t * t * t * b.x3;
-        y = u * u * u * b.y0 + 3 * u * u * t * b.y1 + 3 * u * t * t * b.y2 + t * t * t * b.y3;
+        [x, y] = bez(b, t);
         hx = 3 * u * u * (b.x1 - b.x0) + 6 * u * t * (b.x2 - b.x1) + 3 * t * t * (b.x3 - b.x2);
         hy = 3 * u * u * (b.y1 - b.y0) + 6 * u * t * (b.y2 - b.y1) + 3 * t * t * (b.y3 - b.y2);
-        if (t >= 1) { v.turn = null; v.lane = v.next; v.s = 0; v.next = this.onward(v); if (this.taken.get(v.at) === v) this.taken.delete(v.at); v.at = -1; }
+        if (t >= 1) { v.turn = null; v.lane = v.next; v.s = 0; v.over = []; v.next = this.onward(v); }
       } else {
         v.s += v.v * dt;
         if (v.s >= lane.len && v.next >= 0 && barred) v.s = lane.len;
         else if (v.s >= lane.len && v.next >= 0) {
-          this.taken.set(lane.b, v); v.at = lane.b; v.from = v.lane; v.wait = 0;
-          // across the crossing: a curve from the end of this lane to the start of the next, leaving and arriving straight
-          const [x0, y0, ax, ay] = along(lane, lane.len), [x3, y3, bx, by] = along(this.lanes[v.next], 0), d = Math.hypot(x3 - x0, y3 - y0);
-          v.turn = { x0, y0, x1: x0 + ax * d * 0.4, y1: y0 + ay * d * 0.4, x2: x3 - bx * d * 0.4, y2: y3 - by * d * 0.4, x3, y3, len: Math.max(d * 1.1, 0.5), t: 0 };
+          if (!v.over.length) this.enter(v);
+          v.turn = this.curve(lane, this.lanes[v.next]);      // across the crossing, and a lane too short to stand on
           v.s = lane.len;
         }
         [x, y, hx, hy] = along(lane, Math.min(v.s, lane.len));
