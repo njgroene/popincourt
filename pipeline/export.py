@@ -651,7 +651,7 @@ def _shop_bays(rings, pois, hq, hsh, doors=(), hand=None):
                 continue
             bay = int(np.clip(np.floor((u - BAY_MARGIN) / w), 0, min(nb - 1, 127)))
             door = hsh[1] % nb  # the bay the viewer gives to the building's own door; a shop stays on one side of it
-            if bay == door:
+            if bay == door and not (ent and ent.get("over_door") and nb == 1):   # a front by hand over the door may take a wall of one bay
                 bay = door + 1 if door + 1 < nb and (door == 0 or u > BAY_MARGIN + (door + 0.5) * w) else door - 1
             if bay < 0 or bay > 127:
                 why = why or "its wall is too low or too short for one bay"
@@ -700,7 +700,7 @@ def _shop_bays(rings, pois, hq, hsh, doors=(), hand=None):
                 arr[k] = ((HAND_CODE, lo + 128 * n, 0) if ent else
                           (SHOP_CODE[slot[bay][0]] + (1 if at_start and lo == 0 else 2 if at_end and lo + n == nb else 0), lo + 128 * n, slot[bay][2]))
             SHOP_PLACED["placed"] += 1
-            if slot[bay][2]:
+            if slot[bay][2] and not (ent and ent.get("with")):   # a place's second front does not move where its hours are shown
                 fronts.append((slot[bay][2], ri, r, BAY_MARGIN + (lo + n / 2) * w))
             if ent:
                 own.append((ri, r, BAY_MARGIN + lo * w, BAY_MARGIN + (lo + n) * w, ent, slot[bay][2], slot[bay][1] or "",
@@ -1286,8 +1286,10 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, 
         add_sign(m, (*rings[ri], run), u0, u1, text, dark, gof(ri, run) + zf - SIGN_CAP / 2, hsh, row)
     for ri, run, u0, u1, kind_, row, lot, corner, text in blinds:
         add_blind(m, (*rings[ri], run), u0, u1, gof(ri, run), kind_, row, lot, hsh, corner, text)
+    def bays_of(ri):                                     # the bays of each run of a ring, as the viewer lays them out
+        return lambda k: _bays(max((rings[ri][3][i] for i in range(len(rings[ri][0])) if rings[ri][4][i] == k), default=0.0), hof(ri, k), hsh, HAND_LOW)
     for ri, run, u0, u1, ent, row, name, corner in own:     # the fronts drawn by hand (config/shopfronts.yaml)
-        shopfronts.draw(m, rings[ri], run, u0, u1, ent, gof(ri, run), name, row, corner)
+        shopfronts.draw(m, rings[ri], run, u0, u1, ent, gof(ri, run), name, row, corner, bays=bays_of(ri))
     if not soffit and zfun is not None:
         add_plaques(m, rings, gof, hof, hsh)
     verts, tri = _triangulate(poly)
@@ -2889,12 +2891,12 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
                                         seated=[g for g, t_ in zip(*(lambda p_: (p_.geometry.values, p_.tags.values))(osm.pois()))
                                                 if t_.get("outdoor_seating") == "yes" and t_.get("amenity") in ("restaurant", "cafe", "bar", "pub")],
                                         lanes=roadway.union(shapely.union_all([g.buffer(0.05) for g in kerbs.layer("separators").geometry.values])),
-                                        chairs=shopfronts.chairs(sh, hand_rows))
+                                        chairs=shopfronts.chairs(sh, hand_rows), hand=hand_rows)
     life = [o for o in life if not zone.contains(shapely.Point(o["c"][0], o["c"][1]))]
     for o in life:
         o["ix"], o["iy"] = int(np.floor((o["c"][0] - ox) / CELL)), int(np.floor((o["c"][1] - oy) / CELL))
         o["z"] = float(zfun(o["c"][0], o["c"][1])) + (0.0 if o["road"] else KERB)
-        solids += streetlife.solids(o)
+        solids += streetlife.solids(o) + o.get("fixed", [])      # a terrace laid out by hand: its screens and planted boxes stay
     life_stats["furniture"] = FURNITURE_ON_ROAD
     issues.clear("export")
     f_ = FURNITURE_ON_ROAD
@@ -2977,14 +2979,22 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
             hand_fronts.setdefault(b.bid.iloc[bj], {})[xy_] = e_
     # a front tied to its wall (`wall: true`): no row of the shops is surely it, so it stands at its own `at`, on the
     # nearest building within 8 m, as a place of no name and no hours (nothing lettered; its glass never lit)
+    # a second front of a place (`with: <id>`), on another building (a café that runs on under the next house): it stands
+    # at its own `at` in the same way, but takes the name and the hours of the place of the entry it names
+    of_id = {str(e_["id"]): e_ for e_ in hand_rows}
+    si_of = {shopfronts.handle(t_, n_): k for k, (t_, n_) in enumerate(zip(sh.osm_type, sh.osm_id))}
     for e_ in hand_rows:
-        if e_.get("wall") and not e_.get("shop"):
+        if (e_.get("wall") or e_.get("with")) and not e_.get("shop"):
             from .common import TO_L93
             X_, Y_ = TO_L93.transform(*e_["at"][:2])
             dd_ = b.geometry.distance(shapely.Point(X_, Y_)).to_numpy()
             bi = int(np.argmin(dd_)) if len(dd_) else -1
             if bi >= 0 and dd_[bi] < 8.0 and not str(b.bid.iloc[bi]).startswith("landmark:"):
-                pois.setdefault(b.bid.iloc[bi], []).insert(0, (X_, Y_, "shop", "", 0))
+                parent = of_id.get(str(e_.get("with")), {})
+                si = si_of.get(str(parent.get("shop")))
+                place_ = ((X_, Y_, sh.kind.iloc[si], sh["name"].iloc[si] if isinstance(sh["name"].iloc[si], str) else "", row_of(si))
+                          if e_.get("with") and si is not None else (X_, Y_, "shop", "", 0))
+                pois.setdefault(b.bid.iloc[bi], []).insert(0, place_)
                 hand_fronts.setdefault(b.bid.iloc[bi], {})[(X_, Y_)] = e_
     # under the arcades of a hand model: the places whose building is the model, or none, on the wall at the back of the gallery
     drawn = {int(si) for si, bi in zip(*near) if not str(b.bid.iloc[bi]).startswith("landmark:")}
@@ -3006,6 +3016,8 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
             far = np.hypot(xy[:, 0] - o["c"][0], xy[:, 1] - o["c"][1])
             far[~numbered | (drinks if what == "displays" else ~drinks)] = 1e9
             si = int(np.argmin(far)) if len(far) else -1
+            if o.get("place") is not None and numbered[o["place"]]:   # a terrace laid out by hand is its own place's
+                si, far[o["place"]] = o["place"], 0.0
             if si >= 0 and far[si] < TERRACE_REACH:
                 o["row"] = si + 1
                 life_rows[what + "_with_a_place"] += 1
