@@ -1,6 +1,6 @@
 # Shops and restaurants of Paris
 
-These 46 brasseries, cafés, restaurants, shops and old shopfronts have fronts of their own on the map. Each note tells the place's story from the sources listed under it, and each picture is the viewer's, taken from the pavement opposite on a summer day.
+These 61 brasseries, cafés, restaurants, shops and old shopfronts have fronts of their own on the map. Each note tells the place's story from the sources listed under it, and each picture is the viewer's, taken from the pavement opposite on a summer day.
 
 Each front in this guide was described by hand, in the project's own vocabulary of cases, lights, awnings and marquises, from photographs that were looked at and not kept. The viewer draws it from those words in the map's flat washes: the shop's own name appears as plain lettering, and painted panels, signs and glass are drawn as plain shapes, without logos, emblems or painted scenes. The rest of the street around it is drawn by rule, like everywhere else on the map.
 
@@ -8,11 +8,13 @@ Use Find in your browser, or open the [searchable guide](shops/index.html) to fi
 
 ## A to Z
 
-**A** · [À l'enseigne du Lion d'or](#shop-lion_d_or) · [Au Bourguignon du Marais](#shop-bourguignon_du_marais) · [Au Franc Pinot](#shop-au_franc_pinot) · [Au Petit Fer à Cheval](#shop-petit_fer_a_cheval) · [Au Petit Versailles du Marais](#shop-boulangerie_miron_27) · [Au Vieux Paris d'Arcole](#shop-vieux_paris_d_arcole) · [Aux anysetiers du roy](#shop-aux_anysetiers_du_roy)
+**A** · [À l'enseigne du Lion d'or](#shop-lion_d_or) · [Antoine & Lili (the green shop)](#shop-antoine_et_lili_lime) · [Antoine & Lili (the pink shop)](#shop-antoine_et_lili_rose) · [Antoine & Lili (the yellow shop)](#shop-antoine_et_lili_yellow) · [Au Bourguignon du Marais](#shop-bourguignon_du_marais) · [Au Franc Pinot](#shop-au_franc_pinot) · [Au Petit Fer à Cheval](#shop-petit_fer_a_cheval) · [Au Petit Versailles du Marais](#shop-boulangerie_miron_27) · [Au Vieux Paris d'Arcole](#shop-vieux_paris_d_arcole) · [Aux anysetiers du roy](#shop-aux_anysetiers_du_roy)
 
-**B** · [Bofinger](#shop-bofinger) · [Bouillon République](#shop-bouillon_republique) · [Boutique Bougnat, 80 rue François-Miron](#shop-boutique_miron_80) · [Brasserie de l'Isle Saint-Louis](#shop-brasserie_isle_saint_louis) · [Brasserie Flo](#shop-flo)
+**B** · [Benoit](#shop-benoit) · [Berthillon](#shop-berthillon) · [Bofinger](#shop-bofinger) · [Bouillon Chartier Gare de l'Est](#shop-bouillon_chartier_gare_de_l_est) · [Bouillon République](#shop-bouillon_republique) · [Boulangerie, 153 rue de la Roquette](#shop-boulangerie_roquette) · [Boulangerie-pâtisserie Beaumarchais](#shop-boulangerie_beaumarchais) · [Boutique Bougnat, 80 rue François-Miron](#shop-boutique_miron_80) · [Brasserie de l'Isle Saint-Louis](#shop-brasserie_isle_saint_louis) · [Brasserie Flo](#shop-flo)
 
-**C** · [Café Charlot](#shop-cafe_charlot) · [Café de l'Industrie](#shop-cafe_de_l_industrie) · [Café des Phares](#shop-cafe_des_phares) · [Chez Julien](#shop-chez_julien_hotel_de_ville) · [Chez Paul](#shop-chez_paul) · [Chez Prune](#shop-chez_prune) · [Clown Bar](#shop-clown_bar)
+**C** · [Café Charlot](#shop-cafe_charlot) · [Café de l'Industrie](#shop-cafe_de_l_industrie) · [Café des Phares](#shop-cafe_des_phares) · [Café Français](#shop-cafe_francais) · [Chez Jeannette](#shop-chez_jeannette) · [Chez Julien](#shop-chez_julien_hotel_de_ville) · [Chez l'Ami Louis](#shop-chez_l_ami_louis) · [Chez Paul](#shop-chez_paul) · [Chez Prune](#shop-chez_prune) · [Clown Bar](#shop-clown_bar)
+
+**D** · [Du Pain et des Idées](#shop-du_pain_et_des_idees)
 
 **F** · [Florence Kahn](#shop-boulangerie_ecouffes) · [Former bakery, 13 rue Malher](#shop-boulangerie_malher) · [Former bakery, 23 rue des Francs-Bourgeois](#shop-boulangerie_francs_bourgeois_23) · [Former bakery, 29 rue de Poitou](#shop-boulangerie_poitou) · [Former bakery, 29 rue des Francs-Bourgeois](#shop-boulangerie_francs_bourgeois_29) · [Former butcher's, 4 rue Malher](#shop-boutique_malher_4) · [Former charcuterie, 75 rue Amelot](#shop-charcuterie_amelot) · [Former horse butcher's, 15 rue Vieille-du-Temple](#shop-boucherie_chevaline_vieille_du_temple) · [Former Sools hat shop, 72 rue Saint-Antoine](#shop-boutique_saint_antoine_72) · [Former wine shop, 80 rue du Faubourg-Poissonnière](#shop-de_la_grille)
 
@@ -20,13 +22,15 @@ Use Find in your browser, or open the [searchable guide](shops/index.html) to fi
 
 **J** · [Jo Goldenberg (former restaurant)](#shop-jo_goldenberg) · [Julien](#shop-julien)
 
-**L** · [La Marine](#shop-la_marine) · [La Perle](#shop-la_perle) · [La Tartine](#shop-la_tartine) · [Le Bistrot du Peintre](#shop-bistrot_du_peintre) · [Le Chardenoux](#shop-chardenoux) · [Le Pure Café](#shop-le_pure_cafe) · [Le Temps des Cerises](#shop-temps_des_cerises) · [Les Deux Palais](#shop-les_deux_palais) · [Les Philosophes](#shop-les_philosophes)
+**L** · [L'As du Fallafel](#shop-as_du_fallafel) · [La Belle Hortense](#shop-la_belle_hortense) · [La Marine](#shop-la_marine) · [La Perle](#shop-la_perle) · [La Tartine](#shop-la_tartine) · [Le Bistrot du Peintre](#shop-bistrot_du_peintre) · [Le Chardenoux](#shop-chardenoux) · [Le Pure Café](#shop-le_pure_cafe) · [Le Temps des Cerises](#shop-temps_des_cerises) · [Les Deux Palais](#shop-les_deux_palais) · [Les Philosophes](#shop-les_philosophes)
 
 **M** · [Mariage Frères](#shop-mariage_freres)
 
 **O** · [Old shopfront, 13 rue Michel-le-Comte](#shop-boutique_michel_le_comte) · [Old shopfront, 79 rue Vieille-du-Temple](#shop-boutique_vieille_du_temple_79)
 
 **P** · [Pause Café](#shop-pause_cafe)
+
+**S** · [Sacha Finkelsztajn](#shop-sacha_finkelsztajn)
 
 **T** · [Terminus Nord](#shop-terminus_nord)
 
@@ -67,6 +71,20 @@ A café on the corner of the rue de Bretagne and the rue Charlot. At the corner 
 78 rue Vieille-du-Temple, corner of rue de la Perle · 3e · 48.85983, 2.36063 · [Walk here](https://njgroene.github.io/popincourt/?x=-236.6&y=-859.3&yaw=-139)
 
 A café in a narrow cream house at the corner of the rue Vieille-du-Temple and the rue de la Perle, its name lettered in cream on a burgundy band that runs round the corner above two rows of chairs. Seen only in a distant street view, so the drawing keeps to its layout and colour.
+
+### Restaurants and bistros
+
+<a name="shop-chez_l_ami_louis"></a>
+
+#### Chez l'Ami Louis
+
+![Chez l'Ami Louis](shops/img/chez_l_ami_louis.jpg)
+
+32 rue du Vertbois · 3e · 48.86701, 2.35820 · [Walk here](https://njgroene.github.io/popincourt/?x=-405.9&y=-69.6&yaw=-20)
+
+A small restaurant at 32 rue du Vertbois, opened in 1924. Antoine Magnin cooked there for decades until his death in 1987; the room has fourteen tables. The LVMH group bought it in June 2024.
+
+Sources: [Wikipedia (en)](https://en.wikipedia.org/wiki/L%27Ami_Louis)
 
 ### Old shopfronts
 
@@ -152,6 +170,18 @@ A brasserie on the rounded corner of the quai de Bourbon and the rue Jean-du-Bel
 
 A very small café-bar at 30 rue Vieille-du-Temple, squeezed into a single bay between a house door and a coach entrance. The front is a bottle green case with a narrow glazed pair of doors, a row of small lights above them, tall painted-glass panels at each end and a short green awning lettered with the name.
 
+<a name="shop-berthillon"></a>
+
+#### Berthillon
+
+![Berthillon](shops/img/berthillon.jpg)
+
+29 rue Saint-Louis-en-l'Île · 4e · 48.85171, 2.35680 · [Walk here](https://njgroene.github.io/popincourt/?x=-517.6&y=-1760.4&yaw=151)
+
+The ice-cream maker of 29-31 rue Saint-Louis-en-l'Île. Raymond Berthillon (1923-2014) began making ices in 1954 in the family's café-hotel, run by the family since 1928. A Gault et Millau notice in 1961 made it known, and it is still a family business that also supplies about a hundred cafés and restaurants.
+
+Sources: [Wikipédia (fr)](https://fr.wikipedia.org/wiki/Berthillon)
+
 <a name="shop-cafe_des_phares"></a>
 
 #### Café des Phares
@@ -163,6 +193,30 @@ A very small café-bar at 30 rue Vieille-du-Temple, squeezed into a single bay b
 On 13 December 1992 the philosopher Marc Sautet began meeting friends here on Sundays to talk, and the gatherings, open to anyone, became the first café philosophique in France; they have gone on after his death in 1998. The café takes its name from a clothing store, Aux Phares de la Bastille, which filled the building from 1875 until the First World War and was known for the two lamps that stood on its domes. Its glazed pavilion stands out on the square under two red awnings.
 
 Sources: [Wikipédia (fr)](https://fr.wikipedia.org/wiki/Caf%C3%A9_des_Phares) · [Wikipedia (en)](https://en.wikipedia.org/wiki/Marc_Sautet) · [cafe-philo-des-phares.info](https://www.cafe-philo-des-phares.info/)
+
+<a name="shop-cafe_francais"></a>
+
+#### Café Français
+
+![Café Français](shops/img/cafe_francais.jpg)
+
+3 place de la Bastille, between rue Saint-Antoine and boulevard Henri-IV · 4e · 48.85312, 2.36806 · [Walk here](https://njgroene.github.io/popincourt/?x=317.1&y=-1618.1&yaw=74)
+
+A large café at 3 place de la Bastille, on the corner block between rue Saint-Antoine and boulevard Henri-IV. Gilbert and Thierry Costes reopened it after about two years of work, joining the former Corso to the old Café Français; it was open again by 2013. India Mahdavi and the studio M/M designed the rooms in blue, white and red, and Louis Benzoni the upper floor.
+
+Sources: [gillespudlowski.com](https://www.gillespudlowski.com/73098/restaurants/paris-4e-retour-au-cafe-francais) · [sortiraparis.com](https://www.sortiraparis.com/en/hotels-and-restaurants/bars-cafes/articles/61774-le-cafe-francais-a-la-bastille)
+
+<a name="shop-la_belle_hortense"></a>
+
+#### La Belle Hortense
+
+![La Belle Hortense](shops/img/la_belle_hortense.jpg)
+
+31 rue Vieille-du-Temple · 4e · 48.85751, 2.35748 · [Walk here](https://njgroene.github.io/popincourt/?x=-458.0&y=-1125.2&yaw=61)
+
+A wine bar that is also a bookshop, at 31 rue Vieille-du-Temple. It is one of the places Xavier Denamur created on this street in the 1990s, and the one described as his most personal.
+
+Sources: [francetoday.com](https://francetoday.com/culture/shopping-boutiques/parisian-walkways-rue-vieille-du-temple/)
 
 <a name="shop-la_tartine"></a>
 
@@ -192,7 +246,9 @@ A café on the boulevard du Palais, on the Île de la Cité. Its terrace is clos
 
 28 rue Vieille-du-Temple, corner of rue du Trésor · 4e · 48.85728, 2.35754 · [Walk here](https://njgroene.github.io/popincourt/?x=-466.9&y=-1155.9&yaw=-33)
 
-A café-restaurant on the cut corner of the rue Vieille-du-Temple and the rue du Trésor, two doors from the Petit Fer à Cheval next door. Its dark painted case has a panelled stall riser and large panes, and a single brown awning turns the corner over two rows of cane chairs.
+A café-restaurant on the cut corner of the rue Vieille-du-Temple and the rue du Trésor, one of several cafés that Xavier Denamur bought or opened on this street between 1990 and 1998; the Petit Fer à Cheval, a few doors away, is another. Its varnished wooden case stands under a red awning with a black valance that turns the corner over the terrace.
+
+Sources: [francetoday.com](https://francetoday.com/culture/shopping-boutiques/parisian-walkways-rue-vieille-du-temple/)
 
 ### Restaurants and bistros
 
@@ -234,6 +290,18 @@ An eighteenth-century shop on the corner of the rue Le Regrattier, whose front a
 
 Sources: [POP, Mérimée PA00086247](https://pop.culture.gouv.fr/notice/merimee/PA00086247) · [Wikipédia (fr)](https://fr.wikipedia.org/wiki/Rue_Saint-Louis-en-l%27%C3%8Ele)
 
+<a name="shop-benoit"></a>
+
+#### Benoit
+
+![Benoit](shops/img/benoit.jpg)
+
+20 rue Saint-Martin, corner of rue de la Verrerie · 4e · 48.85841, 2.35006 · [Walk here](https://njgroene.github.io/popincourt/?x=-1019.8&y=-1012.3&yaw=-110)
+
+A bistro at 20 rue Saint-Martin opened in 1912 by Benoit Matray, a butcher. His grandson Michel Petit ran it from 1961, and Alain Ducasse's group took it over in 2005; it holds a Michelin star. Inside it keeps its panelling and red velvet.
+
+Sources: [sortiraparis.com](https://www.sortiraparis.com/en/where-to-eat-in-paris/restaurant/articles/334796-history-restaurant-benoit-paris-4)
+
 <a name="shop-chez_julien_hotel_de_ville"></a>
 
 #### Chez Julien
@@ -247,6 +315,18 @@ The restaurant joins two old shops on the ground floor of a house of the early n
 *Historic monument:* the front and the interior décor, inscribed in 1984 ([Mérimée PA00086243](https://pop.culture.gouv.fr/notice/merimee/PA00086243))
 
 Sources: [POP, Mérimée PA00086243](https://pop.culture.gouv.fr/notice/merimee/PA00086243) · [Wikipédia (fr)](https://fr.wikipedia.org/wiki/Rue_de_l%27H%C3%B4tel-de-Ville_(Paris))
+
+<a name="shop-as_du_fallafel"></a>
+
+#### L'As du Fallafel
+
+![L'As du Fallafel](shops/img/as_du_fallafel.jpg)
+
+34 rue des Rosiers · 4e · 48.85740, 2.35907 · [Walk here](https://njgroene.github.io/popincourt/?x=-352.5&y=-1137.1&yaw=-47)
+
+A falafel shop at 34 rue des Rosiers, opened in 1979 by Isaac and Daisy Peretz as a grocery that sold falafel. It became a full restaurant in 1997. It is kosher and shuts for the Sabbath.
+
+Sources: [Wikipédia (fr)](https://fr.wikipedia.org/wiki/L%27As_du_Fallafel)
 
 <a name="shop-temps_des_cerises"></a>
 
@@ -297,6 +377,18 @@ Sources: [Wikipédia (fr)](https://fr.wikipedia.org/wiki/Florence_Kahn)
 Henri and Édouard Mariage founded a tea and vanilla importing house on 1 June 1854; their family had dealt in colonial goods in the Marais since 1830. In 1983, with no heir left in the family, the house was bought by Kitti Cha Sangmanee, who began selling its teas under the family name and in 1985 moved the first tea room into the historic offices at 30 rue du Bourg-Tibourg; a small museum of tea is kept upstairs. The front is a caramel painted case with panelled pilasters, a window in a wide flat arch and a long black board lettered in gold.
 
 Sources: [Wikipédia (fr)](https://fr.wikipedia.org/wiki/Mariage_Fr%C3%A8res) · [Wikipédia (fr)](https://fr.wikipedia.org/wiki/Rue_du_Bourg-Tibourg)
+
+<a name="shop-sacha_finkelsztajn"></a>
+
+#### Sacha Finkelsztajn
+
+![Sacha Finkelsztajn](shops/img/sacha_finkelsztajn.jpg)
+
+27 rue des Rosiers · 4e · 48.85762, 2.35849 · [Walk here](https://njgroene.github.io/popincourt/?x=-390.5&y=-1103.6&yaw=172)
+
+A Jewish bakery and delicatessen at 27 rue des Rosiers, founded in 1946 by Dora and Itzik Finkelsztajn, immigrants from Poland. It sells Ashkenazi cakes and breads (strudel, poppy-seed cake, cheesecake) and is known by its yellow front. Their grandson Sacha runs it today.
+
+Sources: [chocoparis.com](https://www.chocoparis.com/sacha-finkelsztajn/)
 
 ### Old shopfronts
 
@@ -468,6 +560,18 @@ Sources: [terminusnord.com](https://www.terminusnord.com/) · [Wikipédia (fr)](
 
 ### Cafés and bars
 
+<a name="shop-chez_jeannette"></a>
+
+#### Chez Jeannette
+
+![Chez Jeannette](shops/img/chez_jeannette.jpg)
+
+47 rue du Faubourg-Saint-Denis, corner of rue d'Enghien · 10e · 48.87167, 2.35352 · [Walk here](https://njgroene.github.io/popincourt/?x=-746.0&y=445.6&yaw=-14)
+
+A corner café at 47 rue du Faubourg-Saint-Denis. Its owner, Jeannette, sold it to a young team who promised to keep the name and the 1940s fittings, and it became one of the neighbourhood's busy evening bars. The old lamps, wallpaper and banquettes have since been cleaned.
+
+Sources: [timeout.com](https://www.timeout.com/paris/en/bars-pubs/chez-jeannette)
+
 <a name="shop-chez_prune"></a>
 
 #### Chez Prune
@@ -490,6 +594,18 @@ A café-restaurant on the quai de Valmy beside the Canal Saint-Martin, on a corn
 
 ### Restaurants and bistros
 
+<a name="shop-bouillon_chartier_gare_de_l_est"></a>
+
+#### Bouillon Chartier Gare de l'Est
+
+![Bouillon Chartier Gare de l'Est](shops/img/bouillon_chartier_gare_de_l_est.jpg)
+
+5 rue du 8-Mai-1945, facing the Gare de l'Est · 10e · 48.87596, 2.35875 · [Walk here](https://njgroene.github.io/popincourt/?x=-352.7&y=941.1&yaw=166)
+
+A house of the Bouillon Chartier, the chain of cheap set-price restaurants founded in 1896 by Frédéric and Camille Chartier. This one, at 5 rue du 8-Mai-1945 facing the Gare de l'Est, opened in 2022 in a period style; a brasserie called La Strasbourgeoise stood at the address before it.
+
+Sources: [Wikipédia (fr)](https://fr.wikipedia.org/wiki/Bouillon_Chartier)
+
 <a name="shop-hotel_du_nord"></a>
 
 #### Hôtel du Nord
@@ -501,6 +617,56 @@ A café-restaurant on the quai de Valmy beside the Canal Saint-Martin, on a corn
 The small hotel on the canal was built around 1912 and belonged to the parents of Eugène Dabit, who lived and worked there and drew on it for his novel L'Hôtel du Nord. Marcel Carné's film of 1938, with Arletty and Louis Jouvet, was shot on a set built by Alexandre Trauner, but it made the house famous. Left to decay, it was threatened with demolition in the 1980s; residents and artists campaigned for it, and in 1989 the façade was kept while new flats were built behind. Since 1996 the ground floor has been a restaurant. The name is set in blue tiles on the white wall above a bottle green case.
 
 Sources: [hoteldunord.org](https://www.hoteldunord.org/histoire) · [Wikipédia (fr)](https://fr.wikipedia.org/wiki/Quai_de_Jemmapes) · [Wikipédia (fr)](https://fr.wikipedia.org/wiki/H%C3%B4tel_du_Nord)
+
+### Shops and tea rooms
+
+<a name="shop-antoine_et_lili_lime"></a>
+
+#### Antoine & Lili (the green shop)
+
+![Antoine & Lili (the green shop)](shops/img/antoine_et_lili_lime.jpg)
+
+95 quai de Valmy · 10e · 48.87403, 2.36281 · [Walk here](https://njgroene.github.io/popincourt/?x=-48.9&y=715.9&yaw=103)
+
+The green shop of the three Antoine & Lili shops on the quai de Valmy; the pink one beside it has their story.
+
+Sources: [timeout.com](https://www.timeout.com/paris/en/shopping/antoine-et-lili)
+
+<a name="shop-antoine_et_lili_rose"></a>
+
+#### Antoine & Lili (the pink shop)
+
+![Antoine & Lili (the pink shop)](shops/img/antoine_et_lili_rose.jpg)
+
+95 quai de Valmy · 10e · 48.87395, 2.36285 · [Walk here](https://njgroene.github.io/popincourt/?x=-46.5&y=707.3&yaw=107)
+
+The three Antoine & Lili shops stand side by side at 95-97 quai de Valmy on the canal Saint-Martin, one pink, one green, one yellow; their colours make them one of the canal's best known sights. They sell the brand's women's and children's clothes and objects for the home. The brand is usually dated to 1994.
+
+Sources: [timeout.com](https://www.timeout.com/paris/en/shopping/antoine-et-lili) · [visitparisregion.com](https://www.visitparisregion.com/fr/antoine-lili)
+
+<a name="shop-antoine_et_lili_yellow"></a>
+
+#### Antoine & Lili (the yellow shop)
+
+![Antoine & Lili (the yellow shop)](shops/img/antoine_et_lili_yellow.jpg)
+
+97 quai de Valmy · 10e · 48.87415, 2.36278 · [Walk here](https://njgroene.github.io/popincourt/?x=-51.2&y=727.7&yaw=96)
+
+The yellow shop of the three Antoine & Lili shops, at 97 quai de Valmy; the pink one beside it has their story.
+
+Sources: [timeout.com](https://www.timeout.com/paris/en/shopping/antoine-et-lili)
+
+<a name="shop-du_pain_et_des_idees"></a>
+
+#### Du Pain et des Idées
+
+![Du Pain et des Idées](shops/img/du_pain_et_des_idees.jpg)
+
+34 rue Yves-Toudic, corner of rue de Marseille · 10e · 48.87125, 2.36289 · [Walk here](https://njgroene.github.io/popincourt/?x=-67.0&y=407.6&yaw=-108)
+
+A bakery at 34 rue Yves-Toudic, on the corner of rue de Marseille, run by Christophe Vasseur since 2002. The shop keeps its décor of painted glass and bevelled mirrors from about 1900; the sources disagree on the date the bakery itself first opened. It is described as a listed monument, though it is not in Wikipedia's list of the 10th's.
+
+Sources: [dupainetdesidees.com](https://dupainetdesidees.com/en/boulangerie) · [visitparisregion.com](https://www.visitparisregion.com/fr/du-pain-et-des-idees)
 
 ### Old shopfronts
 
@@ -627,6 +793,32 @@ This corner restaurant was fitted out around 1909, shortly after the rue Jules-V
 *Historic monument:* the front and the interior décor, inscribed in 1984 ([Mérimée PA00086553](https://pop.culture.gouv.fr/notice/merimee/PA00086553))
 
 Sources: [POP, Mérimée PA00086553](https://pop.culture.gouv.fr/notice/merimee/PA00086553) · [Wikipédia (fr)](https://fr.wikipedia.org/wiki/Cyril_Lignac)
+
+### Shops and tea rooms
+
+<a name="shop-boulangerie_roquette"></a>
+
+#### Boulangerie, 153 rue de la Roquette
+
+![Boulangerie, 153 rue de la Roquette](shops/img/boulangerie_roquette.jpg)
+
+153 rue de la Roquette, corner of 41 rue de la Folie-Regnault · 11e · 48.85956, 2.38659 · [Walk here](https://njgroene.github.io/popincourt/?x=1676.0&y=-920.3&yaw=21)
+
+A corner bakery at 153 rue de la Roquette whose old front, with painted-glass panels on its piers, was listed (inscrite) in 1984, PA00086527. It is a bakery still, under another name today.
+
+Sources: [Wikipédia (fr)](https://fr.wikipedia.org/wiki/Liste_des_monuments_historiques_du_11e_arrondissement_de_Paris)
+
+<a name="shop-boulangerie_beaumarchais"></a>
+
+#### Boulangerie-pâtisserie Beaumarchais
+
+![Boulangerie-pâtisserie Beaumarchais](shops/img/boulangerie_beaumarchais.jpg)
+
+28 boulevard Beaumarchais, corner of rue du Pasteur-Wagner · 11e · 48.85597, 2.36876 · [Walk here](https://njgroene.github.io/popincourt/?x=362.9&y=-1309.5&yaw=10)
+
+A bakery at 28 boulevard Beaumarchais, on the corner of rue du Pasteur-Wagner, fitted out about 1900 by the workshop Benoist et Fils. Its front carries painted ceramic panels of wild flowers and a frieze of thistles at the foot; it was restored in 1988. The front and the shop inside were listed (inscrits) on 23 May 1984, PA00086525.
+
+Sources: [Wikipédia (fr)](https://fr.wikipedia.org/wiki/Boulangerie-p%C3%A2tisserie_Beaumarchais)
 
 ### Old shopfronts
 

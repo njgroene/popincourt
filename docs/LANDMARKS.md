@@ -1140,7 +1140,7 @@ The bridge of 1958 carries the road over the outlet of the Arsenal lock. The han
 
 ![Pont-métro Morland](landmarks/img/pont_metro_morland.jpg)
 
-4e · Écluse de l’Arsenal · 48.84692, 2.36559 · [Walk here](https://njgroene.github.io/popincourt/?x=92.07&y=-2295.59)
+4e · Écluse de l’Arsenal · 48.84692, 2.36559 · [Walk here](https://njgroene.github.io/popincourt/?x=123.12&y=-2299.13)
 
 A riveted truss carries métro line 5 across the lock. The crossing dates from 1904–06. The hand model follows the LiDAR profile for about 46 m along the crossing.
 
@@ -1150,9 +1150,9 @@ A riveted truss carries métro line 5 across the lock. The crossing dates from 1
 
 ![Pont Morland](landmarks/img/pont_morland.jpg)
 
-4e · Écluse de l’Arsenal · 48.84712, 2.36601 · [Walk here](https://njgroene.github.io/popincourt/?x=140.98&y=-2256.45)
+4e · Écluse de l’Arsenal · 48.84712, 2.36601 · [Walk here](https://njgroene.github.io/popincourt/?x=155.57&y=-2275.84)
 
-The road bridge over the ninth lock opened in 1879 and was widened in 1928. The hand model follows the LiDAR profile for about 72 m along the crossing.
+The road bridge over the ninth lock opened in 1879 and was widened in 1928. The hand model follows the LiDAR profile for about 73 m along the crossing.
 
 <a name="site-pont_notre_dame"></a>
 
@@ -1537,7 +1537,7 @@ Pierre Bullet’s triumphal arch of 1674 stands at the head of the street. The h
 
 ![l'Homme qui Porte la Lune](landmarks/img/l_homme_qui_porte_la_lune.jpg)
 
-10e · square Alban-Satragne, rue du Faubourg-Saint-Denis · 48.87557, 2.35603 · [Walk here](https://njgroene.github.io/popincourt/?x=-552.49&y=882.42)
+10e · square Alban-Satragne, rue du Faubourg-Saint-Denis · 48.87557, 2.35603 · [Walk here](https://njgroene.github.io/popincourt/?x=-554.51&y=883.93)
 
 Cem Sağbil’s bronze of a man holding a crescent moon came to Paris with the Turkish cultural season of 2009–10. It stands with his Hémera, the day, at the entrance of the square Alban-Satragne, and the 10th arrondissement kept both after a three-year loan. Its sculptor is living, so the map stands a plain figure with raised arms on a low stone plinth in its place, not a likeness; Hémera is not drawn.
 

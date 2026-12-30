@@ -89,6 +89,37 @@
     "picture": "img/la_perle.jpg"
   },
   {
+    "slug": "chez_l_ami_louis",
+    "name": "Chez l'Ami Louis",
+    "other_names": [],
+    "kind": "restaurant",
+    "address": "32 rue du Vertbois",
+    "arrondissement": 3,
+    "area": "paris3",
+    "lat": 48.8670071,
+    "lon": 2.3581982,
+    "viewer": [
+      -404.25,
+      -65.05
+    ],
+    "walk": [
+      -405.9,
+      -69.6,
+      -20
+    ],
+    "about": "A small restaurant at 32 rue du Vertbois, opened in 1924. Antoine Magnin cooked there for decades until his death in 1987; the room has fourteen tables. The LVMH group bought it in June 2024.",
+    "drawing": "",
+    "listed": "",
+    "merimee": "",
+    "sources": [
+      {
+        "label": "Wikipedia (en)",
+        "url": "https://en.wikipedia.org/wiki/L%27Ami_Louis"
+      }
+    ],
+    "picture": "img/chez_l_ami_louis.jpg"
+  },
+  {
     "slug": "boulangerie_poitou",
     "name": "Former bakery, 29 rue de Poitou",
     "other_names": [
@@ -284,6 +315,37 @@
     "picture": "img/petit_fer_a_cheval.jpg"
   },
   {
+    "slug": "berthillon",
+    "name": "Berthillon",
+    "other_names": [],
+    "kind": "cafe",
+    "address": "29 rue Saint-Louis-en-l'Île",
+    "arrondissement": 4,
+    "area": "paris4",
+    "lat": 48.8517057,
+    "lon": 2.3568017,
+    "viewer": [
+      -520.55,
+      -1765.6
+    ],
+    "walk": [
+      -517.6,
+      -1760.4,
+      151
+    ],
+    "about": "The ice-cream maker of 29-31 rue Saint-Louis-en-l'Île. Raymond Berthillon (1923-2014) began making ices in 1954 in the family's café-hotel, run by the family since 1928. A Gault et Millau notice in 1961 made it known, and it is still a family business that also supplies about a hundred cafés and restaurants.",
+    "drawing": "",
+    "listed": "",
+    "merimee": "",
+    "sources": [
+      {
+        "label": "Wikipédia (fr)",
+        "url": "https://fr.wikipedia.org/wiki/Berthillon"
+      }
+    ],
+    "picture": "img/berthillon.jpg"
+  },
+  {
     "slug": "cafe_des_phares",
     "name": "Café des Phares",
     "other_names": [],
@@ -321,6 +383,72 @@
       }
     ],
     "picture": "img/cafe_des_phares.jpg"
+  },
+  {
+    "slug": "cafe_francais",
+    "name": "Café Français",
+    "other_names": [],
+    "kind": "cafe",
+    "address": "3 place de la Bastille, between rue Saint-Antoine and boulevard Henri-IV",
+    "arrondissement": 4,
+    "area": "paris4",
+    "lat": 48.8531201,
+    "lon": 2.3680556,
+    "viewer": [
+      306.5,
+      -1615.0
+    ],
+    "walk": [
+      317.1,
+      -1618.1,
+      74
+    ],
+    "about": "A large café at 3 place de la Bastille, on the corner block between rue Saint-Antoine and boulevard Henri-IV. Gilbert and Thierry Costes reopened it after about two years of work, joining the former Corso to the old Café Français; it was open again by 2013. India Mahdavi and the studio M/M designed the rooms in blue, white and red, and Louis Benzoni the upper floor.",
+    "drawing": "",
+    "listed": "",
+    "merimee": "",
+    "sources": [
+      {
+        "label": "gillespudlowski.com",
+        "url": "https://www.gillespudlowski.com/73098/restaurants/paris-4e-retour-au-cafe-francais"
+      },
+      {
+        "label": "sortiraparis.com",
+        "url": "https://www.sortiraparis.com/en/hotels-and-restaurants/bars-cafes/articles/61774-le-cafe-francais-a-la-bastille"
+      }
+    ],
+    "picture": "img/cafe_francais.jpg"
+  },
+  {
+    "slug": "la_belle_hortense",
+    "name": "La Belle Hortense",
+    "other_names": [],
+    "kind": "cafe",
+    "address": "31 rue Vieille-du-Temple",
+    "arrondissement": 4,
+    "area": "paris4",
+    "lat": 48.8575079,
+    "lon": 2.3574776,
+    "viewer": [
+      -465.7,
+      -1120.85
+    ],
+    "walk": [
+      -458.0,
+      -1125.2,
+      61
+    ],
+    "about": "A wine bar that is also a bookshop, at 31 rue Vieille-du-Temple. It is one of the places Xavier Denamur created on this street in the 1990s, and the one described as his most personal.",
+    "drawing": "",
+    "listed": "",
+    "merimee": "",
+    "sources": [
+      {
+        "label": "francetoday.com",
+        "url": "https://francetoday.com/culture/shopping-boutiques/parisian-walkways-rue-vieille-du-temple/"
+      }
+    ],
+    "picture": "img/la_belle_hortense.jpg"
   },
   {
     "slug": "la_tartine",
@@ -393,11 +521,16 @@
       -1155.9,
       -33
     ],
-    "about": "A café-restaurant on the cut corner of the rue Vieille-du-Temple and the rue du Trésor, two doors from the Petit Fer à Cheval next door. Its dark painted case has a panelled stall riser and large panes, and a single brown awning turns the corner over two rows of cane chairs.",
+    "about": "A café-restaurant on the cut corner of the rue Vieille-du-Temple and the rue du Trésor, one of several cafés that Xavier Denamur bought or opened on this street between 1990 and 1998; the Petit Fer à Cheval, a few doors away, is another. Its varnished wooden case stands under a red awning with a black valance that turns the corner over the terrace.",
     "drawing": "",
     "listed": "",
     "merimee": "",
-    "sources": [],
+    "sources": [
+      {
+        "label": "francetoday.com",
+        "url": "https://francetoday.com/culture/shopping-boutiques/parisian-walkways-rue-vieille-du-temple/"
+      }
+    ],
     "picture": "img/les_philosophes.jpg"
   },
   {
@@ -497,6 +630,37 @@
     "picture": "img/aux_anysetiers_du_roy.jpg"
   },
   {
+    "slug": "benoit",
+    "name": "Benoit",
+    "other_names": [],
+    "kind": "restaurant",
+    "address": "20 rue Saint-Martin, corner of rue de la Verrerie",
+    "arrondissement": 4,
+    "area": "paris4",
+    "lat": 48.8584099,
+    "lon": 2.3500553,
+    "viewer": [
+      -1009.45,
+      -1016.1
+    ],
+    "walk": [
+      -1019.8,
+      -1012.3,
+      -110
+    ],
+    "about": "A bistro at 20 rue Saint-Martin opened in 1912 by Benoit Matray, a butcher. His grandson Michel Petit ran it from 1961, and Alain Ducasse's group took it over in 2005; it holds a Michelin star. Inside it keeps its panelling and red velvet.",
+    "drawing": "",
+    "listed": "",
+    "merimee": "",
+    "sources": [
+      {
+        "label": "sortiraparis.com",
+        "url": "https://www.sortiraparis.com/en/where-to-eat-in-paris/restaurant/articles/334796-history-restaurant-benoit-paris-4"
+      }
+    ],
+    "picture": "img/benoit.jpg"
+  },
+  {
     "slug": "chez_julien_hotel_de_ville",
     "name": "Chez Julien",
     "other_names": [],
@@ -530,6 +694,37 @@
       }
     ],
     "picture": "img/chez_julien_hotel_de_ville.jpg"
+  },
+  {
+    "slug": "as_du_fallafel",
+    "name": "L'As du Fallafel",
+    "other_names": [],
+    "kind": "restaurant",
+    "address": "34 rue des Rosiers",
+    "arrondissement": 4,
+    "area": "paris4",
+    "lat": 48.8573982,
+    "lon": 2.3590668,
+    "viewer": [
+      -349.2,
+      -1134.0
+    ],
+    "walk": [
+      -352.5,
+      -1137.1,
+      -47
+    ],
+    "about": "A falafel shop at 34 rue des Rosiers, opened in 1979 by Isaac and Daisy Peretz as a grocery that sold falafel. It became a full restaurant in 1997. It is kosher and shuts for the Sabbath.",
+    "drawing": "",
+    "listed": "",
+    "merimee": "",
+    "sources": [
+      {
+        "label": "Wikipédia (fr)",
+        "url": "https://fr.wikipedia.org/wiki/L%27As_du_Fallafel"
+      }
+    ],
+    "picture": "img/as_du_fallafel.jpg"
   },
   {
     "slug": "temps_des_cerises",
@@ -660,6 +855,37 @@
       }
     ],
     "picture": "img/mariage_freres.jpg"
+  },
+  {
+    "slug": "sacha_finkelsztajn",
+    "name": "Sacha Finkelsztajn",
+    "other_names": [],
+    "kind": "shop",
+    "address": "27 rue des Rosiers",
+    "arrondissement": 4,
+    "area": "paris4",
+    "lat": 48.8576244,
+    "lon": 2.3584923,
+    "viewer": [
+      -391.15,
+      -1108.5
+    ],
+    "walk": [
+      -390.5,
+      -1103.6,
+      172
+    ],
+    "about": "A Jewish bakery and delicatessen at 27 rue des Rosiers, founded in 1946 by Dora and Itzik Finkelsztajn, immigrants from Poland. It sells Ashkenazi cakes and breads (strudel, poppy-seed cake, cheesecake) and is known by its yellow front. Their grandson Sacha runs it today.",
+    "drawing": "",
+    "listed": "",
+    "merimee": "",
+    "sources": [
+      {
+        "label": "chocoparis.com",
+        "url": "https://www.chocoparis.com/sacha-finkelsztajn/"
+      }
+    ],
+    "picture": "img/sacha_finkelsztajn.jpg"
   },
   {
     "slug": "au_franc_pinot",
@@ -1115,6 +1341,37 @@
     "picture": "img/terminus_nord.jpg"
   },
   {
+    "slug": "chez_jeannette",
+    "name": "Chez Jeannette",
+    "other_names": [],
+    "kind": "cafe",
+    "address": "47 rue du Faubourg-Saint-Denis, corner of rue d'Enghien",
+    "arrondissement": 10,
+    "area": "paris10",
+    "lat": 48.8716706,
+    "lon": 2.353517,
+    "viewer": [
+      -743.4,
+      456.3
+    ],
+    "walk": [
+      -746.0,
+      445.6,
+      -14
+    ],
+    "about": "A corner café at 47 rue du Faubourg-Saint-Denis. Its owner, Jeannette, sold it to a young team who promised to keep the name and the 1940s fittings, and it became one of the neighbourhood's busy evening bars. The old lamps, wallpaper and banquettes have since been cleaned.",
+    "drawing": "",
+    "listed": "",
+    "merimee": "",
+    "sources": [
+      {
+        "label": "timeout.com",
+        "url": "https://www.timeout.com/paris/en/bars-pubs/chez-jeannette"
+      }
+    ],
+    "picture": "img/chez_jeannette.jpg"
+  },
+  {
     "slug": "chez_prune",
     "name": "Chez Prune",
     "other_names": [],
@@ -1167,6 +1424,37 @@
     "picture": "img/la_marine.jpg"
   },
   {
+    "slug": "bouillon_chartier_gare_de_l_est",
+    "name": "Bouillon Chartier Gare de l'Est",
+    "other_names": [],
+    "kind": "restaurant",
+    "address": "5 rue du 8-Mai-1945, facing the Gare de l'Est",
+    "arrondissement": 10,
+    "area": "paris10",
+    "lat": 48.8759625,
+    "lon": 2.3587538,
+    "viewer": [
+      -355.4,
+      930.4
+    ],
+    "walk": [
+      -352.7,
+      941.1,
+      166
+    ],
+    "about": "A house of the Bouillon Chartier, the chain of cheap set-price restaurants founded in 1896 by Frédéric and Camille Chartier. This one, at 5 rue du 8-Mai-1945 facing the Gare de l'Est, opened in 2022 in a period style; a brasserie called La Strasbourgeoise stood at the address before it.",
+    "drawing": "",
+    "listed": "",
+    "merimee": "",
+    "sources": [
+      {
+        "label": "Wikipédia (fr)",
+        "url": "https://fr.wikipedia.org/wiki/Bouillon_Chartier"
+      }
+    ],
+    "picture": "img/bouillon_chartier_gare_de_l_est.jpg"
+  },
+  {
     "slug": "hotel_du_nord",
     "name": "Hôtel du Nord",
     "other_names": [],
@@ -1204,6 +1492,138 @@
       }
     ],
     "picture": "img/hotel_du_nord.jpg"
+  },
+  {
+    "slug": "antoine_et_lili_lime",
+    "name": "Antoine & Lili (the green shop)",
+    "other_names": [],
+    "kind": "shop",
+    "address": "95 quai de Valmy",
+    "arrondissement": 10,
+    "area": "paris10",
+    "lat": 48.8740326,
+    "lon": 2.3628098,
+    "viewer": [
+      -59.65,
+      713.4
+    ],
+    "walk": [
+      -48.9,
+      715.9,
+      103
+    ],
+    "about": "The green shop of the three Antoine & Lili shops on the quai de Valmy; the pink one beside it has their story.",
+    "drawing": "",
+    "listed": "",
+    "merimee": "",
+    "sources": [
+      {
+        "label": "timeout.com",
+        "url": "https://www.timeout.com/paris/en/shopping/antoine-et-lili"
+      }
+    ],
+    "picture": "img/antoine_et_lili_lime.jpg"
+  },
+  {
+    "slug": "antoine_et_lili_rose",
+    "name": "Antoine & Lili (the pink shop)",
+    "other_names": [],
+    "kind": "shop",
+    "address": "95 quai de Valmy",
+    "arrondissement": 10,
+    "area": "paris10",
+    "lat": 48.8739492,
+    "lon": 2.3628463,
+    "viewer": [
+      -57.05,
+      704.1
+    ],
+    "walk": [
+      -46.5,
+      707.3,
+      107
+    ],
+    "about": "The three Antoine & Lili shops stand side by side at 95-97 quai de Valmy on the canal Saint-Martin, one pink, one green, one yellow; their colours make them one of the canal's best known sights. They sell the brand's women's and children's clothes and objects for the home. The brand is usually dated to 1994.",
+    "drawing": "",
+    "listed": "",
+    "merimee": "",
+    "sources": [
+      {
+        "label": "timeout.com",
+        "url": "https://www.timeout.com/paris/en/shopping/antoine-et-lili"
+      },
+      {
+        "label": "visitparisregion.com",
+        "url": "https://www.visitparisregion.com/fr/antoine-lili"
+      }
+    ],
+    "picture": "img/antoine_et_lili_rose.jpg"
+  },
+  {
+    "slug": "antoine_et_lili_yellow",
+    "name": "Antoine & Lili (the yellow shop)",
+    "other_names": [],
+    "kind": "shop",
+    "address": "97 quai de Valmy",
+    "arrondissement": 10,
+    "area": "paris10",
+    "lat": 48.8741498,
+    "lon": 2.362775,
+    "viewer": [
+      -62.1,
+      726.45
+    ],
+    "walk": [
+      -51.2,
+      727.7,
+      96
+    ],
+    "about": "The yellow shop of the three Antoine & Lili shops, at 97 quai de Valmy; the pink one beside it has their story.",
+    "drawing": "",
+    "listed": "",
+    "merimee": "",
+    "sources": [
+      {
+        "label": "timeout.com",
+        "url": "https://www.timeout.com/paris/en/shopping/antoine-et-lili"
+      }
+    ],
+    "picture": "img/antoine_et_lili_yellow.jpg"
+  },
+  {
+    "slug": "du_pain_et_des_idees",
+    "name": "Du Pain et des Idées",
+    "other_names": [],
+    "kind": "shop",
+    "address": "34 rue Yves-Toudic, corner of rue de Marseille",
+    "arrondissement": 10,
+    "area": "paris10",
+    "lat": 48.8712523,
+    "lon": 2.3628868,
+    "viewer": [
+      -56.5,
+      404.2
+    ],
+    "walk": [
+      -67.0,
+      407.6,
+      -108
+    ],
+    "about": "A bakery at 34 rue Yves-Toudic, on the corner of rue de Marseille, run by Christophe Vasseur since 2002. The shop keeps its décor of painted glass and bevelled mirrors from about 1900; the sources disagree on the date the bakery itself first opened. It is described as a listed monument, though it is not in Wikipedia's list of the 10th's.",
+    "drawing": "",
+    "listed": "",
+    "merimee": "",
+    "sources": [
+      {
+        "label": "dupainetdesidees.com",
+        "url": "https://dupainetdesidees.com/en/boulangerie"
+      },
+      {
+        "label": "visitparisregion.com",
+        "url": "https://www.visitparisregion.com/fr/du-pain-et-des-idees"
+      }
+    ],
+    "picture": "img/du_pain_et_des_idees.jpg"
   },
   {
     "slug": "lion_d_or",
@@ -1534,6 +1954,68 @@
       }
     ],
     "picture": "img/chardenoux.jpg"
+  },
+  {
+    "slug": "boulangerie_roquette",
+    "name": "Boulangerie, 153 rue de la Roquette",
+    "other_names": [],
+    "kind": "shop",
+    "address": "153 rue de la Roquette, corner of 41 rue de la Folie-Regnault",
+    "arrondissement": 11,
+    "area": "paris11",
+    "lat": 48.8595565,
+    "lon": 2.3865893,
+    "viewer": [
+      1672.0,
+      -910.05
+    ],
+    "walk": [
+      1676.0,
+      -920.3,
+      21
+    ],
+    "about": "A corner bakery at 153 rue de la Roquette whose old front, with painted-glass panels on its piers, was listed (inscrite) in 1984, PA00086527. It is a bakery still, under another name today.",
+    "drawing": "",
+    "listed": "",
+    "merimee": "",
+    "sources": [
+      {
+        "label": "Wikipédia (fr)",
+        "url": "https://fr.wikipedia.org/wiki/Liste_des_monuments_historiques_du_11e_arrondissement_de_Paris"
+      }
+    ],
+    "picture": "img/boulangerie_roquette.jpg"
+  },
+  {
+    "slug": "boulangerie_beaumarchais",
+    "name": "Boulangerie-pâtisserie Beaumarchais",
+    "other_names": [],
+    "kind": "shop",
+    "address": "28 boulevard Beaumarchais, corner of rue du Pasteur-Wagner",
+    "arrondissement": 11,
+    "area": "paris11",
+    "lat": 48.8559685,
+    "lon": 2.3687638,
+    "viewer": [
+      361.0,
+      -1298.7
+    ],
+    "walk": [
+      362.9,
+      -1309.5,
+      10
+    ],
+    "about": "A bakery at 28 boulevard Beaumarchais, on the corner of rue du Pasteur-Wagner, fitted out about 1900 by the workshop Benoist et Fils. Its front carries painted ceramic panels of wild flowers and a frieze of thistles at the foot; it was restored in 1988. The front and the shop inside were listed (inscrits) on 23 May 1984, PA00086525.",
+    "drawing": "",
+    "listed": "",
+    "merimee": "",
+    "sources": [
+      {
+        "label": "Wikipédia (fr)",
+        "url": "https://fr.wikipedia.org/wiki/Boulangerie-p%C3%A2tisserie_Beaumarchais"
+      }
+    ],
+    "picture": "img/boulangerie_beaumarchais.jpg"
   },
   {
     "slug": "charcuterie_amelot",

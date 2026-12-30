@@ -3632,8 +3632,8 @@
       -2303.1
     ],
     "walk": [
-      92.07,
-      -2295.59
+      123.12,
+      -2299.13
     ],
     "edge": false,
     "model": "hand",
@@ -3663,13 +3663,13 @@
       -2281.4
     ],
     "walk": [
-      140.98,
-      -2256.45
+      155.57,
+      -2275.84
     ],
     "edge": false,
     "model": "hand",
     "file": "config/landmarks/pont_morland.yaml",
-    "description": "The road bridge over the ninth lock opened in 1879 and was widened in 1928. The hand model follows the LiDAR profile for about 72 m along the crossing.",
+    "description": "The road bridge over the ninth lock opened in 1879 and was widened in 1928. The hand model follows the LiDAR profile for about 73 m along the crossing.",
     "picture": "img/pont_morland.jpg",
     "keywords": [
       "Pont",
@@ -5004,8 +5004,8 @@
       888.89
     ],
     "walk": [
-      -552.49,
-      882.42
+      -554.51,
+      883.93
     ],
     "edge": false,
     "model": "hand",
