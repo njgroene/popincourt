@@ -65,8 +65,13 @@ def place(parapets, along=None) -> list[dict]:
         return []
     near = along.buffer(REACH)
     out = []
-    lines = shapely.line_merge(parapets.intersection(near))
-    for ln in getattr(lines, "geoms", [lines]):
+    # each parapet cut by itself and the pieces joined end to end, each then turned its own way round: a box stands
+    # where it stood whatever was changed on another stretch of the river
+    near_ = [q for ln in getattr(parapets, "geoms", [parapets]) for q in getattr(ln.intersection(near), "geoms", [ln.intersection(near)])
+             if q.geom_type == "LineString" and not q.is_empty]
+    lines = shapely.line_merge(shapely.MultiLineString(near_)) if near_ else LineString()
+    lines = sorted((shapely.normalize(q) for q in getattr(lines, "geoms", [lines]) if q.geom_type == "LineString"), key=lambda q: q.coords[0])
+    for ln in lines:
         if ln.geom_type != "LineString" or ln.length < 2 * ENDS + BOX_L:
             continue
         s = ENDS

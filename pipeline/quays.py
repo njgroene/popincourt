@@ -13,6 +13,8 @@ file instead, under the assumption that a quay's surfaces are flat and neatly bo
   - each piece has one level (`level`), or two for an inclined plane between two levels (`ramp`: the level is
     the first at the first point and the second at the second, straight between and level beyond). A level is
     the middle of the returns on the piece, measured once and written into the file;
+  - an entry is named after its stretch of water, or names it (`water: La Seine`), so that a long river is drawn in
+    several entries, one stretch between two bridges each, every one with its own region;
   - the pieces of a stretch of water are the lower quays inside its `region`; outside it the bank rule holds as
     before. Inside it the street sheet is drawn again from the returns that are not on a piece, as the bank rule
     does beside its own quays. Where a piece meets the street the export stands the quay wall, as it does on the
@@ -26,7 +28,8 @@ file instead, under the assumption that a quay's surfaces are flat and neatly bo
     photographs: `paving` (setts, flags, asphalt, concrete, gravel: a code in the ground's colour that look.ts draws
     as a wash with its joints along the piece's long side), `kerb` (the water's edge as a straight line, with a
     stone coping along it: the water is cut on that line inside the ring, `kerbed`), `bollards` and `posts` (a
-    mooring bollard, a service post, every so many metres along the kerb line). No photograph is drawn from;
+    mooring bollard, a service post, every so many metres along the kerb line), `railing: true` (an iron railing on
+    the coping, where the quay has no boats along it: the Parc Rives de Seine). No photograph is drawn from;
   - `walks` names routes on the quays, each a line of points, that web/scripts/quays.mjs walks there and back;
   - what is on a piece is written beside it in words (`surface`, `edges`), read off photographs. The drawing
     takes its ground classes from the street plan as everywhere; the words are the record a person checks.
@@ -58,6 +61,7 @@ TAPER = 5.0        # m inside a region's edge over which its street sheet runs o
 INSET = 1.0        # m in from a piece's border: the returns it is measured on
 OFF = 0.3          # m: a return this far from its piece's level is one the rule gives up
 FACE = 2.0         # m round the quays whose returns are the wall's face, not the street's
+SHEET_REACH = 11.0 # m round a piece over which the quays' sheet is the nearest piece's level: a square's diagonal and more
 JOIN_REACH = 8.0   # m round a join over which the street's sheet is the join's level: every corner of the ground's squares it touches
 
 
@@ -94,13 +98,15 @@ def entries() -> list[dict]:
         return out
     stretches = water.load()
     for name, e in cfg.items():
-        wet = [water.shape(o) for o in stretches if o.get("name") == name]
-        if not wet:
-            print(f"quays: {FILE.name}: no stretch of water called {name!r} in this area; left to the bank rule")
-            continue
+        wname = e.get("water", name)                      # a long river is drawn in several entries, one per stretch
         region = Polygon(e["region"]).buffer(0)
+        wet = [water.shape(o) for o in stretches if o.get("name") == wname]
+        if not wet:
+            print(f"quays: {FILE.name}: no stretch of water called {wname!r} in this area; left to the bank rule")
+            continue
+        wet = [w for w in wet if w.distance(region) < 50.0] or wet
         # and every other stretch of water the region reaches (a lock's chambers beside a basin): no piece covers water
-        wet = shapely.union_all(wet + [water.shape(o) for o in stretches if o.get("name") != name and water.shape(o).intersects(region)])
+        wet = shapely.union_all(wet + [water.shape(o) for o in stretches if o.get("name") != wname and water.shape(o).intersects(region)])
         wet = kerbed(wet, e)
         pieces, joins, taken = [], [], Polygon()
         for pname, spec in (e.get("pieces") or {}).items():
@@ -124,6 +130,7 @@ def entries() -> list[dict]:
 PAVING = {"setts": 1, "flags": 2, "asphalt": 3, "concrete": 4, "gravel": 5}   # a piece's hard ground: its code in the ground's colour (look.ts)
 COPING = 0.45      # m: the width of the stone coping along a kerb line
 BOLLARD_IN = 0.35  # m in from the kerb line: where a mooring bollard stands
+RAIL_IN = 0.2      # m in from the kerb line: where a railing stands on the coping
 
 
 def _kerbs(e: dict):
@@ -145,7 +152,8 @@ def kerbed(geom, e: dict | None = None, clip=None):
     if not ks or geom.is_empty:
         return geom
     land = shapely.union_all([ring.intersection(ln.buffer(40.0, single_sided=True)) for ln, ring, _ in ks])
-    wet = shapely.union_all([ring.intersection(ln.buffer(-3.0, single_sided=True)).difference(land) for ln, ring, _ in ks])
+    wets = [ring.intersection(ln.buffer(-3.0, single_sided=True)).difference(land) for ln, ring, _ in ks]
+    wet = shapely.union_all(wets)
     # only the polygons the kerbs reach are cut, and in their place: the others are handed back as they came, so that
     # nothing of the water elsewhere (the river, a fountain) moves by a micrometre
     near = shapely.union_all([land, wet]).buffer(1.0)
@@ -154,21 +162,60 @@ def kerbed(geom, e: dict | None = None, clip=None):
     if not hit:
         return geom
     out = shapely.union_all([parts[i] for i in hit]).difference(land)
-    if out.intersects(wet.buffer(0.5)):
-        out = shapely.union_all([out, wet])
-    if clip is not None:
-        out = clip(out)
-    new = [q for q in getattr(out.buffer(0), "geoms", [out.buffer(0)]) if q.geom_type == "Polygon" and q.area > 1.0]
+    # a kerb's strip of water goes to the water it borders, and to no other: the water beyond the kerb line (12 m of
+    # it, inside its piece's ring) must be mostly this water's. Else a basin a lock away, cut by its own kerbs, takes
+    # the river's strips as well, at its own level, and stands them a metre over the river along every flat quay.
+    mine = [w for (ln, ring, _), w in zip(ks, wets)
+            if (pr := ring.intersection(ln.buffer(-12.0, single_sided=True))).area > 0 and pr.intersection(out).area > 0.5 * pr.area]
+    if mine and out.intersects(shapely.union_all(mine).buffer(0.5)):
+        # `clip` on what is added alone: the water it is added to was clipped already, and clipped again the whole
+        # of a river would come back noded a hair differently far from any kerb
+        add = shapely.union_all(mine)
+        out = shapely.union_all([out, clip(add) if clip is not None else add])
+    out = out if out.is_valid else out.buffer(0)
+    new = [q for q in getattr(out, "geoms", [out]) if q.geom_type == "Polygon" and q.area > 1.0]
+    new = [_like(q, [parts[i] for i in hit]) for q in new]
     res = [p for i, p in enumerate(parts) if i < hit[0] and i not in hit] + new + [p for i, p in enumerate(parts) if i > hit[0] and i not in hit]
     return (shapely.MultiPolygon(res) if len(res) != 1 else res[0]) if res else Polygon()
+
+
+def _ring_like(ring, old):
+    """`ring` (coordinates) started where `old` starts, or at the first of old's vertices it still has, and turned
+    the same way round."""
+    c = [tuple(v) for v in np.asarray(ring)[:-1]]
+    o = [tuple(v) for v in np.asarray(old)[:-1]]
+    if shapely.LinearRing(c).is_ccw != shapely.LinearRing(o).is_ccw:
+        c = c[::-1]
+    at = {v: i for i, v in enumerate(c)}
+    k = next((at[v] for v in o if v in at), 0)
+    c = c[k:] + c[:k]
+    return c + [c[0]]
+
+
+def _like(q, olds):
+    """A polygon of water the kerbs cut, written as the polygon it was cut from: its outline and each of its islands
+    starting at the same vertex and turned the same way, the islands in the same order. Far from the kerbs its
+    vertices are the old ones; written so, the walls, parapets and booksellers' boxes along the rest of a river are
+    drawn from the same lines as before, and do not move."""
+    old = max(olds, key=lambda p: p.intersection(q).area)
+    ext = _ring_like(q.exterior.coords, old.exterior.coords)
+    holes, left = [], list(q.interiors)
+    for oi in old.interiors:
+        ov = set(map(tuple, np.asarray(oi.coords)))
+        m = next((h for h in left if ov & set(map(tuple, np.asarray(h.coords)))), None)
+        if m is not None:
+            left.remove(m)
+            holes.append(_ring_like(m.coords, oi.coords))
+    holes += [list(h.coords) for h in left]
+    return Polygon(ext, holes)
 
 
 def marks() -> dict:
     """What the export draws on the pieces (Lambert-93): 'paving' [(polygon, code, angle byte)], the hard ground of a
     piece laid in its `paving`, its joints along the piece's long side; 'coping' [(strip, fn)], the stone along each
     kerb line; 'bollards' [(x, y, fn, kind)]: a mooring bollard every `bollards` metres along it, a service post (water
-    and power for the boats) every `posts` metres."""
-    out = {"paving": [], "coping": [], "bollards": []}
+    and power for the boats) every `posts` metres; 'railing' [(line, fn)]: an iron railing on the coping (`railing: true`)."""
+    out = {"paving": [], "coping": [], "bollards": [], "railing": []}
     cfg = config()
     for e in entries():
         for p in e["pieces"] + e["joins"]:
@@ -186,6 +233,10 @@ def marks() -> dict:
             fn = level_fn(spec)
             strip = ln.buffer(COPING, single_sided=True, cap_style="flat").intersection(ring)
             out["coping"].append((strip, fn))
+            if spec.get("railing"):                       # an iron railing on the coping, along the whole kerb line
+                rail = ln.offset_curve(RAIL_IN).intersection(ring)
+                if not rail.is_empty:
+                    out["railing"].append((rail, fn))
             inner = ln.offset_curve(BOLLARD_IN)
             for key, kind, first in (("bollards", "bollard", 0.5), ("posts", "post", 0.0)):
                 step = float(spec.get(key) or 0.0)
@@ -227,6 +278,12 @@ def apply(d: dict, street0: dict, street: dict, lowd, low, figures: dict, return
             lowd = {"z": np.zeros((ny_, nx_), np.float32), "x0": float(x0 - r_), "y0": float(y0 - r_), "res": r_}
         z, lr = lowd["z"].copy(), float(lowd["res"])
         joined = shapely.union_all([region] + [j["poly"] for j in e["joins"]])
+        # and round the pieces, as far as a corner of the ground's squares can lie from them, wherever no other quay
+        # lies: past the region's edge the bank rule's sheet would pull the ground at a piece's border down or up (a
+        # landing open onto the street at its level got a wall along its edge)
+        pieces_ = shapely.union_all([p["poly"] for p in e["pieces"]] or [Polygon()])
+        others_ = low.difference(region.buffer(0.5))
+        joined = shapely.union_all([joined, pieces_.buffer(SHEET_REACH, join_style="mitre").difference(others_.buffer(1.0))])
         x0, y0, x1, y1 = joined.bounds
         c0, c1 = max(0, int(np.floor((x0 - lowd["x0"]) / lr))), min(z.shape[1] - 1, int(np.ceil((x1 - lowd["x0"]) / lr)))
         r0, r1 = max(0, int(np.floor((y0 - lowd["y0"]) / lr))), min(z.shape[0] - 1, int(np.ceil((y1 - lowd["y0"]) / lr)))

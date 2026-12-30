@@ -1979,6 +1979,34 @@ def _one_ground(own, outline, ox, oy):
     return at, used
 
 
+def _each_poly(g, op):
+    """`op` applied to each polygon of `g` by itself; the results kept side by side, as one shape, without a union."""
+    out = [q for p in _polys(g) for q in _polys(op(p))]
+    return shapely.MultiPolygon(out) if len(out) > 1 else out[0] if out else Polygon()
+
+
+def _joined(polys):
+    """The polygons with those that overlap or touch made one, each group by itself (a union of all would node every
+    quay of a river against every other)."""
+    polys = [p for p in polys if not p.is_empty]
+    if not polys:
+        return Polygon()
+    tree = shapely.STRtree(polys)
+    seen, out = set(), []
+    for i in range(len(polys)):
+        if i in seen:
+            continue
+        group, todo = {i}, [i]
+        while todo:
+            j = todo.pop()
+            for k in tree.query(polys[j], predicate="intersects"):
+                if int(k) not in group:
+                    group.add(int(k)); todo.append(int(k))
+        seen |= group
+        out += _polys(polys[i] if len(group) == 1 else shapely.union_all([polys[k] for k in sorted(group)]))
+    return shapely.MultiPolygon(out) if len(out) > 1 else out[0]
+
+
 def _closed(g, r):
     """`g` closed by `r` (out and back in, mitred): each group of its polygons that lie within 2r of one another by
     itself, and each corner given back where it was. Buffered all at once, a river's quays came back some microns off
@@ -2028,7 +2056,7 @@ def _on_corners(fn, geom, ox, oy):
     return at
 
 
-def _where(lines, test, step=2.0):
+def _where(lines, test, step=2.0, dissolve=True):
     """The stretches of `lines` where `test` (of Lambert-93 points) holds, read every `step` m."""
     out = []
     for ln in _each_line(lines):
@@ -2045,7 +2073,24 @@ def _where(lines, test, step=2.0):
                 if b - a > 0.05:
                     out.append(shapely.ops.substring(ln, a, b))
             k = j + 1
+    if not dissolve:
+        return shapely.MultiLineString([q for o in out for q in _each_line(o)]) if out else LineString()
     return shapely.union_all(out) if out else LineString()
+
+
+def _lines_each(g, op):
+    """`op` applied to each line of `g` by itself, the results kept as so many lines: no union of them, which would node
+    every line of a river against every other and give back a wall a kilometre off cut and turned a hair differently."""
+    out = [q for ln in _each_line(g) for q in _each_line(op(ln))]
+    return shapely.MultiLineString(out) if out else LineString()
+
+
+def _local(g, step_min=1.5):
+    """Lines joined where they meet end to end, the bits shorter than `step_min` left out, each turned its own way
+    round (normalized) and the lot in a fixed order: a line drawn from it depends on that line alone."""
+    lines = [ln for ln in _each_line(shapely.line_merge(shapely.MultiLineString(_each_line(g)))) if ln.length > step_min] if _each_line(g) else []
+    lines = sorted((shapely.normalize(ln) for ln in lines), key=lambda ln: ln.coords[0])
+    return shapely.MultiLineString(lines) if lines else LineString()
 
 
 def _facet_cuts(a, b, x0, y0):
@@ -2413,10 +2458,16 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
                 # where one steps onto such a flight the ground is the street's to the very edge of the top tread: a sliver
                 # of quay left there by the closing below is a hole in the street, and the walker's fall
                 heads_ = shapely.union_all(heads_ or [Polygon()])
-                quays = quays.difference(shapely.union_all([sh["beside"] for sh in stair_shapes.values()] + [sh["head"] for sh in stair_shapes.values() if sh["street"]]))
-                quays = shapely.union_all([quays, *[sh["whole"].buffer(0.05, join_style="mitre") for sh in stair_shapes.values()]])
-                quays = shapely.union_all([q_ for q_ in _polys(_closed(quays, 0.3).difference(heads_)) if q_.area > 3.0] or [Polygon()])
-                quays = shapely.normalize(quays)          # each ring from its own lowest corner: a change at one bank leaves the walls of the others where they were
+                # (each quay by itself, with the flights that reach it: cut or joined all at once, every quay of the river came
+                # back noded a hair differently whenever one of them changed, and a sliver of pavement at a stairway's top a
+                # kilometre off came or went with it)
+                cutters_ = [sh["beside"] for sh in stair_shapes.values()] + [sh["head"] for sh in stair_shapes.values() if sh["street"]]
+                cutters_ = [c_ for c_ in cutters_ if not c_.is_empty]
+                quays = _each_poly(quays, lambda p_: p_.difference(shapely.union_all(near_)) if (near_ := [c_ for c_ in cutters_ if c_.intersects(p_)]) else p_)
+                quays = _joined(_polys(quays) + [sh["whole"].buffer(0.05, join_style="mitre") for sh in stair_shapes.values()])
+                heads_l = _polys(heads_)
+                quays = _each_poly(_closed(quays, 0.3), lambda p_: p_.difference(shapely.union_all(near_)) if (near_ := [h_ for h_ in heads_l if h_.intersects(p_)]) else p_)
+                quays = shapely.normalize(_each_poly(quays, lambda p_: p_ if p_.area > 3.0 else Polygon()))   # each ring from its own lowest corner: a change at one bank leaves the walls of the others where they were
 
                 def low_fn(x, y, raw=low_fn, feet=feet):
                     x, y = np.asarray(x, float), np.asarray(y, float)
@@ -2438,7 +2489,7 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         ground_model = "flat"
     joins_ = quays_hand.joins() if not quays.is_empty else Polygon()    # config/quays.yaml: walked as a quay, drawn on the street's sheet
     # and what is laid and set on the pieces: their paving, the coping along a kerb line, the mooring bollards on it
-    quay_marks = quays_hand.marks() if not quays.is_empty else {"paving": [], "coping": [], "bollards": []}
+    quay_marks = quays_hand.marks() if not quays.is_empty else {"paving": [], "coping": [], "bollards": [], "railing": []}
     roadway, pavement, ground = ground_classes(b, cut)
     tr = trees.load()
     tr = tr[~tr.intersects(zone)] if not zone.is_empty else tr          # nothing of the street stands on the bed
@@ -2665,17 +2716,22 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         build_edge = grid.build_area().boundary.buffer(1.5)
         zbank = lambda x, y: np.maximum(zstreet(x, y), zlow(x, y))
         fall = lambda x, y: zstreet(x, y) - zlow(x, y)
-        clear = lambda g_: g_.difference(standing.buffer(0.8)).difference(modelled.buffer(1.2))
-        merged = lambda g_: shapely.normalize(shapely.union_all([ln for ln in getattr(shapely.line_merge(shapely.normalize(g_)), "geoms", [shapely.line_merge(shapely.normalize(g_))])
-                                               if ln.geom_type == "LineString" and ln.length > 1.5] or [LineString()]))
+        standing_b, modelled_b = standing.buffer(0.8), modelled.buffer(1.2)
+        shapely.prepare(standing_b); shapely.prepare(modelled_b)
+        clear = lambda g_: g_.difference(standing_b).difference(modelled_b)
         # (inside a region of config/quays.yaml, the water under a modelled bridge is water too: a piece's rim runs out
         # into a lock under the bridges, and its edge there is no wall)
         regions_ = shapely.union_all([e_["region"] for e_ in quays_hand.entries()] or [Polygon()])
         under_ = shapely.union_all([water.shape(o) for o in water.load()]).intersection(modelled).intersection(regions_) if not regions_.is_empty else Polygon()
-        edge = shapely.normalize(quays.boundary.difference(build_edge).difference(shapely.union_all([wet_, under_]).buffer(0.3)))
-        bank_faces = _where(edge, lambda x, y: fall(x, y) > FACE_FROM)
+        wet_b = shapely.union_all([wet_, under_]).buffer(0.3)
+        edge = shapely.normalize(_lines_each(quays.boundary, lambda ln: ln.difference(build_edge).difference(wet_b)))
+        bank_faces = _where(edge, lambda x, y: fall(x, y) > FACE_FROM, dissolve=False)
         if not regions_.is_empty:                         # a bridge's hand model is its own abutment there: no face before it
-            bank_faces = bank_faces.difference(modelled.buffer(1.2).intersection(regions_.buffer(2.0)))
+            cut_ = modelled.buffer(1.2).intersection(regions_.buffer(2.0))
+            bank_faces = _lines_each(bank_faces, lambda ln: ln.difference(cut_))
+        # merged, and the bits shorter than a stride left out, as the parapets are: the union of every face on the river
+        # leaves or takes such a bit at a stairway's top by a hair of rounding, depending on faces a kilometre away
+        bank_faces = _local(bank_faces)
         for r in stair_rows:                              # a stairway runs between the drawn ground at its top and at its foot
             g_ = stair_shapes[r["id"]]["seg"]
             top_, foot_ = stair_shapes[r["id"]]["at"], g_[-1]["p"] + g_[-1]["u"] * (g_[-1]["len"] + 0.6)
@@ -2688,16 +2744,18 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         drawn = [stair_shapes[i] for i in stair_z]
         tops = shapely.union_all([sh["top"].buffer(0.5, cap_style="flat") for sh in drawn] or [Polygon()])
         flights = shapely.union_all([sh["whole"] for sh in drawn] or [Polygon()])
-        bank_parapets = merged(clear(_where(edge, lambda x, y: fall(x, y) > PARAPET_FROM)).difference(tops))
+        # (each line by itself, never the union of all: see _lines_each)
+        keep_ = lambda g_: _lines_each(g_, lambda ln: clear(ln).difference(tops))
+        bank_parapets = _local(keep_(_where(edge, lambda x, y: fall(x, y) > PARAPET_FROM, dissolve=False)))
         # and where no lower quay lies between: the street stands straight over the river, behind the same parapet
         shores = []
         river = [(water.shape(o), float(o["level"]) - z0) for o in water.load() if o["area_m2"] >= terrain.BIG_WATER]
         wet_big = shapely.union_all([g_ for g_, _ in river] or [Polygon()])
         for g_, lvl in river:
             shore = g_.boundary.intersection(wet_big.boundary.buffer(0.05)).intersection(grid.build_area()).difference(quays.buffer(1.0)).difference(build_edge)
-            shores.append(_where(shore, lambda x, y, lvl=lvl: zstreet(x, y) - lvl > PARAPET_FROM))
-        bank_shore = merged(clear(shapely.union_all(shores or [LineString()])).difference(tops))
-        bank_parapets = shapely.union_all([bank_parapets, bank_shore])
+            shores.append(_where(shore, lambda x, y, lvl=lvl: zstreet(x, y) - lvl > PARAPET_FROM, dissolve=False))
+        bank_shore = _local(keep_(shapely.MultiLineString([q for s_ in shores for q in _each_line(s_)]) if shores else LineString()))
+        bank_parapets = _local(shapely.MultiLineString(_each_line(bank_parapets) + _each_line(bank_shore)))
         book_rows = bookstalls.place(bank_parapets)
         bank_low = quays.difference(wet_)
         bank_low = shapely.union_all([p for p in _polys(bank_low.buffer(-0.4, join_style="mitre").buffer(0.4, join_style="mitre"))
@@ -3291,15 +3349,20 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
                 else:                                     # a service post, painted pale green, with a darker cap
                     add_prism(m, bx_, by_, 0.13, zc, zc + 1.05, 8, (CLASS_TREE, 9, 9, METAL))
                     add_prism(m, bx_, by_, 0.16, zc + 1.05, zc + 1.15, 8, (CLASS_TREE, 9, 9, DARK))
+        for rl_, fn_ in quay_marks["railing"]:           # an iron railing on the coping (quays.marks)
+            for ln in _each_line(rl_.intersection(box)):
+                add_fence(m, ln, lambda x, y, fn_=fn_: fn_(x, y) - z0 + 0.06, (7, 7))
         if not bank_parapets.is_empty and box.intersects(bank_parapets):
             bh = zlib.crc32(f"bank{ix},{iy}".encode())
             shore_here = bank_shore.intersection(box.buffer(1.0)).buffer(0.1)
             bh = (bh & 255, (bh >> 8) & 255)
-            for ln in _each_line(bank_parapets.intersection(box).difference(shore_here)):
+            # (each line as it lies in this cell, turned its own way round: its panels then depend on nothing beyond the
+            # cell, and a wall changed a kilometre down the river does not shift them here)
+            for ln in _each_line(shapely.normalize(_lines_each(bank_parapets, lambda l_: l_.intersection(box).difference(shore_here)))):
                 add_fence(m, ln, zbank, bh, wall=True, high=RIM_H)
-            for ln in _each_line(bank_shore.intersection(box)):       # straight over the water: the street's own level
+            for ln in _each_line(shapely.normalize(_lines_each(bank_shore, lambda l_: l_.intersection(box)))):       # straight over the water: the street's own level
                 add_fence(m, ln, zstreet, bh, wall=True, high=RIM_H)
-            for ln in _each_line(bank_faces.intersection(box)):
+            for ln in _each_line(shapely.normalize(_lines_each(bank_faces, lambda l_: l_.intersection(box)))):
                 add_retaining(m, ln, zlow, zstreet, ox, oy, bh)
             for o_ in book_rows:                          # the booksellers' boxes on it (bookstalls.py)
                 if box.contains(shapely.Point(o_["p"])):
@@ -3495,7 +3558,9 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         d("quay_marks", [(p_.intersection(box), c_, a_) for p_, c_, a_ in quay_marks["paving"] if p_.intersects(box)],
           [(st_.intersection(box), [float(v_) for v_ in fn_(np.array(st_.bounds)[[0, 2, 0, 2]], np.array(st_.bounds)[[1, 1, 3, 3]])])
            for st_, fn_ in quay_marks["coping"] if st_.intersects(box)],
-          [(bx_, by_, float(fn_(np.array([bx_]), np.array([by_]))[0]), k_) for bx_, by_, fn_, k_ in quay_marks["bollards"] if box.contains(shapely.Point(bx_, by_))])
+          [(bx_, by_, float(fn_(np.array([bx_]), np.array([by_]))[0]), k_) for bx_, by_, fn_, k_ in quay_marks["bollards"] if box.contains(shapely.Point(bx_, by_))],
+          [(rl_.intersection(box), [float(v_) for v_ in fn_(np.array(rl_.bounds)[[0, 2]], np.array(rl_.bounds)[[1, 3]])])
+           for rl_, fn_ in quay_marks["railing"] if rl_.intersects(box)])
         d("locks", [(k, leaf, lo, hi) for k, (leaf, lo, hi) in enumerate(gates) if box.contains(leaf.representative_point())])
         d("spans", [lm for lm in spans if box.contains(shapely.Point(lm["at"]))])
         d("pitches", [(k, p) for k, p in enumerate(pitches) if box.contains(p.representative_point())])
