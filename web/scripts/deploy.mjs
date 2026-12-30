@@ -16,6 +16,8 @@ const source = git(web, 'rev-parse', '--short', 'HEAD');
 const tmp = mkdtempSync(join(tmpdir(), 'pages-'));
 try {
   cpSync(dist, tmp, { recursive: true });
+  const guide = resolve(web, '../docs/landmarks');      // the landmark guide, served at /landmarks/
+  if (existsSync(join(guide, 'index.html'))) cpSync(guide, join(tmp, 'landmarks'), { recursive: true });
   writeFileSync(join(tmp, '.nojekyll'), '');          // serve the files as they are
   git(tmp, 'init', '-q', '-b', 'gh-pages');
   git(tmp, 'add', '-A');

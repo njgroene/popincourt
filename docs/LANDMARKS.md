@@ -2,7 +2,7 @@
 
 These 231 views show the map’s hand-built landmarks, fitted buildings and monuments, named gardens and open-air markets. The viewer drew every picture in the same summer morning light. The tables list another 15 works represented by plain figures and 20 Wallace fountains.
 
-Use Find in your browser, search GitHub with `path:docs/LANDMARKS.md`, or open the [searchable catalogue](landmarks/index.html) locally to filter by name, kind and arrondissement. Coordinates mark the model. The links start on nearby pavement where possible. Border models outside the walkable outline appear under the nearest arrondissement.
+Use Find in your browser, search GitHub with `path:docs/LANDMARKS.md`, or open the [searchable catalogue](https://njgroene.github.io/popincourt/landmarks/) to filter by name, kind and arrondissement. Coordinates mark the model. The links start on nearby pavement where possible. Border models outside the walkable outline appear under the nearest arrondissement.
 
 ## A to Z
 
