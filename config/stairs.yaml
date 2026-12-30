@@ -170,8 +170,10 @@ way 231653664:             # Île Saint-Louis, the east point (square Barye). By
 way 255652336:             # Port de l'Arsenal, the west side of the dock, under the métro station. By hand, on the plan of the returns:
                            # the flight lies a metre to the street's side of the mapped line, along the wall, from a head at the
                            # pavement's level (37.4 m) entered from the street's side, down to the quay at 30.5 m. Few returns reach
-                           # its treads (trees): the width is a guess.
-  line: [[653628.01, 6861520.10], [653623.09, 6861504.04]]
+                           # its treads (trees): the width is a guess. Set 1.85 m towards the water, onto the edge of the flat west
+                           # quay of config/quays.yaml, whose wall is at the foot of the sloping face: the flight runs down
+                           # along that wall, as the others of the dock do.
+  line: [[653629.77, 6861519.54], [653624.85, 6861503.48]]
   width: 1.5
   sides: [parapet, wall]
   enter: right

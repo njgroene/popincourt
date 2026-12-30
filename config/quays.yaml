@@ -1,0 +1,123 @@
+# The lower quays drawn by the flat rule, by hand (pipeline/quays.py, docs/PIPELINE.md "The river's banks").
+# One entry per stretch of water, by the name water.json gives it. Inside its region the pieces below are the lower
+# quays; outside it the bank rule (terrain.banks) holds. Lambert-93; lengths and levels in metres (NGF).
+#
+#   region: [[x, y], ...]      where the pieces replace the bank rule's quays, and the street sheet is drawn again
+#   pieces:
+#     <name>:
+#       ring: [[x, y], ...]    its outline, straight borders; it may run out into the water, which is cut off it
+#       level: 30.46           one level, the middle of the returns on it, measured once
+#       ramp: [[x, y], [x, y]] or an inclined plane: `levels: [a, b]`, a at the first point, b at the second,
+#       levels: [a, b]         straight between and level beyond
+#       surface: ...           what it is made of, in words, and from what that was read
+#       edges: ...             what stands along its borders
+#
+# Where a piece meets the street the export stands the quay wall with its parapet; where two pieces meet there is
+# no wall, so two pieces that touch meet at one level. The first piece written keeps the ground two of them share.
+# `python -m pipeline.quays` measures each piece against the returns; `plan` draws them on the returns.
+
+Bassin de l'Arsenal:
+  # The port de l'Arsenal, from the lock under the pont Morland to the place de la Bastille. Its west bank is the 4th
+  # (boulevard Bourdon), its east bank the Jardin du port de l'Arsenal in the 12th, inside the 100 m of ground this
+  # area draws past its outline. The returns: the west quay lies at 30.46 over 520 m, half of them within 5 cm; the
+  # east promenade at 31.12, rising from 30.35 at the south end; the garden behind it on two terraces, 32.7 and 34.0
+  # to 34.6, under the boulevard de la Bastille. The water's edge is OpenStreetMap's; the walls are placed on the
+  # returns (the foot of a quay wall, the edge of a lawn) and on the retaining walls OpenStreetMap maps, straightened.
+  # Read off the street photographs on disk (boulevard Bourdon, the pont Morland), OpenStreetMap's tags, and seven
+  # photographs of the port on Wikimedia Commons (category "Port de l'Arsenal"), looked at and not kept. The words
+  # say what each piece is; they do not change the drawing.
+  region: [[653460.29, 6860997.98], [653620.21, 6861524.53], [653710.15, 6861497.22], [653549.33, 6860967.7], [653542.16, 6860969.88],
+           [653499.43, 6860957.88], [653492.7, 6860966.71], [653487.51, 6860972.68], [653480.65, 6860980.72], [653478.66, 6860983.1],
+           [653466.32, 6860996.15]]
+  pieces:
+    west quay:
+      # The boats' quay under boulevard Bourdon, 5 to 6 m wide. Its wall is placed at the foot of the old town wall's
+      # sloping face (the returns; OpenStreetMap's "Enceinte de Charles V" is its top, a metre and a half back), in
+      # two straight lines. Measured: 20308 returns, middle 30.46, half within 0.05.
+      ring: [[653469.35, 6861000.77], [653583.01, 6861372.79], [653628.95, 6861518.22], [653645.02, 6861513.34], [653487.67, 6860995.21]]
+      level: 30.46
+      surface: "pale paving and setts (Commons photographs; OpenStreetMap's footway along it)"
+      edges: "the tall battered wall of dark stone on the street side, the stairways coming down it on a slant from boulevard Bourdon; pale-green service posts and a low railing at the water, boats moored along it"
+    south quay:
+      # Round the south end of the basin, between the water and the north edge of the pont Morland (its outline in
+      # OpenStreetMap), past the head of the lock, to the foot of the retaining wall under the bridge's ramp on the
+      # east side. Measured: 5729 returns, middle 30.35, half within 0.08.
+      ring: [[653469.35, 6861000.77], [653466.32, 6860996.15], [653478.66, 6860983.1], [653480.65, 6860980.72], [653487.51, 6860972.68],
+             [653492.7, 6860966.71], [653499.43, 6860957.88], [653542.16, 6860969.88], [653545.04, 6860978.83], [653526.23, 6860984.54],
+             [653487.67, 6860995.21]]
+      level: 30.35
+      surface: "granite setts (Commons photographs; seen from the bridge, photograph 2db6451b)"
+      edges: "the harbour office's arched opening in the wall under the boulevard, the pont Morland's stone parapet and white railing above on the south, the lock's head on the west, a gangway down to the pontoon, the water"
+    east quay:
+      # The promenade along the water on the garden side, 6 to 10 m wide: to the retaining walls OpenStreetMap maps
+      # (under the bridge's ramp, then round the raised lawn at the south), then to the foot of the lawns (the
+      # returns, where they rise above it), then to the retaining wall of the garden's north end. It rises from the
+      # south end and is level beyond: the returns by the water give 30.35 at the first point and 31.12 at the second,
+      # and 31.10 to 31.16 every 10 m from there to the north end. The lawn strip under the raised lawn at the south
+      # (s 105 to 180) lies up to half a metre over it and is drawn at its level.
+      ring: [[653545.04, 6860978.83], [653556.58, 6861014.62], [653558.7, 6861021.6], [653568.77, 6861054.08], [653563.67, 6861055.52],
+             [653562.15, 6861056.71], [653561.49, 6861057.96], [653561.34, 6861059.89], [653583.09, 6861132.19], [653576.04, 6861155.44],
+             [653579.94, 6861175.16], [653636.72, 6861366.93], [653639.76, 6861386.91], [653642.84, 6861394.65], [653674.23, 6861439.15],
+             [653686.46, 6861460.52], [653691.56, 6861465.24], [653645.15, 6861479.33], [653497.52, 6860993.26]]
+      ramp: [[653538.58, 6860983.92], [653555.17, 6861072.94]]
+      levels: [30.35, 31.12]
+      surface: "granite setts (OpenStreetMap's footway along it, surface=sett)"
+      edges: "a stone kerb at the water, black lanterns and benches along it, the marina's long floating timber piers with their railings off it (Commons photographs); the lawns and the garden's retaining walls on the land side"
+    east quay, north end:
+      # The last 30 m of the promenade, going down to the north end: the returns give 30.98, 30.89, 30.85 every 10 m.
+      ring: [[653691.56, 6861465.24], [653694.15, 6861467.59], [653694.82, 6861467.38], [653702.67, 6861493.22], [653673.0, 6861502.23], [653664.29, 6861473.52]]
+      ramp: [[653683.42, 6861467.71], [653697.88, 6861494.67]]
+      levels: [31.12, 30.84]
+      surface: "granite setts"
+      edges: "the garden's retaining wall under the boulevard de la Bastille"
+    north end:
+      # A strip at the north end, under the Bastille station's viaduct, where the bank rule's quay goes on north of
+      # the region. Measured: 188 returns (the viaduct hides the rest), middle 30.78.
+      ring: [[653628.51, 6861515.74], [653630.25, 6861521.48], [653704.41, 6861498.96], [653702.67, 6861493.22]]
+      level: 30.78
+      surface: "paving (not seen: a narrow quay running on into the vault under the place de la Bastille, a Commons photograph)"
+      edges: "the water, the viaduct's piers"
+    lawn bank:
+      # The lawn that climbs from the promenade to the garden's terrace, 5 m across: an inclined plane from the
+      # promenade's level to the terrace's. The returns give 31.23 to 32.21 over the same line: the bank is steeper
+      # than the plane near its top.
+      ring: [[653564.49, 6861138.05], [653612.73, 6861296.88], [653620.86, 6861294.41], [653572.62, 6861135.57]]
+      ramp: [[653591.96, 6861216.45], [653596.74, 6861214.99]]
+      levels: [31.12, 32.68]
+      surface: "lawn and shrubs (OpenStreetMap: grass, scrub)"
+      edges: "the promenade below, the terrace above"
+    garden terrace:
+      # The garden's lower terrace, to the retaining wall under the boulevard de la Bastille (placed on the returns, a
+      # metre inside OpenStreetMap's line, so that the steps down from the boulevard start on the street).
+      # Measured: 34875 returns, middle 32.68, half within 0.21.
+      ring: [[653572.62, 6861135.57], [653617.96, 6861284.84], [653636.61, 6861279.18], [653591.28, 6861129.91]]
+      level: 32.68
+      surface: "lawns, beds and gravel paths (OpenStreetMap: grass, scrub, footways surface=compacted)"
+      edges: "the boulevard's retaining wall with a railing on it; the footbridge lands over it"
+    terrace steps:
+      # Between the two terraces, where the garden goes up a flight of nine steps: an inclined plane from one
+      # terrace's level to the other's. The real step runs across it on a slant.
+      ring: [[653617.96, 6861284.84], [653620.86, 6861294.41], [653639.52, 6861288.74], [653636.61, 6861279.18]]
+      ramp: [[653627.05, 6861282.08], [653629.95, 6861291.65]]
+      levels: [32.68, 33.81]
+      surface: "lawn, a hedge and steps (OpenStreetMap)"
+      edges: "none"
+    north lawn bank:
+      # The bank from the promenade to the upper terrace, 10 m across, with the flights of steps up it: an inclined
+      # plane. The returns give 31.37 to 33.97 over the same line (a shelf half-way up is not drawn).
+      ring: [[653612.73, 6861296.88], [653640.05, 6861386.82], [653652.48, 6861383.05], [653625.17, 6861293.1]]
+      ramp: [[653629.26, 6861340.98], [653638.83, 6861338.08]]
+      levels: [31.12, 34.2]
+      surface: "shrubs and lawn (OpenStreetMap: scrub, grass)"
+      edges: "the promenade below, the upper terrace above"
+    north terrace:
+      # The garden's upper terrace, rising gently northwards: the returns give 33.81 at the first point and 34.62 at
+      # the second, level beyond, to where the ground climbs to the place de la Bastille. A bay along the boulevard's
+      # wall holds the foot of the flight that comes down it.
+      ring: [[653625.17, 6861293.1], [653652.48, 6861383.05], [653639.76, 6861386.91], [653642.84, 6861394.65], [653656.23, 6861413.26],
+             [653675.55, 6861407.39], [653659.86, 6861355.72], [653661.39, 6861355.26], [653658.2, 6861344.73], [653656.67, 6861345.2],
+             [653639.52, 6861288.74]]
+      ramp: [[653633.03, 6861294.9], [653647.56, 6861342.74]]
+      levels: [33.81, 34.62]
+      surface: "lawns and paths (OpenStreetMap: grass, footways)"
+      edges: "the boulevard's retaining wall; the retaining wall over the promenade's north end"

@@ -464,6 +464,8 @@ def plan(ids: list[int]) -> None:
 # ---------------------------------------------------------------- the step
 
 def run() -> list[dict]:
+    from . import quays
+    quays.stamp()                                         # the quays drawn flat by hand (quays.py): a change makes the export again
     cfg = config()
     leave = {str(k): v for k, v in (cfg.get("leave") or {}).items()}
     keep, ruled = candidates()

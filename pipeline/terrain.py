@@ -419,7 +419,10 @@ def ground() -> dict:
                     break
             stats["beyond_land_m2"] = int(z.difference(land).area)
             g.update(bed=bed, zone=z)
+        street0 = street
         street, lowz, low, figures = banks(d, street, returns)          # a river's banks: the lower quays (see banks)
+        from . import quays                                  # and where config/quays.yaml says so, flat pieces by hand instead
+        street, lowz, low, figures = quays.apply(d, street0, street, lowz, low, figures, returns)
         if figures:
             stats = {**stats, "banks": figures}
         g.update(street=street, stats=stats, low=low.difference(g["zone"]) if not low.is_empty else low, lowz=lowz)

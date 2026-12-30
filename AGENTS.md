@@ -249,6 +249,21 @@ gap in the parapet; `top: street`, with `head: N`, for one whose first metres ar
 `leave:` in that file, with the reason, is for a stairway that is not one of the quays' (steps down into a
 monument, into the water).
 
+A stretch of water named in `config/quays.yaml` (so far the Bassin de l'Arsenal) has its lower quays drawn flat, by
+hand (`pipeline/quays.py`, [docs/PIPELINE.md](docs/PIPELINE.md), "Quays drawn flat"). For each you write its
+`region` and, for each flat surface in it, a `ring` with straight borders (a wall on the returns or on what
+OpenStreetMap maps; the ring may run out into the water, whose own outline is the edge), its `level` (the middle of
+its returns), or a `ramp` with two `levels` for an inclined plane, and in words its `surface` and its `edges`, read
+off photographs. Pieces that touch meet at one level; only a piece and the street have a wall between them.
+
+```
+AREA=<name> uv run python -m pipeline.quays          # every piece: its level, how far its returns lie off it, its words
+AREA=<name> uv run python -m pipeline.quays plan     # the pieces drawn on the returns
+```
+
+Then check that every stairway's top lies on the street and its foot on a piece (`pipeline.stairs`, the report's
+`water` line), and look at it as for any quay.
+
 Boats are set out by rule where OpenStreetMap maps a port or a pier, and the booksellers' boxes on the parapets
 of the quays that `config/bookstalls.yaml` names; neither is a survey, and nothing on them is lettered.
 

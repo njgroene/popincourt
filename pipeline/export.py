@@ -2157,6 +2157,7 @@ def run(force: bool = False) -> dict:
                 quays = quays.difference(shapely.union_all([sh["beside"] for sh in stair_shapes.values()] + [sh["head"] for sh in stair_shapes.values() if sh["street"]]))
                 quays = shapely.union_all([quays, *[sh["whole"].buffer(0.05, join_style="mitre") for sh in stair_shapes.values()]])
                 quays = shapely.union_all([q_ for q_ in _polys(quays.buffer(0.3, join_style="mitre").buffer(-0.3, join_style="mitre").difference(heads_)) if q_.area > 3.0] or [Polygon()])
+                quays = shapely.normalize(quays)          # each ring from its own lowest corner: a change at one bank leaves the walls of the others where they were
 
                 def low_fn(x, y, raw=low_fn, feet=feet):
                     x, y = np.asarray(x, float), np.asarray(y, float)
@@ -2395,9 +2396,9 @@ def run(force: bool = False) -> dict:
         zbank = lambda x, y: np.maximum(zstreet(x, y), zlow(x, y))
         fall = lambda x, y: zstreet(x, y) - zlow(x, y)
         clear = lambda g_: g_.difference(standing.buffer(0.8)).difference(modelled.buffer(1.2))
-        merged = lambda g_: shapely.union_all([ln for ln in getattr(shapely.line_merge(g_), "geoms", [shapely.line_merge(g_)])
-                                               if ln.geom_type == "LineString" and ln.length > 1.5] or [LineString()])
-        edge = quays.boundary.difference(build_edge).difference(wet_.buffer(0.3))
+        merged = lambda g_: shapely.normalize(shapely.union_all([ln for ln in getattr(shapely.line_merge(shapely.normalize(g_)), "geoms", [shapely.line_merge(shapely.normalize(g_))])
+                                               if ln.geom_type == "LineString" and ln.length > 1.5] or [LineString()]))
+        edge = shapely.normalize(quays.boundary.difference(build_edge).difference(wet_.buffer(0.3)))
         bank_faces = _where(edge, lambda x, y: fall(x, y) > FACE_FROM)
         for r in stair_rows:                              # a stairway runs between the drawn ground at its top and at its foot
             g_ = stair_shapes[r["id"]]["seg"]

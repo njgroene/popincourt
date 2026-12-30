@@ -1,0 +1,310 @@
+"""The flat rule for a river's lower quays: each surface flat and neatly bordered, by hand (config/quays.yaml).
+
+terrain.banks draws a lower quay from the survey: the returns sorted on a 1 m grid, the quay's own read from
+them, its sheet the middle of what lies within 4 m of each point. On a narrow quay that sheet climbs the wall
+(the window takes in the wall's top), and the zone's outline follows the grid: a wall that steps, a quay that
+tilts towards it. The returns themselves are not rough: on the Arsenal's west quay half of them lie within 6 cm
+of one height over 520 m. So where config/quays.yaml names a stretch of water, its quays are drawn from that
+file instead, under the assumption that a quay's surfaces are flat and neatly bordered:
+
+  - each piece is a ring with straight (or gently bent) borders, written by hand from what is mapped (the quay
+    wall, the edge of a lawn, a retaining wall) and from the returns only to place a line. The water's edge is
+    the water's own outline (water.py): a ring may run out into the water, which is cut off it;
+  - each piece has one level (`level`), or two for an inclined plane between two levels (`ramp`: the level is
+    the first at the first point and the second at the second, straight between and level beyond). A level is
+    the middle of the returns on the piece, measured once and written into the file;
+  - the pieces of a stretch of water are the lower quays inside its `region`; outside it the bank rule holds as
+    before. Inside it the street sheet is drawn again from the returns that are not on a piece, as the bank rule
+    does beside its own quays. Where a piece meets the street the export stands the quay wall, as it does on the
+    bank rule's outline; where two pieces meet there is no wall, so pieces that touch should meet at one level;
+  - what is on a piece is written beside it in words (`surface`, `edges`), read off photographs. The drawing
+    takes its ground classes from the street plan as everywhere; the words are the record a person checks.
+
+The export reads the low sheet on the corners of the ground's 7.5 m squares: a step between two pieces is drawn
+as a slope across one square, and a piece narrower than that is level only because the ground round it takes
+the level of the nearest piece.
+
+  AREA=<name> uv run python -m pipeline.quays              # every piece: its level, the returns on it, the words
+  AREA=<name> uv run python -m pipeline.quays plan [name]  # the returns round each stretch, with the pieces drawn on
+"""
+from __future__ import annotations
+
+import json
+import sys
+
+import numpy as np
+import shapely
+import yaml
+from scipy import ndimage
+from shapely.geometry import LineString, Polygon
+
+from .common import CONFIG, INTERIM
+
+FILE = CONFIG / "quays.yaml"
+STAMP = INTERIM / "quays.json"
+RIM = 3.0          # m into the water a piece's zone reaches, so that the water's wall stands in its edge (terrain.BANK_RIM)
+TAPER = 5.0        # m inside a region's edge over which its street sheet runs out into the bank rule's
+INSET = 1.0        # m in from a piece's border: the returns it is measured on
+OFF = 0.3          # m: a return this far from its piece's level is one the rule gives up
+FACE = 2.0         # m round the quays whose returns are the wall's face, not the street's
+
+
+def config() -> dict:
+    return (yaml.safe_load(FILE.read_text()) or {}) if FILE.exists() else {}
+
+
+def stamp() -> None:
+    """The hand file as read, in interim/: written only when it changed, so that a change makes the export again."""
+    text = json.dumps(config(), sort_keys=True, default=str)
+    if config() and (not STAMP.exists() or STAMP.read_text() != text):
+        STAMP.write_text(text)
+    elif not config() and STAMP.exists():
+        STAMP.unlink()
+
+
+def level_fn(spec: dict):
+    """The level of a piece at Lambert-93 points: flat, or an inclined plane between two levels."""
+    if "ramp" in spec:
+        (x0, y0), (x1, y1) = [tuple(map(float, p)) for p in spec["ramp"]]
+        z0, z1 = map(float, spec["levels"])
+        ex, ey, L2 = x1 - x0, y1 - y0, max((x1 - x0) ** 2 + (y1 - y0) ** 2, 1e-9)
+        return lambda x, y: z0 + (z1 - z0) * np.clip(((np.asarray(x, float) - x0) * ex + (np.asarray(y, float) - y0) * ey) / L2, 0.0, 1.0)
+    z = float(spec["level"])
+    return lambda x, y: np.full(np.shape(x), z)
+
+
+def entries() -> list[dict]:
+    """Each stretch of water the file names: {'name', 'water' (its polygon), 'region', 'pieces': [{'name', 'poly' (land
+    only, inside the region), 'fn', 'spec'}], 'zone' (the pieces with their rim in the water)}."""
+    from . import water
+    cfg, out = config(), []
+    if not cfg:
+        return out
+    stretches = water.load()
+    for name, e in cfg.items():
+        wet = [water.shape(o) for o in stretches if o.get("name") == name]
+        if not wet:
+            print(f"quays: {FILE.name}: no stretch of water called {name!r} in this area; left to the bank rule")
+            continue
+        wet = shapely.union_all(wet)
+        region = Polygon(e["region"]).buffer(0)
+        pieces, taken = [], Polygon()
+        for pname, spec in (e.get("pieces") or {}).items():
+            if len(spec.get("ring") or []) < 3 or not (("level" in spec) ^ ("ramp" in spec and "levels" in spec)):
+                raise SystemExit(f"{FILE.name}: {name}: {pname}: a piece needs a ring of three points or more and either a level or a ramp with its two levels")
+            poly = Polygon(spec["ring"]).buffer(0).intersection(region).difference(wet).difference(taken)   # the first piece written keeps what two share
+            poly = shapely.union_all([p for p in getattr(poly, "geoms", [poly]) if p.geom_type == "Polygon" and p.area > 1.0] or [Polygon()])
+            taken = taken.union(poly)
+            pieces.append({"name": pname, "poly": poly, "fn": level_fn(spec), "spec": spec})
+        land = shapely.union_all([p["poly"] for p in pieces] or [Polygon()])
+        rim = land.buffer(RIM, join_style="mitre").intersection(wet).intersection(region)
+        out.append({"name": name, "water": wet, "region": region, "pieces": pieces,
+                    "zone": shapely.union_all([land, rim]).intersection(region).buffer(0)})
+    return out
+
+
+def _grid_mask(poly, X, Y):
+    return shapely.contains_xy(poly, X, Y) if not poly.is_empty else np.zeros(X.shape, bool)
+
+
+def apply(d: dict, street0: dict, street: dict, lowd, low, figures: dict, returns):
+    """The flat rule over what terrain.banks drew (see the module's text). `street0`: the street sheet before the bank
+    rule; `street`, `lowd`, `low`: the bank rule's street sheet, quays' sheet and zone. Returns them changed inside
+    each region, and the figures."""
+    es = entries()
+    if not es or returns is None or not len(returns):
+        return street, lowd, low, figures
+    from . import terrain, water
+    R = float(d["res"])
+    big = shapely.union_all([water.shape(o) for o in water.load() if o["area_m2"] >= terrain.BIG_WATER] or [Polygon()])
+    for e in es:
+        region, zone = e["region"], e["zone"]
+        low = _swap(low, region, zone)
+        # the quays' sheet: each piece its own level, and round the pieces the level of the nearest (the export reads
+        # the sheet on the corners of 7.5 m squares, some of which lie beyond a narrow quay)
+        if lowd is None:
+            x0, y0, x1, y1 = region.bounds
+            r_ = 1.0
+            nx_, ny_ = int(np.ceil((x1 - x0) / r_)) + 3, int(np.ceil((y1 - y0) / r_)) + 3
+            lowd = {"z": np.zeros((ny_, nx_), np.float32), "x0": float(x0 - r_), "y0": float(y0 - r_), "res": r_}
+        z, lr = lowd["z"].copy(), float(lowd["res"])
+        x0, y0, x1, y1 = region.bounds
+        c0, c1 = max(0, int(np.floor((x0 - lowd["x0"]) / lr))), min(z.shape[1] - 1, int(np.ceil((x1 - lowd["x0"]) / lr)))
+        r0, r1 = max(0, int(np.floor((y0 - lowd["y0"]) / lr))), min(z.shape[0] - 1, int(np.ceil((y1 - lowd["y0"]) / lr)))
+        X, Y = np.meshgrid(lowd["x0"] + np.arange(c0, c1 + 1) * lr, lowd["y0"] + np.arange(r0, r1 + 1) * lr)
+        val, known = np.zeros(X.shape), np.zeros(X.shape, bool)
+        for p in e["pieces"]:
+            m = _grid_mask(p["poly"], X, Y) & ~known
+            val[m], known = p["fn"](X[m], Y[m]), known | m
+        if known.any():
+            val = val[tuple(ndimage.distance_transform_edt(~known, return_distances=False, return_indices=True))]
+            inside = _grid_mask(region, X, Y)
+            sub = z[r0:r1 + 1, c0:c1 + 1]
+            sub[inside] = val[inside]
+            lowd = {**lowd, "z": z}
+        street = _street(d, street0, street, region, low, big, returns, R)
+    figures = {**figures, "lower_quays_m2": int(low.area), "flat": {e["name"]: len(e["pieces"]) for e in es}}
+    return street, lowd, low, figures
+
+
+def _swap(low, region, zone):
+    """The bank rule's zone with what lies in `region` replaced by `zone`. The polygons that do not reach the region are
+    kept as they are, in their place: rebuilt by an overlay, their rings start elsewhere, and every quay on the river
+    is drawn again a hair differently."""
+    parts = [p for p in getattr(low, "geoms", [low]) if not p.is_empty]
+    hit = [i for i, p in enumerate(parts) if p.intersects(region)]
+    new = shapely.union_all([*(parts[i].difference(region) for i in hit), zone]).buffer(0)
+    new = [p for p in getattr(new, "geoms", [new]) if p.geom_type == "Polygon" and not p.is_empty]
+    at = hit[0] if hit else len(parts)
+    out = [p for i, p in enumerate(parts) if i < at and i not in hit] + new + [p for i, p in enumerate(parts) if i >= at and i not in hit]
+    return shapely.MultiPolygon(out) if len(out) != 1 else out[0]
+
+
+def _street(d, street0, street, region, low, big, returns, R):
+    """The street sheet inside `region` drawn again from the returns that are on no quay and not in the water (the bank
+    rule's way, terrain.banks), blended into the bank rule's own over TAPER inside the region's edge. A block takes
+    the upper quartile of its returns, not their mean, and none within FACE of a quay, so that the face of a quay wall
+    does not pull the street down."""
+    from . import terrain
+    win, gx, gy = terrain._window(d, region.buffer(terrain.BANK_FIX + 8.0))
+    nr, nc = gx.shape
+    k = max(1, int(round(R / terrain.BANK_RES)))
+    res = R / k
+    fx0, fy0, ny, nx = gx[0, 0] - R / 2, gy[0, 0] - R / 2, nr * k, nc * k
+    g = returns[(returns[:, 0] >= fx0) & (returns[:, 0] < fx0 + nx * res) & (returns[:, 1] >= fy0) & (returns[:, 1] < fy0 + ny * res)]
+    if not len(g):
+        return street
+    key = ((g[:, 1] - fy0) / res).astype(np.int64) * nx + ((g[:, 0] - fx0) / res).astype(np.int64)
+    order = np.lexsort((g[:, 2], key))
+    key, zs = key[order], g[order, 2]
+    first = np.flatnonzero(np.r_[True, key[1:] != key[:-1]])
+    count = np.diff(np.r_[first, len(key)])
+    H = np.full(ny * nx, np.nan, np.float32)
+    H[key[first]] = zs[first + count // 2]
+    H = H.reshape(ny, nx)
+    lowm = terrain._raster(low, fx0, fy0, res, nx, ny)
+    wet = terrain._raster(big, fx0, fy0, res, nx, ny)
+    # not the returns on a quay or in the water, nor those within FACE of a quay: the face of its wall, the top of its slope
+    high = np.isfinite(H) & ~ndimage.binary_dilation(lowm, iterations=max(1, int(round(FACE / res)))) & ~wet
+    blk = lambda a: a.reshape(nr, k, nc, k).transpose(0, 2, 1, 3).reshape(nr, nc, k * k)
+    with np.errstate(all="ignore"):
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            up = np.nanpercentile(blk(np.where(high, H, np.nan)), 75, axis=2)
+    have = np.isfinite(up)
+    if not have.any():
+        return street
+    up = terrain._nearest(np.where(have, up, 0.0), have)
+    dist = ndimage.distance_transform_edt(~blk(lowm | wet).any(axis=2)) * R
+    wgt = np.clip(1.0 - (dist - terrain.BANK_FIX) / 6.0, 0.0, 1.0)
+    base = street0["z"][win].astype(np.float64)
+    new = base + wgt * (up - base)
+    inside = shapely.contains_xy(region, gx, gy)
+    edge = np.asarray(shapely.distance(region.boundary, shapely.points(gx.ravel(), gy.ravel()))).reshape(gx.shape)
+    tw = np.where(inside, np.clip(edge / TAPER, 0.0, 1.0), 0.0)
+    full = street["z"].copy()
+    full[win] = (full[win] + tw * (new - full[win])).astype(full.dtype)
+    return {**street, "z": full}
+
+
+# ---------------------------------------------------------------- looking at it
+
+def measure(poly, fn, returns) -> dict:
+    """The returns on a piece (INSET in from its borders) against its drawn level."""
+    inner = poly.buffer(-INSET, join_style="mitre")
+    if inner.is_empty:
+        inner = poly
+    x0, y0, x1, y1 = inner.bounds
+    g = returns[(returns[:, 0] >= x0) & (returns[:, 0] <= x1) & (returns[:, 1] >= y0) & (returns[:, 1] <= y1)]
+    g = g[shapely.contains_xy(inner, g[:, 0], g[:, 1])] if len(g) else g
+    if len(g) < 10:
+        return {"n": int(len(g))}
+    dz = g[:, 2] - fn(g[:, 0], g[:, 1])
+    q1, q2, q3 = np.percentile(g[:, 2], (25, 50, 75))
+    return {"n": int(len(g)), "median": round(float(q2), 2), "iqr": round(float(q3 - q1), 2), "off_median": round(float(np.median(dz)), 2),
+            "off_share": round(float(np.mean(np.abs(dz) > OFF)), 3), "g": g, "dz": dz}
+
+
+def ramp_fit(spec: dict, g) -> tuple[float, float]:
+    """The two levels a ramp's returns give: a straight line along its axis, read at its two ends."""
+    (x0, y0), (x1, y1) = [tuple(map(float, p)) for p in spec["ramp"]]
+    ex, ey = x1 - x0, y1 - y0
+    f = np.clip(((g[:, 0] - x0) * ex + (g[:, 1] - y0) * ey) / max(ex * ex + ey * ey, 1e-9), 0.0, 1.0)
+    A = np.column_stack([1.0 - f, f])
+    sol, *_ = np.linalg.lstsq(A, g[:, 2], rcond=None)
+    return round(float(sol[0]), 2), round(float(sol[1]), 2)
+
+
+def show() -> None:
+    from . import lidar
+    pts = lidar.points()
+    returns = pts["ground"] if pts is not None else None
+    es = entries()
+    if not es:
+        print(f"quays: {FILE.name} names no stretch of water in this area: every quay is the bank rule's")
+        return
+    for e in es:
+        print(f"{e['name']}: {len(e['pieces'])} piece(s), {e['zone'].difference(e['water']).area:.0f} m2 of quay inside a region of {e['region'].area:.0f} m2")
+        for p in e["pieces"]:
+            spec, m = p["spec"], measure(p["poly"], p["fn"], returns) if returns is not None else {"n": 0}
+            kind = f"level {float(spec['level']):.2f}" if "level" in spec else f"ramp {float(spec['levels'][0]):.2f} to {float(spec['levels'][1]):.2f}"
+            line = f"  {p['name']}: {p['poly'].area:.0f} m2, {kind}"
+            if m.get("median") is not None:
+                line += f"; {m['n']} returns on it, middle {m['median']:.2f}, half of them within {m['iqr']:.2f} m"
+                line += f"; drawn {-m['off_median']:+.2f} m from their middle, {m['off_share']:.0%} of them more than {OFF} m off"
+                if "ramp" in spec:
+                    a, b = ramp_fit(spec, m["g"])
+                    line += f"; the returns give {a:.2f} to {b:.2f}"
+            else:
+                line += f"; {m['n']} returns on it: not measured"
+            print(line)
+            for k in ("surface", "edges"):
+                if spec.get(k):
+                    print(f"      {k}: {spec[k]}")
+
+
+def plan(names: list[str]) -> None:
+    """A picture of the returns round each stretch named (all if none), with the pieces drawn on and their levels."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from . import lidar
+    from .common import RAW_AREA
+    returns = lidar.points()["ground"]
+    out = RAW_AREA / "quays"
+    out.mkdir(parents=True, exist_ok=True)
+    for e in entries():
+        if names and e["name"] not in names:
+            continue
+        x0, y0, x1, y1 = e["region"].bounds
+        g = returns[(returns[:, 0] >= x0) & (returns[:, 0] <= x1) & (returns[:, 1] >= y0) & (returns[:, 1] <= y1)]
+        g = g[shapely.contains_xy(e["region"], g[:, 0], g[:, 1])]
+        lo = min(float(p["fn"](np.array([0.0]), np.array([0.0]))[0]) for p in e["pieces"]) - 0.5 if e["pieces"] else float(np.percentile(g[:, 2], 2))
+        h = max(6.0, (y1 - y0) / (x1 - x0) * 6.0)
+        fig, ax = plt.subplots(figsize=(10, min(h + 1, 40)))
+        sc = ax.scatter(g[:, 0] - x0, g[:, 1] - y0, c=g[:, 2], s=0.4, cmap="turbo", vmin=lo, vmax=lo + 8.0)
+        plt.colorbar(sc, ax=ax, fraction=0.03)
+        for ring in [e["water"].exterior] if e["water"].geom_type == "Polygon" else [p.exterior for p in e["water"].geoms]:
+            c = np.asarray(ring.coords)
+            ax.plot(c[:, 0] - x0, c[:, 1] - y0, "w-", lw=1.2)
+        for p in e["pieces"]:
+            for q in getattr(p["poly"], "geoms", [p["poly"]]):
+                c = np.asarray(q.exterior.coords)
+                ax.plot(c[:, 0] - x0, c[:, 1] - y0, "k-", lw=1.4)
+            pt = p["poly"].representative_point()
+            ax.text(pt.x - x0, pt.y - y0, f"{p['name']}\n{float(p['fn'](np.array([pt.x]), np.array([pt.y]))[0]):.2f}", fontsize=7, ha="center")
+        c = np.asarray(e["region"].exterior.coords)
+        ax.plot(c[:, 0] - x0, c[:, 1] - y0, "m--", lw=1.0)
+        ax.set_aspect("equal"); ax.grid(alpha=0.3)
+        ax.set_title(f"{e['name']}: returns (m NGF), the pieces (black), the region (magenta); Lambert-93 from ({x0:.0f}, {y0:.0f})")
+        f = out / f"{''.join(ch if ch.isalnum() else '_' for ch in e['name'])}.png"
+        fig.tight_layout(); fig.savefig(f, dpi=70); plt.close(fig)
+        print(f)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "plan":
+        plan(sys.argv[2:])
+    else:
+        show()

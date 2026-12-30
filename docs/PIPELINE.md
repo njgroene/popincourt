@@ -813,7 +813,27 @@ route in the built viewer and prints the height the walker stood at on each leg.
   between level landings, whatever its stone really does; the steps that go down into the water are not drawn; a
   ramp narrower than the 4 m the quays' sheet is calmed over is drawn gentler at its edges than it is;
   on the path check's one sheet the quays are cut at each bridge, so a stretch reached only under a bridge is
-  noted, not walked.
+  noted, not walked. **Quays drawn flat, by hand** (`pipeline/quays.py`, `config/quays.yaml`; so far the port de
+  l'Arsenal alone). The rule above reads a quay off the returns, and on a narrow quay its 4 m window takes in the top
+  of the wall: the Arsenal's west quay, 6 m wide, was drawn rising up to 4 m into its wall over a third of its length,
+  its wall stepping with the 1 m grid. The returns are not to blame (half of the west quay's lie within 5 cm of one
+  height over 520 m); the reading is. So where the file names a stretch of water, its quays inside the file's
+  `region` are pieces written by hand: a ring with straight borders each (the water's edge is the water's own
+  outline, a ring may run out into it; a wall is placed on the returns or on what OpenStreetMap maps, then
+  straightened), one level each, the middle of its returns, or two for an inclined plane between them (a promenade
+  rising along the water, a lawn bank up to a terrace). Inside the region the street sheet is drawn again from the
+  returns on no piece, leaving out those within 2 m of one (a wall's face) and taking the upper quartile of each 5 m
+  square. The export stands the quay wall wherever a piece meets the street, and none between two pieces. What is on
+  each piece is written beside it in words read off photographs (`surface`, `edges`); the drawing still takes its
+  ground classes from the street plan. `python -m pipeline.quays` measures each piece against its returns (how many
+  lie more than 0.3 m off it), `plan` draws the pieces on them. **What this gives up:** every slope that is not one
+  of the planes is drawn flat or straight (at the Arsenal a lawn strip up to half a metre over the promenade, a shelf
+  half-way up a bank, the slant of the steps between the garden's two terraces); a wall stands where the hand put
+  it, a metre at most from the survey's; and the low sheet is still read on 7.5 m squares, so two pieces at
+  different levels meet in a slope across one square, not a step. Changing the file makes the export again (the
+  `stairs` step keeps a copy of it in `interim/quays.json`). The export reads the quays' rings and the walls' lines each from its own
+  lowest corner (`shapely.normalize`), so that pieces written at one bank leave every other wall, parapet and
+  bookseller's box exactly where it was: at the Arsenal only the cells round the basin change.
 - **More buildings by hand.** Three in the 11th are done the way the Mairie is, each file's header
   saying what is measured, what a photograph gave and what is a guess. (A court that a model's wings close in,
   a hole of more than 30 m² in the ground its solids stand on, is open ground: drawn, and walked on where a
