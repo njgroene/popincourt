@@ -1,0 +1,142 @@
+# House fronts drawn by hand (pipeline/houses.py): the timber-framed houses of the old town, and the rows whose
+# entresol is known. Set into their walls by the doors step, drawn by the viewer over the front the rule would draw
+# (web/src/look.ts: houseFront).
+#
+# Drawn, not surveyed: each entry stands at `at` (the City's address plaque, or the middle of the house's front where
+# the plaque does not tell its span) on the wall that looks the way `faces` says (degrees clockwise from north), and
+# runs `width` metres along it, moved until it fits. What it is made of was read off photographs on Wikimedia Commons,
+# looked at and not shipped: no picture, crop or sampled colour is in the model. The last line of an entry says what
+# was seen. Nothing is lettered. A house with no photograph has no entry.
+#
+# timber: a front of posts and timbers with a plastered infill
+#   width     m of front
+#   ground    m: the stone or shop storey under the timber (the rule's ground floor stays under it, shops and all)
+#   storeys   storeys of timber over it
+#   eave      m where the timber stops, over the ground (0: at the top of the wall)
+#   windows   windows to a storey, one to a bay between two posts
+#   pattern   saltires (close studs, a rail at sill and head, St Andrew's crosses under the windows) | braces (studs,
+#             and long single braces across the piers) | studs (studs and rails only) | saltires-and-braces (crosses
+#             under the windows, great crossed braces in the piers) | panels (long single braces across wide plain
+#             panels, no studs)
+#   timber    dark-brown | grey-brown | dark-grey | oak
+#   infill    buff | cream | grey-cream | white
+#   jetty     m the timber storeys stand out over the ground floor: drawn as the shadow under the beam they stand on
+#   gable     m: a gable to the street, its peak so high over the eave (a triangle of wall the export stands on the
+#             eave, with its roof); 0 or left out: none
+#   over      what the wall shows over the timber where the block is taller than the house: none | render | slate
+#             (a steep slate roof with dormers, a storey and a half high, render over it)
+#
+# entresol: a row whose low storey over the shops was seen. The rule gives one to some fronts before 1850 by lot;
+# such an entry says which, on the fronts the rule draws as old (before 1915), along `width` metres of the wall:
+#   reads     arches (a small window in a shallow blind arch over each bay) | lunettes (a glazed half-round over each
+#             shop) | storey (a full low storey of square windows) | none (no entresol here, whatever the lot says)
+#   height    m of the entresol
+
+timber:
+  - id: "miron-11"
+    name: "Maison à l'enseigne du Faucheur · 11 rue François-Miron"
+    address: "11 rue François-Miron (4e)"
+    at: [2.3568026, 48.8558208]
+    faces: 196
+    width: 4.5
+    ground: 3.7
+    storeys: 4
+    eave: 0
+    windows: 2
+    pattern: saltires
+    timber: grey-brown
+    infill: buff
+    jetty: 0.15
+    gable: 3.8
+    over: none
+    # The left of the two narrow gabled houses: four storeys of close upright studs, a rail at every sill and head, short crossed and slanting pieces under the windows, two windows to a storey and one in the steep gable; grey-brown timber on a pale buff infill, over a heavy beam a little forward of the stone ground floor. Restored in 1967. Seen: Commons "Demeures médiévales - Paris (France).JPG", "11-13 rue François-Miron, Paris 11 September 2019 01.jpg".
+
+  - id: "miron-13"
+    name: "Maison à l'enseigne du Mouton · 13 rue François-Miron"
+    address: "13 rue François-Miron, corner of rue Cloche-Perce (4e)"
+    at: [2.3568827, 48.8557987]
+    faces: 196
+    width: 5.4
+    ground: 3.7
+    storeys: 4
+    eave: 0
+    windows: 2
+    pattern: saltires-and-braces
+    timber: dark-brown
+    infill: buff
+    jetty: 0.15
+    gable: 4.0
+    over: none
+    # The corner house: the same storeys, crosses under the windows and great X braces in the piers between them, a steep gable with curved braces under its peak; dark brown timber on buff, a heavy dark beam over the ground floor, a stone pier at the corner. `at` is the middle of its front: its plaque stands by the party wall. Seen: as miron-11, and Commons "P1260304 Paris IV rue Francois-Miron n11-13 detail rwk.jpg".
+
+  - id: "miron-13-flank"
+    name: "Maison à l'enseigne du Mouton · flank on rue Cloche-Perce"
+    address: "13 rue François-Miron, on rue Cloche-Perce (4e)"
+    at: [2.3569319, 48.8558267]
+    faces: 107
+    width: 8.0
+    ground: 3.7
+    storeys: 4
+    eave: 0
+    windows: 1
+    pattern: braces
+    timber: dark-brown
+    infill: buff
+    jetty: 0.15
+    over: none
+    # The flank of no. 13 down rue Cloche-Perce: long slanting braces crossing the storeys between few windows. `at` is the middle of the first eight metres from the corner. Seen: Commons "11-13 rue François-Miron, Paris 11 September 2019 01.jpg" and "F7487 Paris 4e rue Cloche Perce rwk.jpg".
+
+  - id: "volta-3"
+    name: "Maison · 3 rue Volta"
+    address: "3 rue Volta (3e)"
+    at: [2.3568332, 48.8647193]
+    faces: 113
+    width: 7.5
+    ground: 3.7
+    storeys: 4
+    eave: 14.5
+    windows: 2
+    pattern: braces
+    timber: dark-brown
+    infill: buff
+    jetty: 0
+    over: slate
+    # Listed (PA00086212, the street front and the roof). A flat front with no gable: four storeys of close upright studs with a few long slanting braces, weathered brown timber on a greyish buff infill, no overhang, dormers in a slate roof over it. On the ground floor massive stone piers carry one long oak beam (the rule's ground floor stays under it). Seen: Commons "3Volta.jpg", "DSCF1898 Paris III rue Volta n3 rwk.jpg".
+
+  - id: "barres-12"
+    name: "Maison · 12 rue des Barres"
+    address: "12 rue des Barres, on rue du Grenier-sur-l'Eau (4e)"
+    at: [2.3553328, 48.8553799]
+    faces: 31
+    width: 6.5
+    ground: 3.7
+    storeys: 2
+    eave: 9.3
+    windows: 1
+    pattern: panels
+    timber: dark-grey
+    infill: cream
+    jetty: 0.5
+    over: slate
+    # The front on the alley: an ashlar ground floor, and on a dark beam carried by corbels two timber storeys oversailing it by half a metre, posts at the storeys' ends and long single braces across wide plain panels (few studs, so `panels`), dark weathered timber on cream, one small window to a storey; a steep slate roof with a dormer over it. The face on rue des Barres is plain render and is not here. Seen: Commons "House of 16th century.jpg", "F6459 Paris 4e rue du grenier sur l eau rwk.jpg".
+
+entresol:
+  - id: "miron-2-14"
+    name: "Rue François-Miron, nos. 2 to 14"
+    address: "2-14 rue François-Miron (4e)"
+    at: [2.3546513, 48.8557639]
+    faces: 216
+    width: 60
+    reads: arches
+    height: 1.8
+    # The uniform row of the 1730s: over each shop under its flat lintel, a shallow round-headed recess holding a small window with a low iron guard, then a string course and four tall storeys. Seen: Commons "Rue Francois Miron, 10.jpg", "Rue François Miron 14.jpg".
+
+  - id: "saint-antoine-133"
+    name: "Maison · 133 rue Saint-Antoine"
+    address: "133 rue Saint-Antoine (4e)"
+    at: [2.3598818, 48.8552464]
+    faces: 15
+    width: 9
+    reads: lunettes
+    height: 1.6
+    # Two arched bays under one long iron balcony: the left one the shop, a wide segmental arch whose head is a glazed lunette over the shopfront; the right one the blue coach door of config/doors.yaml. Seen: Commons "Maison - 133 rue St Antoine.JPG".

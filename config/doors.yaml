@@ -18,10 +18,21 @@
 #             bars) | fan (glass behind an iron fan)
 #   with      guards (wheel guards of stone) hoops (of iron) knocker brass (kick plates) spy (two round lights)
 #             wicket cartouche
+#   leaves    also: grille (upright iron bars with spear heads, the vault dark behind them) | none (an opening with
+#             no leaves to be seen)
+#   over      also: open (nothing fills the head: the vault shows in it)
 #
-# Not here: the doors of buildings that have a hand model (config/landmarks), which draw their own; a gate that
-# stands open on its passage, a grille between two pavilions, a timber-framed house front: those are not doors on
-# a wall and wait for models of their own.
+# A gate that stands open onto a public passage has `open: true`: its stone and its head are drawn on the front, the
+# vault's shadow in the head, and its leaves folded back flat against the walls of the vault. `ways` are the
+# OpenStreetMap ways of the passage that run under buildings: the export cuts them through as it cuts every building
+# passage (export.passages), as wide as `opening` and the vault as high as the head springs, so that the passage can
+# be walked. OpenStreetMap often maps such a passage only as `covered` or `tunnel=yes`, which the export does not cut
+# by itself. A way OpenStreetMap closes to the public (access=private or no) is never cut, whatever this file says: such a
+# gate is drawn shut, as it was seen. `through: true` runs the cut on past both ends of every way (a passage that comes
+# out on a street at its far end too); without it the cut runs on only past the mouth the gate stands at.
+#
+# Not here: the doors of buildings that have a hand model (config/landmarks), which draw their own; a grille between
+# two pavilions, which is not a door on a wall. Timber-framed house fronts are in config/houses.yaml.
 
 doors:
   - id: "per10"
@@ -975,3 +986,135 @@ doors:
     over: lattice
     with: []
     # Large flat-headed deep blue gate in a banded rectangular bay. Square upper light and pilaster strips. Low lateral shop and barred openings tucked beneath strong stone string course, lantern on corner.
+
+  # ---- gates onto passages. Seen on Wikimedia Commons, as the last line of each says; the street gate of the impasse
+  # des Arbalétriers, the inner passages of the Village Saint-Paul but two, and the street side of the porch of
+  # 187 rue du Temple were not seen and have no entry.
+
+  - id: "ancre"
+    name: "Passage de l'Ancre · rue Saint-Martin"
+    address: "223 rue Saint-Martin (3e)"
+    at: [2.3529782, 48.8642873]
+    faces: 109
+    opening: [2.3, 3.4]
+    head: lintel
+    surround: cornice
+    paint: teal
+    leaves: fields
+    over: leaves
+    with: []
+    open: true
+    ways: [263190246, 263190244, 263190243]
+    # A narrow tall flat-headed opening in a cream plaster surround with a small cornice, a lettered sign panel over it (a plain band here). Two tall teal-blue leaves of stacked fields folded back against the jambs; a long dark tunnel with a flat ceiling, greenery at its end. Seen: Commons "P1380709 Paris III passage Ancre rwk.jpg".
+
+  - id: "ancre-turbigo"
+    name: "Passage de l'Ancre · rue de Turbigo"
+    address: "30 rue de Turbigo (3e)"
+    at: [2.3520944, 48.8644640]
+    faces: 321
+    opening: [3.0, 3.2]
+    head: lintel
+    surround: band
+    paint: blue
+    leaves: fields
+    over: leaves
+    with: []
+    open: true
+    ways: [1095207496]
+    # A porch with a flat ceiling, a blue-painted leaf folded back at the side. The slender cast-iron column standing in the middle of the opening is not drawn (it would be a solid the street plan does not have). Seen: Commons "P1380714 Paris III passage Ancre rwk.jpg".
+
+  - id: "vendome"
+    name: "Passage Vendôme · place de la République"
+    address: "3 place de la République (3e)"
+    at: [2.3644795, 48.8664821]
+    faces: 52
+    opening: [3.0, 6.0]
+    head: round
+    surround: channelled
+    paint: slate
+    leaves: none
+    over: open
+    with: [cartouche]
+    open: true
+    through: true
+    ways: [372486666, 372486667, 56983282]
+    # A tall round arch in a stone front: a moulded archivolt, a carved head on the keystone and a lettered tablet over it (a plain keystone and a plain cartouche), two heavy consoles under an iron balcony. No leaves. Inside, a coffered vault, a flight of steps the full width, then the glazed arcade. Seen: Commons "Paris passage vendome entree.jpg".
+
+  - id: "moliere"
+    name: "Passage Molière · rue Quincampoix"
+    address: "82 rue Quincampoix (3e)"
+    at: [2.3512497, 48.8623867]
+    faces: 292
+    opening: [2.5, 3.0]
+    head: lintel
+    surround: band
+    paint: burgundy
+    leaves: none
+    over: open
+    with: []
+    open: true
+    through: true
+    ways: [30612792, 56228797, 56228798, 56228791, 56228799]
+    # A flat-headed opening cut through the ground floor between two shopfronts of dark aubergine wood, a sign fascia across its head (lettered: left plain), a beamed ceiling, setts, the court of the passage in daylight beyond. No leaves. Seen: Commons "Passage Molière, Paris - Entrance from Rue Quincampoix.jpg".
+
+  - id: "saint-paul"
+    name: "Passage Saint-Paul · rue Saint-Paul"
+    address: "43 rue Saint-Paul (4e)"
+    at: [2.3623901, 48.8542741]
+    faces: 121
+    opening: [3.0, 3.5]
+    head: lintel
+    surround: band
+    paint: grey
+    leaves: none
+    over: open
+    with: []
+    open: true
+    ways: [56159565]
+    # A square cut-through in a rendered wall, a flat soffit with its upper corners splayed, no gate; a narrow cobbled lane between blank walls, a second covered stretch further in, the side door of the church at its end. Seen: Commons "P1040546 Paris IV passage Saint-Paul rwk.JPG".
+
+  - id: "charlemagne-7"
+    name: "Village Saint-Paul · 7 rue Charlemagne"
+    address: "7 rue Charlemagne (4e)"
+    at: [2.3613182, 48.8539545]
+    faces: 27
+    opening: [3.5, 3.0]
+    head: lintel
+    surround: channelled
+    paint: grey
+    leaves: none
+    over: open
+    with: []
+    open: true
+    ways: [265229696]
+    # A flat lintel between two piers of coursed ashlar, white plastered walls and ceiling, a floor of small setts, two short bollards in the opening, the planted court beyond. No leaves. Seen: Commons "07 rue Charlemagne - porte d'immeuble IMG 0426 06.jpg".
+
+  - id: "jardins-18"
+    name: "Village Saint-Paul · 18 rue des Jardins-Saint-Paul"
+    address: "18 rue des Jardins-Saint-Paul (4e)"
+    at: [2.3607540, 48.8535338]
+    faces: 299
+    opening: [4.0, 3.2]
+    head: lintel
+    surround: band
+    paint: oak
+    leaves: none
+    over: open
+    with: []
+    open: true
+    ways: [265188402]
+    # A wide opening under an old timber beam between stone piers, wood-framed shop glazing returning inside the passage along one side. No leaves. Seen: Commons "Rue des jardins St-Paul 18.jpg".
+
+  - id: "sainte-avoie"
+    name: "Passage Sainte-Avoie · 62 rue du Temple"
+    address: "62 rue du Temple (3e)"
+    at: [2.3556519, 48.8608758]
+    faces: 314
+    opening: [3.5, 5.5]
+    head: round
+    surround: band
+    paint: blue-black
+    leaves: grille
+    over: open
+    with: []
+    # Shut: OpenStreetMap maps the passage access=private, so no way is cut and the grille is drawn closed, as seen. A round arch in ashlar with a plastered vault behind; a black grille of plain upright bars with spear heads, in two leaves, as high as the springing of the arch. Seen: Commons "P1370861 Paris III passage Sainte-Avoie rwk.jpg".

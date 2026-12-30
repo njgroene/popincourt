@@ -32,7 +32,7 @@ import shapely.ops
 from shapely.geometry import LineString, Polygon, Point as Point
 from shapely.geometry.polygon import orient
 
-from . import area as area_cfg, boats, bookstalls, bridges, doors as door_list, gather, memo, playgrounds, stairs, church, district, eras, fronts, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, parks as parks_step, infill, lettering, lidar, metro, osm, railway, roofs, shops, streetlife, terrain, test_area, trees, trades
+from . import area as area_cfg, boats, bookstalls, bridges, doors as door_list, gather, houses, memo, playgrounds, stairs, church, district, eras, fronts, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, parks as parks_step, infill, lettering, lidar, metro, osm, railway, roofs, shops, streetlife, terrain, test_area, trees, trades
 from .common import CELL, OUT, ROOT, ground_altitude, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -81,21 +81,45 @@ def road_width(t: dict) -> float:
     return ROAD_WIDTH[hw]
 
 
+def _public(t: dict) -> bool:
+    return t.get("access", "yes") in ("yes", "permissive", "designated") and t.get("foot", "yes") != "no"
+
+
 def passages():
     """Public ways that OSM maps as running through a building (porte cochère, covered passage), as one
-    corridor geometry. Private and no-access passages stay closed: their gates are shut in the street."""
-    w = osm.ways(lambda t: "highway" in t and "building_passage" in (t.get("tunnel"), t.get("covered"))
-                 and t.get("access", "yes") in ("yes", "permissive", "designated")
-                 and t.get("foot", "yes") != "no")
-    w = w[w.intersects(grid.build_area())]
-    out = []
-    for g in w.geometry:
+    corridor geometry. Private and no-access passages stay closed: their gates are shut in the street.
+    With them the ways of a gate that config/doors.yaml says stands open (doors.open_gates): OSM often maps such a
+    passage only as `covered` or `tunnel=yes`. Each is cut as wide as the gate's opening, and run on past the mouth
+    the gate stands at (past both ends if OSM calls it a building passage); a way OSM closes to the public is not cut.
+    Returns the corridor and [(the part cut for a gate, how high its vault is over the ground)]."""
+    hand = {}
+    for gate in door_list.open_gates():
+        for wid in gate["ways"]:
+            hand.setdefault(wid, []).append(gate)
+    w = osm.ways(lambda t: "highway" in t and ("building_passage" in (t.get("tunnel"), t.get("covered")) or t.get("covered") == "yes" or t.get("tunnel") == "yes"))
+    w = w[w.apply(lambda r: _public(r.tags) and ("building_passage" in (r.tags.get("tunnel"), r.tags.get("covered")) or int(r.osm_id) in hand), axis=1)] if len(w) else w
+    extra = osm.ways(lambda t: "highway" in t)
+    extra = extra[extra.osm_id.isin([k for k in hand if k not in set(w.osm_id)]) & extra.tags.apply(_public)] if len(extra) else extra
+    w = pd.concat([w, extra], ignore_index=True) if len(extra) else w
+    w = w[w.intersects(grid.build_area())] if len(w) else w
+    to = __import__("pyproj").Transformer.from_crs(4326, 2154, always_xy=True)
+    out, own = [], []
+    for wid, tags, g in zip(w.osm_id, w.tags, w.geometry):
         c = np.asarray(g.coords)
+        gates = hand.get(int(wid), [])
+        through = "building_passage" in (tags.get("tunnel"), tags.get("covered")) or any(gt["through"] for gt in gates)
+        mouths = [np.array(to.transform(*gt["at"])) for gt in gates]
         for end, nxt in ((0, 1), (-1, -2)):  # run on past both mouths so the cut goes clean through the facades
+            if not through and not any(np.hypot(*(c[end] - m_)) < 8.0 and np.hypot(*(c[end] - m_)) <= np.hypot(*(c[-1 - end] - m_)) for m_ in mouths):
+                continue                     # a gate's way runs on past the mouth its gate stands at, not into a court
             d = c[end] - c[nxt]
             c[end] = c[end] + d / max(np.hypot(*d), 1e-6) * PASSAGE_OVERRUN
-        out.append(LineString(c).buffer(PASSAGE_WIDTH / 2, cap_style="flat", join_style="mitre"))
-    return shapely.union_all(out) if out else Polygon()
+        width = min(gt["width"] for gt in gates) if gates else PASSAGE_WIDTH
+        p = LineString(c).buffer(width / 2, cap_style="flat", join_style="mitre")
+        out.append(p)
+        if gates:
+            own.append((p, min(gt["clear"] for gt in gates)))
+    return (shapely.union_all(out) if out else Polygon()), own
 
 
 START_REACH, START_INSET, START_CLEAR = 40.0, 2.0, 2.5   # how far the start may step aside to a pavement, how far in from its edge, how far from anything standing on it
@@ -1241,6 +1265,40 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, 
                   np.asarray(tri).reshape(-1, 3)[:, ::-1].ravel())
 
 
+GABLE_DEPTH, GABLE_EAVES, GABLE_VERGE = 5.0, 0.25, 0.30   # m: how far a gable's roof runs back, how far it overhangs the sides and the front
+
+
+def add_gable(m: Mesh, gable, eave, ground, hsh, zfun=None):
+    """A gable to the street on a timber-framed house (houses.py): a triangle of wall standing on the eave of the front,
+    its peak `rise` over it, and its two slopes of roof running GABLE_DEPTH back into the roof behind. The triangle
+    is a front like the wall under it (the viewer draws the timbers on it by the house's entry); the slopes are roof."""
+    (cx, cy), (nx, ny), hw, rise = gable
+    n, t = np.array([nx, ny]), np.array([-ny, nx])        # outward, and along the wall as add_building runs it
+    c = np.array([cx, cy])
+    gr = ground
+    if zfun is not None:                                   # the front's ground, as add_building takes it (the median 1 m out)
+        z = float(zfun(*(c + n))) + KERB
+        gr = z if abs(z - ground) < FOOT_LIMIT else ground
+    hq = float(np.floor((eave - gr) * 8) / 8)
+    colw = (CLASS_WALL + 8 * _era(hsh), hsh[0], hsh[1], 255)
+    colr = (CLASS_ROOF + 8 * _era(hsh), hsh[0], hsh[1], 255)
+    a, b, top = c - t * hw, c + t * hw, eave + rise
+    m.add([(*a, eave), (*b, eave), (*c, top)], (nx, ny, 0), colw, [(0.0, eave - gr), (2 * hw, eave - gr), (hw, top - gr)], (2 * hw, hq), [0, 1, 2])
+    back = c - n * GABLE_DEPTH
+    m.add([(*(b - n * GABLE_DEPTH), eave), (*(a - n * GABLE_DEPTH), eave), (*back, top)], (-nx, -ny, 0), (*colw[:3], BLIND),
+          [(0.0, eave - gr), (2 * hw, eave - gr), (hw, top - gr)], (2 * hw, hq), [0, 1, 2])
+    drop = rise / hw * GABLE_EAVES
+    for side in (-1.0, 1.0):
+        e = c + side * t * (hw + GABLE_EAVES)
+        quad = [np.array([*(e + n * GABLE_VERGE), eave - drop]), np.array([*(c + n * GABLE_VERGE), top]),
+                np.array([*(back), top]), np.array([*(e - n * GABLE_DEPTH), eave - drop])]
+        nrm = np.cross(quad[1] - quad[0], quad[2] - quad[0])
+        nrm = nrm / np.linalg.norm(nrm)
+        if nrm[2] < 0:
+            quad, nrm = quad[::-1], -nrm
+        m.add(quad, tuple(nrm), colr, [q[:2] for q in quad], (0, 0), [0, 1, 2, 0, 2, 3])
+
+
 def _icosphere():
     """Unit sphere, one subdivision of an icosahedron: 42 vertices, 80 triangles."""
     t = (1 + 5 ** 0.5) / 2
@@ -2122,8 +2180,8 @@ MADE_FROM = SIDES / "_made_from.json"
 # here means the fingerprint does not know of it, and every cell is made again until it does)
 COVERED = {"alone", "arc", "arc_at", "arc_pois", "area", "b", "bands", "bank_faces", "bank_low", "bank_near", "bank_parapets", "bank_shore",
            "bank_under", "bank_walls", "boat_rows", "book_rows", "brick_share", "cells", "covers", "cut", "deck_at", "entrances", "era_of", "fu",
-           "gates", "ground", "hand_doors", "levelled", "levels", "life", "lit_at", "marks", "ox", "oy", "park_at", "park_rows", "pavement",
-           "pitches", "plain_road", "play_rows", "pois", "profiles", "quays", "rail_faces", "rail_fences", "rail_mouths", "rail_near",
+           "gables", "gates", "ground", "hand_doors", "levelled", "levels", "life", "lit_at", "marks", "ox", "oy", "park_at", "park_rows", "pavement",
+           "passage_clear", "pitches", "plain_road", "play_rows", "pois", "profiles", "quays", "rail_faces", "rail_fences", "rail_mouths", "rail_near",
            "rail_parapets", "rail_piers", "rail_platforms", "rail_tracks", "rail_walls", "read_fronts", "roadway", "rows", "sh", "shape",
            "span_wet", "spans", "spread", "spread_low", "stair_at", "stair_shapes", "stair_z", "stock", "stood", "stretches", "tables", "tr",
            "tracks", "z0", "zbank", "zbed", "zfun", "zlow", "zmax", "zone", "zrim", "zstreet",
@@ -2227,7 +2285,14 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
                  "geometry": Polygon(g.exterior, [r for r in g.interiors if Polygon(r).area > COURT_MIN])} for k, g in enumerate(pieces)]
         marks[rows[0]["bid"]] = lm
         b = pd.concat([b[~gone], gpd.GeoDataFrame(rows, geometry="geometry", crs=b.crs)], ignore_index=True)
-    cut = passages()
+    cut, gate_cuts = passages()
+    # the vault of a passage cut for an open gate is as high as the gate's head springs (doors.py: open_gates); elsewhere PASSAGE_CLEARANCE
+    passage_clear = {}
+    for p_, c_ in gate_cuts:
+        for bid_ in b.bid[b.intersects(p_)]:
+            passage_clear[bid_] = min(c_, passage_clear.get(bid_, c_))
+    # the gables of the timber houses that have one to the street (houses.py): a triangle of wall on the eave
+    gables = houses.gables(list(b.geometry), list(b.bid), (ox, oy))
     profiles = roofs.load()
     blk = roofs.blocks(b)
     shape = (blk.buffer(-roofs.D1, join_style="mitre", mitre_limit=2.0), blk.buffer(-roofs.D2, join_style="mitre", mitre_limit=2.0), blk.boundary,
@@ -2917,13 +2982,15 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
                     landmarks.add(m, marks[r.bid], g, low, CLASS_WALL, CLASS_ROOF, _triangulate, _runs, hs[:2])
                 continue
             prof = [g + v for v in profiles[r.bid]] if r.bid in profiles else None
+            for gb in gables.get(r.bid, ()):
+                add_gable(m, gb, prof[0] if prof else g + r.height, g, hs, zfun)
             if not r.geometry.intersects(cut):
                 add_building(m, r.geometry, low, g, g + r.height, hs, prof=prof, shape=shape, pois=placed(r.bid), zfun=zfun, doors=hand_doors.get(r.bid, ()))
                 continue
             # a passage runs through: the building stands either side of it and bridges it above head height
             for p in _polys(r.geometry.difference(cut)):
                 add_building(m, p, low, g, g + r.height, hs, prof=prof, shape=shape, pois=placed(r.bid), zfun=zfun, doors=hand_doors.get(r.bid, ()))
-            clear = float(zs.max()) + PASSAGE_CLEARANCE
+            clear = float(zs.max()) + passage_clear.get(r.bid, PASSAGE_CLEARANCE)
             if (prof[0] if prof else g + r.height) > clear + 0.5:
                 for p in _polys(r.geometry.intersection(cut)):
                     add_building(m, p, clear, g, g + r.height, hs, soffit=True, prof=prof, shape=shape)
@@ -3202,7 +3269,7 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         for r in sel.itertuples():
             d("building", r.bid, r.geometry, float(r.ground_z), float(r.height), era_of.get(r.bid, 0), profiles.get(r.bid), levels.get(r.bid),
               read_fronts.get(r.bid), hand_doors.get(r.bid, ()), places(pois[r.bid]) if r.bid in pois else None,
-              marks.get(r.bid), r.bid in spread, bool(CHURCH) and r.bid == church.BID)
+              marks.get(r.bid), r.bid in spread, bool(CHURCH) and r.bid == church.BID, passage_clear.get(r.bid), gables.get(r.bid, ()))
             if CHURCH and r.bid == church.BID:
                 d("church", sorted(cells))
             bx = r.geometry.bounds

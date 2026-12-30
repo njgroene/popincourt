@@ -407,8 +407,13 @@ def steps() -> list[dict]:
 
     def doors():
         s = _json(OUT / "doors_stats.json")
-        return (f"{s['set']} street door(s) drawn by hand set into their walls, of {s['here']} that config/doors.yaml lists in the area"
-                if s["here"] else "no door of config/doors.yaml lies in the area"), OK, ""
+        made = (f"{s['set']} street door(s) drawn by hand set into their walls, of {s['here']} that config/doors.yaml lists in the area"
+                if s["here"] else "no door of config/doors.yaml lies in the area")
+        if s.get("open"):
+            made += f" ({s['open']} gate(s) standing open onto a passage cut through)"
+        if s.get("houses") or s.get("entresols"):
+            made += f"; from config/houses.yaml {s.get('houses', 0)} timber-framed front(s) and {s.get('entresols', 0)} entresol row(s)"
+        return made, OK, ""
 
     def shade():
         s = _json(OUT / "shade.json")

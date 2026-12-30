@@ -300,6 +300,18 @@ AREA=<name> uv run python -m pipeline.doors      # each door, where it was set, 
 Then look at each from the street (`node scripts/shot.mjs`, some 8 m before the wall): it must stand in a
 wall and not across a corner, clear of a shop window, and at the house the entry names.
 
+The same file holds the gates that stand open onto a passage (`open: true`, with the OpenStreetMap `ways` of
+the passage): the export cuts those ways through the buildings, the gate stands where its way meets the
+front, and its leaves are drawn folded back inside the mouth. Only a passage that is public is cut; a gate onto
+one marked private (passage Sainte-Avoie) is drawn shut, and a passage whose gate nobody photographed has no
+entry. Check each on foot: the walker must go through, and the frame must stand round the mouth.
+
+`config/houses.yaml` is the same kind of hand list for whole fronts: the few timber-framed houses (rue
+François-Miron, rue Volta, rue des Barres), drawn over the rule's ground floor, with their gable stood on the
+roof by the export; and an entresol seen on a row of old fronts, which overrides the rule's lot (every front
+before 1850 that is high enough has one chance in four of one, and keeps it only where its floors leave room). A house with no photograph has no entry.
+The `doors` step sets both, and names those whose wall was not found.
+
 ### 6. Read the report, and pass it on
 
 ```

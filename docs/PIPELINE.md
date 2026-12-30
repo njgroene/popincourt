@@ -399,7 +399,7 @@ viewer's frame is metres east and north of the origin.
 | `busyness` | Paris open data: the permanent traffic sensors (`comptages-routiers-permanents`, their stretches from `referentiel-comptages-routiers`) and the bicycle counters (`comptage-velo-donnees-compteurs`), the last eight weeks inside the area's box | `busyness.json`: for each counted stretch of street its line and its usual week (cars an hour for each of the 168 hours, Monday first, by the clock in Paris); the same for each bicycle counter; and the area's two mean weeks, 1.0 at the busiest hour | counted: the flows, hour by hour. By rule: an hour is the mean of that hour over the weeks; an hour never counted takes the same hour of the other days. Not counted at all: people on foot (the City publishes no count of them), and any street without a sensor, which is most side streets. It is a usual week, a day old at best, not the street as it is this minute |
 | `life` | OSM (streets with their direction and lanes, pavements and crossings as mapped, bus stops with the numbers of their lines), the shipped collision, `busyness.json`, seat positions, church models and mapped bell towers | `life/*.glb` and `models.json`: the walkers (four poses of a stride and one standing), cars, vans, cyclists, a bus; `life/net.json`: the lanes (one to the right of the axis each way, stopping short of each crossing), the pavement paths, the lines and stops of the buses, the area's usual week. Seated figures, the chairs and benches in `life/seats.json` from the export, and the ringing points and pitches in `life/bells.json` (see above) | surveyed: where the streets and pavements run, which way a street goes, where the stops are, how busy a counted street is. By rule: a street no sensor counts takes a flow by its class; a bus line is the streets between the stops that carry its number, joined the short way, not its real course; people on foot follow a curve of the day, since nobody counts them; the viewer keeps the traffic within 300 m of the walker and the people on foot within 85 m, several times busier than the counts (which give a boulevard one car every quarter of a minute) and half as fast again as the town's limit, so that a street is never dead and a car still passes someone running; nothing obeys a traffic light, a car gives way to the walker and to anyone on a crossing. Two vehicles whose paths over a crossing come within about 3 m of each other take it in turn (after 4 s of waiting the one that waited goes next); nobody goes on to a crossing without room on the lane beyond it; a lane shorter than a car is part of the crossing, never stood on; a vehicle that has stood 10 s in a tangle out of the walker's sight is taken away. A car that reaches a dead end or the area's edge is taken away there. No trains yet |
 | `quarters` | Paris open data (`quartier_paris`) | The quarters lying inside the area, each with an outline and a starting point | outline surveyed; start by rule (pavement nearest the métro station closest to the middle) |
-| `doors` (after the export, which has already kept the shops clear of them) | `config/doors.yaml` (a hand file), the shipped collision | `doors.json`: each street door the hand file lists, set into its wall: the middle of its threshold, the way the wall faces, and what it is made of in the words the drawing has (its head, its surround, its paint, its leaves, what fills the head, what goes with it). Its place is the side of a building footprint nearest the City's address plaque that faces the way the entry says, within 16 m, with the door moved along it until it stands clear of the wall's ends. A door whose wall is not found is left out and named in the report | the address and the way the wall faces are looked up by hand; **what the door looks like was read off photographs by whoever wrote the entry, and is drawn, not surveyed**: its place along the wall is right to a few metres, its sizes are estimates |
+| `doors` (after the export, which has already kept the shops clear of them, cut the passages of the gates that stand open and stood the gables of the timber houses) | `config/doors.yaml` and `config/houses.yaml` (hand files), the shipped collision, OpenStreetMap (the ways of a gate that stands open) | `doors.json`: each street door the hand file lists, set into its wall: the middle of its threshold, the way the wall faces, and what it is made of in the words the drawing has (its head, its surround, its paint, its leaves, what fills the head, what goes with it). Its place is the side of a building footprint nearest the City's address plaque that faces the way the entry says, within 16 m, with the door moved along it until it stands clear of the wall's ends; a gate that stands open (`open: true`) stands where its passage's way crosses the line of the front. With them, `kind: "house"`, the timber-framed fronts and the entresol rows of `config/houses.yaml`, each on the wall facing its way, moved along it until its width fits. A door or a house whose wall is not found is left out and named in the report | the address and the way the wall faces are looked up by hand; **what the door looks like was read off photographs by whoever wrote the entry, and is drawn, not surveyed**: its place along the wall is right to a few metres, its sizes are estimates |
 | `shade` | heights, infill, roofs, landmarks, trees, ground model | `shade.png`: the height of the ground and of every roof on a 2 m grid, seen from above; `shade.json`: its place and scale, and the trees. The viewer works out the sun's shadows from it | heights as in the model; a landmark as a stack of its outlines; nothing thinner than 2.6 m |
 | `review` (last; with `audits: [reference]`) | the reference photographs, the viewer (`web/scripts/review.mjs`, which serves the source and the cells as they are on disk) | A page setting each photograph beside the viewer's picture from the same place and heading, period by period (`data/raw/.../reference/review/index.html`, never shipped); `config/areas/<name>.review.json`, the decisions | **decides nothing itself: each period waits for a person's `accepted` or `refine` with a note (`AREA=<name> python -m pipeline.review --accept 2`, `--refine 2 "..."`; asked at a terminal). The step is "to look at" until every period is accepted. A decision is kept with the stamp of the pictures it was made on: each picture's stamp is that of the rules (`look.ts`), the photograph, and what the viewer loads round the camera (every cell within its load radius, mesh and side file, and there the shade picture, the heightfield, the decks, the hand-drawn doors, the markets; the lettering). A decision lapses when one of its pictures' stamps changes, and only the pictures whose stamp changed are taken again: a change of `look.ts` opens every period, a gate moved opens only the periods with a picture near it. What moves by itself (the street life, the clock) and the viewer's other source are not in the stamp, as before** |
 
@@ -577,9 +577,57 @@ route in the built viewer and prints the height the walker stood at on each leg.
   (no reveal, no carving: a mask, a relief or a coat of arms is a plain keystone or a plain cartouche, and
   nothing is lettered); it is one of the drawing's shapes at about the real size and in the real paint, not a
   portrait; a terrace the register gives that stretch of pavement still stands before it; the ground floor is
-  3.7 m high on every front, so a door by rule stops under that, a hand door of 4 to 5 m rises through the
-  band over it, and the low storey many old houses have between the two (the entresol) is not drawn; and the
-  doors of a building that has a hand model are that model's, not this file's.
+  3.7 m high on every front, so a door by rule stops under that and a hand door of 4 to 5 m rises through the
+  band over it; and the doors of a building that has a hand model are that model's, not this file's.
+  **Gates onto passages**: an entry with `open: true` is a gate that stands open onto a public passage
+  (passage de l'Ancre, passage Vendôme, passage Molière, passage Saint-Paul, two entrances of the Village
+  Saint-Paul). It stands where its passage meets the front (the threshold is where its OpenStreetMap way crosses
+  the line of the wall, not the plaque), its stone and its head are drawn on the front, what of the opening
+  the cut leaves on the wall (over the vault's soffit) is the vault's shadow, and its leaves, if the photograph
+  shows them, are drawn folded back flat against the walls of the passage just inside the mouth (`gateLeaf`).
+  Its `ways` are cut through the buildings by the export as any building passage (`export.passages`), though
+  OpenStreetMap often tags them only `covered=yes` or `tunnel=yes`, which the export does not cut by itself:
+  as wide as the gate's opening, with the soffit 0.2 m under where its head springs (never under 2.4 m), and
+  run on past the mouth the gate stands at (past every end with `through: true`). A way OpenStreetMap closes to
+  the public (`access=private` or `no`) is never cut: such a gate is an ordinary hand door, drawn shut as it was
+  seen (passage Sainte-Avoie: a grille, `leaves: grille`, the vault dark behind it, `over: open`). Two new words:
+  `leaves: none` (an opening with no leaves to be seen) and `over: open` (nothing in the head: the vault). What
+  was given up: the cut is a straight corridor of one width with a flat soffit; a vault's curve, a column in the
+  opening (rue de Turbigo), steps under the vault (passage Vendôme) and the lettering over the gates are not
+  drawn; a gate nobody photographed (the impasse des Arbalétriers' street gate, the Village Saint-Paul's other
+  passages, the street side of 187 rue du Temple) has no entry and its mouth stays a bare opening.
+- **Timber-framed houses.** `config/houses.yaml` (`timber:`) names the houses whose timber frame shows to the
+  street (11 and 13 rue François-Miron, with no. 13's flank on rue Cloche-Perce; 3 rue Volta; 12 rue des
+  Barres on rue du Grenier-sur-l'Eau), each in the words the drawing has: its width, the stone or shop storey
+  under the timber, the storeys of timber and the windows to a storey, the pattern (close studs and rails with
+  St Andrew's crosses under the windows, long braces across the piers, studs only, or crosses with great X
+  braces), the washes of the timber and of the infill, the jetty, a gable to the street, and what the wall shows
+  over the timber where the block is taller than the house (render, or a steep slate roof with a dormer to each
+  bay). The `doors` step sets each on its wall (the plaque or the middle of its front, the wall facing its way,
+  moved along it until its width fits) and writes it into `doors.json` with `kind: "house"`; the viewer draws
+  the four nearest over the front of the rule (`houseFront` in `web/src/look.ts`): the rule's ground floor,
+  shops and all, stays under the timber's beam. A gable to the street is geometry: the export stands a triangle
+  of wall on the eave of the front, its peak `gable` metres over it, with two slopes of roof running 5 m back
+  into the roof behind (`add_gable`), and the triangle carries the timbers like the wall under it. What was given
+  up: a jetty is the shadow under the beam, not a step in the wall (half a metre of relief, storey by storey,
+  would cut the walls and the collision outline for what the shadow already says); the timbers are a pattern
+  drawn to the house's numbers, not each post where it stands; a house's own roof lower than its block is
+  painted on the block's wall; the court front of 4 rue Elzévir is not in a street and has no entry.
+- **The entresol.** On a front before 1850 a low storey often stands between the shop and the first floor. The
+  rule gives one to about one front in four of that period over 11.5 m high (by lot from the building's hash,
+  so every wall of a building agrees), 1.55 to 1.85 m high, where the floors over it stay 2.55 m high or more:
+  IGN's count of levels is taken to include it, and a front whose count leaves no room keeps none. It reads
+  three ways, by lot: a small window of small panes with a low guard in a shallow round-headed recess over each
+  bay, as along the row of 2-14 rue François-Miron; a glazed half-round under a stone archivolt over each bay,
+  as over the shop of 133 rue Saint-Antoine; or a full low storey of square windows over banded stone, as at the
+  corner of the rue du Pont-Louis-Philippe. The ground floor keeps its 3.7 m (the shops' fascias, signs and
+  blinds are built to it); the floors over it move up. A window of the entresol that a hand door's frame would
+  meet is left out whole, as on the floors above. `config/houses.yaml` (`entresol:`) can say by hand how a row
+  reads, or that it has none, on the wall the entry stands on; it is honoured only on a front the rule draws as
+  old (before 1915) and where the floors over it keep their 2.55 m. The two entries there do not show today:
+  IGN dates the row of 2-14 rue François-Miron after 2000, so it is drawn as a front of that period, and at 133
+  rue Saint-Antoine IGN's count of levels leaves no room. The great blind arch over two bays and two levels (42
+  rue François-Miron) and the coach door whose head lights the room over the passage are not among the three.
 - **Floors.** Where a building has a period, the high half of its second hash byte (the colour's blue)
   is its number of upper floors: IGN's `nombre_d_etages` (levels: the ground floor and the floors in
   the roof count) less the ground floor and the levels the roof profile makes room for (none under a

@@ -92,6 +92,9 @@ uniform float uHome;        // the share of windows lit at night: more in the ev
 uniform vec4 uDoorAt[4];    // the doors drawn by hand that stand nearest (doors.json): the middle of the threshold (x, z), the way the wall faces
 uniform vec4 uDoorS[4];     // each one's opening (gatePart's S; x = 0: none)
 uniform vec4 uDoorL[4];     // and its leaves (gatePart's L)
+uniform vec4 uHouseAt[4];   // the house fronts drawn by hand that stand nearest (doors.json, kind "house"): the middle of the front (x, z), the way it faces
+uniform vec4 uHouseS[4];    // each one's half width, ground storey, storeys of timber, eave (houseFront's S; x = 0: none)
+uniform vec4 uHouseL[4];    // and its washes, pattern, windows, jetty and gable (houseFront's L); an entresol entry has L.y = 10 + how it reads
 varying float vShop;
 varying vec3 vWorld;
 varying vec3 vNormalW;
@@ -747,12 +750,15 @@ ${tradeShader}
 // pavement. S: half the width of the opening, its height at the crown, its head (0 a flat lintel, 1 a segment,
 // 2 a round arch), its surround (0 a plain band, 1 channelled stone with a keystone, 2 a band under a cornice,
 // 3 a cornice and a low pediment). L: the paint (gatePaint), the leaves (0 plain fields, 1 fields under nail
-// heads, 2 fan grilles low in the leaves, 3 tall fields with round heads, 4 planks on strap hinges), what fills
-// the head (0 the leaves go up into it, 1 a wooden tympanum, 2 glass behind a square lattice, 3 glass behind an
-// iron fan), and the extras added together: 1 wheel guards of stone, 2 iron hoops in their place, 4 a knocker,
-// 8 brass kick plates, 16 two round spy lights, 32 a wicket cut in the right leaf, 64 a plain cartouche over
-// the crown. An opening under 1.5 m wide has one leaf. Nothing on it is lettered, and a carved figure is a plain
+// heads, 2 fan grilles low in the leaves, 3 tall fields with round heads, 4 planks on strap hinges, 5 an iron
+// grille with the vault seen through it, 6 none: the vault), what fills the head (0 the leaves go up into it,
+// 1 a wooden tympanum, 2 glass behind a square lattice, 3 glass behind an iron fan, 4 nothing: the vault), and
+// the extras added together: 1 wheel guards of stone, 2 iron hoops in their place, 4 a knocker, 8 brass kick
+// plates, 16 two round spy lights, 32 a wicket cut in the right leaf, 64 a plain cartouche over the crown,
+// 128 the gate stands open onto a passage the export cut (its leaves are drawn folded back on the passage's
+// walls, gateLeaf, and the opening is the vault's shadow). An opening under 1.5 m wide has one leaf. Nothing on it is lettered, and a carved figure is a plain
 // swelling of the stone. part: 0 not the door's, 1 its stone, 2 its leaves, 3 glass, 4 iron before glass.
+const vec3 GATE_VAULT = vec3(0.360, 0.370, 0.440);   // the shadow under a vault, seen past an open gate or through a grille
 vec3 gatePaint(float k) {
     return k < 0.5 ? vec3(0.300, 0.450, 0.380) : k < 1.5 ? vec3(0.340, 0.520, 0.370) : k < 2.5 ? vec3(0.270, 0.350, 0.560)
          : k < 3.5 ? vec3(0.300, 0.500, 0.780) : k < 4.5 ? vec3(0.560, 0.280, 0.310) : k < 5.5 ? vec3(0.740, 0.280, 0.250)
@@ -824,6 +830,7 @@ vec3 gatePart(vec2 p, vec4 S, vec4 L, float px, out float part, out float tr) {
     if (p.y > rail + 0.055) {
         vec2 c = vec2(p.x, p.y - rail);
         float r = length(c);
+        if (fill > 3.5) { part = 2.0; return GATE_VAULT; }      // nothing fills the head: the vault shows in it
         if (fill < 1.5) {                                        // a tympanum of wood: a frame, a field, the rays of a fan under a round head
             part = 2.0; col = paint * 0.96;
             if (abs(d + 0.20) < 0.018) tr = 0.40 * fine;
@@ -844,6 +851,14 @@ vec3 gatePart(vec2 p, vec4 S, vec4 L, float px, out float part, out float tr) {
     // a leaf's own coordinates: from its hanging edge (two leaves: from the middle of the door), and its width
     float lw = single ? 2.0 * hw - 0.12 : hw - 0.06;
     vec2 q = vec2(single ? p.x + hw - 0.06 : ax, p.y);
+    if (pat > 5.5) return GATE_VAULT;                            // no leaves to be seen: the vault
+    if (pat > 4.5) {                                             // a grille: upright bars with spear heads, two rails, the vault behind
+        float gt = min(top, H), bx = abs(fract(q.x / 0.13) - 0.5) * 0.13;
+        bool bar = bx < 0.016 + 0.040 * clamp((p.y - gt + 0.20) / 0.20, 0.0, 1.0) * (1.0 - clamp((p.y - gt + 0.06) / 0.10, 0.0, 1.0)) * step(gt - 0.20, p.y);
+        bool rails = abs(p.y - 0.16) < 0.030 || abs(p.y - gt + 0.30) < 0.030 || (!single && ax < 0.030) || q.x > lw - 0.03;
+        if ((bar && p.y < gt) || rails) { part = 4.0; return paint; }
+        return GATE_VAULT;
+    }
     if (!single && ax < 0.011) { tr = 0.60 * mid; return paint * 0.80; }                    // where the two leaves meet
     if (p.y < 0.035) { tr = 0.5; return paint * 0.80; }                                    // the sill
     if (gateBit(ex, 8.0) && p.y < 0.27) { tr = p.y > 0.25 ? 0.35 * mid : 0.0; return vec3(0.800, 0.700, 0.440); }   // a kick plate of brass
@@ -924,6 +939,7 @@ bool gateDraw(vec2 p, vec4 S, vec4 L, float px, inout float opening, inout vec3 
     float part, tr;
     vec3 c = gatePart(p, S, L, px, part, tr);
     if (part < 0.5) return false;
+    if (part > 1.5 && gateBit(L.w, 128.0)) { c = GATE_VAULT; part = 2.0; tr = 0.0; }   // a gate that stands open: what is left of the opening is the vault's shadow
     trim = tr; over = 0.0;
     if (part < 1.5) { opening = 0.0; deco = c; decoLean = 0.86; }
     else if (part < 2.5 || part > 3.5) { opening = 2.0; openCol = c; lean = 0.90; unlit = true; over = part > 3.5 ? 1.0 : 0.0; }
@@ -952,6 +968,183 @@ void gateRule(float era, float h1, float h2, float w, float gf, bool carriage, o
         S = vec4(0.50 + 0.07 * r1, light > 0.5 ? 3.02 : 2.52, 0.0, old && r2 < 0.3 ? 2.0 : 0.0);
         L = vec4(old ? floor(r2 * 97.0 - floor(r2 * 97.0 / 11.0) * 11.0) : (r2 < 0.4 ? 0.0 : r2 < 0.7 ? 7.0 : 2.0), old && r3 < 0.25 ? 4.0 : r3 < 0.45 ? 3.0 : 0.0, light, r3 * 3.0 - floor(r3 * 3.0) < 0.4 ? 4.0 : 0.0);
     }
+}
+
+// The entresol of an old front (main: ent, entK): p is metres from the middle of the bay and above the ground floor's
+// head, ent its height; k 1 a small window in a shallow blind arch, 2 a glazed half-round over the bay, 3 a full low
+// storey of square windows. part: 0 the wall, 1 stone or a recess, 2 glass, 3 a frame.
+vec3 entresolPart(vec2 p, float ent, float k, float ww, float w, bool inBays, vec3 wallC, vec3 glass, float px, out float part, out float tr) {
+    part = 0.0; tr = 0.0;
+    float fine = 1.0 - smoothstep(0.02, 0.07, px), ax = abs(p.x), z = p.y;
+    vec3 white = vec3(0.955, 0.955, 0.945), iron = vec3(0.300, 0.320, 0.400);
+    if (z > ent - 0.12) { tr = z > ent - 0.04 ? 0.40 : 0.20; return vec3(0.0); }   // the string course under the first floor
+    if (!inBays) return vec3(0.0);
+    if (k > 2.5) {                                               // a low storey: a square window to a bay, a low guard, banded stone
+        float hw = min(ww, 0.50), lo = 0.30, hi = ent - 0.30;
+        if (ax < hw && z > lo && z < hi) {
+            part = 2.0;
+            vec3 c = glass;
+            if (ax < 0.022 || abs(z - lo - (hi - lo) * 0.55) < 0.020) c = mix(c, white, 0.8 * fine);
+            if (z < lo + 0.26 && (abs(fract(p.x / 0.11) - 0.5) > 0.36 || z < lo + 0.035 || z > lo + 0.23)) c = mix(c, iron, 0.75 * fine);
+            return c;
+        }
+        if (ax < hw + 0.07 && z > lo - 0.08 && z <= lo) tr = 0.35;
+        else if (px < 0.10 && fract(z / 0.42) < 0.07) tr = 0.14 * (1.0 - smoothstep(0.03, 0.10, px));
+        return vec3(0.0);
+    }
+    if (k > 1.5) {                                               // a glazed half-round over the bay, under a stone archivolt
+        float R = min(w * 0.5 - 0.24, ent - 0.20), r = length(p);
+        if (r < R) {
+            part = 2.0;
+            float spoke = abs(fract(atan(z, p.x) * 7.0 / 3.14159) - 0.5) * 3.14159 / 7.0 * r;
+            if (r > R - 0.07 || r < 0.18 || (spoke < 0.018 && px < 0.08)) { part = 3.0; return mix(iron, white, 0.35); }
+            return glass;
+        }
+        if (r < R + 0.15) { part = 1.0; tr = r > R + 0.12 || r < R + 0.025 ? 0.40 * fine : 0.0; return mix(wallC, vec3(0.985, 0.970, 0.915), 0.6); }
+        return vec3(0.0);
+    }
+    // a small window of small panes, with a low guard, in a shallow round-headed recess over each bay
+    float ra = min(ww + 0.22, w * 0.5 - 0.12), rise = 0.26, sp = ent - 0.22 - rise;
+    float Rr = (ra * ra + rise * rise) / (2.0 * rise), cz = sp + rise - Rr;
+    bool inRecess = ax < ra && z > 0.10 && (z < sp || length(vec2(p.x, z - cz)) < Rr);
+    if (inRecess) {
+        float hw = min(ww - 0.04, 0.42), lo = 0.42, hi = sp - 0.02;
+        if (ax < hw && z > lo && z < hi) {
+            part = 2.0;
+            vec3 c = glass;
+            vec2 g = abs(fract(vec2(p.x + hw, z - lo) / vec2(hw * 0.5, (hi - lo) / 3.0)) - 0.5);
+            if (g.x > 0.44 || g.y > 0.45) c = mix(c, white, 0.75 * fine);
+            if (z < lo + 0.22 && (abs(fract(p.x / 0.11) - 0.5) > 0.36 || z > lo + 0.19)) c = mix(c, iron, 0.75 * fine);
+            return c;
+        }
+        part = 1.0;
+        bool rim = ax > ra - 0.04 || z < 0.14 || (z > sp && length(vec2(p.x, z - cz)) > Rr - 0.04);
+        tr = rim ? 0.38 * fine : 0.0;
+        return wallC * vec3(0.880, 0.890, 0.940);                // the recess, in its own shade
+    }
+    return vec3(0.0);
+}
+
+// A leaf of a gate that stands open (config/doors.yaml, open: true), folded back flat against a wall of its passage:
+// q is metres from its hinge, at the mouth, and above the ground; lw its width, lh its height. The same paint and
+// fields as gatePart draws on a shut leaf, or planks.
+vec3 gateLeaf(vec2 q, float lw, float lh, vec4 L, float px, out float tr) {
+    float fine = 1.0 - smoothstep(0.02, 0.07, px);
+    vec3 paint = gatePaint(L.x);
+    tr = 0.0;
+    if (q.x < 0.035 || q.x > lw - 0.035 || q.y > lh - 0.045 || q.y < 0.035) { tr = 0.50; return paint * 0.82; }   // its edges
+    if (L.y > 3.5) {                                             // planks
+        if (abs(fract(q.x / 0.17) - 0.5) > 0.45) tr = 0.32 * fine;
+        return paint;
+    }
+    float x0 = 0.12, x1 = lw - 0.10, tall = lh - 0.14;
+    bool three = tall > 2.75;
+    float t1 = three ? tall - 0.66 : tall;
+    float f = max(gateField(q, vec2(x0, 0.12), vec2(x1, 0.62)), gateField(q, vec2(x0, 0.76), vec2(x1, t1)));
+    if (three) f = max(f, gateField(q, vec2(x0, tall - 0.52), vec2(x1, tall)));
+    if (f > 0.0) { if (f < 0.022) tr = 0.42 * fine; return paint * 1.05; }
+    return paint;
+}
+
+// A timber-framed house front drawn by hand (config/houses.yaml, pipeline/houses.py). p: metres along the front from
+// its middle, and above its ground. S: half its width, the height of the stone or shop storey under the timber, the
+// storeys of timber, where the timber stops (0: at the top of the wall). L: the washes (timber + 4 infill), the
+// pattern (0 St Andrew's crosses under the windows, 1 long braces in the piers, 2 studs only, 3 crosses and great
+// crossed braces), the windows to a storey, and jetty (dm) + 10 gable (dm) + 1000 what is over the timber (0 nothing,
+// 1 render, 2 a slate roof with dormers). H: the wall's height here; over it is the gable, where the house has one.
+// part: 0 not the house's (the rule's ground floor stays), 1 timber or infill, 2 glass, 3 a frame.
+vec3 houseTimber(float k) { return k < 0.5 ? vec3(0.420, 0.320, 0.250) : k < 1.5 ? vec3(0.480, 0.410, 0.350) : k < 2.5 ? vec3(0.340, 0.320, 0.310) : vec3(0.540, 0.390, 0.250); }
+vec3 houseInfill(float k) { return k < 0.5 ? vec3(0.935, 0.870, 0.740) : k < 1.5 ? vec3(0.955, 0.920, 0.820) : k < 2.5 ? vec3(0.905, 0.890, 0.840) : vec3(0.965, 0.955, 0.925); }
+float segDist(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)); }
+vec3 houseFront(vec2 p, vec4 S, vec4 L, float H, float px, out float part, out float tr) {
+    float hw = S.x, gnd = S.y, ns = max(S.z, 1.0), eave = S.w > 0.5 ? min(S.w, H) : H;
+    float tk = mod(L.x, 4.0), ik = floor(L.x / 4.0), pat = L.y, nwin = max(L.z, 1.0);
+    bool panels = pat > 3.5;                                     // long braces across wide plain panels, no studs: drawn as the braced front without them
+    if (panels) pat = 1.0;
+    float jet = mod(L.w, 10.0) * 0.1, gable = mod(floor(L.w / 10.0), 100.0) * 0.1, over = floor(L.w / 1000.0);
+    vec3 timber = houseTimber(tk), infill = houseInfill(ik), frameC = vec3(0.420, 0.270, 0.220);
+    float fine = 1.0 - smoothstep(0.03, 0.10, px);              // far off the studs melt into the infill's tone
+    vec3 far = mix(infill, timber, 0.22);
+    vec3 wash = mix(far, infill, fine);
+    vec3 thin = mix(far, timber, fine);
+    part = 1.0; tr = 0.0;
+    float x = p.x + hw;                                          // from the house's left end
+    float bw = 2.0 * hw / nwin, bi = clamp(floor(x / bw), 0.0, nwin - 1.0), bx = x - (bi + 0.5) * bw;
+    float wwh = min(0.48, bw * 0.29);
+    float edge = min(fract(x / bw), 1.0 - fract(x / bw)) * bw;   // to the nearest post between two bays
+    // under the beam: the ground floor is the rule's; a jetty throws its shadow on the head of it
+    if (p.y < gnd - 0.12) {
+        if (jet > 0.04 && p.y > gnd - 0.12 - 0.45 * jet) return vec3(0.700, 0.705, 0.790);
+        part = 0.0; return vec3(0.0);
+    }
+    if (p.y < gnd + 0.26) {                                      // the heavy beam the timber stands on
+        tr = p.y > gnd + 0.20 || p.y < gnd - 0.08 ? 0.45 : 0.0;
+        return timber * (jet > 0.04 ? 0.88 : 0.95);
+    }
+    if (p.y < eave) {
+        float sh = (eave - gnd) / ns, k = min(floor((p.y - gnd) / sh), ns - 1.0), y = p.y - gnd - k * sh;
+        float ws = 0.80, wh = max(ws + 0.80, sh - 0.30);
+        bool winHere = abs(bx) < wwh && y > ws && y < wh;
+        if (winHere) {                                           // a window of small panes in a dark frame
+            if (abs(bx) > wwh - 0.06 || y < ws + 0.06 || y > wh - 0.06) { part = 3.0; return frameC; }
+            vec2 g = abs(fract(vec2(bx + wwh, y - ws) / vec2(0.22, 0.26)) - 0.5);
+            if ((abs(bx) < 0.025 || abs(y - ws - (wh - ws) * 0.62) < 0.025) || ((g.x > 0.44 || g.y > 0.44) && px < 0.05)) { part = 3.0; return mix(frameC, vec3(0.86, 0.85, 0.80), 0.25); }
+            part = 2.0; return vec3(0.600, 0.660, 0.740);
+        }
+        if (y < 0.18 || x < 0.16 || x > 2.0 * hw - 0.16) { if (y < 0.03) tr = 0.35; return timber; }   // the storey's sill beam, the corner posts
+        if (edge < 0.08) return timber;                          // a post between two bays
+        if (abs(y - ws + 0.05) < 0.06 || (abs(y - wh - 0.05) < 0.06 && (pat < 0.5 || pat > 1.5))) return thin;   // the rails at sill and head (braced fronts: at the sill only)
+        bool under = abs(bx) < wwh + 0.10 && y < ws - 0.11;
+        if (under && (pat < 0.5 || pat > 2.5)) {                 // a St Andrew's cross under the window
+            vec2 a = vec2(-wwh - 0.06, 0.18), b = vec2(wwh + 0.06, ws - 0.11);
+            if (segDist(vec2(bx, y), a, b) < 0.045 || segDist(vec2(bx, y), vec2(a.x, b.y), vec2(b.x, a.y)) < 0.045) return thin;
+            return wash;
+        }
+        // the piers between the windows: close studs, and in two patterns long braces across them
+        float pl = abs(bx) - wwh - 0.10, pw = bw * 0.5 - wwh - 0.20;   // across the pier, from the window side; its width
+        bool crossed = pw > 0.35 && !under && pat > 2.5 && pl > -0.02 && pl < pw + 0.02;
+        if (pw > 0.35 && !under && (pat > 0.5 && pat < 1.5 || pat > 2.5)) {
+            vec2 q = vec2(pl, y);
+            if (pat < 1.5 ? segDist(q, vec2(pw, 0.18), vec2(0.0, sh)) < 0.055
+                          : (segDist(q, vec2(pw, 0.18), vec2(0.0, sh)) < 0.055 || segDist(q, vec2(0.0, 0.18), vec2(pw, sh)) < 0.055)) return thin;
+        }
+        if (crossed) return wash;                                // a pier crossed by great braces has no studs
+        if (panels) return wash;
+        float sp = pat > 0.5 && pat < 1.5 ? 0.40 : pat > 2.5 ? 0.62 : 0.48;   // studs: close and thin on a braced front, wider where saltires cross it
+        if (abs(fract(x / sp) - 0.5) * sp < (pat > 0.5 && pat < 1.5 ? 0.032 : 0.040)) return thin;
+        return wash;
+    }
+    if (p.y < H) {                                               // over the timber, where the block is taller than the house
+        if (over < 0.5) { part = 0.0; return vec3(0.0); }
+        float y = p.y - eave;
+        if (over > 1.5 && y < 4.5) {                             // a steep slate roof, and a dormer to each bay
+            vec3 slate = vec3(0.560, 0.600, 0.670);
+            if (abs(bx) < 0.62 && y > 0.70 && y < 2.40 + 0.50 * (1.0 - abs(bx) / 0.62)) {
+                if (y > 2.40) { if (y > 2.34 + 0.50 * (1.0 - abs(bx) / 0.62)) tr = 0.45; return slate * 0.86; }
+                if (abs(bx) < 0.40 && y > 0.95 && y < 2.20) { part = 2.0; if (abs(bx) < 0.025 || abs(y - 1.75) < 0.025) part = 3.0; return part > 2.5 ? vec3(0.90, 0.89, 0.85) : vec3(0.600, 0.660, 0.740); }
+                part = 3.0; return vec3(0.935, 0.925, 0.890);
+            }
+            if (y < 0.10) tr = 0.40;
+            if (px < 0.05 && fract(y / 0.20) < 0.10) tr = max(tr, 0.15);
+            return slate;
+        }
+        return vec3(0.940, 0.920, 0.870);                        // render
+    }
+    // the gable: a window, a collar, the posts, the verge boards; curved braces under the peak of the third pattern
+    float gy = p.y - H;
+    if (gable < 0.05) { part = 0.0; return vec3(0.0); }
+    if (segDist(vec2(abs(p.x), gy), vec2(hw, 0.0), vec2(0.0, gable)) < 0.20) return timber;
+    if (gy < 0.14) return timber;
+    float wt = 0.30 + min(1.30, gable * 0.42);
+    if (abs(p.x) < 0.44 && gy > 0.30 && gy < wt) {
+        if (abs(p.x) > 0.38 || gy < 0.36 || gy > wt - 0.06 || abs(p.x) < 0.022) { part = 3.0; return frameC; }
+        part = 2.0; return vec3(0.600, 0.660, 0.740);
+    }
+    if (abs(gy - wt - 0.08) < 0.07) return timber;               // the collar
+    if (pat > 2.5 && gy > wt + 0.15 && abs(length(vec2(p.x, gy - wt - 0.15)) - hw * 0.45) < 0.06) return thin;
+    if (abs(p.x) < 0.07 && gy > wt) return timber;               // the king post
+    if (abs(fract(p.x / 0.48) - 0.5) * 0.48 < 0.040) return thin;
+    return wash;
 }
 
 void main(void) {
@@ -1067,12 +1260,41 @@ void main(void) {
             float ww = era < 0.5 ? min(1.25, w * 0.48) * 0.5 : era < 1.5 ? min(0.50, w * 0.27) : era < 3.5 ? min(0.60, w * 0.25) : era < 4.5 ? min(0.58, w * 0.24)
                      : era < 5.5 ? min(1.05, w * 0.36) : era < 6.5 ? w * 0.5 - 0.10 : era < 7.5 ? min(0.70, w * 0.26) : 0.60;
             float pxu = fwidth(u), pxv = fwidth(v);                // how much of the wall a pixel covers: fine lines fade with it
+            // The entresol: a low storey between the shop and the first floor, on some fronts before 1850 (one in four, by
+            // lot, the same on every wall of the building), where the wall is tall enough to keep its upper floors 2.55 m
+            // high or more over it. It reads as a small window in a shallow blind arch over each bay (1), a glazed
+            // half-round over each shop (2), or a full low storey of square windows (3). The ground floor keeps its
+            // height (the shops' fascias and blinds are built to it); the floors over it move up. A row whose entresol
+            // was seen says so by hand (config/houses.yaml, entresol: on the wall the entry stands on, a front the rule
+            // draws as old), and that overrides the lot.
+            float ent = 0.0, entK = 0.0;
+            if (era > 0.5 && era < 1.5 && H > 11.5 && nb >= 2.0 && gf > 3.5) {
+                float re = fract(sin(h1 * 3.731 + h2 * 17.37) * 9137.531);
+                if (re < 0.26) { ent = 1.55 + 0.30 * fract(re * 23.17); entK = re < 0.11 ? 3.0 : re < 0.20 ? 1.0 : 2.0; }
+            }
+            for (int hn = 0; hn < 4; hn++) {
+                vec4 hS = uHouseS[hn], hA = uHouseAt[hn], hL = uHouseL[hn];
+                if (hS.x <= 0.0 || hL.y < 9.5 || dot(n.xz, hA.zw) < 0.75) continue;
+                vec2 rel = vWorld.xz - hA.xy;
+                if (abs(dot(rel, hA.zw)) > 3.0) continue;
+                float along = dot(rel, vec2(-hA.w, hA.z));
+                float du = vUv0.x - (dFdx(along) * dFdx(vUv0.x) + dFdy(along) * dFdy(vUv0.x) >= 0.0 ? along : -along);   // where along this wall the entry stands
+                if (du < -0.5 || du > U + 0.5 || era < 0.5 || era > 3.5 || H < 9.0 || gf < 3.5) continue;
+                entK = hL.y - 10.0; ent = entK > 0.5 ? hS.y : 0.0;
+            }
+            if (ent > 0.0) {                                       // IGN's count of levels takes the entresol for one
+                float st2 = storeys > 0.5 ? storeys - 1.0 : 0.0;
+                float f2 = st2 > 0.5 ? (H - gf - ent - 0.25) / st2 : fh;
+                float n2 = st2 > 0.5 ? st2 : floor((H - gf - ent + 0.35) / fh);
+                if (f2 >= 2.55 && f2 < 3.90 && n2 >= 2.0) { fh = f2; nfl = n2; } else { ent = 0.0; entK = 0.0; }
+            }
+            float gu = gf + ent;                                   // where the upper floors begin
             // a door drawn by hand: this bay's opening on this floor, with its trim, shutters and rail, is left out whole
             // where it would meet the door's frame (a shop front over all of its bays), and drawn whole where not
             bool skipBay = false;
             if (handDoor && inBays) {
                 float uc = margin + (bi + 0.5) * w;
-                float fl = v > gf ? floor((v - gf) / fh) : -1.0;
+                float fl = v > gu ? floor((v - gu) / fh) : -1.0;
                 float ext = v > gf ? (era < 0.5 ? ww + 0.30 : era < 4.5 ? ww + 0.36 : w * 0.5) : (era > 5.5 ? w * 0.5 : ww + 0.10);
                 float lo = uc - ext, hi = uc + ext;
                 if (v <= gf && kind > -0.5) {
@@ -1082,7 +1304,10 @@ void main(void) {
                 // the lowest the opening reaches on this floor, with its sill, its balcony, its spandrel (as each front below draws it)
                 // and, for a front of 1850-1914, how wide it is down there and how wide the moulding high over it is
                 float low = 0.0, high = 1000.0, hext = 0.0;
-                if (v > gf) {
+                if (v > gf && v <= gu) {                          // the entresol's window, as entresolPart draws it
+                    float e2 = entK > 1.5 && entK < 2.5 ? w * 0.5 - 0.12 : ww + 0.26;
+                    low = gf + (entK > 1.5 && entK < 2.5 ? 0.0 : 0.12); lo = uc - e2; hi = uc + e2;
+                } else if (v > gu) {
                     if (era < 0.5) {
                         bool balc = nfl >= 4.0 && mod(h1, 3.0) < 2.0 && (fl == 1.0 || fl == nfl - 2.0);
                         low = balc ? 0.02 : 0.40; lo = uc - ww - (balc ? 0.30 : 0.10); hi = 2.0 * uc - lo;
@@ -1101,13 +1326,13 @@ void main(void) {
                         float e = along ? w * 0.5 : max(ww + 0.14, max(leaves ? ww + 0.015 + sw : 0.0, own ? ww + 0.25 : 0.0));
                         lo = uc - e; hi = uc + e;
                         // the main floors' moulding and its brackets, high over the window
-                        if (!nine && (fl == 1.0 || (era < 2.5 && fl == 0.0))) { high = gf + fl * fh + min(fh - 0.42, 2.62) - 0.21; hext = ww + 0.29; }
+                        if (!nine && (fl == 1.0 || (era < 2.5 && fl == 0.0))) { high = gu + fl * fh + min(fh - 0.42, 2.62) - 0.21; hext = ww + 0.29; }
                     }
                     else if (era < 5.5) low = mod(bi + floor(h2 / 16.0), 4.0) < 1.0 ? 0.0 : 0.95;
                     else if (era < 6.5) low = mod(h1, 8.0) < 4.0 ? 0.0 : 0.07;
                     else if (era < 7.5) low = mod(bi + floor(h2 / 4.0), 3.0) < 1.0 ? 0.10 : 0.90;
                     else low = 0.08;
-                    low += gf + fl * fh;
+                    low += gu + fl * fh;
                 }
                 for (int di = 0; di < 4; di++) {
                     vec2 b = hdBox[di];
@@ -1120,12 +1345,12 @@ void main(void) {
             }
             inBays = inBays && !skipBay;
             bool brick = brickFront(era, h1);
-            float rnd = fract(sin(dot(vec2(bi + h1, floor((v - gf) / fh) * 7.0 + h2), vec2(12.9898, 78.233))) * 43758.5453);
+            float rnd = fract(sin(dot(vec2(bi + h1, floor((v - gu) / fh) * 7.0 + h2), vec2(12.9898, 78.233))) * 43758.5453);
             vec3 glass = mix(vec3(0.640, 0.710, 0.800), vec3(0.720, 0.770, 0.830), rnd);   // one quiet blue-grey, barely varied
             wseed = fract(rnd * 7.31 + 0.13);
-            if (v > gf && era > 0.5) {
+            if (v > gu && era > 0.5) {
                 // ---- a front of its period
-                float fl = floor((v - gf) / fh), fv = v - gf - fl * fh;
+                float fl = floor((v - gu) / fh), fv = v - gu - fl * fh;
                 bool floorHere = inBays && fl < nfl;
                 vec3 pale = vec3(0.985, 0.970, 0.915), iron = vec3(0.300, 0.320, 0.400), white = vec3(0.955, 0.955, 0.945);
                 float hk = mod(floor(h2 / 4.0), 4.0);
@@ -1303,6 +1528,14 @@ void main(void) {
                     if (fl < nfl && fv < 0.04 && fl > 0.5 && opening < 0.5) trim = 0.14;
                     if (H - v < 0.16) trim = 0.28;
                 }
+            } else if (v > gf && ent > 0.0) {
+                // ---- the entresol
+                float pt, tt;
+                vec3 c = entresolPart(vec2(fu, v - gf), ent, entK, ww, w, inBays, eraWall(era, h1), glass, pxu, pt, tt);
+                trim = tt;
+                if (pt > 2.5) { opening = 2.0; openCol = c; unlit = true; }
+                else if (pt > 1.5) { opening = 1.0; openCol = c; }
+                else if (pt > 0.5) { deco = c; decoLean = 0.80; }
             } else if (v > gf) {
                 float fl = floor((v - gf) / fh), fv = v - gf - fl * fh;
                 bool grand = nfl >= 4.0 && mod(h1, 3.0) < 2.0;    // balconies on the second and the top-but-one floor
@@ -1565,11 +1798,46 @@ void main(void) {
                 band = vec3(0.0); spotLight = -1.0; boxLit = 0.0;
             }
         }
+        // a timber-framed house drawn by hand (config/houses.yaml) stands in this wall: over the rule's ground floor, its
+        // beam, its storeys of timber and its windows, and on the gable the export stands on its eave
+        for (int hn = 0; hn < 4; hn++) {
+            vec4 hS = uHouseS[hn], hA = uHouseAt[hn];
+            if (hS.x <= 0.0 || uHouseL[hn].y > 9.5 || dot(n.xz, hA.zw) < 0.75) continue;
+            vec2 rel = vWorld.xz - hA.xy;
+            float along = dot(rel, vec2(-hA.w, hA.z));
+            if (abs(dot(rel, hA.zw)) > 1.5 || abs(along) > hS.x) continue;
+            float hp, ht;
+            vec3 hc = houseFront(vec2(along, vUv0.y), hS, uHouseL[hn], mod(vUv1.y, 128.0), fwidth(vUv0.x), hp, ht);
+            if (hp < 0.5) continue;
+            trim = ht; band = vec3(0.0); spotLight = -1.0; boxLit = 0.0; over = 0.0; lean = -1.0;
+            if (hp < 1.5) { opening = 0.0; deco = hc; decoLean = 0.95; }
+            else if (hp < 2.5) { opening = 1.0; openCol = hc; lean = 0.80; unlit = false; }
+            else { opening = 2.0; openCol = hc; lean = 0.85; unlit = true; }
+        }
         // far away the openings sink into the wall wash rather than flicker
         float keep = 1.0 - 0.6 * smoothstep(60.0, 220.0, vDepth);
         openCol = mix(vec3(0.86, 0.85, 0.84), openCol, keep);
         trim *= 1.0 - smoothstep(40.0, 120.0, vDepth);
         if (opening > 0.5) id += 1.0;
+    }
+
+    // ---- the leaves of a gate that stands open (config/doors.yaml, open: true), folded back flat against the walls of
+    // its passage just inside the mouth. Those walls are party walls of the building the passage is cut through.
+    if (wall) {
+        for (int di = 0; di < 4; di++) {
+            vec4 dS = uDoorS[di], dAt = uDoorAt[di], dL = uDoorL[di];
+            if (dS.x <= 0.0 || !gateBit(dL.w, 128.0) || dL.y > 4.5) continue;
+            vec2 tt = vec2(-dAt.w, dAt.z), rel = vWorld.xz - dAt.xy;
+            if (abs(dot(n.xz, tt)) < 0.75) continue;
+            float depth = -dot(rel, dAt.zw), along = dot(rel, tt);
+            bool two = dS.x >= 0.75;
+            float lw = two ? dS.x - 0.04 : 2.0 * dS.x - 0.06, lh = gateSpring(dS.x, dS.y, dS.z) - 0.25;
+            if ((!two && along < 0.0) || abs(abs(along) - dS.x) > 0.25 || depth < 0.08 || depth > 0.08 + lw || vUv0.y < 0.0 || vUv0.y > lh) continue;
+            float lt;
+            vec3 lc = gateLeaf(vec2(depth - 0.08, vUv0.y), lw, lh, dL, fwidth(depth), lt);
+            if (opening < 0.5) id += 1.0;
+            opening = 2.0; openCol = lc; lean = 0.90; unlit = true; trim = lt; deco = vec3(0.0); band = vec3(0.0);
+        }
     }
 
     // ---- a church (Saint-Ambroise): its walls say what they are in the alpha, and each wall has its own
@@ -2196,8 +2464,8 @@ function createGlyphTexture(device: pc.GraphicsDevice, font: Lettering | null): 
 
 // ---------------------------------------------------------------- pass setup
 
-/** A door drawn by hand, as pipeline/doors.py sets it into its wall. */
-export interface Door { id: string; name: string; x: number; y: number; nx: number; ny: number; s: number[]; l: number[] }
+/** A door drawn by hand, as pipeline/doors.py sets it into its wall; with kind "house", a house front (pipeline/houses.py). */
+export interface Door { id: string; name: string; kind?: string; x: number; y: number; nx: number; ny: number; s: number[]; l: number[] }
 
 export class Look {
   readonly meshMaterial: pc.ShaderMaterial;
@@ -2210,18 +2478,30 @@ export class Look {
   /** Give the look the shop-sign alphabet; until then no lettering shows. */
   /** The doors drawn by hand (doors.json): the shader is told of the four that stand nearest. */
   private doors: Door[] = [];
+  private houses: Door[] = [];
   private doorsKey = '';
-  setDoors(doors: Door[]): void { this.doors = doors; this.doorsKey = '?'; }
+  private housesKey = '';
+  setDoors(doors: Door[]): void {
+    this.doors = doors.filter((d) => d.kind !== 'house');
+    this.houses = doors.filter((d) => d.kind === 'house');
+    this.doorsKey = '?'; this.housesKey = '?';
+  }
+  /** Tell the shader of the four doors and the four house fronts drawn by hand that stand nearest (x, y). */
   doorsNear(x: number, y: number): void {
-    const near = this.doors.map((d) => ({ d, r: Math.hypot(d.x - x, d.y - y) })).filter((v) => v.r < 150).sort((a, b) => a.r - b.r).slice(0, 4);
-    const key = near.map((v) => v.d.id).join(',');
-    if (key === this.doorsKey) return;
-    this.doorsKey = key;
-    const at = new Float32Array(16), s = new Float32Array(16), l = new Float32Array(16);
-    near.forEach(({ d }, i) => { at.set([d.x, -d.y, d.nx, -d.ny], i * 4); s.set(d.s, i * 4); l.set(d.l, i * 4); });
-    this.meshMaterial.setParameter('uDoorAt[0]', at);
-    this.meshMaterial.setParameter('uDoorS[0]', s);
-    this.meshMaterial.setParameter('uDoorL[0]', l);
+    // a house front or a row counts from its nearer end, a door from its middle
+    const pick = (list: Door[], wide = false) => list.map((d) => ({ d, r: Math.max(0, Math.hypot(d.x - x, d.y - y) - (wide ? d.s[0] : 0)) }))
+      .filter((v) => v.r < 150).sort((a, b) => a.r - b.r).slice(0, 4);
+    const send = (near: { d: Door }[], names: string[]) => {
+      const at = new Float32Array(16), s = new Float32Array(16), l = new Float32Array(16);
+      near.forEach(({ d }, i) => { at.set([d.x, -d.y, d.nx, -d.ny], i * 4); s.set(d.s, i * 4); l.set(d.l, i * 4); });
+      this.meshMaterial.setParameter(names[0], at);
+      this.meshMaterial.setParameter(names[1], s);
+      this.meshMaterial.setParameter(names[2], l);
+    };
+    const doors = pick(this.doors), houses = pick(this.houses, true);
+    const key = doors.map((v) => v.d.id).join(','), hkey = houses.map((v) => v.d.id).join(',');
+    if (key !== this.doorsKey) { this.doorsKey = key; send(doors, ['uDoorAt[0]', 'uDoorS[0]', 'uDoorL[0]']); }
+    if (hkey !== this.housesKey) { this.housesKey = hkey; send(houses, ['uHouseAt[0]', 'uHouseS[0]', 'uHouseL[0]']); }
   }
 
   setLettering(font: unknown): void {
@@ -2249,7 +2529,7 @@ export class Look {
     this.meshMaterial.setParameter('uHoursRows', 0);
     this.meshMaterial.setParameter('uRow0', 0);                 // each cell sets its own (world.ts)
     this.meshMaterial.setParameter('uFront', [-1, 0]);          // shopfronts by the rule
-    for (const k of ['uDoorAt[0]', 'uDoorS[0]', 'uDoorL[0]']) this.meshMaterial.setParameter(k, new Float32Array(16));   // no door by hand near
+    for (const k of ['uDoorAt[0]', 'uDoorS[0]', 'uDoorL[0]', 'uHouseAt[0]', 'uHouseS[0]', 'uHouseL[0]']) this.meshMaterial.setParameter(k, new Float32Array(16));   // no door or house front by hand near
     this.meshMaterial.update();
 
     this.quadMaterial = new pc.ShaderMaterial({
