@@ -2666,8 +2666,14 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         clear = lambda g_: g_.difference(standing.buffer(0.8)).difference(modelled.buffer(1.2))
         merged = lambda g_: shapely.normalize(shapely.union_all([ln for ln in getattr(shapely.line_merge(shapely.normalize(g_)), "geoms", [shapely.line_merge(shapely.normalize(g_))])
                                                if ln.geom_type == "LineString" and ln.length > 1.5] or [LineString()]))
-        edge = shapely.normalize(quays.boundary.difference(build_edge).difference(wet_.buffer(0.3)))
+        # (inside a region of config/quays.yaml, the water under a modelled bridge is water too: a piece's rim runs out
+        # into a lock under the bridges, and its edge there is no wall)
+        regions_ = shapely.union_all([e_["region"] for e_ in quays_hand.entries()] or [Polygon()])
+        under_ = shapely.union_all([water.shape(o) for o in water.load()]).intersection(modelled).intersection(regions_) if not regions_.is_empty else Polygon()
+        edge = shapely.normalize(quays.boundary.difference(build_edge).difference(shapely.union_all([wet_, under_]).buffer(0.3)))
         bank_faces = _where(edge, lambda x, y: fall(x, y) > FACE_FROM)
+        if not regions_.is_empty:                         # a bridge's hand model is its own abutment there: no face before it
+            bank_faces = bank_faces.difference(modelled.buffer(1.2).intersection(regions_.buffer(2.0)))
         for r in stair_rows:                              # a stairway runs between the drawn ground at its top and at its foot
             g_ = stair_shapes[r["id"]]["seg"]
             top_, foot_ = stair_shapes[r["id"]]["at"], g_[-1]["p"] + g_[-1]["u"] * (g_[-1]["len"] + 0.6)
