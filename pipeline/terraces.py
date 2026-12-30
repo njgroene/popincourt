@@ -21,11 +21,13 @@ STYLES = {
 
 
 class Designer:
-    def __init__(self, trees, shops):
+    def __init__(self, trees, shops, chairs=None):
         self.trees = shapely.STRtree(trees)
         food = shops[shops.kind.isin(["bar", "cafe", "restaurant", "japanese", "fast_food"])] if shops is not None else None
         self.places = shapely.STRtree(food.geometry.values if food is not None else [])
         self.kinds = food.kind.values if food is not None else []
+        # the chairs a front drawn by hand names for its terrace (config/shopfronts.yaml), by the place's row
+        self.chairs = [(chairs or {}).get(i) for i in food.index] if food is not None else []
         self.neighbours = {}
 
     def finish(self, o, plan):
@@ -37,14 +39,16 @@ class Designer:
                      "restaurant": ("brasserie", "banquette")}.get(kind, ("garden", "sling"))
         styles = tuple(k for k in STYLES if k != "royal")
         style = preferred[b % 2] if a % 3 == 0 else styles[b % len(styles)]
+        named = self.chairs[i] if kind and self.chairs[i] in STYLES else None
         # Avoid an immediate repeat across adjacent addresses, including different permits.
         key = (int(c.x // 12), int(c.y // 12))
         used = {s for x in range(key[0]-1, key[0]+2) for y in range(key[1]-1, key[1]+2)
                 for p, s in self.neighbours.get((x, y), ()) if c.distance(p) < 12}
         for _ in styles:
-            if style not in used:
+            if named or style not in used:
                 break
             style = styles[(styles.index(style) + 1) % len(styles)]
+        style = named or style
         self.neighbours.setdefault(key, []).append((c, style))
         units = o["units"]
         if plan == "front" and len(units) >= 2 and a % 4 == 0 and all(t @ o["u"] > .997 for _, t in units):

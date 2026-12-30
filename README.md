@@ -101,6 +101,11 @@ are looked at and never shipped.
 
 ![A blue studded coach door with brass plates on the Île Saint-Louis, drawn from the hand list](docs/stages/85_doors_hand.png)
 
+Famous brasseries and cafés have their own fronts, listed by hand in `config/shopfronts.yaml`: the
+Clown Bar's mahogany case under its raspberry awning, the Bistrot du Peintre's Art Nouveau tracery
+under its marquise and cream blinds, in plain shapes and named washes, read off photographs that are
+looked at and never shipped.
+
 ## How it is built
 
 The build pipeline is designed for a coding agent to run. You can start with one line.
@@ -184,6 +189,7 @@ The photo audits and visual review are optional.
 | `life` | Build models and routes for walkers, cyclists, cars and buses. |
 | `quarters` | Choose a starting point in each administrative quarter. |
 | `doors` | Set the street doors listed by hand into their walls. |
+| `shopfronts` | Say which famous shop fronts listed by hand were drawn in place of the rule's. |
 | `shade` | Map roofs and trees for the sun’s shadows. |
 | `review` | Show the drawn façades beside reference photos for your decision on each period. |
 

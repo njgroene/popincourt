@@ -21,7 +21,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-COUNTS = ("storeys", "fronts", "shops", "signs", "blinds", "plaques", "foot", "roof")
+COUNTS = ("storeys", "fronts", "shops", "signs", "blinds", "plaques", "foot", "roof", "hand")
 
 
 def _keep(f: Path, text: str) -> None:
@@ -112,6 +112,7 @@ def write(out: Path, interim: Path, sides: list[dict], top: dict) -> dict:
     steep = [t for t in at["steep"] if t[5]]
     _keep(interim / "shops_placed.json", json.dumps({
         **counts["shops"], **top.get("shops", {}), "signs": counts["signs"], "blinds": counts["blinds"], "plaques": counts["plaques"],
+        "hand_fronts": {k: v for k, v in counts["hand"].items() if v},  # the fronts of config/shopfronts.yaml drawn, by entry
         "blind_at": at["blind"], "plaque_at": at["plaque"],
         "fronts_on_local_ground": {**{k: int(v) for k, v in counts["foot"].items()},
                                    "sloping_on_streets": len(steep), "sloping_on_streets_followed": sum(1 for t in steep if t[4]),

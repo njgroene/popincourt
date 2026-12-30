@@ -177,7 +177,7 @@ def _box(c, u, a, b, off=(0.0, 0.0)):
     return Polygon([c - u * a / 2 - v * b / 2, c + u * a / 2 - v * b / 2, c + u * a / 2 + v * b / 2, c - u * a / 2 + v * b / 2])
 
 
-def place(items, roadway, open_ground, built, blockers, fronts, lanes=None, *, trees=(), shops=None, galleries=(), seated=()):
+def place(items, roadway, open_ground, built, blockers, fronts, lanes=None, *, trees=(), shops=None, galleries=(), seated=(), chairs=None):
     """Lay every item out on the drawn street. Returns (objects, stats); an object is a dict with a kind,
     a centre `c`, a unit direction `u`, whether it stands on the carriageway, and what it needs to be drawn."""
     shapely.prepare(roadway); shapely.prepare(open_ground); shapely.prepare(built)
@@ -188,7 +188,7 @@ def place(items, roadway, open_ground, built, blockers, fronts, lanes=None, *, t
     kerb, front = _Line(lanes.boundary), _Line(fronts)
     block = shapely.STRtree(blockers) if len(blockers) else None
     blocked = lambda g: block is not None and len(block.query(g, predicate="intersects")) > 0
-    design = terraces.Designer(trees, shops)
+    design = terraces.Designer(trees, shops, chairs)
     taken, out = _Taken(), []
     stats = {k: 0 for k in ("cars", "bicycles", "hoops", "docks", "tables", "terraces", "decks", "stalls", "parasols",
                             "bay_far_from_kerb", "place_does_not_fit", "terrace_far_from_front", "terrace_no_room")}

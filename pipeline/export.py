@@ -31,7 +31,7 @@ import shapely.ops
 from shapely.geometry import LineString, Polygon, Point as Point
 from shapely.geometry.polygon import orient
 
-from . import area as area_cfg, boats, bookstalls, bridges, doors as door_list, gather, memo, playgrounds, stairs, church, district, eras, fronts, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, parks as parks_step, infill, lettering, lidar, metro, osm, railway, roofs, shops, streetlife, terrain, test_area, trees, trades
+from . import area as area_cfg, boats, bookstalls, bridges, doors as door_list, gather, memo, playgrounds, shopfronts, stairs, church, district, eras, fronts, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, parks as parks_step, infill, lettering, lidar, metro, osm, railway, roofs, shops, streetlife, terrain, test_area, trees, trades
 from .common import CELL, OUT, ROOT, ground_altitude, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -426,6 +426,7 @@ def _lines(g):
 # and its pavement display (TIMED_OUT: not drawn while it is shut), the letters of its name (TIMED_SIGN: not
 # lit at night while it is shut).
 SHOP_CODE = {k: 184 + 6 * i for i, k in enumerate(shops.KINDS)}
+HAND_CODE = 253       # the bays of a front drawn by hand (shopfronts.py): the viewer leaves their ground floor bare, the front drawing it
 ROW_LOW, ROW_STEP, RUN_STEP = 2048, 512.0, 16.0
 TIMED_OUT, TIMED_SIGN = 7.0, 8.0
 TERRACE_REACH = 15.0  # a terrace belongs to the nearest café, bar or restaurant within this of its first table
@@ -457,7 +458,7 @@ def _knots(U, Z, tol=0.05):
         if d[k] > tol:
             keep.add(a + 1 + k); stack += [(a, a + 1 + k), (a + 1 + k, b)]
     return sorted(keep)
-SHOP_PLACED = {"placed": 0, "trade_osm": 0, "trade_bdcom": 0, "no_front": 0, "low_or_short": 0, "same_bay": 0, "at_a_door": 0, "arcade_houses": 0, "under_arcades": 0}
+SHOP_PLACED = {"placed": 0, "by_hand": 0, "trade_osm": 0, "trade_bdcom": 0, "no_front": 0, "low_or_short": 0, "same_bay": 0, "at_a_door": 0, "arcade_houses": 0, "under_arcades": 0}
 SIGN_TWO = 0.235                  # a name smaller than this on one line is set on two, at most this high
 SIGN_CAP, SIGN_MIN = 0.32, 0.17   # height of a capital on a fascia, and the least it may shrink to
 SIGN_LIGHT, SIGN_DARK, SIGN_GILT = 212, 222, 217  # COLOR_0 alpha of lettering (class 6): pale, dark and gilt letters
@@ -576,9 +577,11 @@ def _street_corner(ring, r):
     return bool(street[a] and street[p] and rid[p] != r), bool(street[b] and street[q] and rid[q] != r)
 
 
-def _shop_bays(rings, pois, hq, hsh, doors=()):
+def _shop_bays(rings, pois, hq, hsh, doors=(), hand=None):
     """{(ring, run): per-bay (alpha, segment code) or None} for the places of one building. `doors`: the doors drawn
-    by hand that stand in its walls, (x, y, half width): no shop takes a bay that one of them, with its frame, stands in."""
+    by hand that stand in its walls, (x, y, half width): no shop takes a bay that one of them, with its frame, stands in.
+    `hand`: {(x, y) of a place: its entry in config/shopfronts.yaml}: such a place takes the bays its entry asks for,
+    and its front, sign and blind are not the rule's but its own (shopfronts.draw), listed in the fifth list returned."""
     found, shut = {}, {}
     for dx, dy, half in doors:
         for ri, (v, L, off, tot, rid, front, street) in enumerate(rings):
@@ -623,8 +626,8 @@ def _shop_bays(rings, pois, hq, hsh, doors=()):
         if bay in slot:
             SHOP_PLACED["same_bay"] += 1
             continue
-        slot[bay] = (kind, name, row, trade, source)
-    out, signs, fronts, blinds = {}, [], [], []
+        slot[bay] = (kind, name, row, trade, source, (hand or {}).get((x, y)))
+    out, signs, fronts, blinds, own = {}, [], [], [], []
     for key, slot in found.items():
         ri, r = key
         i = int(np.where(rings[ri][4] == r)[0][0])
@@ -632,24 +635,38 @@ def _shop_bays(rings, pois, hq, hsh, doors=()):
         arr, bays, door = [None] * nb, sorted(slot), hsh[1] % nb
         at_start, at_end = _street_corner(rings[ri], r)
         for j, bay in enumerate(bays):
+            ent = slot[bay][5]
             side = SHOP_SIDE if w < 3.0 else 1         # on a front of wide bays a shop takes fewer of them
+            if ent:                                    # a front drawn by hand: as many bays as its entry asks, round the one it stands in
+                side = max(int(ent.get("bays", 2)), 1)
             lo = max(bay - side, 0 if j == 0 else (bays[j - 1] + bay) // 2 + 1)
             hi = min(bay + side, nb - 1 if j == len(bays) - 1 else (bay + bays[j + 1]) // 2)
-            lo, hi = (max(lo, door + 1), hi) if bay > door else (lo, min(hi, door - 1))
+            if not (ent and ent.get("over_door")):     # a front drawn by hand may say that it stands where the rule put the house's door
+                lo, hi = (max(lo, door + 1), hi) if bay > door else (lo, min(hi, door - 1))
             lo = next((k + 1 for k in range(bay - 1, lo - 1, -1) if not free(key, k, w)), lo)   # and stops short of a door drawn by hand
             hi = next((k - 1 for k in range(bay + 1, hi + 1) if not free(key, k, w)), hi)
+            if ent:                                    # of the room there is, the bays nearest its own, as evenly either side as it allows
+                want = min(max(int(ent.get("bays", 2)), 1), hi - lo + 1)
+                a_ = int(np.clip(bay - (want - 1) // 2, lo, hi - want + 1))
+                lo, hi = a_, a_ + want - 1
             n = min(hi - lo + 1, 15)
             for k in range(lo, lo + n):
-                arr[k] = (SHOP_CODE[slot[bay][0]] + (1 if at_start and lo == 0 else 2 if at_end and lo + n == nb else 0), lo + 128 * n, slot[bay][2])
+                arr[k] = ((HAND_CODE, lo + 128 * n, 0) if ent else
+                          (SHOP_CODE[slot[bay][0]] + (1 if at_start and lo == 0 else 2 if at_end and lo + n == nb else 0), lo + 128 * n, slot[bay][2]))
             SHOP_PLACED["placed"] += 1
             if slot[bay][2]:
                 fronts.append((slot[bay][2], ri, r, BAY_MARGIN + (lo + n / 2) * w))
+            if ent:
+                own.append((ri, r, BAY_MARGIN + lo * w, BAY_MARGIN + (lo + n) * w, ent, slot[bay][2], slot[bay][1] or "",
+                            (bool(at_start and lo == 0), bool(at_end and lo + n == nb))))
+                SHOP_PLACED["by_hand"] += 1
+                continue
             kind_, sh = slot[bay][0], (hsh[0] * 3 + lo * 7 + hsh[1]) % 60
             jp = kind_ == "japanese" or (kind_ in ("restaurant", "shop") and sh % 4 < 1)      # as _sign has it: those fronts hang a noren
             if not jp and kind_ in BLIND_SHARE and (hsh[0] * 7 + hsh[1] * 13 + lo * 29) % 100 < BLIND_SHARE[kind_] * 100:
                 blinds.append((ri, r, BAY_MARGIN + lo * w, BAY_MARGIN + (lo + n) * w, kind_, slot[bay][2], (hsh[0] * 5 + hsh[1] * 3 + lo * 11) % 251,
                                -1 if at_start and lo == 0 else 1 if at_end and lo + n == nb else 0, lettering.clean(slot[bay][1] or "")))
-            trade, source = slot[bay][3:]
+            trade, source = slot[bay][3:5]
             if trade:
                 SHOP_PLACED["trade_" + source] += 1
             # All three paints of each trade take pale lettering across the full width.
@@ -662,7 +679,7 @@ def _shop_bays(rings, pois, hq, hsh, doors=()):
             else:
                 signs.append((ri, r, BAY_MARGIN + s[0] * w, BAY_MARGIN + (s[0] + s[1]) * w, text, s[2], slot[bay][2]))
         out[key] = (arr, w)
-    return out, signs, fronts, blinds
+    return out, signs, fronts, blinds, own
 
 
 # Fronts under an arcade. The houses round a square with arcades are hand models, and a hand model has no fronts of its own:
@@ -725,7 +742,7 @@ def add_arcade(m: Mesh, run, pois, z0=0.0):
     g, L = run["ground"] - z0, float(np.hypot(*(run["b"] - run["a"])))
     tot = float(np.floor(L * RUN_STEP) / RUN_STEP)
     ring = (np.array([a, b]), np.array([L, L]), np.zeros(2), np.array([tot, tot]), np.zeros(2, int), np.array([True, False]), np.array([True, False]))
-    coded, signs, fronts_, _ = _shop_bays([ring], pois, lambda ri, r: ARCADE_WALL, hsh) if pois else ({}, [], [], [])
+    coded, signs, fronts_, _, _ = _shop_bays([ring], pois, lambda ri, r: ARCADE_WALL, hsh) if pois else ({}, [], [], [], [])
     d = (b - a) / L
     n = (float(d[1]), float(-d[0]))
     for row, ri, r, uc in fronts_:
@@ -1103,7 +1120,7 @@ def add_plaques(m: Mesh, rings, gof, hof, hsh):
             add_plaque(m, cb, db, nb_, gof(ri, B[0]) + PLAQUE_Z, name_b, hsh)
 
 
-def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, prof=None, shape=None, pois=None, zfun=None, doors=()):
+def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, prof=None, shape=None, pois=None, zfun=None, doors=(), hand=None):
     """Extrude a footprint from `base` to `roof`. With `soffit`, also close it underneath (a part that
     bridges a passage). With `prof` = (eave, z1, z2) the walls stop at the eave and the roof is shaped."""
     poly = orient(poly.simplify(0.05), 1.0)
@@ -1166,7 +1183,7 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, 
                         FOOT["sloping_followed"] += dev > FOOT_SLOPE
     gof = lambda ri, k: foot.get((ri, int(k)), ground)
     hof = lambda ri, k: float(np.floor((roof - gof(ri, k)) * 8) / 8)
-    coded, signs, fronts, blinds = _shop_bays(rings, pois, hof, hsh, doors) if pois and not soffit else ({}, [], [], [])
+    coded, signs, fronts, blinds, own = _shop_bays(rings, pois, hof, hsh, doors, hand) if pois and not soffit else ({}, [], [], [], [])
     for row, ri, r, uc in fronts:            # where each numbered front stands, and which way it faces
         v, L, off, tot, rid, front, street = rings[ri]
         for i in range(len(v)):
@@ -1223,6 +1240,8 @@ def add_building(m: Mesh, poly: Polygon, base, ground, roof, hsh, soffit=False, 
         add_sign(m, (*rings[ri], run), u0, u1, text, dark, gof(ri, run) + zf - SIGN_CAP / 2, hsh, row)
     for ri, run, u0, u1, kind_, row, lot, corner, text in blinds:
         add_blind(m, (*rings[ri], run), u0, u1, gof(ri, run), kind_, row, lot, hsh, corner, text)
+    for ri, run, u0, u1, ent, row, name, corner in own:     # the fronts drawn by hand (config/shopfronts.yaml)
+        shopfronts.draw(m, rings[ri], run, u0, u1, ent, gof(ri, run), name, row, corner)
     if not soffit and zfun is not None:
         add_plaques(m, rings, gof, hof, hsh)
     verts, tri = _triangulate(poly)
@@ -2057,7 +2076,8 @@ def meshopt(src, dst):
 # ---------------------------------------------------------------- driver
 
 # what the export counts and lists while it draws: a cell's share of each goes into its side file
-TALLY = {"storeys": STOREYS, "fronts": READ_FRONTS, "shops": SHOP_PLACED, "signs": SIGNS, "blinds": BLINDS, "plaques": PLAQUES, "foot": FOOT, "roof": ROOF_DETAIL}
+TALLY = {"storeys": STOREYS, "fronts": READ_FRONTS, "shops": SHOP_PLACED, "signs": SIGNS, "blinds": BLINDS, "plaques": PLAQUES, "foot": FOOT, "roof": ROOF_DETAIL,
+         "hand": shopfronts.DRAWN}
 LISTS = {"lights": LIGHTS, "fronts": FRONTS, "steep": STEEP, "blind": BLIND_AT, "plaque": PLAQUE_AT}
 _ONE = None
 
@@ -2116,7 +2136,7 @@ MADE_FROM = SIDES / "_made_from.json"
 # here means the fingerprint does not know of it, and every cell is made again until it does)
 COVERED = {"alone", "arc", "arc_at", "arc_pois", "area", "b", "bands", "bank_faces", "bank_low", "bank_near", "bank_parapets", "bank_shore",
            "bank_under", "bank_walls", "boat_rows", "book_rows", "brick_share", "cells", "covers", "cut", "deck_at", "entrances", "era_of", "fu",
-           "gates", "ground", "hand_doors", "levelled", "levels", "life", "lit_at", "marks", "ox", "oy", "park_at", "park_rows", "pavement",
+           "gates", "ground", "hand_doors", "hand_fronts", "levelled", "levels", "life", "lit_at", "marks", "ox", "oy", "park_at", "park_rows", "pavement",
            "pitches", "plain_road", "play_rows", "pois", "profiles", "quays", "rail_faces", "rail_fences", "rail_mouths", "rail_near",
            "rail_parapets", "rail_piers", "rail_platforms", "rail_tracks", "rail_walls", "read_fronts", "roadway", "rows", "sh", "shape",
            "span_wet", "spans", "spread", "spread_low", "stair_at", "stair_shapes", "stair_z", "stock", "stood", "stretches", "tables", "tr",
@@ -2643,12 +2663,14 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
     soft = shapely.union_all([g for k, g in covers.items() if k != "gravel"] or [Polygon()])
     blockers = [g.buffer(0.25) for g in fu.geometry.values] + [r.geometry.buffer(r.trunk_r + 0.35) for r in tr.itertuples()]
     sh = shops.load()
+    hand_rows = shopfronts.config()
     life, life_stats = streetlife.place(streetlife.load(), roadway, open_ground.difference(soft).difference(wells.buffer(0.5)),
                                         shapely.union_all(b.geometry.values), blockers, shape[3], trees=tr.geometry.values, shops=sh,
                                         galleries=landmarks.galleries(),
                                         seated=[g for g, t_ in zip(*(lambda p_: (p_.geometry.values, p_.tags.values))(osm.pois()))
                                                 if t_.get("outdoor_seating") == "yes" and t_.get("amenity") in ("restaurant", "cafe", "bar", "pub")],
-                                        lanes=roadway.union(shapely.union_all([g.buffer(0.05) for g in kerbs.layer("separators").geometry.values])))
+                                        lanes=roadway.union(shapely.union_all([g.buffer(0.05) for g in kerbs.layer("separators").geometry.values])),
+                                        chairs=shopfronts.chairs(sh, hand_rows))
     life = [o for o in life if not zone.contains(shapely.Point(o["c"][0], o["c"][1]))]
     for o in life:
         o["ix"], o["iy"] = int(np.floor((o["c"][0] - ox) / CELL)), int(np.floor((o["c"][1] - oy) / CELL))
@@ -2710,6 +2732,12 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
     pois = {}
     for si, bi in zip(*near):
         pois.setdefault(b.bid.iloc[bi], []).append((sh.geometry.iloc[si].x, sh.geometry.iloc[si].y, sh.kind.iloc[si], sh["name"].iloc[si] if isinstance(sh["name"].iloc[si], str) else "", row_of(si)))
+    # the fronts drawn by hand (shopfronts.py), by the building of their place: {bid: {(x, y) of the place: entry}}
+    hand_fronts, by_shop = {}, {str(e_["shop"]): e_ for e_ in hand_rows if e_.get("shop")}
+    for si, bi in zip(*near):
+        e_ = by_shop.get(shopfronts.handle(sh.osm_type.iloc[si], sh.osm_id.iloc[si]))
+        if e_ and not str(b.bid.iloc[bi]).startswith("landmark:"):
+            hand_fronts.setdefault(b.bid.iloc[bi], {})[(sh.geometry.iloc[si].x, sh.geometry.iloc[si].y)] = e_
     # under the arcades of a hand model: the places whose building is the model, or none, on the wall at the back of the gallery
     drawn = {int(si) for si, bi in zip(*near) if not str(b.bid.iloc[bi]).startswith("landmark:")}
     arc = arcade_runs(landmarks.galleries())
@@ -2751,6 +2779,7 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         for k in d_:
             d_[k] = 0
     BLIND_AT.clear(); PLAQUE_AT.clear()
+    shopfronts.DRAWN.clear()
     FOOT.update(runs=0, moved_over_30cm=0, sloping=0, sloping_followed=0)
     STEEP.clear()
     ROOF_DETAIL.update(dormers=0, chimneys=0)
@@ -2908,15 +2937,19 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
                 continue
             prof = [g + v for v in profiles[r.bid]] if r.bid in profiles else None
             if not r.geometry.intersects(cut):
-                add_building(m, r.geometry, low, g, g + r.height, hs, prof=prof, shape=shape, pois=placed(r.bid), zfun=zfun, doors=hand_doors.get(r.bid, ()))
+                add_building(m, r.geometry, low, g, g + r.height, hs, prof=prof, shape=shape, pois=placed(r.bid), zfun=zfun, doors=hand_doors.get(r.bid, ()),
+                             hand=hand_fronts.get(r.bid))
                 continue
             # a passage runs through: the building stands either side of it and bridges it above head height
             for p in _polys(r.geometry.difference(cut)):
-                add_building(m, p, low, g, g + r.height, hs, prof=prof, shape=shape, pois=placed(r.bid), zfun=zfun, doors=hand_doors.get(r.bid, ()))
+                add_building(m, p, low, g, g + r.height, hs, prof=prof, shape=shape, pois=placed(r.bid), zfun=zfun, doors=hand_doors.get(r.bid, ()),
+                             hand=hand_fronts.get(r.bid))
             clear = float(zs.max()) + PASSAGE_CLEARANCE
             if (prof[0] if prof else g + r.height) > clear + 0.5:
                 for p in _polys(r.geometry.intersection(cut)):
                     add_building(m, p, clear, g, g + r.height, hs, soffit=True, prof=prof, shape=shape)
+        c_solids += shopfronts.SOLIDS                     # an enclosed terrace of a front drawn by hand
+        shopfronts.SOLIDS.clear()
         for k in arc_at.get(key, ()):                     # the fronts under the arcades of a hand model
             add_arcade(m, arc[k], local_places(arc_pois.get(k, ())), z0)
         for bid, by_cell in spread.items():               # a landmark wider than a cell: each cell holds the solids that stand in it
@@ -3191,7 +3224,7 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         x0, y0, x1, y1 = box.bounds
         for r in sel.itertuples():
             d("building", r.bid, r.geometry, float(r.ground_z), float(r.height), era_of.get(r.bid, 0), profiles.get(r.bid), levels.get(r.bid),
-              read_fronts.get(r.bid), hand_doors.get(r.bid, ()), places(pois[r.bid]) if r.bid in pois else None,
+              read_fronts.get(r.bid), hand_doors.get(r.bid, ()), places(pois[r.bid]) if r.bid in pois else None, hand_fronts.get(r.bid),
               marks.get(r.bid), r.bid in spread, bool(CHURCH) and r.bid == church.BID)
             if CHURCH and r.bid == church.BID:
                 d("church", sorted(cells))

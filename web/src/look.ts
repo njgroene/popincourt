@@ -215,6 +215,50 @@ const float WORD_W0 = 8.16, WORD_W1 = 6.43;
 
 float hash1(float a, float b) { return fract(sin(a * 12.9898 + b * 78.233) * 43758.5453); }
 
+// A shop front drawn by hand (config/shopfronts.yaml, pipeline/shopfronts.py): its washes, named there and
+// chosen by eye, in the order of shopfronts.WASH. COLOR_0.a 165 picks one by COLOR_0.g; COLOR_0.b is what the
+// wash is laid on: 0 paint, 1 mosaic, 2 veined marble, 3 slats.
+const vec3 HAND[40] = vec3[40](
+    vec3(0.800, 0.600, 0.340), vec3(0.640, 0.450, 0.270), vec3(0.470, 0.215, 0.160), vec3(0.330, 0.225, 0.165),   // 0 honey, oak, mahogany, walnut
+    vec3(0.175, 0.165, 0.175), vec3(0.150, 0.320, 0.235), vec3(0.420, 0.160, 0.135), vec3(0.820, 0.620, 0.600),   // 4 black, bottle, oxblood, rose
+    vec3(0.945, 0.905, 0.790), vec3(0.700, 0.130, 0.150), vec3(0.780, 0.360, 0.440), vec3(0.440, 0.110, 0.170),   // 8 cream, crimson, raspberry, wine
+    vec3(0.430, 0.220, 0.340), vec3(0.320, 0.170, 0.250), vec3(0.470, 0.160, 0.170), vec3(0.620, 0.550, 0.480),   // 12 plum, aubergine, maroon, taupe
+    vec3(0.820, 0.790, 0.720), vec3(0.965, 0.955, 0.930), vec3(0.870, 0.710, 0.370), vec3(0.180, 0.220, 0.370),   // 16 grey-beige, white, gilt, navy
+    vec3(0.230, 0.240, 0.260), vec3(0.450, 0.530, 0.490), vec3(0.250, 0.460, 0.330), vec3(0.820, 0.170, 0.150),   // 20 iron, grey-green, green, red
+    vec3(0.890, 0.730, 0.370), vec3(0.950, 0.880, 0.600), vec3(0.430, 0.670, 0.570), vec3(0.730, 0.510, 0.290),   // 24 ochre, pale yellow, jade, caramel
+    vec3(0.890, 0.640, 0.560), vec3(0.390, 0.410, 0.450), vec3(0.640, 0.280, 0.230), vec3(0.430, 0.230, 0.190),   // 28 salmon, slate, red marble, maroon brown
+    vec3(0.720, 0.830, 0.720), vec3(0.540, 0.130, 0.130), vec3(0.950, 0.680, 0.760), vec3(0.300, 0.370, 0.560),   // 32 pale green, dark red, blossom, blue
+    vec3(0.880, 0.880, 0.860), vec3(0.560, 0.420, 0.300), vec3(0.260, 0.300, 0.330), vec3(0.900, 0.820, 0.660));  // 36 pale grey, brown, anthracite, sand
+
+vec3 handPaint(float k, float laid, vec2 p, float px) {
+    vec3 c = HAND[int(clamp(k, 0.0, 39.0))];
+    float fine = 1.0 - smoothstep(0.015, 0.05, px);
+    if (laid > 0.5 && laid < 1.5) {
+        vec2 q = floor(p / 0.045);
+        c *= 1.0 + (0.30 * hash1(q.x, q.y) - 0.15) * fine;                                           // tesserae, no two alike
+        c = mix(c, vec3(0.540, 0.130, 0.130), step(0.93, hash1(q.y + 7.0, q.x)) * fine * step(0.6, c.r - c.b));   // a dark red one sown here and there in a yellow ground
+    } else if (laid > 1.5 && laid < 2.5) {
+        float vein = 1.0 - smoothstep(0.0, 0.05, abs(texture2D(uPaper, p * 0.11 + 0.3).g - 0.5));
+        c *= 1.0 - 0.22 * vein * fine;                                                                // veined marble
+    } else if (laid > 2.5) {
+        float f = fract(p.y / 0.07);
+        c *= 1.0 - 0.30 * step(f, 0.25) * fine;                                                      // louvres
+    }
+    return c;
+}
+
+// and its glass (COLOR_0.a 168, COLOR_0.g): 0 clear, 1 frosted, 2 lace half-curtains, 3 black glass. Clear glass
+// is lit at night while the place is open (the mark it carries: export.py TIMED_SIGN).
+vec3 handGlass(float k, vec2 p, float px) {
+    if (k < 0.5) return mix(vec3(0.340, 0.380, 0.460), vec3(0.660, 0.730, 0.790), smoothstep(0.8, 2.8, p.y));
+    if (k < 1.5) return vec3(0.930, 0.935, 0.925);
+    if (k < 2.5) {
+        vec2 q = fract(p / vec2(0.09, 0.09)) - 0.5;
+        return vec3(0.965, 0.960, 0.945) * (1.0 - 0.10 * step(length(q), 0.22) * (1.0 - smoothstep(0.01, 0.04, px)));
+    }
+    return vec3(0.160, 0.160, 0.190);
+}
+
 // A trade's word painted on cloth or glass: how much of a stroke lies at p, which is in capital heights from
 // the foot of the first letter. Strokes are drawn fatter than on a fascia, the letters being small.
 float word(float which, vec2 p, float px) {
@@ -1004,7 +1048,9 @@ void main(void) {
     float cover = cls > 3.5 && cls < 4.5 && vColor.a < 0.89 ? floor(vColor.a * 255.0 / 40.0 + 0.5) : 0.0;
     // buildings and trees take even ids; an opening in a wall takes its wall's id + 1, which the composite
     // pass treats as fine detail
-    float id = letter ? 16.0 + 2.0 * mod(h1 + h2 * 7.0, 119.0) : prop ? 6.0 + mod(h1, 2.0) : building || tree ? 16.0 + 2.0 * mod(h1 + h2 * 7.0 + (crown ? 3.0 : 0.0), 119.0)
+    // the parts of a shop front drawn by hand take an id for each wash, so that an ink line falls where one meets another
+    bool handPart = prop && vColor.a > 0.64 && vColor.a < 0.665;
+    float id = letter ? 16.0 + 2.0 * mod(h1 + h2 * 7.0, 119.0) : handPart ? 16.0 + 2.0 * mod(h1 * 5.0 + h2 * 3.0 + (vColor.a > 0.652 ? 61.0 : 17.0), 119.0) : prop ? 6.0 + mod(h1, 2.0) : building || tree ? 16.0 + 2.0 * mod(h1 + h2 * 7.0 + (crown ? 3.0 : 0.0), 119.0)
              : cover > 0.5 ? 7.0 + cover : cls;
     vec3 col;
 
@@ -1324,7 +1370,10 @@ void main(void) {
                 if (v > gf - 0.14) trim = recent ? 0.25 : 0.4;    // string course over the ground floor
                 if (era > 1.5 && era < 3.5 && v <= gf - 0.14 && pxv < 0.10) trim = 0.16 * step(fract(v / 0.42), 0.07) * (1.0 - smoothstep(0.03, 0.10, pxv));   // refends: the stone laid in bands
                 if (brick && v <= gf - 0.14 && pxv < 0.05) trim = 0.09 * step(fract(v / 0.15), 0.14) * (1.0 - smoothstep(0.02, 0.05, pxv));
-                if (inBays && bi == dbi && !recent && !handDoor) {
+                if (code > 252.5 && code < 253.5) {
+                    // a front drawn by hand stands on this stretch (export.py HAND_CODE, config/shopfronts.yaml): it draws
+                    // the ground floor itself, and between two of its cases the wall is left bare
+                } else if (inBays && bi == dbi && !recent && !handDoor) {
                     // before 1915: a coach door or a stair door, drawn (gateRule)
                     vec4 gS, gL;
                     gateRule(era, h1, h2, w, gf, carriage, gS, gL);
@@ -1756,7 +1805,12 @@ void main(void) {
             if (uSeason.y > 0.5) base = vec3(0.560, 0.510, 0.500);
             wuv = vWorld.xz + vWorld.y * 0.7 + vec2(h1, h2);
         } else if (prop) {
-            base = letter ? (vColor.a > 0.86 ? vec3(0.300, 0.310, 0.400) : vec3(vColor.a > 0.84 ? vec3(0.900, 0.740, 0.380) : vec3(0.975, 0.960, 0.915)))   // lettering: dark, gilt or pale
+            float hpx = max(fwidth(vUv0.x), fwidth(vUv0.y));
+            base = letter ? (vColor.a > 0.8804 ? vec3(0.250, 0.360, 0.600)     // lettering: blue, green or red (a front drawn by hand),
+                             : vColor.a > 0.8765 ? vec3(0.220, 0.470, 0.320)
+                             : vColor.a > 0.8725 ? vec3(0.680, 0.180, 0.160)
+                             : vColor.a > 0.86 ? vec3(0.300, 0.310, 0.400) : vec3(vColor.a > 0.84 ? vec3(0.900, 0.740, 0.380) : vec3(0.975, 0.960, 0.915)))   // dark, gilt or pale
+                 : handPart ? (vColor.a > 0.652 ? handGlass(h1, vUv0, hpx) : handPaint(h1, h2, vUv0, hpx))   // a shop front drawn by hand
                  : vColor.a < 0.135 ? vec3(0.330, 0.340, 0.400)   // tyres, saddles: ink blue-grey
                  : vColor.a < 0.18 ? vec3(0.470, 0.560, 0.520)    // painted metal: grey-green
                  : vColor.a < 0.235 ? vec3(0.400, 0.470, 0.440)   // a statue's bronze, gone green: lighter than ink, so that its form shows
@@ -1867,6 +1921,8 @@ void main(void) {
                 col = mix(col, vec3(0.170, 0.165, 0.230), over * uGlow);      // a railing in front of the light: dark against it
             }
             if (prop && vColor.a > 0.5 && vColor.a < 0.55) col = mix(col, vec3(1.0, 0.97, 0.82), uGlow);
+            // the glass of a front drawn by hand: lit while the place is open (clear glass warm, frosted glass and lace pale)
+            if (handPart && vColor.a > 0.652 && h1 < 2.5 && !shut) col = mix(col, h1 < 0.5 ? vec3(1.0, 0.86, 0.56) * (0.86 + 0.28 * blotch) : vec3(1.0, 0.95, 0.82), 0.9 * uGlow);
             // signs keep their daytime colour: a shop's name and, where the shop is lit, its fascia; the enamel
             // sign of a métro entrance; the red lamps of an Art Nouveau one
             if ((letter && !shut) || (prop && vColor.a > 0.79 && vColor.a < 0.81)) col = mix(col, day, uGlow);
