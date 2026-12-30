@@ -139,8 +139,12 @@ try {
   check('under a bridge the walker stays on the quay', wrong.length === 0, `${under - wrong.length} of ${under} passages${wrong.length ? `; ${wrong.join('; ')}` : ''}`);
 
   // ---- the walks config/quays.yaml names (as the pipeline last read it, interim/quays.json), there and back
-  const stamp = resolve(root, '..', 'data', 'areas', area, 'interim', 'quays.json');
-  const walks = existsSync(stamp) ? Object.values(JSON.parse(readFileSync(stamp, 'utf8'))).flatMap((e) => Object.entries(e.walks ?? {})) : [];
+  // (a map put together from parts has none of its own: its parts' are read, as interim/compose.json names them)
+  const interim = (a) => resolve(root, '..', 'data', 'areas', a, 'interim');
+  const composed = resolve(interim(area), 'compose.json');
+  const parts = existsSync(composed) ? Object.keys(JSON.parse(readFileSync(composed, 'utf8')).parts ?? {}) : [];
+  const walks = [...new Map([area, ...parts].map((a) => resolve(interim(a), 'quays.json')).filter((f) => existsSync(f))
+    .flatMap((f) => Object.values(JSON.parse(readFileSync(f, 'utf8'))).flatMap((e) => Object.entries(e.walks ?? {}))))];
   for (const [name, pts] of walks) {
     if (only.length) break;
     const local = pts.map(([x, y]) => [x - index.origin.x, y - index.origin.y]);
