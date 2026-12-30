@@ -1,7 +1,8 @@
 // A river's lower quays in the built viewer, in a headless browser: every stairway walked down from the street to
 // the quay and up again, the quay wall in the walker's way from above, the walker under a bridge standing on the
-// quay and the walker on it on its deck; nobody of the street life walks in the air over a quay. Pictures go to <outdir>.
-// Usage: npm run build && node scripts/quays.mjs <outdir> [area]        ONLY=<way id>,<way id>: those stairways only; TRACE=1: where each walk went
+// quay and the walker on it on its deck; each walk config/quays.yaml names (`walks`) taken there and back; nobody of the
+// street life walks in the air over a quay. Pictures go to <outdir>.
+// Usage: npm run build && node scripts/quays.mjs <outdir> [area]        ONLY=<way id>,<way id>: those stairways only; WALKS=1: the walks only; TRACE=1: where each walk went
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,7 +39,7 @@ const stairs = [...flights].map(([name, pieces]) => {
   const top = at(first, first.profile[0][0]), foot = at(last, last.profile[last.profile.length - 1][0]);
   return { id: name.split(' ')[1], top, foot, before: first.from ? [top[0] + (first.from[0] - top[0]) * 2.2, top[1] + (first.from[1] - top[1]) * 2.2] : [top[0] - first.u[0] * 2.5, top[1] - first.u[1] * 2.5], after: [foot[0] + last.u[0] * 2.0, foot[1] + last.u[1] * 2.0], u: last.u,
     corners: pieces.slice(1).map((pc) => pc.o), ztop: first.profile[0][1], zfoot: last.profile[last.profile.length - 1][1] };
-}).filter((s) => within(...s.before) && within(...s.foot) && (!only.length || only.includes(s.id)));
+}).filter((s) => within(...s.before) && within(...s.foot) && (!only.length || only.includes(s.id)) && process.env.WALKS !== '1');
 
 const PORT = Number(process.env.PORT || 4189);
 const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port: PORT, strictPort: true }, logLevel: 'error' });
@@ -137,13 +138,36 @@ try {
   }
   check('under a bridge the walker stays on the quay', wrong.length === 0, `${under - wrong.length} of ${under} passages${wrong.length ? `; ${wrong.join('; ')}` : ''}`);
 
+  // ---- the walks config/quays.yaml names (as the pipeline last read it, interim/quays.json), there and back
+  const stamp = resolve(root, '..', 'data', 'areas', area, 'interim', 'quays.json');
+  const walks = existsSync(stamp) ? Object.values(JSON.parse(readFileSync(stamp, 'utf8'))).flatMap((e) => Object.entries(e.walks ?? {})) : [];
+  for (const [name, pts] of walks) {
+    if (only.length) break;
+    const local = pts.map(([x, y]) => [x - index.origin.x, y - index.origin.y]);
+    const failed = [];
+    for (const [k, way] of [['there', local], ['back', [...local].reverse()]]) {
+      await place(...way[0]);
+      let s = await state(), low = s.z, fall = 0;
+      for (const p of way.slice(1)) {
+        const before = s;
+        s = await go(...p);
+        fall = Math.max(fall, before.z - s.z);
+        low = Math.min(low, s.z);
+        if (s.left > 1.0) { failed.push(`${k}: stopped ${s.left.toFixed(1)} m short of ${(p[0] + index.origin.x).toFixed(1)}, ${(p[1] + index.origin.y).toFixed(1)} at ${s.x.toFixed(1)}, ${s.y.toFixed(1)}`); break; }
+      }
+      if (fall > 1.0) failed.push(`${k}: dropped ${fall.toFixed(1)} m on the way`);
+      if (name && k === 'there' && !failed.length) { await page.waitForTimeout(400); await page.screenshot({ path: resolve(out, `walk_${name.replace(/\W+/g, '_')}.png`) }); }
+    }
+    check(`the walk "${name}" is taken there and back`, failed.length === 0, failed.join('; ') || `${local.length} points`);
+  }
+
   // ---- the street life on the quays: who walks or drives a way of the quays stands on the quay (or on the deck of the
   // bridge it crosses), never on the street's level carried over it
   const net = existsSync(file('life/net.json')) ? data('life/net.json') : { paths: [] };
   const ways = net.paths.filter((p) => p[2] & 2).map((p) => { const q = p[4]; return { x: q[Math.floor(q.length / 4) * 2] / 10, y: q[Math.floor(q.length / 4) * 2 + 1] / 10, n: q.length }; })
     .sort((a, b) => b.n - a.n);
   const spots = [];
-  for (const w of ways) if (spots.length < 3 && spots.every((o) => Math.hypot(o.x - w.x, o.y - w.y) > 250)) spots.push(w);
+  for (const w of ways) if (process.env.WALKS !== '1' && spots.length < 3 && spots.every((o) => Math.hypot(o.x - w.x, o.y - w.y) > 250)) spots.push(w);
   let seen = 0;
   const aloft = [];
   for (const sp of spots) {

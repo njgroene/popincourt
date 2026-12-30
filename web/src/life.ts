@@ -566,9 +566,11 @@ export class Life {
   }
 
   /** A vehicle stands where the walker is: the place beside it they are moved to, or null. */
-  push(px: number, py: number): [number, number] | null {
+  push(px: number, py: number, pz: number | null = null): [number, number] | null {
     for (const v of this.vehicles) {
       if (v.kind === 'bike') continue;
+      // a car on a bridge overhead, or on the street over a lower quay, is not in the way of who walks below
+      if (pz !== null && Math.abs(this.levelAt(v.x, v.y, this.lanes[v.lane].low) - pz) > 2.5) continue;
       const dx = px - v.x, dy = py - v.y, fore = dx * v.hx + dy * v.hy, left = dy * v.hx - dx * v.hy;
       const inX = v.half + 0.3 - Math.abs(fore), inY = v.wide + 0.3 - Math.abs(left);
       if (inX <= 0 || inY <= 0) continue;

@@ -1,24 +1,41 @@
-# Footway over the upper mitre gates of the Écluse de l’Arsenal. Maker and date of these leaves unknown.
+# Passerelle de l’écluse de l’Arsenal: the footway on the upper mitre gates of the lock between the basin and
+# the Seine, a deck on each leaf meeting in a V over the water, two green railings, a short flight of metal steps
+# down at each end onto the lock's coping. It joins the Arsenal's west quay (the 4th) to the garden side (the 12th);
+# the 4th's outline runs down the middle of the lock, so in this area the walk ends at the V's point. The way on to
+# the Seine's lower quay is on the west side, under the pont Morland (config/quays.yaml, walks). Maker and date of
+# these leaves unknown.
 # IGN LiDAR HD, metres from the west end. The low returns near −0.45 are water. The treads are +0.27 to +0.38,
 # handrails +1.29 to +1.36. The high line at c −2.7 is the edge of Pont Morland.
 # OpenStreetMap way 568554108 is a lit metal footway. Its elbow lies over the leaves by
 # node 1151224107 at a 4.7, c −0.37. The local water survey gives 29.89 and 28.44 m NGF,
 # so this is the basin end. The export already draws the wood below the footway.
 # Estimated: leaf thickness, joints, hinge caps and the railing divisions. The walk follows the V
-# in short adjoining rectangles. The +0.52 crest clears the exported wood
-# by 0.11 m and keeps the walk edges closed above the smoothed ground.
+# in sixteen short rectangles, each set 0.11 m across from the last, so that the walker slides along
+# the railing round the V's point instead of catching on a step in it. The +0.52 crest clears the
+# exported wood by 0.11 m and keeps the walk edges closed above the smoothed ground.
 # a runs eastward along the bridge, c to the left. Heights above the datum below.
 bridge: 568554108
 ground: 30.38
 stone: grey
 walk:
-  - {along: [[-3, 0.01], [-0.4, 0.025], [0.64, 0.52], [1.8, 0.52]], c: [-1.95, -0.37]}
-  - {along: [[1.8, 0.52], [3.3, 0.52]], c: [-1.62, -0.04]}
-  - {along: [[3.3, 0.52], [4.5, 0.52]], c: [-1.24, 0.34]}
-  - {along: [[4.5, 0.52], [5.8, 0.52]], c: [-1.04, 0.54]}
-  - {along: [[5.8, 0.52], [7.2, 0.52]], c: [-1.27, 0.31]}
-  - {along: [[7.2, 0.52], [8.6, 0.52]], c: [-1.63, -0.05]}
-  - {along: [[8.6, 0.52], [9.56, 0.52], [10.6, 0.035], [13.2, 0.01]], c: [-1.96, -0.38]}
+  - {along: [[-3, 0.01], [-0.4, 0.025], [0.64, 0.52]], c: [-1.95, -0.37]}
+  - {along: [[0.640, 0.52], [1.198, 0.52]], c: [-1.89, -0.31]}
+  - {along: [[1.198, 0.52], [1.755, 0.52]], c: [-1.78, -0.20]}
+  - {along: [[1.755, 0.52], [2.312, 0.52]], c: [-1.67, -0.09]}
+  - {along: [[2.312, 0.52], [2.870, 0.52]], c: [-1.55, 0.03]}
+  - {along: [[2.870, 0.52], [3.428, 0.52]], c: [-1.44, 0.14]}
+  - {along: [[3.428, 0.52], [3.985, 0.52]], c: [-1.32, 0.26]}
+  - {along: [[3.985, 0.52], [4.542, 0.52]], c: [-1.21, 0.37]}
+  - {along: [[4.542, 0.52], [5.100, 0.52]], c: [-1.10, 0.48]}
+  - {along: [[5.100, 0.52], [5.657, 0.52]], c: [-1.10, 0.48]}
+  - {along: [[5.657, 0.52], [6.215, 0.52]], c: [-1.21, 0.37]}
+  - {along: [[6.215, 0.52], [6.772, 0.52]], c: [-1.32, 0.26]}
+  - {along: [[6.772, 0.52], [7.330, 0.52]], c: [-1.44, 0.14]}
+  - {along: [[7.330, 0.52], [7.888, 0.52]], c: [-1.55, 0.03]}
+  - {along: [[7.888, 0.52], [8.445, 0.52]], c: [-1.67, -0.09]}
+  - {along: [[8.445, 0.52], [9.003, 0.52]], c: [-1.78, -0.20]}
+  - {along: [[9.003, 0.52], [9.560, 0.52]], c: [-1.89, -0.31]}
+  - {along: [[9.56, 0.52], [10.6, 0.035], [13.2, 0.01]], c: [-1.95, -0.37]}
 parts:
   - box: {ring: [[0.64, -2.33], [5.1, -1.15], [5.1, 0.83], [0.64, -0.35]], z: [0.16, 0.515], material: metal}
   - limb: {from: [0.64, -2.25, 0.48], to: [5.1, -1.07, 0.48], r: 0.085, sides: 6, material: green}

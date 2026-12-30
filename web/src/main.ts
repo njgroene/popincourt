@@ -263,7 +263,7 @@ async function main() {
       camera.setEulerAngles((controls.pitch * 180) / Math.PI, (controls.yaw * 180) / Math.PI, 0);
     }
 
-    { const out = life.push(px, py); if (out) [px, py] = collision.move(out[0], out[1], 0, 0, RADIUS, down()); }
+    { const out = life.push(px, py, standZ); if (out) [px, py] = collision.move(out[0], out[1], 0, 0, RADIUS, down()); }
     parks.update(dt, px, py);
     if (frames % 12 === 0 && hours) { const out = hours.update(px, py); if (out) [px, py] = collision.move(out[0], out[1], 0, 0, RADIUS, down()); }
     life.update(dt, px, py, fly ? flyPose(flyManual ?? flyClock).yaw : controls.yaw);

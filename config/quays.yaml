@@ -11,6 +11,10 @@
 #       levels: [a, b]         straight between and level beyond
 #       surface: ...           what it is made of, in words, and from what that was read
 #       edges: ...             what stands along its borders
+#       join: true             a join: drawn on the street's sheet at its level and walked as a quay, between the
+#                              pieces and a quay of the bank rule that the region must not reach (quays.py, joins)
+#   walks:                     ways a walker must be able to take, checked in the viewer by web/scripts/quays.mjs:
+#     <name>: [[x, y], ...]    walked point to point at a run, there and back, never dropping more than a step
 #
 # Where a piece meets the street the export stands the quay wall with its parapet; where two pieces meet there is
 # no wall, so two pieces that touch meet at one level. The first piece written keeps the ground two of them share.
@@ -26,9 +30,26 @@ Bassin de l'Arsenal:
   # Read off the street photographs on disk (boulevard Bourdon, the pont Morland), OpenStreetMap's tags, and seven
   # photographs of the port on Wikimedia Commons (category "Port de l'Arsenal"), looked at and not kept. The words
   # say what each piece is; they do not change the drawing.
-  region: [[653460.29, 6860997.98], [653620.21, 6861524.53], [653710.15, 6861497.22], [653549.33, 6860967.7], [653542.16, 6860969.88],
-           [653499.43, 6860957.88], [653492.7, 6860966.71], [653487.51, 6860972.68], [653480.65, 6860980.72], [653478.66, 6860983.1],
-           [653466.32, 6860996.15]]
+  # The region runs on past the pont Morland down the west side of the lock to a metre short of the port Henri IV,
+  # the Seine's lower quay, which stays the bank rule's: a join (below) carries the walker across that metre. The way
+  # from the Arsenal's quays to the Seine's (see "the lock side" below). North of the lock side it stops short of
+  # the métro's land, where line 5 climbs out onto its bridge between two retaining walls (OpenStreetMap
+  # landuse=railway, some 33.5 m): the bank rule draws it as a quay of its own with its walls round it, shut, which
+  # is what it is (taken into the region it lost its walls and opened onto the boulevard).
+  region: [[653421.87, 6860953.66], [653427.89, 6860958.63], [653425.05, 6860966.49], [653433.51, 6860969.55],
+           [653435.35, 6860964.47], [653443.79, 6860970.98], [653444.21, 6860973.52], [653455.76, 6860983.98],
+           [653463.19, 6860975.42], [653475.81, 6860986.11], [653466.32, 6860996.15], [653460.29, 6860997.98],
+           [653620.21, 6861524.53], [653710.15, 6861497.22], [653549.33, 6860967.7], [653542.16, 6860969.88],
+           [653499.43, 6860957.88], [653492.7, 6860966.71], [653481.27, 6860979.99], [653468.56, 6860969.23],
+           [653474.05, 6860962.91], [653451.07, 6860938.65], [653442.79, 6860957.58], [653427.53, 6860945.26],
+           [653426.52, 6860946.42], [653417.13, 6860940.41], [653409.77, 6860945.77]]
+  walks:
+    # from the Arsenal's west quay through the pont Morland and under the Voie Mazas to the port Henri IV, the Seine's
+    # lower quay; and from the south quay onto the lock's footbridge as far as the 4th goes: the boundary with the
+    # 12th runs down the middle of the lock, and the garden side is the 12th's, drawn but not walked in this area
+    Arsenal to the Seine: [[653484.5, 6861040.0], [653471.0, 6860997.0], [653480.0, 6860985.3], [653462.35, 6860970.32], [653446.0, 6860966.4], [653431.5, 6860955.3],
+                           [653417.0, 6860945.43], [653412.9, 6860942.8], [653405.0, 6860944.0], [653395.0, 6860950.15], [653376.0, 6860968.0]]
+    over the lock: [[653478.0, 6860992.0], [653478.8, 6860983.9], [653484.0, 6860978.3]]
   pieces:
     west quay:
       # The boats' quay under boulevard Bourdon, 5 to 6 m wide. Its wall is placed at the foot of the old town wall's
@@ -121,3 +142,49 @@ Bassin de l'Arsenal:
       levels: [33.81, 34.62]
       surface: "lawns and paths (OpenStreetMap: grass, footways)"
       edges: "the boulevard's retaining wall; the retaining wall over the promenade's north end"
+    # ---- the lock side: from the Arsenal's south quay to the port Henri IV, the Seine's lower quay on the 4th's bank.
+    # OpenStreetMap: footway 583281459 (tunnel, foot=yes) through the pont Morland's west abutment, beside the lock's
+    # vault; footways 583281449 and 583281452 down the west side of the lock under the métro bridge; footway 583281447
+    # (tunnel) under the Voie Mazas; footway 583281456 out onto the port Henri IV (way 155903557). The east side of the
+    # lock is the navigation's (access=no). Commons photographs: the small arched opening beside the vault (P1310686),
+    # the setts sloping down beside the lock under the métro truss (Écluse Arsenal Paris 1 and 2), the lock's walls of
+    # dressed stone with a granite coping painted red and white at the gates, pale-green railings, bollards.
+    Morland passage:
+      # The pedestrian passage through the bridge's west abutment, the middle of the three arched openings west of the
+      # vault (1.52 m between its jambs; OpenStreetMap's line is 0.7 m east of it), 1.4 m wide here. The returns give
+      # 30.40 at its north mouth and 30.81 at its south mouth (none inside).
+      ring: [[653479.32, 6860983.79], [653462.42, 6860969.47], [653461.52, 6860970.53], [653478.42, 6860984.85]]
+      ramp: [[653478.11, 6860983.67], [653463.11, 6860970.97]]
+      levels: [30.40, 30.80]
+      surface: "concrete, in a vaulted passage (OpenStreetMap surface=concrete; photograph P1310686)"
+      edges: "the abutment's masonry on both sides and overhead"
+    lock side:
+      # The ground west of the lock between the pont Morland and the Voie Mazas, under the métro bridge: an upper walk
+      # by the lock (31.3 to 31.7) and a ramp of setts beside it (31.0 down to 30.33), drawn as one inclined plane
+      # from the passage's mouth to the foot of the Voie Mazas: the returns give 30.95 and 30.35 at its two points.
+      # Given up: the upper walk's half metre over the ramp, and the flight of eight steps (way 583281453) between them.
+      ring: [[653431.71, 6860965.71], [653433.92, 6860959.58], [653446.55, 6860969.33], [653447.0, 6860972.0], [653455.5, 6860979.7],
+             [653470.0, 6860963.0], [653452.0, 6860944.0], [653445.0, 6860960.0], [653445.59, 6860963.53], [653430.97, 6860952.25],
+             [653427.82, 6860949.49], [653425.18, 6860952.51], [653431.43, 6860957.66], [653428.89, 6860964.69]]
+      ramp: [[653458.0, 6860972.0], [653428.0, 6860953.0]]
+      levels: [30.95, 30.35]
+      surface: "granite setts, a concrete walk along the lock (OpenStreetMap surface=sett; photographs Écluse Arsenal Paris 1 and 2)"
+      edges: "the lock's coping with a pale-green railing and bollards, the métro bridge's lattice girders overhead, the retaining wall under the quai Henri IV and the foot of its stairway"
+    under the Voie Mazas:
+      # The passage under the road bridge, beside its abutment, to the port Henri IV (cut off a metre short of it by
+      # the region). The returns give 30.30 to 30.46 along it; the port lies at 30.61.
+      ring: [[653409.28, 6860938.94], [653389.77, 6860952.12], [653391.23, 6860954.28], [653409.32, 6860942.06], [653425.3, 6860952.29], [653426.7, 6860950.11]]
+      ramp: [[653424.0, 6860949.5], [653392.0, 6860953.0]]
+      levels: [30.32, 30.55]
+      surface: "granite setts (OpenStreetMap)"
+      edges: "the abutment's concrete face on the water side, the retaining wall under the quai Henri IV"
+    join to the port Henri IV:
+      # The metre between the passage and the port Henri IV, which is the bank rule's quay and the whole river's: a
+      # piece of the region that touched it would make that quay again, and every wall along the Seine a hair
+      # differently. A join is drawn on the street's sheet at its level, walked as a quay, and walled where it
+      # does not meet a quay (quays.py, joins).
+      join: true
+      ring: [[653412.54, 6860944.12], [653414.8, 6860942.48], [653413.17, 6860941.44], [653410.91, 6860943.08]]
+      level: 30.41
+      surface: "granite setts, as the passage"
+      edges: "the abutment's face on both sides"

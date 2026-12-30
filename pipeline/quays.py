@@ -17,6 +17,12 @@ file instead, under the assumption that a quay's surfaces are flat and neatly bo
     before. Inside it the street sheet is drawn again from the returns that are not on a piece, as the bank rule
     does beside its own quays. Where a piece meets the street the export stands the quay wall, as it does on the
     bank rule's outline; where two pieces meet there is no wall, so pieces that touch should meet at one level;
+  - a piece marked `join: true` lies outside the region, on the street's sheet: the way from the region's quays
+    onto a quay the bank rule draws (the port Henri IV beyond the Arsenal's lock). The street's sheet takes its level
+    within JOIN_REACH of it, the walker counts it among the quays (collision.json, `low`), and the quays' edge round
+    it stands as a wall seen from below. It keeps the region off the bank rule's quay: a region that touches one
+    makes the export draw that whole quay again, and its parapets and walls shift a hair all along it;
+  - `walks` names routes on the quays, each a line of points, that web/scripts/quays.mjs walks there and back;
   - what is on a piece is written beside it in words (`surface`, `edges`), read off photographs. The drawing
     takes its ground classes from the street plan as everywhere; the words are the record a person checks.
 
@@ -47,6 +53,7 @@ TAPER = 5.0        # m inside a region's edge over which its street sheet runs o
 INSET = 1.0        # m in from a piece's border: the returns it is measured on
 OFF = 0.3          # m: a return this far from its piece's level is one the rule gives up
 FACE = 2.0         # m round the quays whose returns are the wall's face, not the street's
+JOIN_REACH = 8.0   # m round a join over which the street's sheet is the join's level: every corner of the ground's squares it touches
 
 
 def config() -> dict:
@@ -86,21 +93,32 @@ def entries() -> list[dict]:
         if not wet:
             print(f"quays: {FILE.name}: no stretch of water called {name!r} in this area; left to the bank rule")
             continue
-        wet = shapely.union_all(wet)
         region = Polygon(e["region"]).buffer(0)
-        pieces, taken = [], Polygon()
+        # and every other stretch of water the region reaches (a lock's chambers beside a basin): no piece covers water
+        wet = shapely.union_all(wet + [water.shape(o) for o in stretches if o.get("name") != name and water.shape(o).intersects(region)])
+        pieces, joins, taken = [], [], Polygon()
         for pname, spec in (e.get("pieces") or {}).items():
             if len(spec.get("ring") or []) < 3 or not (("level" in spec) ^ ("ramp" in spec and "levels" in spec)):
                 raise SystemExit(f"{FILE.name}: {name}: {pname}: a piece needs a ring of three points or more and either a level or a ramp with its two levels")
+            if spec.get("join"):                          # on the street's sheet, beyond the region (see joins)
+                poly = Polygon(spec["ring"]).buffer(0).difference(wet)
+                joins.append({"name": pname, "poly": poly, "fn": level_fn(spec), "spec": spec})
+                continue
             poly = Polygon(spec["ring"]).buffer(0).intersection(region).difference(wet).difference(taken)   # the first piece written keeps what two share
             poly = shapely.union_all([p for p in getattr(poly, "geoms", [poly]) if p.geom_type == "Polygon" and p.area > 1.0] or [Polygon()])
             taken = taken.union(poly)
             pieces.append({"name": pname, "poly": poly, "fn": level_fn(spec), "spec": spec})
         land = shapely.union_all([p["poly"] for p in pieces] or [Polygon()])
         rim = land.buffer(RIM, join_style="mitre").intersection(wet).intersection(region)
-        out.append({"name": name, "water": wet, "region": region, "pieces": pieces,
+        out.append({"name": name, "water": wet, "region": region, "pieces": pieces, "joins": joins,
                     "zone": shapely.union_all([land, rim]).intersection(region).buffer(0)})
     return out
+
+
+def joins():
+    """The joins of every stretch the file names, as one shape (Lambert-93): the export counts them in the quays the
+    walker stands on (collision.json, `low`), though they are drawn on the street's sheet."""
+    return shapely.union_all([j["poly"] for e in entries() for j in e["joins"]] or [Polygon()])
 
 
 def _grid_mask(poly, X, Y):
@@ -128,21 +146,28 @@ def apply(d: dict, street0: dict, street: dict, lowd, low, figures: dict, return
             nx_, ny_ = int(np.ceil((x1 - x0) / r_)) + 3, int(np.ceil((y1 - y0) / r_)) + 3
             lowd = {"z": np.zeros((ny_, nx_), np.float32), "x0": float(x0 - r_), "y0": float(y0 - r_), "res": r_}
         z, lr = lowd["z"].copy(), float(lowd["res"])
-        x0, y0, x1, y1 = region.bounds
+        joined = shapely.union_all([region] + [j["poly"] for j in e["joins"]])
+        x0, y0, x1, y1 = joined.bounds
         c0, c1 = max(0, int(np.floor((x0 - lowd["x0"]) / lr))), min(z.shape[1] - 1, int(np.ceil((x1 - lowd["x0"]) / lr)))
         r0, r1 = max(0, int(np.floor((y0 - lowd["y0"]) / lr))), min(z.shape[0] - 1, int(np.ceil((y1 - lowd["y0"]) / lr)))
         X, Y = np.meshgrid(lowd["x0"] + np.arange(c0, c1 + 1) * lr, lowd["y0"] + np.arange(r0, r1 + 1) * lr)
         val, known = np.zeros(X.shape), np.zeros(X.shape, bool)
-        for p in e["pieces"]:
+        for p in e["pieces"] + e["joins"]:
             m = _grid_mask(p["poly"], X, Y) & ~known
             val[m], known = p["fn"](X[m], Y[m]), known | m
         if known.any():
             val = val[tuple(ndimage.distance_transform_edt(~known, return_distances=False, return_indices=True))]
-            inside = _grid_mask(region, X, Y)
+            inside = _grid_mask(joined, X, Y)
             sub = z[r0:r1 + 1, c0:c1 + 1]
             sub[inside] = val[inside]
             lowd = {**lowd, "z": z}
         street = _street(d, street0, street, region, low, big, returns, R)
+        for j in e["joins"]:                              # a join: the street's sheet at the quays' level round it
+            win, gx, gy = terrain._window(d, j["poly"].buffer(JOIN_REACH))
+            m = shapely.contains_xy(j["poly"].buffer(JOIN_REACH), gx, gy)
+            full = street["z"].copy()
+            full[win] = np.where(m, j["fn"](gx, gy), full[win]).astype(full.dtype)
+            street = {**street, "z": full}
     figures = {**figures, "lower_quays_m2": int(low.area), "flat": {e["name"]: len(e["pieces"]) for e in es}}
     return street, lowd, low, figures
 
@@ -246,10 +271,10 @@ def show() -> None:
         return
     for e in es:
         print(f"{e['name']}: {len(e['pieces'])} piece(s), {e['zone'].difference(e['water']).area:.0f} m2 of quay inside a region of {e['region'].area:.0f} m2")
-        for p in e["pieces"]:
+        for p in e["pieces"] + e["joins"]:
             spec, m = p["spec"], measure(p["poly"], p["fn"], returns) if returns is not None else {"n": 0}
             kind = f"level {float(spec['level']):.2f}" if "level" in spec else f"ramp {float(spec['levels'][0]):.2f} to {float(spec['levels'][1]):.2f}"
-            line = f"  {p['name']}: {p['poly'].area:.0f} m2, {kind}"
+            line = f"  {p['name']}: {p['poly'].area:.0f} m2, {kind}" + (" (a join: on the street's sheet)" if spec.get("join") else "")
             if m.get("median") is not None:
                 line += f"; {m['n']} returns on it, middle {m['median']:.2f}, half of them within {m['iqr']:.2f} m"
                 line += f"; drawn {-m['off_median']:+.2f} m from their middle, {m['off_share']:.0%} of them more than {OFF} m off"

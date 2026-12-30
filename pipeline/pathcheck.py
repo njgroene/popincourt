@@ -30,6 +30,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
 import shapely
 from shapely.geometry import Point, Polygon, LineString
+from shapely.affinity import translate as translate_
 
 from . import area, issues, osm, test_area
 from .common import INTERIM, OUT, load_origin
@@ -210,6 +211,9 @@ def run() -> dict:
         road = ra.mask(translate(g[g.cls == "roadway"].geometry.union_all(), -ox, -oy))
     edge = ndimage.binary_dilation(~ra.inside, iterations=int(EDGE_NEAR / RES) + 1)
     cut_off, closed = [], []
+    rails_ = osm.ways(lambda t: t.get("landuse") == "railway")
+    rails_ = [Polygon(g_.coords) for g_, c_ in zip(rails_.geometry, rails_.closed) if c_ and len(g_.coords) > 3] if len(rails_) else []
+    rail_land = ra.mask(translate_(shapely.union_all(rails_).buffer(0), -ox, -oy)) if rails_ else None
     lost, shut = np.zeros(ra.walk.shape, bool), np.zeros(ra.walk.shape, bool)
     for k in np.nonzero(ra.size * RES * RES >= POCKET_MIN)[0] + 1 if road is not None else []:
         m = ra.label == k
@@ -226,6 +230,9 @@ def run() -> dict:
             cut_off.append(pocket)
             lost |= m
         else:
+            # railway land (a métro line climbing out onto its viaduct between retaining walls) is shut on purpose
+            on_rail = rail_land is not None and (m & rail_land).sum() > 0.6 * m.sum()
+            pocket["railway"] = bool(on_rail)
             closed.append(pocket)
             shut |= m
     cut = lost.copy()
@@ -277,6 +284,10 @@ def run() -> dict:
                      fixed="left out of the walk" + (f"; the station {', '.join(here)} with it" if here else "") + ". Moving the outline's edge off that street would be cleaner",
                      where=(p["x"] + ox, p["y"] + oy), step="pathcheck")
     for p in closed:
+        if p.get("railway"):
+            issues.found("closed_railway", f"{p['area_m2']:.0f} m2 of ground ({', '.join(p['streets']) or 'unnamed'}) cannot be reached: it is railway land "
+                         "OpenStreetMap maps (`landuse=railway`), shut between its walls", where=(p["x"] + ox, p["y"] + oy), step="pathcheck")
+            continue
         issues.found("closed_street", f"{p['area_m2']:.0f} m2 of street ({', '.join(p['streets']) or 'unnamed'}) cannot be reached: something closes it off",
                      todo="look at it in the viewer: a gate or railing drawn across it, or a passage through a building that OpenStreetMap does not tag `tunnel=building_passage`",
                      where=(p["x"] + ox, p["y"] + oy), step="pathcheck")
@@ -284,7 +295,8 @@ def run() -> dict:
     # ---- bridges: each deck is crossed from end to end
     bridges_file = INTERIM / "bridges.json"
     res["bridges"] = {}
-    low_quays = shapely.union_all([Polygon(q[0], q[1:]).buffer(0) for q in col.get("quays", [])] or [Polygon()])
+    # what is walked over a bridge: a way of the street plan that is itself on a bridge (a street under a viaduct is not)
+    on_foot = osm.ways(lambda t: "highway" in t and t.get("bridge", "no") != "no")
     for b in json.loads(bridges_file.read_text()) if bridges_file.exists() else []:
         if not (b.get("outline") or b.get("over")):
             continue
@@ -316,13 +328,18 @@ def run() -> dict:
         at = (deck.centroid.x + ox, deck.centroid.y + oy)
         if ok:
             continue
-        if b.get("left"):
+        if not any(Polygon(b["ring"]).intersection(g_).length > 3.0 for g_ in on_foot.geometry):
+            # a bridge no way on foot goes over (a métro viaduct): the walker is owed no crossing of it. It used to be
+            # counted crossed where the ground under it was walked from end to end, and not where a lower quay ran under it
+            res["bridges"].pop(key)
+            res.setdefault("bridges_not_walked", []).append(key)
+        elif b.get("left"):
             # a bridge the rule leaves out is a plain deck and is owed no crossing: said, not handed to anyone
             issues.found("bridge_left_not_crossed", f"{b['name']} is not crossed on foot; it is left a plain deck ({b['left'][:80]})", where=at, step="pathcheck")
-        elif not any(z_.any() for z_ in zones) or (joined and not low_quays.is_empty and all(low_quays.distance(Point(*p)) < 12.0 for p in e)):
-            # no walkable ground at either end: railway land, a station's own footbridge, a deck inside a building; or a
-            # footway over a lock, from one lower quay to the other, where the walker does not go down. Not a crossing
-            # the walker is owed.
+        elif not any(z_.any() for z_ in zones):
+            # no walkable ground at either end: railway land, a station's own footbridge, a deck inside a building. Not a
+            # crossing the walker is owed. (A footway over a lock, from one lower quay to the other, is owed one: the
+            # quays are walked, and a lock's footbridge is often the way from one to the next.)
             res["bridges"].pop(key)
             res.setdefault("bridges_out_of_reach", []).append(key)
             issues.found("bridge_out_of_reach", f"{b['name']} has no ground that can be walked on at either end: it stands where the walker "
@@ -372,6 +389,8 @@ def run() -> dict:
         for q in col["quays"]:
             g = Polygon(q[0], q[1:]).buffer(0)
             m = ra.walk & ra.mask(g)
+            if rail_land is not None and (m & rail_land).sum() > 0.6 * m.sum():
+                continue                      # railway land under the street (a métro line climbing out): not a quay anyone walks
             if m.sum() * RES * RES < 40:
                 continue
             got = float((m & reach).sum()) * RES * RES

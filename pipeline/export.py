@@ -34,6 +34,7 @@ from shapely.geometry.polygon import orient
 
 from . import area as area_cfg, boats, bookstalls, bridges, doors as door_list, gather, houses, memo, playgrounds, shopfronts, stairs, church, district, eras, fronts, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, parks as parks_step, infill, lettering, lidar, metro, osm, railway, roofs, shops, streetlife, terrain, test_area, trees, trades
 from .common import CELL, OUT, ROOT, ground_altitude, load_origin
+from . import quays as quays_hand
 
 CELLS_DIR = OUT / "cells"
 SIDES = OUT / "sides"       # beside each cell's mesh, what else the viewer is told of that cell (gather.py)
@@ -1978,6 +1979,40 @@ def _one_ground(own, outline, ox, oy):
     return at, used
 
 
+def _closed(g, r):
+    """`g` closed by `r` (out and back in, mitred): each group of its polygons that lie within 2r of one another by
+    itself, and each corner given back where it was. Buffered all at once, a river's quays came back some microns off
+    everywhere whenever one of them changed, and every cell along the river was made again a float's last bit
+    differently; so did a long quay's corners whenever its own other end changed."""
+    from scipy.spatial import cKDTree
+    parts = _polys(g)
+    if not parts:
+        return g
+    up = list(range(len(parts)))
+
+    def top(i):
+        while up[i] != i:
+            up[i] = up[up[i]]
+            i = up[i]
+        return i
+    a_, b_ = shapely.STRtree(parts).query(parts, predicate="dwithin", distance=2 * r)
+    for i, j in zip(a_, b_):
+        up[top(i)] = top(j)
+    groups = {}
+    for i in range(len(parts)):
+        groups.setdefault(top(i), []).append(parts[i])
+    old = shapely.get_coordinates(g)
+    tree = cKDTree(old)
+
+    def put(c):                                           # a corner within 0.1 mm of one of `g` is that corner, to the bit
+        d, i = tree.query(c, distance_upper_bound=1e-4)
+        hit, c = np.isfinite(d), c.copy()
+        c[hit] = old[i[hit]]
+        return c
+    out = [shapely.transform(shapely.union_all(grp).buffer(r, join_style="mitre").buffer(-r, join_style="mitre"), put) for grp in groups.values()]
+    return shapely.union_all(out)
+
+
 def _on_corners(fn, geom, ox, oy):
     """`fn` read once at the corners of the ground's squares over `geom`, for _facets, which asks for nothing else."""
     x0, y0, x1, y1 = geom.bounds
@@ -2379,7 +2414,7 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
                 heads_ = shapely.union_all(heads_ or [Polygon()])
                 quays = quays.difference(shapely.union_all([sh["beside"] for sh in stair_shapes.values()] + [sh["head"] for sh in stair_shapes.values() if sh["street"]]))
                 quays = shapely.union_all([quays, *[sh["whole"].buffer(0.05, join_style="mitre") for sh in stair_shapes.values()]])
-                quays = shapely.union_all([q_ for q_ in _polys(quays.buffer(0.3, join_style="mitre").buffer(-0.3, join_style="mitre").difference(heads_)) if q_.area > 3.0] or [Polygon()])
+                quays = shapely.union_all([q_ for q_ in _polys(_closed(quays, 0.3).difference(heads_)) if q_.area > 3.0] or [Polygon()])
                 quays = shapely.normalize(quays)          # each ring from its own lowest corner: a change at one bank leaves the walls of the others where they were
 
                 def low_fn(x, y, raw=low_fn, feet=feet):
@@ -2400,6 +2435,7 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         heads_ = Polygon()
         ground_from = {}
         ground_model = "flat"
+    joins_ = quays_hand.joins() if not quays.is_empty else Polygon()    # config/quays.yaml: walked as a quay, drawn on the street's sheet
     roadway, pavement, ground = ground_classes(b, cut)
     tr = trees.load()
     tr = tr[~tr.intersects(zone)] if not zone.is_empty else tr          # nothing of the street stands on the bed
@@ -2660,6 +2696,23 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         bank_walls = walls_.difference(over_).simplify(0.15)
         # under a bridge: the wall, and the water's edge (the bridge is cut out of the water, which is closed)
         bank_under = shapely.union_all([walls_.intersection(over_), wet_.intersection(modelled).boundary.intersection(quays.buffer(1.0))]).simplify(0.15)
+        # a deck the walker on the quay steps straight onto (a footbridge over a lock, between two lower quays): the
+        # walls under it are none, or they would stand across it to who walks it from the quay (collision.ts: on such
+        # a deck one is still on the quays' level)
+        def low_deck(lm):                                 # its highest point within 1.5 m of the quays where it lands on them
+            top_ = max(z_ for pc in lm["walk"]["pieces"] for _, z_ in pc["profile"]) + lm["ground"] - z0
+            ends_ = [p_ for p_ in lm["walk"]["ring"] if quays.distance(shapely.Point(*p_)) < 0.6]
+            return bool(ends_) and top_ - max(float(zlow(*p_)) for p_ in ends_) < 1.5
+        low_decks = [Polygon(pc["ring"]).buffer(0) for lm in spans if lm.get("walk") and low_deck(lm) for pc in lm["walk"]["pieces"]]
+        if low_decks:
+            bank_under = bank_under.difference(shapely.union_all(low_decks).buffer(0.1))
+        BANKS["low_decks"] = sum(1 for lm in spans if lm.get("walk") and low_deck(lm))
+        if not joins_.is_empty:
+            # round a join (quays.py) the street's sheet is down at the quays' level, and no wall stands where the
+            # quays' edge meets it: the walker on the quays keeps to them and to the join all the same
+            reach_ = joins_.buffer(quays_hand.JOIN_REACH)
+            kept_ = shapely.union_all([quays, joins_]).boundary.intersection(reach_).difference(wet_.buffer(0.3))
+            bank_under = shapely.union_all([bank_under, kept_.simplify(0.15)])
         bank_near = quays.buffer(6.0, quad_segs=2)
         hs_ = np.concatenate([fall(*shapely.get_coordinates(shapely.line_interpolate_point(ln, np.arange(0.0, ln.length, 2.0))).T)
                               for ln in _each_line(bank_parapets)] or [np.zeros(1)])
@@ -3518,9 +3571,10 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         "closed": [rings(p) for p in _polys(rail_closed) if p.area > 4.0],
         # the lower quays of a river: inside them the walker stands on the second heightfield (`ground.low`), unless on
         # a deck or a stairway
-        "quays": [rings(p) for p in _polys(bank_low) if p.area > 4.0],
+        # (and the joins of config/quays.yaml: drawn on the street's sheet at a quay's level, between two quays that are kept apart)
+        "quays": [rings(p) for p in _polys(shapely.union_all([bank_low, joins_]) if not joins_.is_empty else bank_low) if p.area > 4.0],
         # where the ground has that second level: the quays with their rim in the water, a hand's breadth past the wall
-        "low": [rings(p) for p in _polys(quays.buffer(0.2, join_style="mitre").simplify(0.15).difference(heads_)) if p.area > 4.0],   # not before the top of a stairway: one steps from the street straight onto its treads
+        "low": [rings(p) for p in _polys(shapely.union_all([quays, joins_]).buffer(0.2, join_style="mitre").simplify(0.15).difference(heads_)) if p.area > 4.0],   # not before the top of a stairway: one steps from the street straight onto its treads
         # for a map that takes cells from this area (compose.py): its outline and the ground it was built on
         "outline": shapely.to_wkt(area, rounding_precision=2), "built_on": shapely.to_wkt(grid.build_area(), rounding_precision=2),
         # whose ground this area drew in its margin, and which state of it (see _one_ground)
