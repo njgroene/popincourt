@@ -249,7 +249,8 @@ gap in the parapet; `top: street`, with `head: N`, for one whose first metres ar
 `leave:` in that file, with the reason, is for a stairway that is not one of the quays' (steps down into a
 monument, into the water).
 
-A stretch of water named in `config/quays.yaml` (so far the Bassin de l'Arsenal) has its lower quays drawn flat, by
+A stretch of water named in `config/quays.yaml` (so far the Bassin de l'Arsenal, and the Seine's right bank in the 4th
+from the Voie Mazas to the pont Marie) has its lower quays drawn flat, by
 hand (`pipeline/quays.py`, [docs/PIPELINE.md](docs/PIPELINE.md), "Quays drawn flat"). For each you write its
 `region` and, for each flat surface in it, a `ring` with straight borders (a wall on the returns or on what
 OpenStreetMap maps; the ring may run out into the water, whose own outline is the edge), its `level` (the middle of

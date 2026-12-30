@@ -70,17 +70,22 @@ way 55463176:              # Île Saint-Louis, quai d'Orléans. By hand, on the 
   sides: [rail, wall]
   enter: right
 
-way 56185427:              # measured: 7.0 m long, from 33.8 down to 30.5 m (OpenStreetMap: step_count 22)
-  line: [[653069.2, 6861545.17], [653074.96, 6861541.18]]
+way 56185427:              # Port des Célestins: the east flight of the pair under the quai des Célestins (way 56185429 is the
+                           # other), from the quai at 33.8 m down along the wall to the riverside road at 30.5 m (OpenStreetMap:
+                           # step_count 22; 7 m in the returns). Set 0.9 m off the wall line of config/quays.yaml onto the road; the
+                           # wall on its left going down, entered from the quai at its top.
+  line: [[653069.42, 6861545.57], [653075.53, 6861542.21]]
   width: 1.6
   sides: [wall, parapet]
-  draft: true
+  enter: left
 
-way 56185429:              # measured: 7.5 m long, from 33.8 down to 30.2 m (OpenStreetMap: step_count 22)
-  line: [[653054.09, 6861553.46], [653047.45, 6861556.94]]
+way 56185429:              # Port des Célestins: the west flight of the pair, from the quai at 33.8 m down along the wall to the
+                           # riverside road at 30.2 m (OpenStreetMap: step_count 22). Set 1.1 m off the wall line onto the road; the
+                           # wall on its right going down, entered from the quai at its top.
+  line: [[653054.22, 6861553.7], [653047.65, 6861557.31]]
   width: 2.0
   sides: [parapet, wall]
-  draft: true
+  enter: right
 
 way 78352391:              # measured: 14.5 m long, from 35.8 down to 29.7 m (OpenStreetMap: step_count 39)
   line: [[652645.58, 6861321.66], [652632.93, 6861328.75]]
@@ -218,12 +223,14 @@ way 421837435:             # NOT MEASURED: no flight shows in the returns along 
   sides: [parapet, parapet]
   draft: true
 
-way 427472017:             # measured: 14.0 m long, from 35.1 down to 30.8 m (OpenStreetMap: step_count 28)
+way 427472017:             # Port Henri IV, at the head of the ramp from the quai Henri IV: from the esplanade's nose at 35.1 m
+                           # down to the quay at 30.8 m, beside the wall of the riverside road's ramp, one landing (OpenStreetMap:
+                           # step_count 28). The nose is cut out of the quay piece in config/quays.yaml, so that the flight's top is on
+                           # the street; both sides stand over the quay.
   line: [[653315.95, 6861038.47], [653325.55, 6861028.27]]
   width: 3.0
   landings: [[5.5, 8.5]]
   sides: [parapet, parapet]
-  draft: true
 
 way 499288027:             # measured: 10.5 m long, from 35.6 down to 30.5 m
   line: [[652784.72, 6861703.39], [652793.7, 6861697.96]]
@@ -440,36 +447,34 @@ way 1202608664:            # NOT MEASURED: no flight shows in the returns along 
   sides: [parapet, parapet]
   draft: true
 
-way 1202625803:            # measured: 6.0 m long, from 33.6 down to 30.9 m (OpenStreetMap: step_count 7)
-  line: [[653213.52, 6861147.13], [653217.57, 6861142.71]]
+way 1202625803:            # Port Henri IV, under the esplanade: the south-east flight of the pair (see way 1202625813), from the
+                           # esplanade at 33.6 m down along the wall to the quay at 30.9 m. The wall on its left going down, entered
+                           # from that side at its top.
+  line: [[653213.64, 6861147.25], [653217.81, 6861142.93]]
   width: 2.2
   sides: [wall, parapet]
-  draft: true
+  enter: left
 
-way 1202625805:            # NOT MEASURED: no flight shows in the returns along the mapped line (1.7 m); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
-  line: [[653170.2, 6861189.74], [653169.1, 6861188.44]]
-  width: 2.0
-  sides: [parapet, parapet]
-  draft: true
 
-way 1202625807:            # measured: 3.0 m long, from 29.8 down to 28.2 m
-  line: [[653166.94, 6861187.38], [653164.83, 6861185.25]]
-  width: 1.4
-  sides: [parapet, parapet]
-  draft: true
 
-way 1202625810:            # measured: 8.5 m long, from 33.9 down to 30.4 m (OpenStreetMap: step_count 24)
-  line: [[653156.7, 6861205.81], [653162.45, 6861199.55]]
+way 1202625810:            # Port Henri IV, by the pont de Sully: a flight along the old quay wall, from the street at 33.9 m
+                           # down to the old riverside road (Parc Rives de Seine) at 30.4 m, one landing (OpenStreetMap: step_count
+                           # 24). On the plan of the returns: set 1.5 m off the wall line of config/quays.yaml onto the road; the
+                           # street on its left going down, entered from it at the north-west end.
+  line: [[653155.77, 6861204.95], [653161.55, 6861198.71]]
   width: 2.8
   landings: [[3.8, 4.8]]
   sides: [wall, parapet]
-  draft: true
+  enter: left
 
-way 1202625813:            # measured: 6.0 m long, from 33.6 down to 30.9 m (OpenStreetMap: step_count 7)
-  line: [[653211.05, 6861149.69], [653206.82, 6861153.94]]
+way 1202625813:            # Port Henri IV, under the esplanade: the north-west flight of a pair that leave one gap in the parapet
+                           # (way 1202625803 is the other), from the esplanade at 33.6 m down along the wall to the quay at 30.9 m
+                           # (OpenStreetMap: step_count 7, a 6 m flight in the returns). The wall on its right going down, entered
+                           # from that side at its top.
+  line: [[653211.23, 6861149.87], [653206.94, 6861154.07]]
   width: 2.2
   sides: [parapet, wall]
-  draft: true
+  enter: right
 
 way 1202625815:            # measured: 15.5 m long, from 35.3 down to 28.6 m (OpenStreetMap: step_count 37)
   line: [[653018.73, 6861272.28], [653005.7, 6861280.67]]
@@ -586,6 +591,8 @@ leave:
   way 851920655: "nine steps between the garden's lower terrace and its upper one (the 12th), 32.7 up to 33.9: as way 627264260"
   way 681870396: "the steps before the Hôtel de Ville that go down into the river: no quay lies at their foot"
   way 1188551577: "the upper flight of way 231653664, drawn with it"
+  way 1202625805: "a step or two at the port Henri IV between the quay and the strip a metre lower along the water, which config/quays.yaml draws at the quay's level"
+  way 1202625807: "steps at the port Henri IV from that strip down to the water's edge (29.8 to 28.2 m): no quay lies at their foot"
   way 676767707: "the steps down into the Mémorial des Martyrs de la Déportation: inside the monument"
   way 676767710: "the steps down into the Mémorial des Martyrs de la Déportation: inside the monument"
   way 55463174: "the upper flight of way 1204230156, drawn with it"

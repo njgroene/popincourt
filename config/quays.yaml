@@ -19,6 +19,7 @@
 #                              Inside the ring the water is cut on it, and a stone coping runs along it
 #       bollards: 12           a cast-iron mooring bollard every so many metres along the kerb line
 #       posts: 24              a pale-green service post (water and power for the boats) every so many metres
+#       railing: true          an iron railing on the coping along the kerb line (a quay with no boats along it)
 #   walks:                     ways a walker must be able to take, checked in the viewer by web/scripts/quays.mjs:
 #     <name>: [[x, y], ...]    walked point to point at a run, there and back, never dropping more than a step
 #
@@ -36,9 +37,9 @@ Bassin de l'Arsenal:
   # Read off the street photographs on disk (boulevard Bourdon, the pont Morland), OpenStreetMap's tags, and seven
   # photographs of the port on Wikimedia Commons (category "Port de l'Arsenal"), looked at and not kept. The words
   # say what each piece is; they do not change the drawing.
-  # The region runs on past the pont Morland down the west side of the lock to a metre short of the port Henri IV,
-  # the Seine's lower quay, which stays the bank rule's: a join (below) carries the walker across that metre. The way
-  # from the Arsenal's quays to the Seine's (see "the lock side" below). North of the lock side it stops short of
+  # The region runs on past the pont Morland down the west side of the lock to the port Henri IV, the Seine's lower
+  # quay, whose own region (the entry 'Port Henri IV' below) it meets under the Voie Mazas: the way from the Arsenal's
+  # quays to the Seine's (see "the lock side" below). North of the lock side it stops short of
   # the métro's land, where line 5 climbs out onto its bridge between two retaining walls (OpenStreetMap
   # landuse=railway, some 33.5 m): the bank rule draws it as a quay of its own with its walls round it, shut, which
   # is what it is (taken into the region it lost its walls and opened onto the boulevard).
@@ -194,22 +195,222 @@ Bassin de l'Arsenal:
       surface: "granite setts, a concrete walk along the lock (OpenStreetMap surface=sett; photographs Écluse Arsenal Paris 1 and 2)"
       edges: "the lock's coping with a pale-green railing and bollards, the métro bridge's lattice girders overhead, the retaining wall under the quai Henri IV and the foot of its stairway"
     under the Voie Mazas:
-      # The passage under the road bridge, beside its abutment, to the port Henri IV (cut off a metre short of it by
-      # the region). The returns give 30.30 to 30.46 along it; the port lies at 30.61.
+      # The passage under the road bridge, beside its abutment, to the port Henri IV (cut off by the region where the
+      # port's own region begins). The returns give 30.30 to 30.46 along it; the port lies at 30.61.
       ring: [[653409.28, 6860938.94], [653389.77, 6860952.12], [653391.23, 6860954.28], [653409.32, 6860942.06], [653425.3, 6860952.29], [653426.7, 6860950.11]]
       ramp: [[653424.0, 6860949.5], [653392.0, 6860953.0]]
       levels: [30.32, 30.55]
       paving: setts
       surface: "granite setts (OpenStreetMap)"
       edges: "the abutment's concrete face on the water side, the retaining wall under the quai Henri IV"
-    join to the port Henri IV:
-      # The metre between the passage and the port Henri IV, which is the bank rule's quay and the whole river's: a
-      # piece of the region that touched it would make that quay again, and every wall along the Seine a hair
-      # differently. A join is drawn on the street's sheet at its level, walked as a quay, and walled where it
-      # does not meet a quay (quays.py, joins).
-      join: true
-      ring: [[653412.54, 6860944.12], [653414.8, 6860942.48], [653413.17, 6860941.44], [653410.91, 6860943.08]]
-      level: 30.41
+
+Port Henri IV:
+  # The Seine's right bank from the passage under the Voie Mazas (the Arsenal's way to the Seine) to the pont de
+  # Sully: the port Henri IV along the water under the quai Henri IV and the esplanade des Villes-Compagnons-de-la-
+  # Libération, then the old riverside road (Parc Rives de Seine), which comes out of the tunnel under the esplanade.
+  # Levels the middle of the LiDAR returns on each piece; walls on OpenStreetMap's retaining walls and fences,
+  # straightened; the water's edge OpenStreetMap's. The region meets the port des Célestins's under the pont de Sully,
+  # and the Arsenal's at the Voie Mazas.
+  water: La Seine
+  region: [[653312.12, 6861042.55], [653315.6, 6861043.84], [653319.52, 6861047.61], [653326.47, 6861048.95],
+           [653333.27, 6861044.98], [653357.75, 6861018.42], [653358.5, 6861015.69], [653385.84, 6860987.74],
+           [653384.27, 6860978.01], [653391.27, 6860971.02], [653398.72, 6860969.53], [653410.23, 6860961.18],
+           [653411.71, 6860947.03], [653409.77, 6860945.77], [653417.13, 6860940.41], [653418.94, 6860941.57],
+           [653421.47, 6860938.69], [653418.37, 6860925.03], [653415.02, 6860924.47], [653408.63, 6860930.09],
+           [653402.65, 6860932.47], [653404.79, 6860924.5], [653403.19, 6860922.9], [653363.85, 6860922.57],
+           [653363.53, 6860928.85], [653296.55, 6860997.62], [653280.16, 6861002.57], [653215.77, 6861070.08],
+           [653215.77, 6861080.45], [653126.11, 6861171.45], [653084.97, 6861313.6], [653084.97, 6861373.4],
+           [653131.97, 6861373.4], [653132.98, 6861372.12], [653134.52, 6861278.39], [653142.55, 6861252.51],
+           [653162.41, 6861221.22], [653161.98, 6861218.68], [653155.1, 6861210.65], [653173.79, 6861195.73],
+           [653209.83, 6861157.68], [653211.96, 6861152.21], [653214.67, 6861149.35], [653228.56, 6861138.92],
+           [653283.47, 6861081.78], [653292.03, 6861071.05], [653292.43, 6861068.69], [653310.69, 6861049.78]]
+  pieces:
+    quay:
+      # The port's quay along the water, from the ramp off the quai Henri IV to the slope down to the Parc Rives de
+      # Seine: the foot of the retaining wall under the esplanade (OpenStreetMap 1202625812, 1202625801), the fence
+      # along the ramp's foot (1323013083) and the wall round the road's ramp (1323013082), straightened. The water's
+      # edge one straight line on OpenStreetMap's. A strip a metre lower runs along the water for 220 m (29.55): drawn
+      # at the quay's level, its kerb at the water. The esplanade's nose at the ramp's head, where the stairway way
+      # 427472017 starts down, is left out: it is the street's. Measured: 30420 returns, middle 30.63, half within 0.16.
+      ring: [[653212.17, 6861150.6], [653214.27, 6861148.3], [653261.77, 6861099.0], [653261.77, 6861088.5],
+             [653305.07, 6861043.1], [653311.37, 6861041.2], [653314.86, 6861037.5],
+             [653317.04, 6861039.5], [653316.47, 6861043.1], [653380.59, 6860977.27],
+             [653348.21, 6860946.02], [653297.09, 6860998.51], [653280.7, 6861003.45], [653216.77, 6861070.48],
+             [653216.77, 6861080.85], [653181.45, 6861117.51], [653179.69, 6861119.44], [653174.66, 6861124.43],
+             [653207.05, 6861155.68]]
+      level: 30.63
       paving: setts
-      surface: "granite setts, as the passage"
-      edges: "the abutment's face on both sides"
+      kerb: [[653195.34, 6861144.39], [653368.17, 6860965.27]]
+      surface: "granite setts (OpenStreetMap service 155903557 surface=sett; Commons photographs P1070070 to P1070075)"
+      edges: "the tall battered wall of the quai Henri IV with plane trees over it, the two ramps along its foot; a sloping stone face down to the water, boats moored along it"
+    east end:
+      # From the passage under the Voie Mazas (the Arsenal's way to the Seine, config 'Bassin de l'Arsenal') to the
+      # quay, rising: the returns give 30.32 at the passage's mouth and 30.65 thirty metres on.
+      ring: [[653395.27, 6860962.2], [653408.07, 6860959.1], [653409.2, 6860946.6], [653418.6, 6860939.7],
+             [653411.84, 6860932.97], [653402.25, 6860935.06], [653401.25, 6860930.92], [653403.62, 6860924.75],
+             [653402.77, 6860923.9], [653364.8, 6860923.58], [653364.51, 6860929.28], [653348.21, 6860946.02],
+             [653380.59, 6860977.27]]
+      ramp: [[653410.77, 6860942.9], [653367.77, 6860964.9]]
+      levels: [30.41, 30.63]
+      paving: setts
+      kerb: [[653368.16, 6860965.29], [653381.07, 6860951.9]]
+      surface: "granite setts"
+      edges: "the abutment of the Voie Mazas, the wall of the road's ramp; the water"
+    slope to the parc:
+      # Where the quay goes down along the esplanade's wall to the old riverside road: the returns by the wall give
+      # 30.67 at the first point and 29.9 at the second. By the water a slipway goes down to 28.1 (the notch in the
+      # water's outline); it is drawn at the walk's level.
+      ring: [[653207.05, 6861155.68], [653174.66, 6861124.43], [653132.96, 6861165.79], [653168.43, 6861193.99]]
+      ramp: [[653192.77, 6861141.9], [653160.77, 6861187.9]]
+      levels: [30.63, 29.90]
+      paving: setts
+      kerb: [[653158.67, 6861182.4], [653195.35, 6861144.38]]
+      surface: "granite setts, a concrete slipway at the water (Commons photograph P1070075)"
+      edges: "the esplanade's retaining wall, the small flights up to it; the water"
+    Parc Rives de Seine:
+      # The old riverside road (voie Georges-Pompidou, now the Parc Rives de Seine), from the tunnel under the
+      # esplanade to the pont de Sully, along the old quay wall (OpenStreetMap 444383818). The returns rise from 29.7
+      # at each end to 30.1 in the middle; drawn flat at their middle, 29.89 (half within 0.33).
+      ring: [[653085.97, 6861373.9], [653130.97, 6861373.9], [653130.97, 6861293.9], [653132.37, 6861270.7],
+             [653137.27, 6861257.0], [653145.17, 6861240.8], [653153.37, 6861227.7], [653158.87, 6861221.0],
+             [653151.17, 6861212.1], [653162.37, 6861200.0], [653168.43, 6861193.99], [653132.96, 6861165.79],
+             [653130.0, 6861168.73], [653127.01, 6861171.96], [653085.97, 6861313.74]]
+      level: 29.89
+      paving: asphalt
+      railing: true
+      kerb: [[653106.17, 6861357.3], [653106.77, 6861346.6], [653110.87, 6861314.3], [653115.47, 6861291.7],
+             [653119.17, 6861277.7], [653132.57, 6861233.2], [653137.87, 6861222.6], [653143.67, 6861213.1],
+             [653161.77, 6861190.0]]
+      surface: "asphalt (OpenStreetMap 220738329 surface=asphalt; Commons photographs CF1537, CF1622, 'Berges de Seine rive droite')"
+      edges: "the old quay wall on the land side, the tunnel's mouth under the esplanade at the south end; an iron railing at the water"
+    ramp from the quai Henri IV:
+      # The port's way down from the quai Henri IV, along the foot of the esplanade's wall (OpenStreetMap 4271508),
+      # between that wall and the fence along its foot; 0.8 m short of the fence, so that a wall stands between the
+      # ramp and the quay below it. The returns give 30.79 at its foot and 34.52 at its head.
+      ring: [[653309.77, 6861049.3], [653311.19, 6861042.09], [653305.5, 6861043.8], [653262.35, 6861089.05],
+             [653261.77, 6861088.5], [653261.77, 6861099.0]]
+      ramp: [[653261.77, 6861093.9], [653308.77, 6861046.9]]
+      levels: [30.63, 34.55]
+      paving: setts
+      surface: "granite setts (OpenStreetMap surface=sett)"
+      edges: "the esplanade's retaining wall; a fence over the quay"
+    road ramp:
+      # The riverside road's ramp from the mouth of the tunnel under the esplanade up to the Voie Mazas (OpenStreetMap
+      # 35094736), inside its wall (1323013082), 0.8 m short of the wall over the quay. The returns give 31.33 at its
+      # foot and 36.09 at its head; the tunnel is not drawn.
+      ring: [[653373.67, 6860998.6], [653384.77, 6860987.4], [653382.93, 6860975.98], [653317.25, 6861043.45],
+             [653326.27, 6861047.5]]
+      ramp: [[653320.77, 6861042.9], [653380.77, 6860983.9]]
+      levels: [31.05, 36.40]
+      paving: asphalt
+      surface: "asphalt (OpenStreetMap surface=asphalt)"
+      edges: "its walls, the tunnel's mouth at the foot"
+
+Port des Célestins:
+  # The Seine's right bank from the pont Marie to the pont de Sully: the port des Célestins along the water and the
+  # old riverside road (Parc Rives de Seine) under the quai des Célestins, with the two ramps of setts along its wall,
+  # the pair of stairways between them and the road's ramp at the rue Saint-Paul. Levels the middle of the LiDAR
+  # returns; walls on OpenStreetMap's retaining walls, straightened. The region meets the port Henri IV's under the
+  # pont de Sully, and stops short of the port de l'Hôtel de Ville at the pont Marie, whose tunnel under the bridge is
+  # not drawn.
+  water: La Seine
+  region: [[652946.45, 6861616.01], [652977.16, 6861599.53], [652980.03, 6861599.76], [652990.87, 6861594.45],
+           [653051.77, 6861560.33], [653054.67, 6861555.84], [653070.87, 6861546.92], [653076.92, 6861545.42],
+           [653092.49, 6861534.19], [653100.93, 6861539.15], [653109.61, 6861530.47], [653131.5, 6861475.75],
+           [653133.52, 6861395.81], [653131.4, 6861391.28], [653131.23, 6861373.4], [653084.22, 6861373.4],
+           [653084.4, 6861408.11], [653071.54, 6861412.18], [653075.53, 6861456.49], [653074.93, 6861465.97],
+           [653070.85, 6861476.17], [653057.69, 6861498.78], [653049.27, 6861504.68], [653049.27, 6861494.43],
+           [652898.43, 6861579.7], [652861.74, 6861639.32], [652867.62, 6861649.65], [652890.38, 6861650.66],
+           [652943.91, 6861620.42]]
+  walks:
+    # the whole right bank's lower quay, from the pont Marie under the pont de Sully to the port Henri IV and on to
+    # the passage under the Voie Mazas, where the Arsenal's walk 'Arsenal to the Seine' comes out; and down from the
+    # quai des Célestins by the landing and the ramp to the east
+    along the right bank: [[652917.8, 6861614.9], [653010.8, 6861562.9], [653068.8, 6861530.9], [653106.8, 6861486.9], [653116.8, 6861448.9], [653119.3, 6861413.9], [653119.8, 6861375.9], [653121.8, 6861323.9], [653132.8, 6861263.9], [653146.8, 6861217.9], [653152.5, 6861203.4], [653172.8, 6861178.9], [653212.8, 6861135.9], [653262.8, 6861083.9], [653332.8, 6861013.9], [653375.8, 6860967.9]]
+    down from the quai: [[652956.8, 6861625.9], [652955.8, 6861608.9], [652967.0, 6861599.7], [652977.8, 6861594.9], [652987.8, 6861587.95], [652997.0, 6861582.75], [653005.8, 6861577.9], [653008.8, 6861565.9]]
+  pieces:
+    promenade:
+      # The port des Célestins along the water, from the pont Marie to the pont de Sully: the water's side of the old
+      # riverside road, 3 m off its mapped line. Drawn as one gentle incline with the road beside it, from 29.80 under
+      # the pont de Sully (the Parc Rives de Seine of the port Henri IV lies at 29.89) to 30.30 at the pont Marie: the
+      # returns give 29.6 to 29.7 in the east and 30.0 to 30.3 in the west. The water's edge OpenStreetMap's,
+      # straightened into four lines.
+      ring: [[653130.18, 6861368.4], [653085.17, 6861368.4], [653085.39, 6861408.85], [653072.61, 6861412.89],
+             [653076.53, 6861456.45], [653075.91, 6861466.17], [653074.44, 6861470.92], [653071.73, 6861476.65],
+             [653059.92, 6861495.48], [653058.52, 6861499.41], [653048.27, 6861506.61], [653048.27, 6861496.16],
+             [652929.6, 6861563.97], [652895.07, 6861582.66], [652866.06, 6861631.52], [652870.77, 6861642.9],
+             [652876.75, 6861640.42], [652876.07, 6861639.43], [652915.68, 6861612.25], [653009.11, 6861559.38],
+             [653067.34, 6861527.37], [653078.44, 6861519.0], [653088.37, 6861509.75], [653098.11, 6861497.59],
+             [653104.09, 6861485.17], [653109.26, 6861469.76], [653112.9, 6861449.29], [653116.27, 6861414.73],
+             [653117.07, 6861371.83], [653130.21, 6861372.14]]
+      ramp: [[653122.77, 6861383.9], [652882.77, 6861633.9]]
+      levels: [29.80, 30.30]
+      paving: setts
+      kerb: [[652867.0, 6861633.84], [653041.77, 6861533.9], [653074.77, 6861514.1], [653101.37, 6861469.4],
+             [653104.27, 6861370.8]]
+      bollards: 15
+      surface: "granite setts (OpenStreetMap footway 184074386; Commons photograph CF5588: a promenade of setts beside an asphalt road, a granite kerb at the water)"
+      edges: "the water's granite kerb with black mooring bollards, boats of the port moored along it; plane trees"
+    riverside road:
+      # The old riverside road (Parc Rives de Seine, OpenStreetMap 56184909, 56186893), from the tunnel under the pont
+      # Marie to the pont de Sully, between the promenade and the foot of the quai des Célestins's walls
+      # (OpenStreetMap 186261820, 186261831, 628563855, 628563857), straightened. On the promenade's incline.
+      ring: [[652951.47, 6861603.3], [653003.27, 6861573.7], [653003.27, 6861583.7], [653070.47, 6861546.0],
+             [653090.57, 6861531.9], [653097.27, 6861526.2], [653097.97, 6861522.8], [653100.67, 6861515.2],
+             [653111.27, 6861498.3], [653116.47, 6861487.3], [653120.17, 6861475.4], [653121.37, 6861464.5],
+             [653121.57, 6861454.9], [653120.67, 6861444.9], [653130.17, 6861441.9], [653130.21, 6861372.14],
+             [653117.07, 6861371.83], [653116.27, 6861414.73], [653112.9, 6861449.29], [653109.26, 6861469.76],
+             [653104.09, 6861485.17], [653098.11, 6861497.59], [653088.37, 6861509.75], [653078.44, 6861519.0],
+             [653067.34, 6861527.37], [653009.11, 6861559.38], [652915.68, 6861612.25], [652876.07, 6861639.43],
+             [652876.75, 6861640.42], [652902.87, 6861629.6]]
+      ramp: [[653122.77, 6861383.9], [652882.77, 6861633.9]]
+      levels: [29.80, 30.30]
+      paving: asphalt
+      surface: "asphalt (OpenStreetMap surface=asphalt)"
+      edges: "the quai des Célestins's retaining walls, the two ramps along them, the pair of stairways between them"
+    ramp from the west:
+      # The ramp of setts from the riverside road by the pont Marie up along the wall to a landing open onto the quai
+      # des Célestins (OpenStreetMap 4294232), between the quai's wall (186261834) and the wall over the road
+      # (186261820), 0.8 m short of it so that a wall stands between. The returns give 30.5 at its foot and 33.1 by
+      # the landing.
+      ring: [[652947.27, 6861614.4], [652943.96, 6861608.27], [652903.25, 6861630.3], [652902.87, 6861629.6],
+             [652885.77, 6861636.9], [652880.87, 6861648.8], [652887.17, 6861648.4]]
+      ramp: [[652897.77, 6861636.9], [652945.77, 6861613.9]]
+      levels: [30.30, 33.40]
+      paving: setts
+      surface: "flattened setts (OpenStreetMap surface=cobblestone:flattened)"
+      edges: "the quai's retaining wall; a parapet over the road"
+    ramp landing:
+      # The landing between the two ramps, open onto the quai des Célestins (footway 946569252). The returns: 33.55,
+      # half within 0.06.
+      ring: [[652964.87, 6861605.3], [652961.26, 6861598.63], [652951.87, 6861603.99], [652943.96, 6861608.27],
+             [652947.27, 6861614.4]]
+      level: 33.55
+      paving: setts
+      surface: "setts"
+      edges: "the quai's pavement; a parapet over the road"
+    ramp to the east:
+      # The ramp of setts from the landing down to the riverside road (OpenStreetMap 180139178), between the quai's
+      # wall (186261831) and the wall over the road (186261820), 0.8 m short of it. The returns give 33.3 by the
+      # landing and 31.1 at its foot, which is drawn down to the road's level.
+      ring: [[653003.27, 6861583.7], [653003.27, 6861574.62], [652961.26, 6861598.63], [652964.87, 6861605.3]]
+      ramp: [[652964.77, 6861603.9], [653006.77, 6861576.9]]
+      levels: [33.45, 30.15]
+      paving: setts
+      surface: "setts (OpenStreetMap surface=sett)"
+      edges: "the quai's retaining wall; a parapet over the road"
+    road ramp:
+      # The riverside road's ramp from the quai des Célestins at the rue Saint-Paul down to the port (OpenStreetMap
+      # 56186893), between the wall over the port (628563855), 0.8 m short of it, and the boulevard's wall
+      # (628563857). The returns give 30.16 at its foot and 33.7 from two thirds of the way up, level beyond.
+      ring: [[653100.77, 6861537.9], [653108.77, 6861529.9], [653118.67, 6861506.9], [653125.67, 6861484.5],
+             [653128.07, 6861475.5], [653129.47, 6861466.3], [653130.17, 6861441.9], [653120.67, 6861444.9],
+             [653121.47, 6861444.83], [653122.37, 6861454.83], [653122.17, 6861464.59], [653120.95, 6861475.56],
+             [653117.23, 6861487.54], [653111.95, 6861498.73], [653101.39, 6861515.55], [653098.74, 6861523.02],
+             [653097.98, 6861526.57], [653097.79, 6861526.81], [653091.3, 6861532.33]]
+      ramp: [[653124.77, 6861441.9], [653110.77, 6861500.9]]
+      levels: [30.10, 33.70]
+      paving: asphalt
+      surface: "asphalt (OpenStreetMap surface=asphalt)"
+      edges: "the retaining walls on both sides; the quai at its head"
+

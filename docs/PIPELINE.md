@@ -941,7 +941,7 @@ route in the built viewer and prints the height the walker stood at on each leg.
   ramp narrower than the 4 m the quays' sheet is calmed over is drawn gentler at its edges than it is;
   on the path check's one sheet the quays are cut at each bridge, so a stretch reached only under a bridge is
   noted, not walked. **Quays drawn flat, by hand** (`pipeline/quays.py`, `config/quays.yaml`; so far the port de
-  l'Arsenal alone). The rule above reads a quay off the returns, and on a narrow quay its 4 m window takes in the top
+  l'Arsenal and the Seine's right bank in the 4th from the Voie Mazas to the pont Marie). The rule above reads a quay off the returns, and on a narrow quay its 4 m window takes in the top
   of the wall: the Arsenal's west quay, 6 m wide, was drawn rising up to 4 m into its wall over a third of its length,
   its wall stepping with the 1 m grid. The returns are not to blame (half of the west quay's lie within 5 cm of one
   height over 520 m); the reading is. So where the file names a stretch of water, its quays inside the file's
@@ -984,6 +984,28 @@ route in the built viewer and prints the height the walker stood at on each leg.
   **Also given up:** a garden on three levels (the Arsenal's garden: the promenade, a terrace, an upper terrace) has
   its two lower ones on the quays' one sheet, so the steps between two terraces are a slope and are left out; drawing
   them wants a third sheet. Bollards and posts are not in the walker's way.
+  **The Seine.** A long river is drawn in several entries, one stretch between two bridges each, every one naming its
+  water (`water: La Seine`) and with its own region; two regions meet edge to edge under a bridge, and their pieces
+  must run up to that edge (a piece's ring may run past it: it is cut there) so that the quay goes on under the
+  bridge. The port Henri IV and the port des Célestins are drawn so: a quay of setts and the old riverside road
+  (asphalt) side by side on one incline, the ramps along the quay wall as inclined planes kept 0.8 m off the wall
+  over the quay (that strip is the street's: a wall stands between a ramp and the quay below it, where two pieces
+  would meet in a slope), a landing open onto the street, a flight along the wall with `enter`. A kerb's strip of
+  water goes only to the water it borders (else a basin a lock away took the river's strips, at its own level, and
+  stood them a metre over the river as a brown band along every flat quay), and the polygon a kerb cuts is written
+  back as it was, from the same vertex. Round each piece, as far as a square's diagonal, the quays' sheet takes the
+  nearest piece's level wherever no other quay lies: past a region's edge the bank rule's sheet pulled a landing's
+  border down and stood a wall along it. `railing: true` stands an iron railing on a kerb's coping (the Parc Rives de
+  Seine, where no boats lie). **Every change on a river stays where it is made:** the export cuts the bank's walls,
+  parapets and faces line by line and joins the quays and their stairways quay by quay (`_lines_each`, `_local`,
+  `_joined`), never in one union of the whole river, and each cell draws its own pieces of them turned their own way
+  round; the booksellers' boxes are set on parapets joined end to end and turned their own way round the same way.
+  A union of the whole river nodes every line against every other: a stretch redrawn at the port Henri IV shifted the
+  parapets' panels and the boxes on the quai de l'Hôtel de Ville, and took a 0.6 m face at a stairway's top on the
+  Cité. **Given up on the Seine:** the strip a metre lower along the water at the port Henri IV is drawn at the
+  quay's level; the sloping stone face at the water is not drawn (a word for it waits: the boats would lie on it); the
+  promenade of the port des Célestins is drawn on the road's incline, up to 0.4 m over its returns by the water;
+  the riverside road's tunnels (under the esplanade, under the pont Marie) are not drawn.
 - **More buildings by hand.** Three in the 11th are done the way the Mairie is, each file's header
   saying what is measured, what a photograph gave and what is a guess. (A court that a model's wings close in,
   a hole of more than 30 m² in the ground its solids stand on, is open ground: drawn, and walked on where a
