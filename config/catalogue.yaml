@@ -1,6 +1,7 @@
 # Notes condensed from the matching hand files. Keys are model stems or normalised names.
 # A view can set t (degrees from east towards north), turn, D (metres), el (degrees),
-# fov, or a full shot.mjs camera [x, y, yaw, pitch, eye, fov].
+# fov, or a full shot.mjs camera [x, y, yaw, pitch, eye, fov]. walk: [x, y] pins the "Walk here" point
+# (map metres) where the nearest dry pavement does not show the landmark.
 annexe_de_l_hotel_de_ville:
   street: avenue Victoria
   about: This municipal annexe fronts the square beside the Hôtel de Ville and extends to rue de la Coutellerie.
@@ -15,6 +16,12 @@ archives_nationales:
 atelier_brancusi:
   street: Centre Pompidou
   about: Renzo Piano’s reconstruction of the studio opened in 1997. Its entrance faces the garden.
+basilique_notre_dame_du_perpetuel_secours:
+  street: 55 boulevard de Ménilmontant
+  description: Brother Gérard Grunblatt, a Redemptorist, designed this neo-Gothic church, built in 1895–99 and made
+    a minor basilica in 1966. Its front is of millstone rubble with limestone dressings under a slate roof, and
+    between the apartment buildings round it the spire is what shows from the street. The eaves of the model range
+    from 7.5 to 20.8 m, and the LiDAR fit reaches 29.5 m.
 bazar_de_l_hotel_de_ville:
   street: rue de Rivoli
   about: This department store faces the Hôtel de Ville. Auguste Roy rebuilt it in 1912 and the rotunda opened
@@ -49,6 +56,7 @@ bridge_568554108:
     el: 46
     turn: 180
     fov: 51
+  walk: [158.7, -2272.88]
 caran:
   street: rue des Quatre-Fils
   about: Stanislas Fiszer designed the Centre d’accueil et de recherche des Archives nationales in 1988, across
@@ -79,6 +87,9 @@ cathedrale_sainte_croix_des_armeniens:
     D: 52
     el: 46
 centre_maayan:
+  street: 10 rue Moufle
+  description: The Centre Maayan, opened in 1995, is the synagogue and community centre of the Communauté Juive
+    Libérale, a progressive congregation. The model is about 44 m long, and the LiDAR fit reaches 16.6 m.
   view:
     cam: [720.6, -829.4, 140.0, -56.0, 55.4, 52.0]
 centre_pompidou:
@@ -90,6 +101,16 @@ centre_pompidou:
     D: 120
     el: 35
     fov: 60
+chapelle_copte_notre_dame_d_egypte:
+  street: 15 rue Philippe-de-Girard
+  description: This is the chapel of Notre-Dame-des-Malades, which belongs to the parish of Saint-Joseph-Artisan.
+    The Coptic Catholic community of Paris has said its Sunday Mass here since 1997. The highest part of the LiDAR
+    fit reaches 16.1 m.
+chapelle_de_l_hopital_saint_louis:
+  street: rue de la Grange-aux-Belles
+  description: The chapel was the first part of Henri IV’s Hôpital Saint-Louis to be built, from 1607, to plans
+    credited to Claude Vellefaux. The king’s funeral mass was said in it in May 1610, and its door opens onto rue de
+    la Grange-aux-Belles. The model picks out one tower above the roofline, and the LiDAR fit reaches 22.7 m.
 charlemagne_et_ses_leudes:
   street: parvis Notre-Dame
   about: Louis Rochet (died 1878) and his brother Charles (died 1900) made this bronze group. It came to the parvis
@@ -129,22 +150,42 @@ eglise_du_bon_pasteur:
   view:
     cam: [2072.7, -1288.8, 22.1, -28, 22, 50]
 eglise_evangelique_lutherienne_de_france_de_bon_secours:
+  street: 20 rue Titon
+  description: Augustin Rey built this church in 1895–96 for the Alsatian Lutherans of the Faubourg Saint-Antoine.
+    Inside, a panelled barrel vault of pitch pine has been a listed monument since 1995. The eaves of the model
+    range from 9.6 to 20.7 m, and the LiDAR fit reaches 22.1 m.
   view:
     cam: [1708.4, -1733.9, 116.0, -54.0, 64.7, 54.0]
 eglise_evangelique_paris_metropole:
+  street: 44 rue de la Roquette
+  description: Église Paris Métropole, an evangelical church, holds its Bastille services here; it also meets at
+    Montparnasse and at Lognes. The model picks out one tower above the roofline, and the LiDAR fit reaches 25.5 m.
   view:
     cam: [674.8, -1447.5, 125.0, -59.0, 66.9, 56.0]
+eglise_notre_dame_d_esperance:
+  street: 47 rue de la Roquette
+  description: Bruno Legrand and Jean-Luc Le Roy’s church was consecrated in 1997, replacing a concrete church of
+    1928–30 pulled down in 1994. Its grey front has two square towers, the right one the bell tower, either side of
+    a glass wall about 20 m high by Guillaume Saalburg. The model picks out one tower above the roofline, and the
+    LiDAR fit reaches 20.2 m.
 eglise_notre_dame_des_blancs_manteaux:
   street: rue des Blancs-Manteaux
   about: Charles Duval built the abbey church in 1685–90. Victor Baltard extended the nave and brought the front
     from Saint-Éloi-des-Barnabites in 1863.
 eglise_notre_dame_reconciliatrice:
+  description: This chapel serves the Sri Lankan Catholic community of Paris. It replaced an older chapel of the La
+    Salette missionaries, pulled down when apartment buildings went up, and has a Visitation group over its door.
+    The model picks out one tower above the roofline, and the LiDAR fit reaches 23.4 m.
   view:
     cam: [1111.1, 197.1, -15.0, -56.0, 69.3, 50.0]
 eglise_protestante_chinoise_de_paris:
   view:
     cam: [1093.3, 238.8, 36.0, -54.0, 37.7, 54.0]
 eglise_reformee_de_france_du_foyer_de_l_ame:
+  street: 7 bis rue du Pasteur-Wagner
+  description: Pastor Charles Wagner had this Reformed temple built in 1906–07, with a glass roof and galleries on
+    slender columns after the manner of a department store. Its fronts, roofs, hall and bell tower became a
+    registered monument in 2022. The model picks out one tower above the roofline, and the LiDAR fit reaches 25.2 m.
   view:
     cam: [411.1, -1329.4, -40.0, -55.0, 51.4, 56.0]
 eglise_saint_ambroise:
@@ -159,6 +200,11 @@ eglise_saint_gervais_saint_protais:
   about: The Gothic church dates from 1494. Its classical front followed in 1616–21.
   view:
     fov: 51
+eglise_saint_joseph_artisan:
+  street: 214 rue La Fayette
+  description: Lucien Douillard’s neo-Gothic church was built in 1865–66. It stands in a courtyard behind 214 rue La
+    Fayette, so its front cannot be seen from the street; its apse shows towards the quai de Valmy. The eaves of the
+    model range from 5.1 to 18.0 m, and the LiDAR fit reaches 22.3 m.
 eglise_saint_joseph_des_nations:
   street: rue Saint-Maur
   about: Théodore Ballu designed this church of 1867–74.
@@ -166,6 +212,11 @@ eglise_saint_joseph_des_nations:
   view:
     turn: -32
     fov: 48
+eglise_saint_laurent:
+  description: A parish is recorded here in 1180, and the choir of the present Flamboyant Gothic church was
+    consecrated in 1429; the vaults date from 1655–59. Simon-Claude Constant-Dufeux added a bay, a neo-Gothic front
+    and a lead spire in 1863–67. The model picks out three towers above the roofline, and the LiDAR fit reaches 47.6
+    m.
 eglise_saint_louis_en_l_ile:
   street: Île Saint-Louis
   about: Work on François Le Vau’s church ran from 1664 to 1726. The pierced steeple followed in 1765.
@@ -173,6 +224,10 @@ eglise_saint_louis_en_l_ile:
     turn: 22
     fov: 52
 eglise_saint_martin_des_champs:
+  street: 36 rue Albert-Thomas
+  description: Paul Gallois built this Catholic parish church in 1854–56 in a Romanesque-Byzantine style, at first
+    on a frame of stuccoed timber. Fernand Vaudry added the slender bell tower in 1933. The model picks out two
+    towers above the roofline, and the LiDAR fit reaches 32.1 m.
   view:
     cam: [-79.4, 241.6, -42.0, -55.0, 67.7, 54.0]
 eglise_saint_merri:
@@ -187,6 +242,11 @@ eglise_saint_paul_saint_louis:
   street: rue Saint-Antoine
   about: Étienne Martellange and François Derand built this church for the Jesuits in 1627–41.
 eglise_saint_vincent_de_paul:
+  street: place Franz-Liszt
+  description: Jean-Baptiste Lepère began the church in 1824; his son-in-law Jacques Ignace Hittorff took over in
+    1831 and finished it in 1844. A columned portico between two towers stands at the top of ramps, now gardens,
+    that climb from place Franz-Liszt. The model picks out two towers above the roofline, and the LiDAR fit reaches
+    46.8 m.
   view:
     cam: [-908.3, 1184.2, -32.0, -32.0, 82.1, 56.0]
 eglise_sainte_elisabeth_de_hongrie:
@@ -222,10 +282,7 @@ fontaine_du_palmier:
     sphinxes of Henri-Alfred Jacquemart (died 1896).
   aliases: [Fontaine de la Victoire]
   view:
-    t: 262
-    el: 18
-    D: 21
-    fov: 70
+    cam: [-1222.0, -1139.2, -20.0, 14.6, 3.0, 62.0]
 fontaine_stravinsky:
   street: place Igor-Stravinsky
   about: Jean Tinguely (died 1991) and Niki de Saint Phalle (died 2002) made the sculptures for this fountain
@@ -436,12 +493,20 @@ jardin_ylmaz_guney:
   view:
     cam: [-983.5, 389.3, -82.0, -70.0, 50.5, 54.0]
 l_atelier_des_lumieres:
+  street: 38 rue Saint-Maur
+  description: The Plichon brothers opened the Chemin-Vert foundry here in 1835; it stayed in the family for four
+    generations and closed after the crash of 1929. Since 2018 its 1,500 m² hall has been a digital art centre run
+    by Culturespaces. The eaves of the model range from 6.4 to 10.7 m, and the LiDAR fit reaches 10.8 m.
   view:
     cam: [1231.4, -661.4, -69.0, -58.0, 79.6, 57.0]
 l_homme_qui_porte_la_lune:
+  street: square Alban-Satragne, rue du Faubourg-Saint-Denis
+  description: Cem Sağbil’s bronze of a man holding a crescent moon came to Paris with the Turkish cultural season
+    of 2009–10. It stands with his Hémera, the day, at the entrance of the square Alban-Satragne, and the 10th
+    arrondissement kept both after a three-year loan. The map draws no figure here, only a low stone drum 1.2 m high
+    fitted to the LiDAR returns.
   view:
-    cam: [-552, 881, 22, -29, 5, 68]
-  description: IGN identifies a statue here. The LiDAR fit is only 1.2 m high and the figure cannot be seen in the rendered lawn.
+    cam: [-555.0, 875.0, 0.0, -21.4, 6.0, 50.0]
 la_victoire_carnavalet:
   street: cour de la Victoire, musée Carnavalet
   about: Louis-Simon Boizot (died 1809) made this figure in 1806–08. A copy went to the Châtelet fountain in 1900.
@@ -451,6 +516,10 @@ le_bataclan:
   street: 50 boulevard Voltaire
   about: Charles Duval designed this performance hall in 1864.
 le_louxor:
+  street: 170 boulevard de Magenta
+  description: Henri Zipcy designed this neo-Egyptian cinema, which opened in 1921; its front is faced with blue,
+    black and gold mosaic of scarabs, cobras and a winged disc. It closed in 1983 and reopened with three screens in
+    2013 after Philippe Pumain’s restoration. The model is about 35 m long, and the LiDAR fit reaches 16.3 m.
   view:
     cam: [-1007.7, 1804.6, -145.0, -44.0, 42.8, 58.0]
 le_triomphe_de_la_republique:
@@ -853,6 +922,12 @@ synagogue_des_vosges:
     fov: 52
     el: 38
 synagogue_don_isaac_abravanel:
+  street: 84 rue de la Roquette
+  description: Alexandre Persitz and Arthur-Georges Héaume built this synagogue for Sephardic Jews from North
+    Africa, completing it in 1962 on the site of a memorial to Jewish volunteers of the First World War. It stands
+    back behind a gated memorial court; its upper front is a concrete lattice of Stars of David before glass, and a
+    folded concrete roof covers the hall. The eaves of the model range from 8.6 to 19.9 m, and the LiDAR fit reaches
+    21.4 m.
   view:
     cam: [917.2, -1282.1, -175.0, -48.0, 39.9, 63.0]
 synagogue_nazareth:
@@ -869,9 +944,19 @@ temple_du_marais:
   about: Michel Villedo built the convent church of the Visitation Sainte-Marie to François Mansart’s plans in
     1632–34.
 theatre_antoine:
+  street: 14 boulevard de Strasbourg
+  description: The theatre opened in 1866 as the Menus-Plaisirs, and André Antoine’s Théâtre-Libre played here from
+    1888 to 1894. Antoine came back in 1897 and gave the house his name; the Mérimée record names Marcel Delignière
+    as its architect and dates the decoration of the hall to 1901. The model is about 40 m long, and the LiDAR fit
+    reaches 17.5 m.
   view:
     cam: [-635.7, 331.8, -95.0, -55.0, 57.1, 50.0]
 theatre_de_la_renaissance:
+  street: 20 boulevard Saint-Martin
+  description: Charles de Lalande built the theatre in 1872–73 on the site of a restaurant burned during the
+    Commune. Its stone front has paired caryatids by Albert-Ernest Carrier-Belleuse under the first-floor balcony,
+    paired Corinthian columns above and a slate mansard roof. The model is about 26 m long, and the LiDAR fit
+    reaches 26.8 m.
   view:
     cam: [-569.2, 135.5, -50.0, -47.0, 65.5, 52.0]
 theatre_de_la_ville:
@@ -879,6 +964,10 @@ theatre_de_la_ville:
   about: Gabriel Davioud’s Théâtre-Lyrique of 1860–62 was rebuilt after the fire of 1871.
   aliases: [Théâtre Sarah-Bernhardt]
 theatre_du_gymnase_marie_bell:
+  street: 38 boulevard de Bonne-Nouvelle
+  description: Auguste Rougevin and Louis Régnier de Guerchy built the theatre in 1820, and it keeps its general
+    appearance from that time. Charles de Lalande remade the auditorium in 1880, and the building has been a listed
+    monument since 1994. The eaves of the model range from 7.5 to 14.5 m, and the LiDAR fit reaches 21.0 m.
   view:
     cam: [-1092.3, 330.7, -7.0, -57.0, 73.7, 51.0]
 tour_saint_jacques:
@@ -899,3 +988,4 @@ voie_mazas:
     D: 95
     el: 36
     fov: 58
+  walk: [90.51, -2317.28]

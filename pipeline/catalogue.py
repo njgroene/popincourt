@@ -209,7 +209,7 @@ def collect():
         if outside and not file:
             return
         note = NOTES.get(key, {})
-        start = city.approach(centre, axis)
+        start = np.array(note["walk"], dtype=float) if note.get("walk") else city.approach(centre, axis)
         if not city.bounds.contains(sh.Point(start)):
             raise ValueError(f"{name}: no approach within the map")
         street_index = city.streets.nearest(sh.Point(start))

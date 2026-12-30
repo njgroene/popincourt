@@ -2,7 +2,7 @@
 
 These 231 views show the map’s hand-built landmarks, fitted buildings and monuments, named gardens and open-air markets. The viewer drew every picture in the same summer morning light. The tables list another 15 works represented by plain figures and 20 Wallace fountains.
 
-Use Find in your browser, search GitHub with `path:docs/LANDMARKS.md`, or open the [searchable catalogue](https://njgroene.github.io/popincourt/landmarks/) to filter by name, kind and arrondissement. Coordinates mark the model. The links start on nearby pavement where possible. Border models outside the walkable outline appear under the nearest arrondissement.
+Use Find in your browser, search GitHub with `path:docs/LANDMARKS.md`, or open the [searchable catalogue](landmarks/index.html) locally to filter by name, kind and arrondissement. Coordinates mark the model. The links start on nearby pavement where possible. Border models outside the walkable outline appear under the nearest arrondissement.
 
 ## A to Z
 
@@ -1038,7 +1038,7 @@ Michal and Gariel built this river crossing in 1852–53. The hand model follows
 
 ![Pont au Change](landmarks/img/pont_au_change.jpg)
 
-4e boundary · Seine · 48.85670, 2.34680 · [Walk here](https://njgroene.github.io/popincourt/?x=-1226.24&y=-1173.23)
+4e boundary · Seine · 48.85670, 2.34680 · [Walk here](https://njgroene.github.io/popincourt/?x=-1226.49&y=-1163.47)
 
 De Lagalisserie and Vaudrey’s bridge opened in 1860 after two years of work. The hand model follows the LiDAR profile for about 112 m along the crossing.
 
@@ -1068,7 +1068,7 @@ Alphonse Oudry and Nicolas Cadiat’s bridge of 1856 was strengthened in 1889. T
 
 ![Pont de l'Archevêché](landmarks/img/pont_de_l_archeveche.jpg)
 
-4e boundary · Seine · 48.85155, 2.35157 · [Walk here](https://njgroene.github.io/popincourt/?x=-896.65&y=-1750.01)
+4e boundary · Seine · 48.85155, 2.35157 · [Walk here](https://njgroene.github.io/popincourt/?x=-887.17&y=-1749.64)
 
 Plouard’s crossing of 1828 is the narrowest Paris road bridge over the Seine. The hand model follows the LiDAR profile for about 92 m along the crossing.
 
@@ -1108,7 +1108,7 @@ This arm of the Pont de Sully links the island to the right bank. The bridge cro
 
 ![Pont Louis-Philippe](landmarks/img/pont_louis_philippe.jpg)
 
-4e · Seine · 48.85382, 2.35440 · [Walk here](https://njgroene.github.io/popincourt/?x=-671.37&y=-1497.83)
+4e · Seine · 48.85382, 2.35440 · [Walk here](https://njgroene.github.io/popincourt/?x=-732.59&y=-1566.25)
 
 Garnuchot worked under the direction of Féline-Romany on this crossing of 1861–62. The hand model follows the LiDAR profile for about 124 m along the crossing.
 
@@ -1118,7 +1118,7 @@ Garnuchot worked under the direction of Féline-Romany on this crossing of 1861�
 
 ![Pont Marie](landmarks/img/pont_marie.jpg)
 
-4e · Seine · 48.85286, 2.35741 · [Walk here](https://njgroene.github.io/popincourt/?x=-458.46&y=-1616.66)
+4e · Seine · 48.85286, 2.35741 · [Walk here](https://njgroene.github.io/popincourt/?x=-457.39&y=-1607.77)
 
 Christophe Marie and his successors built this five-arch bridge in 1614–35. Two spans required rebuilding after the flood of 1658. The hand model follows the LiDAR profile for about 106 m along the crossing.
 
@@ -1138,7 +1138,7 @@ The bridge of 1958 carries the road over the outlet of the Arsenal lock. The han
 
 ![Pont-métro Morland](landmarks/img/pont_metro_morland.jpg)
 
-4e · Écluse de l’Arsenal · 48.84692, 2.36559 · [Walk here](https://njgroene.github.io/popincourt/?x=107.19&y=-2304.8)
+4e · Écluse de l’Arsenal · 48.84692, 2.36559 · [Walk here](https://njgroene.github.io/popincourt/?x=92.07&y=-2295.59)
 
 A riveted truss carries métro line 5 across the lock. The crossing dates from 1904–06. The hand model follows the LiDAR profile for about 46 m along the crossing.
 
@@ -1148,7 +1148,7 @@ A riveted truss carries métro line 5 across the lock. The crossing dates from 1
 
 ![Pont Morland](landmarks/img/pont_morland.jpg)
 
-4e · Écluse de l’Arsenal · 48.84712, 2.36601 · [Walk here](https://njgroene.github.io/popincourt/?x=154.35&y=-2277.43)
+4e · Écluse de l’Arsenal · 48.84712, 2.36601 · [Walk here](https://njgroene.github.io/popincourt/?x=140.98&y=-2256.45)
 
 The road bridge over the ninth lock opened in 1879 and was widened in 1928. The hand model follows the LiDAR profile for about 72 m along the crossing.
 
@@ -1158,7 +1158,7 @@ The road bridge over the ninth lock opened in 1879 and was widened in 1928. The 
 
 ![Pont Notre-Dame](landmarks/img/pont_notre_dame.jpg)
 
-4e · Seine · 48.85618, 2.34862 · [Walk here](https://njgroene.github.io/popincourt/?x=-1097.18&y=-1229.38)
+4e · Seine · 48.85618, 2.34862 · [Walk here](https://njgroene.github.io/popincourt/?x=-1101.76&y=-1227.12)
 
 The masonry of 1853 survives at the banks. The centre was rebuilt before the bridge reopened in 1919. The hand model follows the LiDAR profile for about 113 m along the crossing.
 
@@ -1397,9 +1397,9 @@ This open-air market trades on Monday, Tuesday, Wednesday, Thursday, Friday, Sat
 
 ![Chapelle Copte Notre-Dame d'Égypte](landmarks/img/chapelle_copte_notre_dame_d_egypte.jpg)
 
-10e · 48.88228, 2.36115 · [Walk here](https://njgroene.github.io/popincourt/?x=-186.88&y=1627.94)
+10e · 15 rue Philippe-de-Girard · 48.88228, 2.36115 · [Walk here](https://njgroene.github.io/popincourt/?x=-186.88&y=1627.94)
 
-The model of this chapel is about 32 m long. The highest part of the LiDAR fit reaches 16.1 m.
+This is the chapel of Notre-Dame-des-Malades, which belongs to the parish of Saint-Joseph-Artisan. The Coptic Catholic community of Paris has said its Sunday Mass here since 1997. The highest part of the LiDAR fit reaches 16.1 m.
 
 <a name="site-chapelle_de_l_hopital_saint_louis"></a>
 
@@ -1407,9 +1407,9 @@ The model of this chapel is about 32 m long. The highest part of the LiDAR fit r
 
 ![Chapelle de l'Hôpital Saint-Louis](landmarks/img/chapelle_de_l_hopital_saint_louis.jpg)
 
-10e · 48.87408, 2.36621 · [Walk here](https://njgroene.github.io/popincourt/?x=188.17&y=710.29)
+10e · rue de la Grange-aux-Belles · 48.87408, 2.36621 · [Walk here](https://njgroene.github.io/popincourt/?x=188.17&y=710.29)
 
-The model of this chapel picks out one tower above the roofline. The highest part of the LiDAR fit reaches 22.7 m.
+The chapel was the first part of Henri IV’s Hôpital Saint-Louis to be built, from 1607, to plans credited to Claude Vellefaux. The king’s funeral mass was said in it in May 1610, and its door opens onto rue de la Grange-aux-Belles. The model picks out one tower above the roofline, and the LiDAR fit reaches 22.7 m.
 
 <a name="site-eglise_saint_joseph_artisan"></a>
 
@@ -1417,9 +1417,9 @@ The model of this chapel picks out one tower above the roofline. The highest par
 
 ![Église Saint-Joseph Artisan](landmarks/img/eglise_saint_joseph_artisan.jpg)
 
-10e · 48.88142, 2.36776 · [Walk here](https://njgroene.github.io/popincourt/?x=327.78&y=1538.83)
+10e · 214 rue La Fayette · 48.88142, 2.36776 · [Walk here](https://njgroene.github.io/popincourt/?x=327.78&y=1538.83)
 
-The eaves of this church range from 5.1 to 18.0 m above the ground. The highest part of the LiDAR fit reaches 22.3 m.
+Lucien Douillard’s neo-Gothic church was built in 1865–66. It stands in a courtyard behind 214 rue La Fayette, so its front cannot be seen from the street; its apse shows towards the quai de Valmy. The eaves of the model range from 5.1 to 18.0 m, and the LiDAR fit reaches 22.3 m.
 
 <a name="site-eglise_saint_laurent"></a>
 
@@ -1429,7 +1429,7 @@ The eaves of this church range from 5.1 to 18.0 m above the ground. The highest 
 
 10e · 48.87480, 2.35831 · [Walk here](https://njgroene.github.io/popincourt/?x=-398.62&y=785.45)
 
-The model of this church picks out 3 towers above the roofline. The highest part of the LiDAR fit reaches 47.6 m.
+A parish is recorded here in 1180, and the choir of the present Flamboyant Gothic church was consecrated in 1429; the vaults date from 1655–59. Simon-Claude Constant-Dufeux added a bay, a neo-Gothic front and a lead spire in 1863–67. The model picks out three towers above the roofline, and the LiDAR fit reaches 47.6 m.
 
 <a name="site-eglise_saint_martin_des_champs"></a>
 
@@ -1437,9 +1437,9 @@ The model of this church picks out 3 towers above the roofline. The highest part
 
 ![Église Saint-Martin des Champs](landmarks/img/eglise_saint_martin_des_champs.jpg)
 
-10e · near Rue Albert Thomas · 48.87005, 2.36295 · [Walk here](https://njgroene.github.io/popincourt/?x=-65.77&y=248.9)
+10e · 36 rue Albert-Thomas · 48.87005, 2.36295 · [Walk here](https://njgroene.github.io/popincourt/?x=-65.77&y=248.9)
 
-The model of this church picks out 2 towers above the roofline. The highest part of the LiDAR fit reaches 32.1 m.
+Paul Gallois built this Catholic parish church in 1854–56 in a Romanesque-Byzantine style, at first on a frame of stuccoed timber. Fernand Vaudry added the slender bell tower in 1933. The model picks out two towers above the roofline, and the LiDAR fit reaches 32.1 m.
 
 <a name="site-eglise_saint_vincent_de_paul"></a>
 
@@ -1447,9 +1447,9 @@ The model of this church picks out 2 towers above the roofline. The highest part
 
 ![Église Saint-Vincent de Paul](landmarks/img/eglise_saint_vincent_de_paul.jpg)
 
-10e · near Rue Fénelon · 48.87898, 2.35191 · [Walk here](https://njgroene.github.io/popincourt/?x=-878.97&y=1276.38)
+10e · place Franz-Liszt · 48.87898, 2.35191 · [Walk here](https://njgroene.github.io/popincourt/?x=-878.97&y=1276.38)
 
-The model of this church picks out 2 towers above the roofline. The highest part of the LiDAR fit reaches 46.8 m.
+Jean-Baptiste Lepère began the church in 1824; his son-in-law Jacques Ignace Hittorff took over in 1831 and finished it in 1844. A columned portico between two towers stands at the top of ramps, now gardens, that climb from place Franz-Liszt. The model picks out two towers above the roofline, and the LiDAR fit reaches 46.8 m.
 
 ### Town halls and public buildings
 
@@ -1471,9 +1471,9 @@ Eugène Rouyer designed the town hall of the 10th arrondissement, built in 1892�
 
 ![le Louxor](landmarks/img/le_louxor.jpg)
 
-10e · near Boulevard de la Chapelle · 48.88351, 2.35005 · [Walk here](https://njgroene.github.io/popincourt/?x=-985.59&y=1786.06)
+10e · 170 boulevard de Magenta · 48.88351, 2.35005 · [Walk here](https://njgroene.github.io/popincourt/?x=-985.59&y=1786.06)
 
-The model of this cinema is about 35 m long. The highest part of the LiDAR fit reaches 16.3 m.
+Henri Zipcy designed this neo-Egyptian cinema, which opened in 1921; its front is faced with blue, black and gold mosaic of scarabs, cobras and a winged disc. It closed in 1983 and reopened with three screens in 2013 after Philippe Pumain’s restoration. The model is about 35 m long, and the LiDAR fit reaches 16.3 m.
 
 <a name="site-theatre_antoine"></a>
 
@@ -1481,9 +1481,9 @@ The model of this cinema is about 35 m long. The highest part of the LiDAR fit r
 
 ![Théâtre Antoine](landmarks/img/theatre_antoine.jpg)
 
-10e · near Boulevard de Strasbourg · 48.87054, 2.35545 · [Walk here](https://njgroene.github.io/popincourt/?x=-623.11&y=334.39)
+10e · 14 boulevard de Strasbourg · 48.87054, 2.35545 · [Walk here](https://njgroene.github.io/popincourt/?x=-623.11&y=334.39)
 
-The model of this theatre is about 40 m long. The highest part of the LiDAR fit reaches 17.5 m.
+The theatre opened in 1866 as the Menus-Plaisirs, and André Antoine’s Théâtre-Libre played here from 1888 to 1894. Antoine came back in 1897 and gave the house his name; the Mérimée record names Marcel Delignière as its architect and dates the decoration of the hall to 1901. The model is about 40 m long, and the LiDAR fit reaches 17.5 m.
 
 <a name="site-theatre_de_la_renaissance"></a>
 
@@ -1491,9 +1491,9 @@ The model of this theatre is about 40 m long. The highest part of the LiDAR fit 
 
 ![Théâtre de la Renaissance](landmarks/img/theatre_de_la_renaissance.jpg)
 
-10e · near Rue René Boulanger · 48.86908, 2.35644 · [Walk here](https://njgroene.github.io/popincourt/?x=-537.12&y=176.48)
+10e · 20 boulevard Saint-Martin · 48.86908, 2.35644 · [Walk here](https://njgroene.github.io/popincourt/?x=-537.12&y=176.48)
 
-The model of this theatre is about 26 m long. The highest part of the LiDAR fit reaches 26.8 m.
+Charles de Lalande built the theatre in 1872–73 on the site of a restaurant burned during the Commune. Its stone front has paired caryatids by Albert-Ernest Carrier-Belleuse under the first-floor balcony, paired Corinthian columns above and a slate mansard roof. The model is about 26 m long, and the LiDAR fit reaches 26.8 m.
 
 <a name="site-theatre_du_gymnase_marie_bell"></a>
 
@@ -1501,9 +1501,9 @@ The model of this theatre is about 26 m long. The highest part of the LiDAR fit 
 
 ![Théâtre du Gymnase Marie Bell](landmarks/img/theatre_du_gymnase_marie_bell.jpg)
 
-10e · near Rue de la Ville Neuve · 48.87089, 2.34884 · [Walk here](https://njgroene.github.io/popincourt/?x=-1090.22&y=349.6)
+10e · 38 boulevard de Bonne-Nouvelle · 48.87089, 2.34884 · [Walk here](https://njgroene.github.io/popincourt/?x=-1090.22&y=349.6)
 
-The eaves of this theatre range from 7.5 to 14.5 m above the ground. The highest part of the LiDAR fit reaches 21.0 m.
+Auguste Rougevin and Louis Régnier de Guerchy built the theatre in 1820, and it keeps its general appearance from that time. Charles de Lalande remade the auditorium in 1880, and the building has been a listed monument since 1994. The eaves of the model range from 7.5 to 14.5 m, and the LiDAR fit reaches 21.0 m.
 
 ### City gates, columns and monuments
 
@@ -1535,9 +1535,9 @@ Pierre Bullet’s triumphal arch of 1674 stands at the head of the street. The h
 
 ![l'Homme qui Porte la Lune](landmarks/img/l_homme_qui_porte_la_lune.jpg)
 
-10e · near Rue du Faubourg Saint-Denis · 48.87557, 2.35604 · [Walk here](https://njgroene.github.io/popincourt/?x=-552.36&y=882.42)
+10e · square Alban-Satragne, rue du Faubourg-Saint-Denis · 48.87557, 2.35604 · [Walk here](https://njgroene.github.io/popincourt/?x=-552.36&y=882.42)
 
-IGN identifies a statue here. The LiDAR fit is only 1.2 m high and the figure cannot be seen in the rendered lawn.
+Cem Sağbil’s bronze of a man holding a crescent moon came to Paris with the Turkish cultural season of 2009–10. It stands with his Hémera, the day, at the entrance of the square Alban-Satragne, and the 10th arrondissement kept both after a three-year loan. The map draws no figure here, only a low stone drum 1.2 m high fitted to the LiDAR returns.
 
 ### Railway stations
 
@@ -1900,9 +1900,9 @@ This open-air market trades on Wednesday and Saturday. The viewer sets out 55 st
 
 ![Basilique Notre-Dame du Perpétuel Secours](landmarks/img/basilique_notre_dame_du_perpetuel_secours.jpg)
 
-11e · 48.86172, 2.38706 · [Walk here](https://njgroene.github.io/popincourt/?x=1693.18&y=-654.8)
+11e · 55 boulevard de Ménilmontant · 48.86172, 2.38706 · [Walk here](https://njgroene.github.io/popincourt/?x=1693.18&y=-654.8)
 
-The eaves of this basilica range from 7.5 to 20.8 m above the ground. The highest part of the LiDAR fit reaches 29.5 m.
+Brother Gérard Grunblatt, a Redemptorist, designed this neo-Gothic church, built in 1895–99 and made a minor basilica in 1966. Its front is of millstone rubble with limestone dressings under a slate roof, and between the apartment buildings round it the spire is what shows from the street. The eaves of the model range from 7.5 to 20.8 m, and the LiDAR fit reaches 29.5 m.
 
 <a name="site-centre_maayan"></a>
 
@@ -1910,9 +1910,9 @@ The eaves of this basilica range from 7.5 to 20.8 m above the ground. The highes
 
 ![Centre Maayan](landmarks/img/centre_maayan.jpg)
 
-11e · near Impasse Truillot · 48.85999, 2.37334 · [Walk here](https://njgroene.github.io/popincourt/?x=707.81&y=-846.12)
+11e · 10 rue Moufle · 48.85999, 2.37334 · [Walk here](https://njgroene.github.io/popincourt/?x=707.81&y=-846.12)
 
-The model of this synagogue is about 44 m long. The highest part of the LiDAR fit reaches 16.6 m.
+The Centre Maayan, opened in 1995, is the synagogue and community centre of the Communauté Juive Libérale, a progressive congregation. The model is about 44 m long, and the LiDAR fit reaches 16.6 m.
 
 <a name="site-eglise_du_bon_pasteur"></a>
 
@@ -1930,9 +1930,9 @@ Bernard Casnin’s church opened in 1972, sunk into a housing estate with a gard
 
 ![Église Évangélique Luthérienne de France de Bon-Secours](landmarks/img/eglise_evangelique_lutherienne_de_france_de_bon_secours.jpg)
 
-11e · near Rue Bouvier · 48.85199, 2.38670 · [Walk here](https://njgroene.github.io/popincourt/?x=1690.18&y=-1748.78)
+11e · 20 rue Titon · 48.85199, 2.38670 · [Walk here](https://njgroene.github.io/popincourt/?x=1690.18&y=-1748.78)
 
-The eaves of this Protestant church range from 9.6 to 20.7 m above the ground. The highest part of the LiDAR fit reaches 22.1 m.
+Augustin Rey built this church in 1895–96 for the Alsatian Lutherans of the Faubourg Saint-Antoine. Inside, a panelled barrel vault of pitch pine has been a listed monument since 1995. The eaves of the model range from 9.6 to 20.7 m, and the LiDAR fit reaches 22.1 m.
 
 <a name="site-eglise_evangelique_paris_metropole"></a>
 
@@ -1940,9 +1940,9 @@ The eaves of this Protestant church range from 9.6 to 20.7 m above the ground. T
 
 ![Église Évangélique Paris Métropole](landmarks/img/eglise_evangelique_paris_metropole.jpg)
 
-11e · near Passage Thiéré · 48.85448, 2.37269 · [Walk here](https://njgroene.github.io/popincourt/?x=659.8&y=-1454.37)
+11e · 44 rue de la Roquette · 48.85448, 2.37269 · [Walk here](https://njgroene.github.io/popincourt/?x=659.8&y=-1454.37)
 
-The model of this Protestant church picks out one tower above the roofline. The highest part of the LiDAR fit reaches 25.5 m.
+Église Paris Métropole, an evangelical church, holds its Bastille services here; it also meets at Montparnasse and at Lognes. The model picks out one tower above the roofline, and the LiDAR fit reaches 25.5 m.
 
 <a name="site-eglise_notre_dame_d_esperance"></a>
 
@@ -1950,9 +1950,9 @@ The model of this Protestant church picks out one tower above the roofline. The 
 
 ![Église Notre-Dame d'Espérance](landmarks/img/eglise_notre_dame_d_esperance.jpg)
 
-11e · near Rue du Commandant Lamy · 48.85581, 2.37441 · [Walk here](https://njgroene.github.io/popincourt/?x=767.55&y=-1327.57)
+11e · 47 rue de la Roquette · 48.85581, 2.37441 · [Walk here](https://njgroene.github.io/popincourt/?x=767.55&y=-1327.57)
 
-The model of this church picks out one tower above the roofline. The highest part of the LiDAR fit reaches 20.2 m.
+Bruno Legrand and Jean-Luc Le Roy’s church was consecrated in 1997, replacing a concrete church of 1928–30 pulled down in 1994. Its grey front has two square towers, the right one the bell tower, either side of a glass wall about 20 m high by Guillaume Saalburg. The model picks out one tower above the roofline, and the LiDAR fit reaches 20.2 m.
 
 <a name="site-eglise_notre_dame_reconciliatrice"></a>
 
@@ -1962,7 +1962,7 @@ The model of this church picks out one tower above the roofline. The highest par
 
 11e · near Rue de la Fontaine au Roi · 48.86982, 2.37896 · [Walk here](https://njgroene.github.io/popincourt/?x=1120.83&y=230.75)
 
-The model of this church picks out one tower above the roofline. The highest part of the LiDAR fit reaches 23.4 m.
+This chapel serves the Sri Lankan Catholic community of Paris. It replaced an older chapel of the La Salette missionaries, pulled down when apartment buildings went up, and has a Visitation group over its door. The model picks out one tower above the roofline, and the LiDAR fit reaches 23.4 m.
 
 <a name="site-eglise_protestante_chinoise_de_paris"></a>
 
@@ -1980,9 +1980,9 @@ The model of this Protestant church is about 31 m long. The highest part of the 
 
 ![Église Réformée de France du Foyer de l'Âme](landmarks/img/eglise_reformee_de_france_du_foyer_de_l_ame.jpg)
 
-11e · near Rue du Pasteur Wagner · 48.85590, 2.36970 · [Walk here](https://njgroene.github.io/popincourt/?x=417.83&y=-1316.28)
+11e · 7 bis rue du Pasteur-Wagner · 48.85590, 2.36970 · [Walk here](https://njgroene.github.io/popincourt/?x=417.83&y=-1316.28)
 
-The model of this Protestant church picks out one tower above the roofline. The highest part of the LiDAR fit reaches 25.2 m.
+Pastor Charles Wagner had this Reformed temple built in 1906–07, with a glass roof and galleries on slender columns after the manner of a department store. Its fronts, roofs, hall and bell tower became a registered monument in 2022. The model picks out one tower above the roofline, and the LiDAR fit reaches 25.2 m.
 
 <a name="site-eglise_saint_ambroise"></a>
 
@@ -2030,9 +2030,9 @@ The model of this mosque is about 25 m long. The highest part of the LiDAR fit r
 
 ![Synagogue Don Isaac Abravanel](landmarks/img/synagogue_don_isaac_abravanel.jpg)
 
-11e · near Rue de la Roquette · 48.85592, 2.37638 · [Walk here](https://njgroene.github.io/popincourt/?x=915.55&y=-1293.56)
+11e · 84 rue de la Roquette · 48.85592, 2.37638 · [Walk here](https://njgroene.github.io/popincourt/?x=915.55&y=-1293.56)
 
-The eaves of this synagogue range from 8.6 to 19.9 m above the ground. The highest part of the LiDAR fit reaches 21.4 m.
+Alexandre Persitz and Arthur-Georges Héaume built this synagogue for Sephardic Jews from North Africa, completing it in 1962 on the site of a memorial to Jewish volunteers of the First World War. It stands back behind a gated memorial court; its upper front is a concrete lattice of Stars of David before glass, and a folded concrete roof covers the hall. The eaves of the model range from 8.6 to 19.9 m, and the LiDAR fit reaches 21.4 m.
 
 <a name="site-synagogue_ora_vesimha"></a>
 
@@ -2074,9 +2074,9 @@ Jacques Hittorff designed this circus in 1852. The round hall retains its LiDAR 
 
 ![l'Atelier des Lumières](landmarks/img/l_atelier_des_lumieres.jpg)
 
-11e · near Rue Saint-Maur · 48.86191, 2.38114 · [Walk here](https://njgroene.github.io/popincourt/?x=1241.8&y=-669.9)
+11e · 38 rue Saint-Maur · 48.86191, 2.38114 · [Walk here](https://njgroene.github.io/popincourt/?x=1241.8&y=-669.9)
 
-The eaves of this museum range from 6.4 to 10.7 m above the ground. The highest part of the LiDAR fit reaches 10.8 m.
+The Plichon brothers opened the Chemin-Vert foundry here in 1835; it stayed in the family for four generations and closed after the crash of 1929. Since 2018 its 1,500 m² hall has been a digital art centre run by Culturespaces. The eaves of the model range from 6.4 to 10.7 m, and the LiDAR fit reaches 10.8 m.
 
 <a name="site-le_bataclan"></a>
 

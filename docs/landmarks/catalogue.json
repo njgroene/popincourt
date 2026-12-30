@@ -3316,8 +3316,8 @@
       -1204.17
     ],
     "walk": [
-      -1226.24,
-      -1173.23
+      -1226.49,
+      -1163.47
     ],
     "edge": true,
     "model": "hand",
@@ -3409,8 +3409,8 @@
       -1779.96
     ],
     "walk": [
-      -896.65,
-      -1750.01
+      -887.17,
+      -1749.64
     ],
     "edge": true,
     "model": "hand",
@@ -3537,8 +3537,8 @@
       -1528.77
     ],
     "walk": [
-      -671.37,
-      -1497.83
+      -732.59,
+      -1566.25
     ],
     "edge": false,
     "model": "hand",
@@ -3568,8 +3568,8 @@
       -1638.08
     ],
     "walk": [
-      -458.46,
-      -1616.66
+      -457.39,
+      -1607.77
     ],
     "edge": false,
     "model": "hand",
@@ -3632,8 +3632,8 @@
       -2303.1
     ],
     "walk": [
-      107.19,
-      -2304.8
+      92.07,
+      -2295.59
     ],
     "edge": false,
     "model": "hand",
@@ -3663,8 +3663,8 @@
       -2281.4
     ],
     "walk": [
-      154.35,
-      -2277.43
+      140.98,
+      -2256.45
     ],
     "edge": false,
     "model": "hand",
@@ -3694,8 +3694,8 @@
       -1263.16
     ],
     "walk": [
-      -1097.18,
-      -1229.38
+      -1101.76,
+      -1227.12
     ],
     "edge": false,
     "model": "hand",
@@ -4387,7 +4387,7 @@
     "other_names": [],
     "kind": "church",
     "arrondissement": 10,
-    "street": "",
+    "street": "15 rue Philippe-de-Girard",
     "lambert93": [
       653148.45,
       6864885.2
@@ -4405,7 +4405,7 @@
     "edge": false,
     "model": "fitted",
     "file": null,
-    "description": "The model of this chapel is about 32 m long. The highest part of the LiDAR fit reaches 16.1 m.",
+    "description": "This is the chapel of Notre-Dame-des-Malades, which belongs to the parish of Saint-Joseph-Artisan. The Coptic Catholic community of Paris has said its Sunday Mass here since 1997. The highest part of the LiDAR fit reaches 16.1 m.",
     "picture": "img/chapelle_copte_notre_dame_d_egypte.jpg",
     "keywords": [
       "Culte chrétien",
@@ -4418,7 +4418,7 @@
     "other_names": [],
     "kind": "church",
     "arrondissement": 10,
-    "street": "",
+    "street": "rue de la Grange-aux-Belles",
     "lambert93": [
       653512.75,
       6863970.95
@@ -4436,7 +4436,7 @@
     "edge": false,
     "model": "fitted",
     "file": null,
-    "description": "The model of this chapel picks out one tower above the roofline. The highest part of the LiDAR fit reaches 22.7 m.",
+    "description": "The chapel was the first part of Henri IV’s Hôpital Saint-Louis to be built, from 1607, to plans credited to Claude Vellefaux. The king’s funeral mass was said in it in May 1610, and its door opens onto rue de la Grange-aux-Belles. The model picks out one tower above the roofline, and the LiDAR fit reaches 22.7 m.",
     "picture": "img/chapelle_de_l_hopital_saint_louis.jpg",
     "keywords": [
       "Culte chrétien",
@@ -4449,7 +4449,7 @@
     "other_names": [],
     "kind": "church",
     "arrondissement": 10,
-    "street": "",
+    "street": "214 rue La Fayette",
     "lambert93": [
       653633.0,
       6864785.45
@@ -4467,7 +4467,7 @@
     "edge": false,
     "model": "fitted",
     "file": null,
-    "description": "The eaves of this church range from 5.1 to 18.0 m above the ground. The highest part of the LiDAR fit reaches 22.3 m.",
+    "description": "Lucien Douillard’s neo-Gothic church was built in 1865–66. It stands in a courtyard behind 214 rue La Fayette, so its front cannot be seen from the street; its apse shows towards the quai de Valmy. The eaves of the model range from 5.1 to 18.0 m, and the LiDAR fit reaches 22.3 m.",
     "picture": "img/eglise_saint_joseph_artisan.jpg",
     "keywords": [
       "Culte chrétien",
@@ -4498,7 +4498,7 @@
     "edge": false,
     "model": "fitted",
     "file": null,
-    "description": "The model of this church picks out 3 towers above the roofline. The highest part of the LiDAR fit reaches 47.6 m.",
+    "description": "A parish is recorded here in 1180, and the choir of the present Flamboyant Gothic church was consecrated in 1429; the vaults date from 1655–59. Simon-Claude Constant-Dufeux added a bay, a neo-Gothic front and a lead spire in 1863–67. The model picks out three towers above the roofline, and the LiDAR fit reaches 47.6 m.",
     "picture": "img/eglise_saint_laurent.jpg",
     "keywords": [
       "Culte chrétien",
@@ -4511,7 +4511,7 @@
     "other_names": [],
     "kind": "church",
     "arrondissement": 10,
-    "street": "near Rue Albert Thomas",
+    "street": "36 rue Albert-Thomas",
     "lambert93": [
       653269.5,
       6863524.45
@@ -4529,7 +4529,7 @@
     "edge": false,
     "model": "fitted",
     "file": null,
-    "description": "The model of this church picks out 2 towers above the roofline. The highest part of the LiDAR fit reaches 32.1 m.",
+    "description": "Paul Gallois built this Catholic parish church in 1854–56 in a Romanesque-Byzantine style, at first on a frame of stuccoed timber. Fernand Vaudry added the slender bell tower in 1933. The model picks out two towers above the roofline, and the LiDAR fit reaches 32.1 m.",
     "picture": "img/eglise_saint_martin_des_champs.jpg",
     "keywords": [
       "Culte chrétien",
@@ -4542,7 +4542,7 @@
     "other_names": [],
     "kind": "church",
     "arrondissement": 10,
-    "street": "near Rue Fénelon",
+    "street": "place Franz-Liszt",
     "lambert93": [
       652467.95,
       6864523.8
@@ -4560,7 +4560,7 @@
     "edge": false,
     "model": "fitted",
     "file": null,
-    "description": "The model of this church picks out 2 towers above the roofline. The highest part of the LiDAR fit reaches 46.8 m.",
+    "description": "Jean-Baptiste Lepère began the church in 1824; his son-in-law Jacques Ignace Hittorff took over in 1831 and finished it in 1844. A columned portico between two towers stands at the top of ramps, now gardens, that climb from place Franz-Liszt. The model picks out two towers above the roofline, and the LiDAR fit reaches 46.8 m.",
     "picture": "img/eglise_saint_vincent_de_paul.jpg",
     "keywords": [
       "Culte chrétien",
@@ -4604,7 +4604,7 @@
     "other_names": [],
     "kind": "hall",
     "arrondissement": 10,
-    "street": "near Boulevard de la Chapelle",
+    "street": "170 boulevard de Magenta",
     "lambert93": [
       652335.75,
       6865029.05
@@ -4622,7 +4622,7 @@
     "edge": false,
     "model": "fitted",
     "file": null,
-    "description": "The model of this cinema is about 35 m long. The highest part of the LiDAR fit reaches 16.3 m.",
+    "description": "Henri Zipcy designed this neo-Egyptian cinema, which opened in 1921; its front is faced with blue, black and gold mosaic of scarabs, cobras and a winged disc. It closed in 1983 and reopened with three screens in 2013 after Philippe Pumain’s restoration. The model is about 35 m long, and the LiDAR fit reaches 16.3 m.",
     "picture": "img/le_louxor.jpg",
     "keywords": [
       "Salle de spectacle ou conférence",
@@ -4635,7 +4635,7 @@
     "other_names": [],
     "kind": "hall",
     "arrondissement": 10,
-    "street": "near Boulevard de Strasbourg",
+    "street": "14 boulevard de Strasbourg",
     "lambert93": [
       652719.95,
       6863582.85
@@ -4653,7 +4653,7 @@
     "edge": false,
     "model": "fitted",
     "file": null,
-    "description": "The model of this theatre is about 40 m long. The highest part of the LiDAR fit reaches 17.5 m.",
+    "description": "The theatre opened in 1866 as the Menus-Plaisirs, and André Antoine’s Théâtre-Libre played here from 1888 to 1894. Antoine came back in 1897 and gave the house his name; the Mérimée record names Marcel Delignière as its architect and dates the decoration of the hall to 1901. The model is about 40 m long, and the LiDAR fit reaches 17.5 m.",
     "picture": "img/theatre_antoine.jpg",
     "keywords": [
       "Salle de spectacle ou conférence",
@@ -4666,7 +4666,7 @@
     "other_names": [],
     "kind": "hall",
     "arrondissement": 10,
-    "street": "near Rue René Boulanger",
+    "street": "20 boulevard Saint-Martin",
     "lambert93": [
       652791.15,
       6863420.85
@@ -4684,7 +4684,7 @@
     "edge": false,
     "model": "fitted",
     "file": null,
-    "description": "The model of this theatre is about 26 m long. The highest part of the LiDAR fit reaches 26.8 m.",
+    "description": "Charles de Lalande built the theatre in 1872–73 on the site of a restaurant burned during the Commune. Its stone front has paired caryatids by Albert-Ernest Carrier-Belleuse under the first-floor balcony, paired Corinthian columns above and a slate mansard roof. The model is about 26 m long, and the LiDAR fit reaches 26.8 m.",
     "picture": "img/theatre_de_la_renaissance.jpg",
     "keywords": [
       "Salle de spectacle ou conférence",
@@ -4697,7 +4697,7 @@
     "other_names": [],
     "kind": "hall",
     "arrondissement": 10,
-    "street": "near Rue de la Ville Neuve",
+    "street": "38 boulevard de Bonne-Nouvelle",
     "lambert93": [
       652235.55,
       6863626.3
@@ -4715,7 +4715,7 @@
     "edge": false,
     "model": "fitted",
     "file": null,
-    "description": "The eaves of this theatre range from 7.5 to 14.5 m above the ground. The highest part of the LiDAR fit reaches 21.0 m.",
+    "description": "Auguste Rougevin and Louis Régnier de Guerchy built the theatre in 1820, and it keeps its general appearance from that time. Charles de Lalande remade the auditorium in 1880, and the building has been a listed monument since 1994. The eaves of the model range from 7.5 to 14.5 m, and the LiDAR fit reaches 21.0 m.",
     "picture": "img/theatre_du_gymnase_marie_bell.jpg",
     "keywords": [
       "Salle de spectacle ou conférence",
@@ -4992,7 +4992,7 @@
     "other_names": [],
     "kind": "statue",
     "arrondissement": 10,
-    "street": "near Rue du Faubourg Saint-Denis",
+    "street": "square Alban-Satragne, rue du Faubourg-Saint-Denis",
     "lambert93": [
       652767.73,
       6864142.79
@@ -5010,7 +5010,7 @@
     "edge": false,
     "model": "fitted",
     "file": null,
-    "description": "IGN identifies a statue here. The LiDAR fit is only 1.2 m high and the figure cannot be seen in the rendered lawn.",
+    "description": "Cem Sağbil’s bronze of a man holding a crescent moon came to Paris with the Turkish cultural season of 2009–10. It stands with his Hémera, the day, at the entrance of the square Alban-Satragne, and the 10th arrondissement kept both after a three-year loan. The map draws no figure here, only a low stone drum 1.2 m high fitted to the LiDAR returns.",
     "picture": "img/l_homme_qui_porte_la_lune.jpg",
     "keywords": [
       "Monument",
@@ -6102,7 +6102,7 @@
     "other_names": [],
     "kind": "church",
     "arrondissement": 11,
-    "street": "",
+    "street": "55 boulevard de Ménilmontant",
     "lambert93": [
       655030.8,
       6862584.25
@@ -6120,7 +6120,7 @@
     "edge": false,
     "model": "fitted",
     "file": null,
-    "description": "The eaves of this basilica range from 7.5 to 20.8 m above the ground. The highest part of the LiDAR fit reaches 29.5 m.",
+    "description": "Brother Gérard Grunblatt, a Redemptorist, designed this neo-Gothic church, built in 1895–99 and made a minor basilica in 1966. Its front is of millstone rubble with limestone dressings under a slate roof, and between the apartment buildings round it the spire is what shows from the street. The eaves of the model range from 7.5 to 20.8 m, and the LiDAR fit reaches 29.5 m.",
     "picture": "img/basilique_notre_dame_du_perpetuel_secours.jpg",
     "keywords": [
       "Culte chrétien",
@@ -6133,7 +6133,7 @@
     "other_names": [],
     "kind": "church",
     "arrondissement": 11,
-    "street": "near Impasse Truillot",
+    "street": "10 rue Moufle",
     "lambert93": [
       654022.8,
       6862400.0
@@ -6151,7 +6151,7 @@
     "edge": false,
     "model": "fitted",
     "file": null,
-    "description": "The model of this synagogue is about 44 m long. The highest part of the LiDAR fit reaches 16.6 m.",
+    "description": "The Centre Maayan, opened in 1995, is the synagogue and community centre of the Communauté Juive Libérale, a progressive congregation. The model is about 44 m long, and the LiDAR fit reaches 16.6 m.",
     "picture": "img/centre_maayan.jpg",
     "keywords": [
       "Culte israélite",
@@ -6195,7 +6195,7 @@
     "other_names": [],
     "kind": "church",
     "arrondissement": 11,
-    "street": "near Rue Bouvier",
+    "street": "20 rue Titon",
     "lambert93": [
       654996.1,
       6861502.9
@@ -6213,7 +6213,7 @@
     "edge": false,
     "model": "fitted",
     "file": null,
-    "description": "The eaves of this Protestant church range from 9.6 to 20.7 m above the ground. The highest part of the LiDAR fit reaches 22.1 m.",
+    "description": "Augustin Rey built this church in 1895–96 for the Alsatian Lutherans of the Faubourg Saint-Antoine. Inside, a panelled barrel vault of pitch pine has been a listed monument since 1995. The eaves of the model range from 9.6 to 20.7 m, and the LiDAR fit reaches 22.1 m.",
     "picture": "img/eglise_evangelique_lutherienne_de_france_de_bon_secours.jpg",
     "keywords": [
       "Culte chrétien",
@@ -6226,7 +6226,7 @@
     "other_names": [],
     "kind": "church",
     "arrondissement": 11,
-    "street": "near Passage Thiéré",
+    "street": "44 rue de la Roquette",
     "lambert93": [
       653970.55,
       6861787.5
@@ -6244,7 +6244,7 @@
     "edge": false,
     "model": "fitted",
     "file": null,
-    "description": "The model of this Protestant church picks out one tower above the roofline. The highest part of the LiDAR fit reaches 25.5 m.",
+    "description": "Église Paris Métropole, an evangelical church, holds its Bastille services here; it also meets at Montparnasse and at Lognes. The model picks out one tower above the roofline, and the LiDAR fit reaches 25.5 m.",
     "picture": "img/eglise_evangelique_paris_metropole.jpg",
     "keywords": [
       "Culte chrétien",
@@ -6257,7 +6257,7 @@
     "other_names": [],
     "kind": "church",
     "arrondissement": 11,
-    "street": "near Rue du Commandant Lamy",
+    "street": "47 rue de la Roquette",
     "lambert93": [
       654098.1,
       6861934.1
@@ -6275,7 +6275,7 @@
     "edge": false,
     "model": "fitted",
     "file": null,
-    "description": "The model of this church picks out one tower above the roofline. The highest part of the LiDAR fit reaches 20.2 m.",
+    "description": "Bruno Legrand and Jean-Luc Le Roy’s church was consecrated in 1997, replacing a concrete church of 1928–30 pulled down in 1994. Its grey front has two square towers, the right one the bell tower, either side of a glass wall about 20 m high by Guillaume Saalburg. The model picks out one tower above the roofline, and the LiDAR fit reaches 20.2 m.",
     "picture": "img/eglise_notre_dame_d_esperance.jpg",
     "keywords": [
       "Culte chrétien",
@@ -6306,7 +6306,7 @@
     "edge": false,
     "model": "fitted",
     "file": null,
-    "description": "The model of this church picks out one tower above the roofline. The highest part of the LiDAR fit reaches 23.4 m.",
+    "description": "This chapel serves the Sri Lankan Catholic community of Paris. It replaced an older chapel of the La Salette missionaries, pulled down when apartment buildings went up, and has a Visitation group over its door. The model picks out one tower above the roofline, and the LiDAR fit reaches 23.4 m.",
     "picture": "img/eglise_notre_dame_reconciliatrice.jpg",
     "keywords": [
       "Culte chrétien",
@@ -6350,7 +6350,7 @@
     "other_names": [],
     "kind": "church",
     "arrondissement": 11,
-    "street": "near Rue du Pasteur Wagner",
+    "street": "7 bis rue du Pasteur-Wagner",
     "lambert93": [
       653752.5,
       6861946.75
@@ -6368,7 +6368,7 @@
     "edge": false,
     "model": "fitted",
     "file": null,
-    "description": "The model of this Protestant church picks out one tower above the roofline. The highest part of the LiDAR fit reaches 25.2 m.",
+    "description": "Pastor Charles Wagner had this Reformed temple built in 1906–07, with a glass roof and galleries on slender columns after the manner of a department store. Its fronts, roofs, hall and bell tower became a registered monument in 2022. The model picks out one tower above the roofline, and the LiDAR fit reaches 25.2 m.",
     "picture": "img/eglise_reformee_de_france_du_foyer_de_l_ame.jpg",
     "keywords": [
       "Culte chrétien",
@@ -6502,7 +6502,7 @@
     "other_names": [],
     "kind": "church",
     "arrondissement": 11,
-    "street": "near Rue de la Roquette",
+    "street": "84 rue de la Roquette",
     "lambert93": [
       654242.2,
       6861945.85
@@ -6520,7 +6520,7 @@
     "edge": false,
     "model": "fitted",
     "file": null,
-    "description": "The eaves of this synagogue range from 8.6 to 19.9 m above the ground. The highest part of the LiDAR fit reaches 21.4 m.",
+    "description": "Alexandre Persitz and Arthur-Georges Héaume built this synagogue for Sephardic Jews from North Africa, completing it in 1962 on the site of a memorial to Jewish volunteers of the First World War. It stands back behind a gated memorial court; its upper front is a concrete lattice of Stars of David before glass, and a folded concrete roof covers the hall. The eaves of the model range from 8.6 to 19.9 m, and the LiDAR fit reaches 21.4 m.",
     "picture": "img/synagogue_don_isaac_abravanel.jpg",
     "keywords": [
       "Culte israélite",
@@ -6626,7 +6626,7 @@
     "other_names": [],
     "kind": "hall",
     "arrondissement": 11,
-    "street": "near Rue Saint-Maur",
+    "street": "38 rue Saint-Maur",
     "lambert93": [
       654597.1,
       6862608.95
@@ -6644,7 +6644,7 @@
     "edge": false,
     "model": "fitted",
     "file": null,
-    "description": "The eaves of this museum range from 6.4 to 10.7 m above the ground. The highest part of the LiDAR fit reaches 10.8 m.",
+    "description": "The Plichon brothers opened the Chemin-Vert foundry here in 1835; it stayed in the family for four generations and closed after the crash of 1929. Since 2018 its 1,500 m² hall has been a digital art centre run by Culturespaces. The eaves of the model range from 6.4 to 10.7 m, and the LiDAR fit reaches 10.8 m.",
     "picture": "img/l_atelier_des_lumieres.jpg",
     "keywords": [
       "Musée"
