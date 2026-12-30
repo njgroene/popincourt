@@ -420,7 +420,7 @@ def steps() -> list[dict]:
         if not s["here"]:
             return "no front of config/shopfronts.yaml lies in the area", OK, ""
         note = "; ".join(x for x in (f"no such place in the shops step: {', '.join(s['lost'])}" if s["lost"] else "",
-                                     f"no wall found for: {', '.join(s['not_drawn'])}" if s["not_drawn"] else "",
+                                     "not drawn: " + ", ".join(f"{k} ({s.get('why_not_drawn', {}).get(k, 'no wall found')})" for k in s["not_drawn"]) if s["not_drawn"] else "",
                                      f"described, tied to no place yet: {', '.join(s.get('untied', []))}" if s.get("untied") else "") if x)
         return (f"{len(s['drawn'])} shop front(s) drawn by hand in place of the rule's, of {s['here']} that config/shopfronts.yaml lists in the area"
                 + (f": {', '.join(s['drawn'])}" if len(s["drawn"]) <= 12 else "")), LOOK if note else OK, note

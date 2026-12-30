@@ -451,6 +451,7 @@ def _lines(g):
 # and its pavement display (TIMED_OUT: not drawn while it is shut), the letters of its name (TIMED_SIGN: not
 # lit at night while it is shut).
 SHOP_CODE = {k: 184 + 6 * i for i, k in enumerate(shops.KINDS)}
+HAND_LOW = 5.5        # m: the lowest wall a front drawn by hand stands on (the rule's shops want 7)
 HAND_CODE = 253       # the bays of a front drawn by hand (shopfronts.py): the viewer leaves their ground floor bare, the front drawing it
 ROW_LOW, ROW_STEP, RUN_STEP = 2048, 512.0, 16.0
 TIMED_OUT, TIMED_SIGN = 7.0, 8.0
@@ -582,11 +583,11 @@ def _storeys(levels, wall, rise) -> int:
     return 0
 
 
-def _bays(U, H, hsh):
+def _bays(U, H, hsh, low=7.0):
     w0, dw = BAY_WIDTH[_era(hsh)]
     w = w0 + (hsh[0] % 4) * dw
     nb = int(np.floor((U - 2 * BAY_MARGIN) / w))
-    if nb < 1 or H < 7.0:  # under 7 m the viewer draws a low ground floor that cannot take a shopfront
+    if nb < 1 or H < low:  # under 7 m the viewer draws a low ground floor that cannot take a shopfront by rule
         return 0, 0.0
     return nb, (U - 2 * BAY_MARGIN) / nb
 
@@ -617,46 +618,65 @@ def _shop_bays(rings, pois, hq, hsh, doors=(), hand=None):
                     u = off[i] + t * L[i]
                     shut.setdefault((ri, int(rid[i])), []).append((u - half - door_list.ROOM, u + half + door_list.ROOM))
     free = lambda key, k, w: not any(lo < BAY_MARGIN + (k + 1) * w - 0.2 and hi > BAY_MARGIN + k * w + 0.2 for lo, hi in shut.get(key, ()))
-    for x, y, kind, name, row, trade, source in pois:
-        best = None
+    hand = hand or {}
+    # a front drawn by hand chooses its bays before the rule's shops: they make room for it, not it for them
+    for x, y, kind, name, row, trade, source in sorted(pois, key=lambda p: (p[0], p[1]) not in hand):
+        ent = hand.get((x, y))
+        cand = []
         for ri, (v, L, off, tot, rid, front, street) in enumerate(rings):
             for i in np.where(front)[0]:
                 a, b = v[i], v[(i + 1) % len(v)]
                 t = float(np.clip(((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / L[i] ** 2, 0, 1))
                 d = float(np.hypot(a[0] + t * (b[0] - a[0]) - x, a[1] + t * (b[1] - a[1]) - y))
-                if d < SHOP_REACH and (best is None or d + (0 if street[i] else COURT_PENALTY) < best[0]):
-                    best = (d + (0 if street[i] else COURT_PENALTY), ri, i, off[i] + t * L[i])
-        if best is None:
+                if d < SHOP_REACH:
+                    cand.append((d + (0 if street[i] else COURT_PENALTY), ri, i, off[i] + t * L[i]))
+        if not cand:
             SHOP_PLACED["no_front"] += 1
+            if ent:
+                shopfronts.MISS.append((str(ent["id"]), "no front of its building within reach"))
             continue
-        _, ri, i, u = best
-        nb, w = _bays(rings[ri][3][i], hq(ri, rings[ri][4][i]), hsh)
-        if nb == 0:
-            SHOP_PLACED["low_or_short"] += 1
-            continue
-        bay = int(np.clip(np.floor((u - BAY_MARGIN) / w), 0, min(nb - 1, 127)))
-        door = hsh[1] % nb  # the bay the viewer gives to the building's own door; a shop stays on one side of it
-        if bay == door:
-            bay = door + 1 if door + 1 < nb and (door == 0 or u > BAY_MARGIN + (door + 0.5) * w) else door - 1
-        if bay < 0 or bay > 127:
-            SHOP_PLACED["low_or_short"] += 1
-            continue
-        if not free((ri, int(rings[ri][4][i])), bay, w):   # a door drawn by hand stands there: the nearest bay clear of it
-            clear = [k for k in range(min(nb, 128)) if k != door and free((ri, int(rings[ri][4][i])), k, w)]
-            if not clear:
-                SHOP_PLACED["at_a_door"] += 1
+        # the rule's shop takes the nearest front; a front drawn by hand the nearest that has room for it (a cut corner
+        # one bay short, the bay the house's door has, a bay another listed front holds: it tries the next)
+        cand.sort()
+        if ent:                                           # of walls about as near, the one long enough for all its bays
+            want_ = max(int(ent.get("bays", 2)), 1)
+            cand.sort(key=lambda c: c[0] + (0.0 if _bays(rings[c[1]][3][c[2]], hq(c[1], rings[c[1]][4][c[2]]), hsh, HAND_LOW)[0] >= min(want_, 3) else 4.0))
+        why = ""
+        for _, ri, i, u in (cand if ent else cand[:1]):
+            # a front drawn by hand draws its own case: a low house of two storeys (3.0 m ground floor) can take one
+            nb, w = _bays(rings[ri][3][i], hq(ri, rings[ri][4][i]), hsh, HAND_LOW if ent else 7.0)
+            if nb == 0:
+                why = why or "its wall is too low or too short for one bay"
                 continue
-            bay = min(clear, key=lambda k: (abs(k - bay), k))
-        slot = found.setdefault((ri, int(rings[ri][4][i])), {})
-        if bay in slot:
-            SHOP_PLACED["same_bay"] += 1
-            continue
-        slot[bay] = (kind, name, row, trade, source, (hand or {}).get((x, y)))
+            bay = int(np.clip(np.floor((u - BAY_MARGIN) / w), 0, min(nb - 1, 127)))
+            door = hsh[1] % nb  # the bay the viewer gives to the building's own door; a shop stays on one side of it
+            if bay == door:
+                bay = door + 1 if door + 1 < nb and (door == 0 or u > BAY_MARGIN + (door + 0.5) * w) else door - 1
+            if bay < 0 or bay > 127:
+                why = why or "its wall is too low or too short for one bay"
+                continue
+            if not free((ri, int(rings[ri][4][i])), bay, w):   # a door drawn by hand stands there: the nearest bay clear of it
+                clear = [k for k in range(min(nb, 128)) if k != door and free((ri, int(rings[ri][4][i])), k, w)]
+                if not clear:
+                    why = why or "a door drawn by hand takes every bay"
+                    continue
+                bay = min(clear, key=lambda k: (abs(k - bay), k))
+            slot = found.setdefault((ri, int(rings[ri][4][i])), {})
+            if bay in slot:
+                why = why or "another place holds its bay"
+                continue
+            slot[bay] = (kind, name, row, trade, source, ent)
+            why = ""
+            break
+        if why:
+            SHOP_PLACED["at_a_door" if "door drawn" in why else "same_bay" if "another" in why else "low_or_short"] += 1
+            if ent:
+                shopfronts.MISS.append((str(ent["id"]), why))
     out, signs, fronts, blinds, own = {}, [], [], [], []
     for key, slot in found.items():
         ri, r = key
         i = int(np.where(rings[ri][4] == r)[0][0])
-        nb, w = _bays(rings[ri][3][i], hq(ri, r), hsh)
+        nb, w = _bays(rings[ri][3][i], hq(ri, r), hsh, HAND_LOW if any(sl[5] for sl in slot.values()) else 7.0)
         arr, bays, door = [None] * nb, sorted(slot), hsh[1] % nb
         at_start, at_end = _street_corner(rings[ri], r)
         for j, bay in enumerate(bays):
@@ -2142,7 +2162,7 @@ def meshopt(src, dst):
 # what the export counts and lists while it draws: a cell's share of each goes into its side file
 TALLY = {"storeys": STOREYS, "fronts": READ_FRONTS, "shops": SHOP_PLACED, "signs": SIGNS, "blinds": BLINDS, "plaques": PLAQUES, "foot": FOOT, "roof": ROOF_DETAIL,
          "hand": shopfronts.DRAWN}
-LISTS = {"lights": LIGHTS, "fronts": FRONTS, "steep": STEEP, "blind": BLIND_AT, "plaque": PLAQUE_AT}
+LISTS = {"lights": LIGHTS, "fronts": FRONTS, "steep": STEEP, "blind": BLIND_AT, "plaque": PLAQUE_AT, "hand": shopfronts.AT, "hand_miss": shopfronts.MISS}
 _ONE = None
 
 
@@ -2809,10 +2829,39 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         pois.setdefault(b.bid.iloc[bi], []).append((sh.geometry.iloc[si].x, sh.geometry.iloc[si].y, sh.kind.iloc[si], sh["name"].iloc[si] if isinstance(sh["name"].iloc[si], str) else "", row_of(si)))
     # the fronts drawn by hand (shopfronts.py), by the building of their place: {bid: {(x, y) of the place: entry}}
     hand_fronts, by_shop = {}, {str(e_["shop"]): e_ for e_ in hand_rows if e_.get("shop")}
+    def open_wall(pt, bi):
+        """The building within 8 m of a listed front's place whose open wall (not shared with a neighbour) is nearest:
+        a place mapped inside a building that stands behind another (a café behind its own glazed annex) goes to that one."""
+        cand_ = [int(k) for k in b.sindex.query(pt.buffer(8.0)) if not str(b.bid.iloc[int(k)]).startswith("landmark:")]
+        dist_ = {}
+        for k in set(cand_) | {int(bi)}:
+            g_ = b.geometry.iloc[k]
+            others = [b.geometry.iloc[j] for j in b.sindex.query(g_.buffer(0.3)) if int(j) != k]
+            edge = g_.exterior.difference(shapely.union_all(others).buffer(0.3)) if others else g_.exterior
+            dist_[k] = edge.distance(pt) if not edge.is_empty else float("inf")
+        k_ = min(dist_, key=dist_.get)
+        return k_ if dist_[int(bi)] > 3.0 and dist_[k_] < dist_[int(bi)] - 1.5 else int(bi)
+
     for si, bi in zip(*near):
         e_ = by_shop.get(shopfronts.handle(sh.osm_type.iloc[si], sh.osm_id.iloc[si]))
         if e_ and not str(b.bid.iloc[bi]).startswith("landmark:"):
-            hand_fronts.setdefault(b.bid.iloc[bi], {})[(sh.geometry.iloc[si].x, sh.geometry.iloc[si].y)] = e_
+            xy_ = (sh.geometry.iloc[si].x, sh.geometry.iloc[si].y)
+            bj = open_wall(sh.geometry.iloc[si], bi)
+            if bj != bi:                                  # the place moves to the building with the open wall
+                pois[b.bid.iloc[bi]] = [q for q in pois.get(b.bid.iloc[bi], []) if (q[0], q[1]) != xy_]
+                pois.setdefault(b.bid.iloc[bj], []).append((*xy_, sh.kind.iloc[si], sh["name"].iloc[si] if isinstance(sh["name"].iloc[si], str) else "", row_of(si)))
+            hand_fronts.setdefault(b.bid.iloc[bj], {})[xy_] = e_
+    # a front tied to its wall (`wall: true`): no row of the shops is surely it, so it stands at its own `at`, on the
+    # nearest building within 8 m, as a place of no name and no hours (nothing lettered; its glass never lit)
+    for e_ in hand_rows:
+        if e_.get("wall") and not e_.get("shop"):
+            from .common import TO_L93
+            X_, Y_ = TO_L93.transform(*e_["at"][:2])
+            dd_ = b.geometry.distance(shapely.Point(X_, Y_)).to_numpy()
+            bi = int(np.argmin(dd_)) if len(dd_) else -1
+            if bi >= 0 and dd_[bi] < 8.0 and not str(b.bid.iloc[bi]).startswith("landmark:"):
+                pois.setdefault(b.bid.iloc[bi], []).insert(0, (X_, Y_, "shop", "", 0))
+                hand_fronts.setdefault(b.bid.iloc[bi], {})[(X_, Y_)] = e_
     # under the arcades of a hand model: the places whose building is the model, or none, on the wall at the back of the gallery
     drawn = {int(si) for si, bi in zip(*near) if not str(b.bid.iloc[bi]).startswith("landmark:")}
     arc = arcade_runs(landmarks.galleries())
@@ -2854,7 +2903,7 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         for k in d_:
             d_[k] = 0
     BLIND_AT.clear(); PLAQUE_AT.clear()
-    shopfronts.DRAWN.clear()
+    shopfronts.DRAWN.clear(); shopfronts.AT.clear(); shopfronts.MISS.clear()
     FOOT.update(runs=0, moved_over_30cm=0, sloping=0, sloping_followed=0)
     STEEP.clear()
     ROOF_DETAIL.update(dormers=0, chimneys=0)
@@ -3268,7 +3317,10 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
             "counts": {k: {kk: int(v[kk]) - int(was[0][k].get(kk, 0)) for kk in v} for k, v in TALLY.items()},
             "at": {"blind": [[round(x - ox, 1), round(y - oy, 1), round(nx, 2), round(ny, 2), k, kind, row] for x, y, nx, ny, k, kind, row in since("blind")],
                    "plaque": [[round(x - ox, 1), round(y - oy, 1), round(nx, 2), round(ny, 2), name_] for x, y, nx, ny, name_ in since("plaque")],
-                   "steep": [[d, round(x - ox, 1), round(y - oy, 1), yaw, f, st] for d, x, y, yaw, f, st in since("steep")]},
+                   "steep": [[d, round(x - ox, 1), round(y - oy, 1), yaw, f, st] for d, x, y, yaw, f, st in since("steep")],
+                   "hand": [[k_, round(x0 - ox, 1), round(y0 - oy, 1), round(x1 - ox, 1), round(y1 - oy, 1), round(nx, 2), round(ny, 2)]
+                            for k_, x0, y0, x1, y1, nx, ny in since("hand")],
+                   "hand_miss": [list(t) for t in since("hand_miss")]},
         }
 
     def made_from(key):

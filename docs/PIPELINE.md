@@ -583,7 +583,8 @@ route in the built viewer and prints the height the walker stood at on each leg.
   **Gates onto passages**: an entry with `open: true` is a gate that stands open onto a public passage
   (passage de l'Ancre, passage Vendôme, passage Molière, passage Saint-Paul, two entrances of the Village
   Saint-Paul). It stands where its passage meets the front (the threshold is where its OpenStreetMap way crosses
-  the line of the wall, not the plaque), its stone and its head are drawn on the front, what of the opening
+  the line of the wall, not the plaque), its stone and its head are drawn on the front (a band at least 0.36 m
+  wide, in a deeper wash and a firmer line than a shut door's, so that the mouth reads from across the street), what of the opening
   the cut leaves on the wall (over the vault's soffit) is the vault's shadow, and its leaves, if the photograph
   shows them, are drawn folded back flat against the walls of the passage just inside the mouth (`gateLeaf`).
   Its `ways` are cut through the buildings by the export as any building passage (`export.passages`), though
@@ -614,21 +615,24 @@ route in the built viewer and prints the height the walker stood at on each leg.
   would cut the walls and the collision outline for what the shadow already says); the timbers are a pattern
   drawn to the house's numbers, not each post where it stands; a house's own roof lower than its block is
   painted on the block's wall; the court front of 4 rue Elzévir is not in a street and has no entry.
-- **The entresol.** On a front before 1850 a low storey often stands between the shop and the first floor. The
-  rule gives one to about one front in four of that period over 11.5 m high (by lot from the building's hash,
-  so every wall of a building agrees), 1.55 to 1.85 m high, where the floors over it stay 2.55 m high or more:
-  IGN's count of levels is taken to include it, and a front whose count leaves no room keeps none. It reads
-  three ways, by lot: a small window of small panes with a low guard in a shallow round-headed recess over each
-  bay, as along the row of 2-14 rue François-Miron; a glazed half-round under a stone archivolt over each bay,
-  as over the shop of 133 rue Saint-Antoine; or a full low storey of square windows over banded stone, as at the
-  corner of the rue du Pont-Louis-Philippe. The ground floor keeps its 3.7 m (the shops' fascias, signs and
-  blinds are built to it); the floors over it move up. A window of the entresol that a hand door's frame would
-  meet is left out whole, as on the floors above. `config/houses.yaml` (`entresol:`) can say by hand how a row
-  reads, or that it has none, on the wall the entry stands on; it is honoured only on a front the rule draws as
-  old (before 1915) and where the floors over it keep their 2.55 m. The two entries there do not show today:
-  IGN dates the row of 2-14 rue François-Miron after 2000, so it is drawn as a front of that period, and at 133
-  rue Saint-Antoine IGN's count of levels leaves no room. The great blind arch over two bays and two levels (42
-  rue François-Miron) and the coach door whose head lights the room over the passage are not among the three.
+- **The entresol.** On a front before 1850 a low storey often stands between the shop and the first floor. The rule
+  gives one to about one front in four of that period over 11.5 m high (by lot from the building's hash, so every
+  wall of a building agrees), 1.55 to 1.85 m high, where the floors over it stay 2.55 m high or more: IGN's count of
+  levels is taken first to include it and, where that would make the floors over it too high, to leave it out (133
+  rue Saint-Antoine: four levels for 19 m, the entresol not among them); a front whose count leaves room neither way
+  keeps none. It reads three ways, by lot: a small window of small panes with a low guard in a shallow round-headed
+  recess over each bay, as along the row of 2-14 rue François-Miron; a glazed half-round under a stone archivolt
+  over each bay, as over the shop of 133 rue Saint-Antoine; or a full low storey of square windows over banded
+  stone, as at the corner of the rue du Pont-Louis-Philippe. The ground floor keeps its 3.7 m (the shops' fascias,
+  signs and blinds are built to it); the floors over it move up. A window of the entresol that a hand door's frame
+  would meet is left out whole, as on the floors above. `config/houses.yaml` (`entresol:`) can say by hand how a row
+  reads, or that it has none, on the wall the entry stands on; it is honoured only on a front the rule draws as old
+  (before 1915) and where the floors over it keep their 2.55 m. Where IGN's count of levels was not believed for the
+  floors (it would make them lower than 2.35 m or higher than 3.9 m), the floors over an entresol go by the period's
+  height, not by that count. The row of 2-14 rue François-Miron has no entry: IGN dates its building after 2000, so
+  the rule draws it as a front of that period, which has no entresol, and an entry there would draw nothing. The
+  great blind arch over two bays and two levels (42 rue François-Miron) and the coach door whose head lights the
+  room over the passage are not among the three.
 - **Shop fronts by hand.** A shop's front is drawn by rule for its trade. A front that is known (a brasserie
   of 1900, a café whose case is the street's landmark) is described by hand in `config/shopfronts.yaml`, in
   plain words (`pipeline/shopfronts.py` gives the vocabulary): its width in bays, the case (varnished or
@@ -638,8 +642,15 @@ route in the built viewer and prints the height the walker stood at on each leg.
   with its crest and the blinds that hang from it, lamps, a board, a sign on a bracket, a glazed terrace
   closed on the pavement. The export finds the entry's shop by its OpenStreetMap id, gives it as many of
   its building's bays as the entry says round the bay it stands in (fewer where a neighbour, the house's
-  door or a door by hand is in the way; `over_door` lets it take the bay the rule gave the house's door),
-  leaves the ground floor of those bays bare in the shader (`HAND_CODE` 253) and draws the front as plain
+  door or a door by hand is in the way; `over_door` lets it take the bay the rule gave the house's door).
+  A listed front chooses its bays before the rule's shops of its building, and where the nearest wall has no room
+  for it (a cut corner too short for a bay, the house's door, a bay another listed front holds) it takes the next
+  nearest wall that has; it stands on a wall as low as 5.5 m (a house of two storeys), where the rule's shops want
+  7; and a place mapped more than 3 m inside a building whose walls are all shared, behind another that has an open
+  wall nearer it (a café behind its own glazed annex), goes to that one. A front whose premises today cannot be
+  matched to a row of the shops is tied to its wall instead (`wall: true`): it stands on the wall nearest its `at`
+  (the City's address plaque), as a place with no name and no hours, its glass never lit. The export
+  then leaves the ground floor of those bays bare in the shader (`HAND_CODE` 253) and draws the front as plain
   shapes in front of the wall, in forty named washes (`HAND` in `web/src/look.ts`): an ink line where two
   meet, the glass lit while the place is open. It runs on round a street corner for `round` metres. The
   name is the shops step's, lettered where the entry says, as on every shop. The neighbours, the upper
@@ -649,7 +660,9 @@ route in the built viewer and prints the height the walker stood at on each leg.
   sizes are estimates off a photograph, its colours words for a wash); a panel is a plain panel in its
   border and a sign a plain board, whatever is painted on it, and nothing is lettered but the name; a front
   is as high as the rule's ground floor (3.55 m unless the entry says `height`); and an entry whose place
-  in the shops was not established is written but `untied`, and drawn nowhere.
+  in the shops was not established is tied to its wall and lettered with no name, or written `untied` and drawn
+  nowhere. `shopfronts_stats.json` says where each front was drawn (its two ends and the way it faces, for the
+  pictures) and why one found no bays.
 - **Floors.** Where a building has a period, the high half of its second hash byte (the colour's blue)
   is its number of upper floors: IGN's `nombre_d_etages` (levels: the ground floor and the floors in
   the roof count) less the ground floor and the levels the roof profile makes room for (none under a

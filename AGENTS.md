@@ -319,8 +319,10 @@ the street's landmark) is described by hand in `config/shopfronts.yaml`, in the 
 export draws it in place of the rule's front for that shop alone. Add fronts when the person asks, as for a
 landmark; for each:
 
-- `shop` is its OpenStreetMap id, its row in `interim/shops.gpkg`; a front whose place cannot be established (shut,
-  another trade, two shops at the address) is written with `untied:` and the reason, and is drawn nowhere;
+- `shop` is its OpenStreetMap id, its row in `interim/shops.gpkg`; a front whose row cannot be established (shut,
+  another trade, two shops at the address) but whose wall is sure is written with `wall: true` and the reason, and
+  stands on the wall at its `at` (the address plaque), unnamed; one whose wall is not sure either is written with
+  `untied:` and the reason, and is drawn nowhere;
 - what it looks like is read off photographs you look at (Wikimedia Commons, a street photograph already on
   disk) and do not ship, and the entry's last line (`# Seen:`) says what was seen. A coarse or distant view gives
   layout and colour only; a front you have no photograph of is left to the rule;

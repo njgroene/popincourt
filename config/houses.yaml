@@ -121,15 +121,10 @@ timber:
     # The front on the alley: an ashlar ground floor, and on a dark beam carried by corbels two timber storeys oversailing it by half a metre, posts at the storeys' ends and long single braces across wide plain panels (few studs, so `panels`), dark weathered timber on cream, one small window to a storey; a steep slate roof with a dormer over it. The face on rue des Barres is plain render and is not here. Seen: Commons "House of 16th century.jpg", "F6459 Paris 4e rue du grenier sur l eau rwk.jpg".
 
 entresol:
-  - id: "miron-2-14"
-    name: "Rue François-Miron, nos. 2 to 14"
-    address: "2-14 rue François-Miron (4e)"
-    at: [2.3546513, 48.8557639]
-    faces: 216
-    width: 60
-    reads: arches
-    height: 1.8
-    # The uniform row of the 1730s: over each shop under its flat lintel, a shallow round-headed recess holding a small window with a low iron guard, then a string course and four tall storeys. Seen: Commons "Rue Francois Miron, 10.jpg", "Rue François Miron 14.jpg".
+  # Not here: the row of 2-14 rue François-Miron (1730s; a small window in a shallow blind arch over each shop, seen on
+  # Commons "Rue Francois Miron, 10.jpg" and "Rue François Miron 14.jpg"). IGN dates its building after 2000, so the
+  # rule draws it as a front of that period, which has no entresol, and an entry here would draw nothing. It comes back
+  # when the building's period is put right.
 
   - id: "saint-antoine-133"
     name: "Maison · 133 rue Saint-Antoine"

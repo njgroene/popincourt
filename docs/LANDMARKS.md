@@ -1535,9 +1535,9 @@ Pierre Bullet’s triumphal arch of 1674 stands at the head of the street. The h
 
 ![l'Homme qui Porte la Lune](landmarks/img/l_homme_qui_porte_la_lune.jpg)
 
-10e · square Alban-Satragne, rue du Faubourg-Saint-Denis · 48.87557, 2.35604 · [Walk here](https://njgroene.github.io/popincourt/?x=-552.36&y=882.42)
+10e · square Alban-Satragne, rue du Faubourg-Saint-Denis · 48.87557, 2.35603 · [Walk here](https://njgroene.github.io/popincourt/?x=-552.49&y=882.42)
 
-Cem Sağbil’s bronze of a man holding a crescent moon came to Paris with the Turkish cultural season of 2009–10. It stands with his Hémera, the day, at the entrance of the square Alban-Satragne, and the 10th arrondissement kept both after a three-year loan. The map draws no figure here, only a low stone drum 1.2 m high fitted to the LiDAR returns.
+Cem Sağbil’s bronze of a man holding a crescent moon came to Paris with the Turkish cultural season of 2009–10. It stands with his Hémera, the day, at the entrance of the square Alban-Satragne, and the 10th arrondissement kept both after a three-year loan. Its sculptor is living, so the map stands a plain figure with raised arms on a low stone plinth in its place, not a likeness; Hémera is not drawn.
 
 ### Railway stations
 

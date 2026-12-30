@@ -1,0 +1,23 @@
+# L'Homme qui porte la Lune, at the entrance of the square Alban-Satragne, rue du Faubourg-Saint-Denis (10th).
+# A bronze by Cem Sağbil, who is living: under the statue rule it is a PLAIN stand-in, the same standing figure the
+# statues step makes (statues.figure), with nothing of the work's likeness: no face, no folds, no moon. Its arms are
+# raised because the work shows a man holding something over his head; that is all that is taken from it.
+#
+# IGN lists the work as a monument (SURFACTI0000002498915749) with a round footprint 9 m across, which the fit drew
+# as a low stone drum 1.2 m high filling the whole entrance, with the garden's railing running across it. The LiDAR
+# (`pipeline.landmarks plan`) shows no drum there: the ground of the entrance at 0 to 0.3 m, and no return over the
+# footprint's middle tall enough to be the figure. So the place is IGN's (the middle of its footprint), and every size
+# is by rule: a stone plinth 1.0 m across and 0.6 m high, a figure of 2.6 m. Not measured, and not seen in a
+# photograph: where exactly the figure stands in the entrance, which way it faces (here towards the street, west),
+# and its height. Its companion Hémera is not drawn.
+#
+# Frame: the middle of IGN's footprint; a = west (towards rue du Faubourg-Saint-Denis), c = south.
+match: l'Homme qui Porte la Lune
+replace: true
+origin: [652767.73, 6864142.79]
+axis_deg: 180
+stone: cream
+lit: false
+parts:
+  - spindle: {at: [0, 0], profile: [[0.0, 0.55], [0.08, 0.55], [0.1, 0.5], [0.5, 0.5], [0.52, 0.55], [0.6, 0.55]], sides: 16}
+  - figure: {pose: standing, at: [0, 0], z: 0.6, height: 2.6, robe: false, arms: [up, up], material: bronze}

@@ -61,6 +61,8 @@ CASE_TOP = 3.55                  # the top of a case: the rule's fronts stop her
 
 DRAWN: dict = {}                 # {entry id: fronts drawn}, per cell (export.TALLY)
 SOLIDS: list = []                # what the walker cannot pass through that a front drew: an enclosed terrace (the cell takes them)
+AT: list = []                    # (entry id, x0, y0, x1, y1, nx, ny): where each front was drawn, its ends and the way it faces (export.LISTS)
+MISS: list = []                  # (entry id, why): a front that found its place but no bays to stand on (export._shop_bays)
 
 
 # ---------------------------------------------------------------- the hand file
@@ -89,8 +91,11 @@ def config() -> list[dict]:
             raise SystemExit(f"{FILE.name}: two entries have the id {w}")
         seen.add(w)
         if e.get("shop") is None:
-            if not e.get("untied") or not e.get("at"):
-                raise SystemExit(f"{FILE.name}: {w}: an entry with no `shop` says why (`untied`) and where it is (`at`)")
+            if not e.get("at") or not (e.get("untied") or e.get("wall") is True):
+                raise SystemExit(f"{FILE.name}: {w}: an entry with no `shop` says where it is (`at`), and that it stands there on its wall "
+                                 "(`wall: true`) or why it is tied to no place (`untied`)")
+            if e.get("wall") and e.get("untied"):
+                raise SystemExit(f"{FILE.name}: {w}: `wall: true` and `untied` contradict each other")
         elif not str(e["shop"]).startswith(("node/", "way/", "relation/")):
             raise SystemExit(f"{FILE.name}: {w}: `shop` names the place by its OpenStreetMap id, as node/<n> or way/<n>")
         _check(e, w, "case", CASE)
@@ -266,10 +271,23 @@ class Pen:
                 self.quad(X(s, d0, z0), X(s, d1, z0), X(s, d1, z1), X(s, d0, z1), col, (t[0], t[1], 0.0), [(s, z0), (s, z0), (s, z1), (s, z1)], uv1)
 
     def shape(self, poly, d0, d1, col, uv1=(0, 0), back=False):
-        """A flat outline in (s, z), given a thickness from d0 to d1: on the straight piece of wall its middle is on."""
+        """A flat outline in (s, z), given a thickness from d0 to d1: each piece on the straight stretch of wall it lies
+        on (an outline across a bend of the wall is cut there, and each part laid on its own stretch: never flat out into
+        the street past a corner)."""
         from .export import _triangulate
         if poly.is_empty:
             return
+        if len(self.path.len) > 1:
+            x0, z0, x1, z1 = poly.bounds
+            cuts = [float(c) for c in self.path.S[1:-1] if x0 + 1e-4 < c < x1 - 1e-4]
+            if cuts:
+                import shapely
+                edges = [x0 - 1.0] + cuts + [x1 + 1.0]
+                for a, b in zip(edges[:-1], edges[1:]):
+                    piece = poly.intersection(shapely.box(a, z0 - 1.0, b, z1 + 1.0))
+                    if not piece.is_empty and piece.area > 1e-5:
+                        self.shape(piece, d0, d1, col, uv1, back)
+                return
         for p in getattr(poly, "geoms", [poly]):
             if p.is_empty or p.area < 1e-5:
                 continue
@@ -458,6 +476,8 @@ def draw(m, ring, run, u0, u1, e, ground, name, row, corner=(False, False)):
     pen = Pen(m, path, ground)
     _front(pen, path, e, name, row, (before, before + (u1 - u0)))
     DRAWN[str(e["id"])] = DRAWN.get(str(e["id"]), 0) + 1
+    n_ = path.normal(path.L / 2)
+    AT.append((str(e["id"]), float(path.p[0][0]), float(path.p[0][1]), float(path.p[-1][0]), float(path.p[-1][1]), float(n_[0]), float(n_[1])))
     return True
 
 
@@ -583,15 +603,16 @@ def _front(pen: Pen, path: Path, e: dict, name: str, row: int, main=None):
             dtop = min(2.45, gtop - 0.35)
             mid = (s0 + s1) / 2
             leaves = [(s0, mid), (mid, s1)] if s1 - s0 > 1.25 else [(s0, s1)]
-            pen.box(s0, s1, dtop, dtop + 0.08, 0.05, 0.11, J)                  # the head of the door frame
+            Jd = pen.paint(o["wash"]) if o.get("wash") else J                   # a door of its own wash (an oak house door in an iron front)
+            pen.box(s0, s1, dtop, dtop + 0.08, 0.05, 0.11, Jd)                 # the head of the door frame
             for a, b in leaves:
-                pen.box(a, b, 0.0, dtop, 0.05, 0.075, J)                        # the leaf
+                pen.box(a, b, 0.0, dtop, 0.05, 0.075, Jd)                       # the leaf
                 hd = say(o, "door_head", "square")
                 if hd == "square":
                     pen.box(a + 0.09, b - 0.09, 0.55, dtop - 0.12, 0.075, 0.08, G, uv1=lit)
                 else:
                     pen.shape(_head_poly(hd, a + 0.09, b - 0.09, 0.55, dtop - 0.12), 0.075, 0.08, G, uv1=lit)
-                pen.box(a + 0.09, b - 0.09, 0.12, 0.45, 0.075, 0.09, J)         # the kick panel
+                pen.box(a + 0.09, b - 0.09, 0.12, 0.45, 0.075, 0.09, Jd)        # the kick panel
                 if glass_kind == "clear" and say(o, "curtains") == "lace":
                     pen.box(a + 0.1, b - 0.1, 0.58, min(1.4, dtop - 0.35), 0.08, 0.084, pen.glass("lace"))
             if gtop - dtop > 0.3:                                               # the transom over it
@@ -948,8 +969,11 @@ def run() -> dict:
         if not inside and str(e["id"]) not in drawn:
             continue                                      # another area's front
         here.append(str(e["id"]))
-        if not e.get("shop"):
+        if not e.get("shop") and not e.get("wall"):
             untied.append(str(e["id"]))
+        elif not e.get("shop"):
+            if str(e["id"]) not in drawn:
+                not_drawn.append(str(e["id"]))
         elif str(e["shop"]) not in have:
             lost.append(str(e["id"]))
         elif str(e["id"]) not in drawn:
@@ -958,14 +982,19 @@ def run() -> dict:
     if lost:
         issues.found("shopfront_without_its_shop", f"{len(lost)} front(s) of {FILE.name} name a place the shops step does not have: " + ", ".join(lost[:8]),
                      step="shopfronts", n=len(lost), todo="check the OpenStreetMap id in the entry against interim/shops.gpkg")
+    why = {}
+    for k, w in placed.get("hand_missed") or []:
+        why.setdefault(k, w)
     if not_drawn:
-        issues.found("shopfront_not_drawn", f"{len(not_drawn)} front(s) of {FILE.name} found their shop but no front to stand on (no building within 8 m, "
-                     "a front too low or too short, every bay taken): " + ", ".join(not_drawn[:8]), step="shopfronts", n=len(not_drawn),
+        issues.found("shopfront_not_drawn", f"{len(not_drawn)} front(s) of {FILE.name} found their place but no front to stand on: "
+                     + ", ".join(f"{k} ({why.get(k, 'no building within 8 m')})" for k in not_drawn[:8]), step="shopfronts", n=len(not_drawn),
                      todo="look at the place in the viewer")
     if untied:
         issues.found("shopfront_untied", f"{len(untied)} front(s) of {FILE.name} are described but tied to no place yet (which row of the shops "
                      "is behind the front was not established): " + ", ".join(untied[:8]), step="shopfronts", n=len(untied))
-    out = {"listed": len(rows), "here": len(here), "drawn": sorted(drawn), "lost": lost, "not_drawn": not_drawn, "untied": untied}
+    out = {"listed": len(rows), "here": len(here), "drawn": sorted(drawn), "lost": lost, "not_drawn": not_drawn, "untied": untied,
+           "why_not_drawn": {k: why.get(k, "no building within 8 m") for k in not_drawn},
+           "at": {a[0]: a[1:] for a in placed.get("hand_at") or []}}
     STATS.write_text(json.dumps(out, indent=1))
     return out
 

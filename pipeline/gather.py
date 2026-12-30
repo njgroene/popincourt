@@ -49,7 +49,7 @@ def write(out: Path, interim: Path, sides: list[dict], top: dict) -> dict:
     entries, tables, places, lamps, parks, decks, lit = [], [], [], [], [], [], []
     col = {"buildings": [], "trees": [], "posts": [], "solids": [], "timed": [], "metro": [], "over": [], "under": []}
     counts: dict = {k: {} for k in COUNTS}
-    at = {"blind": [], "plaque": [], "steep": []}
+    at = {"blind": [], "plaque": [], "steep": [], "hand": [], "hand_miss": []}
     seats = []
     fronts = 0
     for s in sides:
@@ -79,6 +79,8 @@ def write(out: Path, interim: Path, sides: list[dict], top: dict) -> dict:
         at["blind"] += [[*b[:6], first + b[6] if b[6] else 0] for b in s["at"]["blind"]]
         at["plaque"] += s["at"]["plaque"]
         at["steep"] += s["at"]["steep"]
+        at["hand"] += s["at"].get("hand", [])
+        at["hand_miss"] += s["at"].get("hand_miss", [])
 
     index = {
         "version": 2, "area": top["area"], "title": top["title"], "crs": "EPSG:2154", "origin": top["origin"],
@@ -113,6 +115,8 @@ def write(out: Path, interim: Path, sides: list[dict], top: dict) -> dict:
     _keep(interim / "shops_placed.json", json.dumps({
         **counts["shops"], **top.get("shops", {}), "signs": counts["signs"], "blinds": counts["blinds"], "plaques": counts["plaques"],
         "hand_fronts": {k: v for k, v in counts["hand"].items() if v},  # the fronts of config/shopfronts.yaml drawn, by entry
+        "hand_at": at["hand"],                                        # where each was drawn: [id, x0, y0, x1, y1, nx, ny]
+        "hand_missed": sorted({tuple(t) for t in at["hand_miss"]}),   # why one found no bays: [id, why]
         "blind_at": at["blind"], "plaque_at": at["plaque"],
         "fronts_on_local_ground": {**{k: int(v) for k, v in counts["foot"].items()},
                                    "sloping_on_streets": len(steep), "sloping_on_streets_followed": sum(1 for t in steep if t[4]),

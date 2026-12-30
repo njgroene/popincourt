@@ -13,6 +13,8 @@
 #
 #   shop       the place, by its OpenStreetMap id (node/<n> or way/<n>): its row in interim/shops.gpkg
 #   at         where it is, lon, lat (OpenStreetMap's node): for the report, which says whether it lies in an area
+#   wall       true, instead of `shop`: no row of the shops is surely the front's (shut, another trade, two shops at the
+#              address); it stands on the wall nearest its `at`, with no name and no hours (its glass never lit)
 #   untied     instead of `shop`: why the front is tied to no place yet; it is described and drawn nowhere
 #   bays       how many of its building's bays it takes, round the one it stands in (fewer if a neighbour, the
 #              house's door or a door drawn by hand is in the way)
@@ -72,6 +74,7 @@ fronts:
     shop: node/252214032
     at: [2.3671827, 48.8636247]
     bays: 2
+    over_door: true
     case: varnished
     wash: mahogany
     lights: [window, door, window]
@@ -248,7 +251,7 @@ fronts:
     curtains: lace
     fascia: none
     marquise: {reach: 0.9, roof: flat, crest: scrolls, crest_height: 0.25}
-    blinds: {wash: crimson, drop: 1.4, letters: gilt, per: light}
+    blinds: {wash: red, drop: 1.4, letters: gilt, per: light}
     name_on: blinds
     lamps: {kind: globe, at: piers, z: 2.6, out: 0.3}
     wall_name: {z: 7.4, cap: 0.75, letters: red}
@@ -290,6 +293,7 @@ fronts:
     shop: node/1528450503
     at: [2.35508, 48.8796615]
     bays: 8
+    over_door: true   # the hotel's own door is on the boulevard de Denain: the brasserie runs the whole front
     fascia: {wash: black, deep: 0.7, letters: gilt}
     name_on: valance
     awning: {wash: aubergine, valance: straight, reach: 2.6, letters: pale}
@@ -379,7 +383,7 @@ fronts:
     panes: small
     fascia: {wash: crimson, deep: 0.45}
     name_on: valance
-    awning: {wash: crimson, valance: scalloped, edge: cream, reach: 2.2, letters: pale}
+    awning: {wash: crimson, valance: scalloped, edge: cream, valance_depth: 0.4, reach: 2.2, letters: pale}
     lamps: {kind: lantern, at: ends, z: 3.2, out: 0.3}
     terrace: {kind: open, chairs: cane}
     # Seen: Commons "Brasserie de l'Isle Saint-Louis, 55 Quai de Bourbon, 75004 Paris 2012.jpg" (2012): a rounded
@@ -441,18 +445,19 @@ fronts:
     at: [2.3575195, 48.8573134]
     bays: 3
     round: {width: 4.0}
+    over_door: true
     case: painted
-    wash: brown
+    wash: walnut
     lights: [window, window, door, window, window]
     dado: panelled
     fascia: none
     name_on: valance
-    awning: {wash: maroon-brown, valance: straight, valance_wash: black, reach: 2.2, letters: pale}
+    awning: {wash: brown, valance: straight, valance_wash: black, valance_depth: 0.4, reach: 2.2, letters: pale}
     terrace: {kind: open, chairs: cane}
     # Seen: Commons "Restaurant les Philosophes - rue vieille du Temple - Paris.jpg" (2016, at night): a cut corner; a
     # painted case dark brown to black with a panelled dado and large panes, the door on the cut corner; one awning
-    # round the corner in maroon-brown cloth with a black straight valance lettered in white; two rows of cream and
-    # brown rattan chairs. The heaters are not drawn.
+    # round the corner in warm brown cloth (drawn `brown`: maroon-brown read as black) with a black straight valance
+    # lettered in white; two rows of cream and brown rattan chairs. The heaters are not drawn.
 
   - id: temps_des_cerises
     name: "Le Temps des Cerises"
@@ -502,17 +507,21 @@ fronts:
     address: "3 boulevard du Palais (4e)"
     shop: node/677090325
     at: [2.3460347, 48.8551632]
-    bays: 4
+    bays: 6
+    over_door: true   # the glazed terrace is a building of its own: no house door stands in it
     case: metal
     wash: navy
-    lights: [window, window, door, window]
+    lights: [window, window, window, window, window, door, window, window]
+    panes: tall
+    dado: none
     fascia: {wash: maroon, deep: 0.55, letters: pale}
-    awning: {wash: maroon, valance: straight, reach: 1.4, span: [0.0, 0.2]}
-    terrace: {kind: enclosed, depth: 2.6, height: 2.6, wash: navy, bay: 1.3}
+    awning: {wash: maroon, valance: straight, reach: 1.4, span: [0.0, 0.15]}
     # Seen: Commons "Les Deux Palais, 3 Boulevard du Palais, 75004 Paris, 4 February 2017.jpg" (2017): a terrace
     # closed by a dark navy metal frame of about eight full-height glazed bays of some 1.3 m under a flat roof, the
     # doors right of centre; behind and above it the long maroon fascia with cream capitals, a maroon folding awning
-    # at the left end; cream rattan chairs inside. The row of chairs outside is the City's register's to place.
+    # at the left end; cream rattan chairs inside. The row of chairs outside is the City's register's to place. IGN
+    # maps the glazed terrace as a building of its own along the front, so the case is drawn on that building's wall
+    # (full-height glazed bays), not as a terrace before it.
 
   - id: bourguignon_du_marais
     name: "Au Bourguignon du Marais"
@@ -606,24 +615,27 @@ fronts:
     bays: 4
     case: painted
     wash: caramel
-    lights: [door, {kind: window, width: 5.0, head: ellipse}, {kind: window, panes: small}]
-    pier: 0.4
+    height: 4.9
+    lights: [{kind: door, width: 1.6}, pier, {kind: window, width: 2.6, head: arch}, pier, {kind: window, panes: mullion, transom: true}]
+    pier: 0.5
     dado: panelled
     fascia: none
     name_on: board
-    board: {wash: black, border: black, letters: gilt, z: 4.2, height: 0.5, span: [0.1, 0.9]}
+    board: {wash: black, border: black, letters: gilt, z: 4.25, height: 0.55, span: [0.1, 0.9]}
     # Seen: Commons "Mariage Frères, 30 Rue du Bourg-Tibourg, Paris August 2015.jpg" (2015): a caramel tan painted case
     # about 12 m long with panelled pilasters and stall risers: a door bay at the left, a display window in a wide
     # elliptical arch, a bay of square panes at the right; on the plain upper part a long black board with gold
     # capitals (its pointed ends drawn square).
 
   # The four below are described, but which row of the shops is behind each front was not established (the place has
-  # closed, changed trade or is shared): they are tied to no place (`untied`) and drawn nowhere until someone checks.
+  # closed, changed trade or is shared): each is tied to its wall (`wall: true`: it stands at its `at`, on the nearest
+  # wall, with no name and no hours) rather than to a row of the shops.
 
   - id: lion_d_or
     name: "À l'enseigne du Lion d'or (former wine shop)"
     address: "19 rue Jean-Poulmarch, at a cut corner (10e)"
-    untied: "two rows of the shops stand at no. 19 (a restaurant and an optician); the black front was shut and unnamed in 2010"
+    wall: true    # two rows of the shops stand at no. 19 (a restaurant and an optician), neither on the cut corner; the black
+                  # front was shut and unnamed in 2010: tied to its wall, on the cut corner where `at` stands, unnamed
     at: [2.363344, 48.873085]
     bays: 2
     round: {width: 4.0}
@@ -642,7 +654,8 @@ fronts:
   - id: de_la_grille
     name: "Restaurant de la Grille (former wine shop)"
     address: "80 rue du Faubourg-Poissonnière, corner of rue des Messageries (10e)"
-    untied: "two rows of the shops stand at no. 80 (a fast food and a restaurant); which holds the listed front today was not established"
+    wall: true    # two rows of the shops stand at no. 80 (a fast food and a restaurant); which holds the listed front today
+                  # was not established: tied to its wall at the corner, unnamed
     at: [2.348729, 48.876603]
     bays: 3
     round: {width: 5.0}
@@ -652,6 +665,7 @@ fronts:
     lights: [window, door, window, window, door]
     dado: plain
     dado_height: 0.9
+    dado_wash: crimson
     fascia: {wash: maroon, deep: 0.55, letters: gilt}
     sign: {kind: board, wash: black, at: right, z: 4.6, size: [0.8, 0.6]}
     # Seen: Commons "Ancien débit de boisson, rue des Messageries et rue du Faubourg-Poissonnière 01.jpg" (about
@@ -663,7 +677,8 @@ fronts:
   - id: charcuterie_amelot
     name: "Charcuterie (former), 75 rue Amelot"
     address: "75 rue Amelot, corner of rue Saint-Sabin (11e)"
-    untied: "the one row of the shops at no. 75 is of another trade; whether it is these premises was not established"
+    wall: true    # the one row of the shops at no. 75 is of another trade, and whether it is these premises was not
+                  # established: tied to its wall at the corner, unnamed
     at: [2.368134, 48.859418]
     bays: 2
     round: {width: 4.0}
@@ -685,8 +700,9 @@ fronts:
   - id: jo_goldenberg
     name: "Jo Goldenberg (former)"
     address: "7 rue des Rosiers, corner of rue Ferdinand-Duval (4e)"
-    untied: "the restaurant has closed; two clothes shops stand at no. 7 and which has the corner was not established"
-    at: [2.35993, 48.8568]
+    wall: true    # the restaurant has closed; two clothes shops stand at no. 7 and which has the corner was not
+                  # established: tied to its wall, unnamed
+    at: [2.3598668, 48.8568485]   # the cut corner (the two shops' OpenStreetMap nodes at no. 7 stand 5 and 10 m from it)
     bays: 2
     round: {width: 3.0}
     case: mosaic
@@ -698,4 +714,316 @@ fronts:
     # Seen: Commons "Jo Goldenberg, Rue des Rosiers, Paris September 2016.jpg" (2016): a cut corner clad in mosaic of
     # pale yellow tesserae; on the corner a round-arched doorway framed in dark mosaic with a fanlight; a narrow window
     # in a black frame each side; a red lettered canvas band round the top. The mosaic field of fans over the door and
-    # the scale pattern of the fanlight are not drawn. `at` lies between the two shops' OpenStreetMap nodes at no. 7.
+    # the scale pattern of the fanlight are not drawn.
+
+  # ---------------------------------------------------------------- the old shopfronts of the Marais (3rd and 4th)
+  # The listed shopfronts (and three that are not) seen in photographs: the Marais type is a wooden case set before the
+  # wall the height of the ground floor, a fascia under a small cornice, a panelled stall riser, and on the piers tall
+  # narrow panels of painted glass (a bakery's: a landscape or a figure in an oval, in a gilt scroll frame). Every such
+  # panel, and every mosaic picture, is a plain panel in its border here: never its picture. A front whose premises
+  # today could not be matched with confidence to a row of the shops is tied to its wall (`wall: true`, at the City's
+  # address plaque) and carries no name. Not here: the crèmerie of 6 rue du Pont-Louis-Philippe and the bakery grille
+  # of 28 rue des Blancs-Manteaux (seen as a detail only), and 67 rue de Turenne, 63 rue Rambuteau, 180 and 105 rue du
+  # Temple (not confirmed today).
+
+  - id: boulangerie_poitou
+    name: "Boulangerie (ancienne), 29 rue de Poitou"
+    address: "29 rue de Poitou, corner of 15 rue de Saintonge (3e)"
+    wall: true    # the shops step has no row at the corner (the nearest, 10 m off, is another shop)
+    at: [2.3621228, 48.8616175]
+    bays: 2
+    round: {width: 3.0}
+    case: painted
+    wash: black
+    lights: [panel, door, window, panel]
+    transom: true
+    panel: {wash: cream, border: gilt}
+    panel_width: 0.65
+    dado: plain
+    fascia: {wash: black, deep: 0.5, letters: gilt}
+    # Seen: Commons "Boulangerie29poitou.JPG" (PA00086101, inscrit 1984): a black wooden case, the left corner clipped,
+    # a black fascia; two tall cream painted-glass panels in gold scroll frames (plain cream panels in a gilt border);
+    # a glazed door under a transom; one display window, the second panel beyond it on the clipped corner; a black
+    # plinth. The fascia's capitals and the cross bracing of the transom are not drawn.
+
+  - id: boulangerie_malher
+    name: "Boulangerie (ancienne), 13 rue Malher"
+    address: "13 rue Malher, corner of rue des Rosiers (4e)"
+    wall: true    # the rows of the shops nearest the corner are 10 m off and of other trades
+    at: [2.3612252, 48.856312]   # the cut corner (the address plaque is 12 m up rue Malher)
+    bays: 2
+    round: {width: 4.0}
+    case: painted
+    wash: aubergine
+    lights: [window, panel, door, panel, window]
+    panel: {wash: cream, border: gilt}
+    panel_width: 0.5
+    dado: panelled
+    fascia: {wash: aubergine, deep: 0.5, letters: gilt}
+    # Seen: Commons "Boulangerie-13 rue Malher-rue des Rosiers.JPG" (PA00086244): a cut corner in dark aubergine wood, a
+    # pair of glazed doors on the corner with a tall narrow painted panel on each angle post (plain cream panels), a dark
+    # fascia running round, large windows on both streets. The fascia's letters are not drawn.
+
+  - id: boulangerie_francs_bourgeois_23
+    name: "Boulangerie (ancienne), 23 rue des Francs-Bourgeois"
+    address: "23 rue des Francs-Bourgeois, corner of rue de Sévigné (4e)"
+    wall: true    # a jeweller's row stands 5 m off, but whether it holds the corner was not established
+    at: [2.3626736, 48.8569174]   # the corner of the two streets (the address plaque is 7 m along rue des Francs-Bourgeois)
+    bays: 3
+    round: {width: 4.0}
+    case: painted
+    wash: slate
+    lights: [panel, window, panel, window, panel, door, panel]
+    panel: {wash: cream, border: gilt}
+    panel_width: 0.55
+    dado: panelled
+    fascia: {wash: bottle, deep: 0.5, letters: gilt}
+    # Seen: Commons "P1000987 Paris IV Rue des Francs-Bourgeois Rue de Sévigné Boutique d'angle MH.JPG" (PA00086241): a
+    # cut corner in grey-lilac wood (drawn in slate), a dark green fascia, four or five tall cream painted panels of
+    # arabesques (plain panels), a panelled riser, the door beside the corner. The vent grilles are not drawn.
+
+  - id: boulangerie_francs_bourgeois_29
+    name: "Boulangerie (ancienne), 29 rue des Francs-Bourgeois"
+    address: "29 rue des Francs-Bourgeois (4e)"
+    wall: true    # two shops of the shops step stand 6 and 8 m off; which holds the old bakery was not established
+    at: [2.361377, 48.8573488]
+    bays: 3
+    over_door: true   # the case runs the width of the house (about 7 m): the house's door is not among its bays
+    case: painted
+    wash: black
+    lights: [door, window, panel, window, door]
+    panel: {wash: cream, border: gilt}
+    panel_width: 0.7
+    dado: panelled
+    fascia: {wash: black, deep: 0.5, letters: gilt}
+    # Seen: Commons "Old Bakery - 29 rue des Francs-Bourgeois, Paris.jpg" (PA00086242): black wood, about 7 m and
+    # symmetrical: a door, a window, a painted centre pier (a plain panel), a window, a door; a black fascia between two
+    # ends; under a rusticated stone house. The fascia's capitals and the numbered ends are not drawn.
+
+  - id: chez_julien_hotel_de_ville
+    name: "Chez Julien"
+    address: "62 rue de l'Hôtel-de-Ville, corner of 2 rue des Barres (4e)"
+    shop: node/3181077161
+    at: [2.3551084, 48.854723]
+    bays: 3
+    round: {width: 4.0}
+    case: painted
+    wash: jade
+    dado: panelled
+    dado_wash: navy
+    lights: [window, panel, window, door, window, panel, window]
+    panel: {wash: cream, border: gilt}
+    panel_width: 0.45
+    fascia: none
+    name_on: valance
+    awning: {wash: cream, valance: straight, reach: 2.4, letters: dark}
+    terrace: {kind: open, chairs: brasserie}
+    # Seen: Commons "P1030898 Paris IV rue de l'Hôtel-de-Ville rue du Pont-Louis-Philippe Chez Julien MH rwk.JPG"
+    # (PA00086243; an old bakery, now the restaurant): teal-blue wood on a navy base, turning the corner, gilt-framed
+    # painted inserts between the windows (plain cream panels in a gilt border), a large cream sloping awning lettered
+    # on the Hôtel-de-Ville side, a terrace of dark chairs.
+
+  - id: boulangerie_miron_27
+    name: "Au petit Versailles du Marais"
+    address: "27 rue François-Miron, corner of 1 rue Tiron (4e)"
+    shop: node/2465870492
+    at: [2.3575937, 48.8556163]
+    bays: 2
+    round: {width: 3.0}
+    case: varnished
+    wash: caramel
+    lights: [panel, door, panel, window]
+    panel: {wash: cream, border: gilt}
+    panel_width: 0.7
+    dado: marble
+    dado_wash: anthracite
+    fascia: {wash: brown, deep: 0.5, letters: gilt}
+    awning: {wash: cream, valance: straight, reach: 1.2}
+    # Seen: Commons "P1350805 Paris IV angle rues F Miron et Thiron boulangerie rwk.jpg" and an on-disk street
+    # photograph (Panoramax 9ecfe1a9..., December 2025): orange-varnished wood on a plinth of dark veined marble, a pair
+    # of doors on the cut corner, two tall round-headed painted panels beside it (plain cream panels, drawn square), a
+    # dark brown fascia, pale cream awnings today. The eared frame of the fascia is not drawn.
+
+  - id: boutique_michel_le_comte
+    name: "Boutique (ancienne), 13 rue Michel-le-Comte"
+    address: "13 rue Michel-le-Comte (3e)"
+    wall: true    # a clothes shop and a hairdresser stand 4 m either way of the plaque: which holds the case was not established
+    at: [2.356106, 48.862178]
+    bays: 3
+    over_door: true   # the case runs on over the bay where the rule put the house's door (seen 2.6 m wide otherwise)
+    case: painted
+    wash: wine
+    lights: [window, {kind: door, width: 0.9}, window]
+    panes: mullion
+    head: arch
+    transom: true
+    dado: panelled
+    fascia: {wash: wine, deep: 0.4}
+    # Seen: Commons "13michellecomte.JPG" (PA00086102): burgundy wood, about 5 m: a narrow door under a transom between
+    # two pairs of round-headed lights (each pair one arched window with a mullion); a plain fascia; a panelled riser. The
+    # colonnettes at the door are not drawn.
+
+  - id: boutique_vieille_du_temple_79
+    name: "Bobbies"
+    address: "79 rue Vieille-du-Temple (3e)"
+    shop: node/12048863067
+    at: [2.359402, 48.8591543]
+    bays: 2
+    case: painted
+    wash: slate
+    lights: [window, door, window]
+    transom: true
+    pier: 0.45
+    dado: panelled
+    fascia: {wash: slate, deep: 0.6, letters: pale}
+    # Seen: Commons "79vieilletemple.JPG" (PA00086104, inscrit 1925): slate-grey wood, about 5.5 m by 4 m: a deep
+    # cornice on a fascia, panelled pilasters, three transom lights, two windows, the door recessed in the middle. The
+    # carved wreaths at the pilasters' heads are not drawn; the shop there now is the one tied.
+
+  - id: boutique_malher_4
+    name: "Boutique (ancienne), 4 rue Malher"
+    address: "4 rue Malher (4e)"
+    wall: true    # a clothes shop and a restaurant stand 3 and 4 m off: which holds the case was not established
+    at: [2.3612795, 48.8555561]
+    bays: 1
+    case: metal
+    wash: grey-green
+    lights: [panel, door, panel]
+    panel: {wash: cream, border: grey-green}
+    panel_width: 0.45
+    dado: none
+    fascia: {wash: pale-grey, deep: 0.55}
+    # Seen: Commons "Paris 75004 Rue Mahler no 4 shopfront 20120321.jpg" (PA00086240): Art Nouveau, about 3 m: a surround
+    # of pale grey cast iron, a frieze across the head and narrow cream side panels (plain panels: the flowers in relief
+    # are not drawn), plain modern glass doors inside it.
+
+  - id: boutique_saint_antoine_72
+    name: "Land&Monkeys"
+    address: "72 rue Saint-Antoine, corner of 2 rue de Turenne (4e)"
+    shop: node/4848933204
+    at: [2.3631063, 48.8546235]
+    bays: 2
+    round: {width: 3.0}
+    case: metal
+    wash: anthracite
+    lights: [window, door, window]
+    dado: marble
+    dado_wash: red-marble
+    fascia: {wash: oxblood, deep: 0.5, letters: pale}
+    # Seen: Commons "Boutique - 72 rue St Antoine-2 rue de Turenne.JPG" (PA00086246): 1930s, a corner showcase of curved
+    # glass (drawn on the wall's own corner), a fascia and a plinth of oxblood marble with thin metal strips, no
+    # woodwork. The shop there now, a bakery, is the one tied.
+
+  - id: boutique_miron_80
+    name: "Boutique (ancienne), 80 rue François-Miron"
+    address: "80 rue François-Miron (4e)"
+    wall: true    # the nearest row of the shops is 11 m off, a bookshop: not this front
+    at: [2.3591511, 48.8553513]
+    bays: 4
+    case: painted
+    wash: black
+    lights: [window, door, window, window, door, window]
+    panel: {wash: black, border: white}
+    dado: panelled
+    fascia: {wash: black, deep: 0.5, letters: pale}
+    lamps: {kind: lantern, at: ends, z: 3.2, out: 0.3}
+    # Seen: Commons "80 rue François Miron à Paris (2015-09-27).JPG" (PA00086245): a long black wooden front, about 9 m,
+    # its panels outlined in white, a fascia (its pale yellow capitals not drawn), black lanterns on brackets. The
+    # hanging baskets are not drawn.
+
+  - id: vieux_paris_d_arcole
+    name: "Au Vieux Paris d'Arcole"
+    address: "24 rue Chanoinesse (4e)"
+    shop: node/677610918
+    at: [2.3503346, 48.8541674]
+    bays: 2
+    case: grille
+    wash: jade
+    lights: [window, door, window]
+    dado: plain
+    fascia: {wash: jade, deep: 0.4}
+    # Seen: Commons "P1160459 Paris IV rue Chanoinesse n°24 PA00086255 détail rwk.jpg" (PA00086255, an old wine shop): a
+    # grille front in sea green, upright iron bars with small gilt finials across two windows, posts with gilt capitals,
+    # the door in the middle. The fluting and the capitals are not drawn.
+
+  - id: boucherie_chevaline_vieille_du_temple
+    name: "Boucherie chevaline (ancienne), 15 rue Vieille-du-Temple"
+    address: "15 rue Vieille-du-Temple, corner of rue du Roi-de-Sicile (4e)"
+    shop: node/14031533901
+    at: [2.3567957, 48.8567297]
+    bays: 2
+    round: {width: 5.0}
+    case: mosaic
+    wash: red
+    trim: black
+    lights: [door, window, panel, window]
+    panel: {wash: cream, border: red}
+    panel_width: 1.8
+    dado: plain
+    dado_height: 0.6
+    dado_wash: dark-red
+    fascia: {wash: black, deep: 0.3}
+    name_on: none
+    # Seen: Commons "Ancienne boucherie chevaline, Paris 4.jpg" (2010) and "Former Horse Meat Butcher Shop, rue du
+    # Roi-de-Sicile, Paris.jpg" (2011): the ground floor, about 3.5 m high, clad in bright red mosaic, a black band along
+    # the top and a darker base; on the Roi-de-Sicile face a large mosaic panel about 2 m square (a plain cream panel in
+    # a red border: the horse and the capitals on it are not drawn) beside one plain shop window in a dark frame; the
+    # door round the corner. The black and gold flecks are not drawn; nothing is lettered (the shop there now, a
+    # clothes shop, is the one tied).
+
+  - id: au_franc_pinot
+    name: "Au Franc Pinot"
+    address: "1 quai de Bourbon, corner of rue des Deux-Ponts (4e)"
+    shop: node/3544884561
+    at: [2.3569196, 48.8524353]
+    bays: 2
+    case: grille
+    wash: black
+    lights: [{kind: door, width: 0.9}, window, {kind: door, width: 1.0, wash: honey, glass: black}]
+    dado: plain
+    fascia: none
+    name_on: none
+    # Seen: Commons "Maison 1 quai Bourbon Paris 4e.jpg" (PA00086336, "shop grille with its sign"): a narrow cream house,
+    # its ground floor painted navy-black; one wide window behind a black grille of upright bars, a grilled door at the
+    # left, a varnished oak house door at the right. The scrolled ironwork across the window's head with its gilt bunch
+    # of grapes, and the gold capitals on the wall, are not drawn. The shops step has the place, vacant.
+
+  - id: aux_anysetiers_du_roy
+    name: "Aux anysetiers du roy"
+    address: "61 rue Saint-Louis-en-l'Île (4e)"
+    shop: node/10830590620
+    at: [2.3548759, 48.8523936]
+    bays: 3
+    case: grille
+    wash: black
+    lights: [window, {kind: door, wash: honey, door_head: square}, window, window]
+    transom: true
+    dado: none
+    fascia: none
+    name_on: none
+    # Seen: Commons "Aux Anysetiers du Roy.jpg" (PA00086247, "shopfront with its sign"): a stone ground floor at a
+    # corner, three windows behind black iron lattice grilles, and a door case in honey-varnished wood under a lattice
+    # transom. The fluted pilasters, the lettered frieze, the diamond bosses, the flower boxes and the sign are not drawn.
+
+  - id: boulangerie_ecouffes
+    name: "Florence Kahn"
+    address: "24 rue des Écouffes, corner of rue des Rosiers (4e)"
+    shop: node/702976974
+    at: [2.3589925, 48.8571942]
+    bays: 2
+    round: {width: 4.0}
+    case: mosaic
+    wash: pale-grey
+    trim: navy
+    lights: [panel, {kind: door, wash: navy}, panel, window]
+    transom: true
+    panel: {wash: cream, border: navy}
+    panel_width: 0.7
+    dado: plain
+    dado_wash: salmon
+    fascia: {wash: pale-grey, deep: 0.7, letters: blue}
+    # Seen: Commons "Paris 75004 Rue des Écouffes no 024 Patisserie Boulangerie Florence Finkelsztajn 2007.jpg" (2007; not
+    # listed): a mosaic front at a cut corner, walls of pale blue-white speckled mosaic edged with navy lines, a mosaic
+    # fascia with very large navy capitals (the name lettered is today's), a pair of navy-painted doors with a transom,
+    # small picture panels in mosaic either side (plain cream panels), base panels of pink and green lozenge tiles (a
+    # plain salmon riser).

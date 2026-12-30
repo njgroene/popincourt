@@ -811,6 +811,9 @@ vec3 gatePaint(float k) {
          : k < 12.5 ? vec3(0.240, 0.460, 0.490) : k < 13.5 ? vec3(0.440, 0.500, 0.580) : k < 14.5 ? vec3(0.740, 0.540, 0.320) : vec3(0.220, 0.260, 0.370);
 }
 bool gateBit(float f, float b) { return mod(floor(f / b), 2.0) > 0.5; }
+// how wide the stone round the opening is: a plain band, channelled jambs, a moulded frame; a gate that stands open has
+// only the vault's shadow inside it to set it off, and takes a band wide enough to read from across the street
+float gateSw(float sur, float ex) { float sw = sur < 0.5 ? 0.16 : sur < 1.5 ? 0.30 : 0.22; return gateBit(ex, 128.0) ? max(sw + 0.14, 0.36) : sw; }
 float gateSpring(float hw, float H, float head) { return head < 0.5 ? H : head < 1.5 ? H - 0.36 * hw : H - hw; }
 // how far outside the opening (negative: inside it)
 float gateDist(vec2 p, float hw, float H, float head) {
@@ -826,11 +829,15 @@ float gateField(vec2 q, vec2 lo, vec2 hi) { return min(min(q.x - lo.x, hi.x - q.
 vec3 gatePart(vec2 p, vec4 S, vec4 L, float px, out float part, out float tr) {
     float hw = S.x, H = S.y, head = S.z, sur = S.w, ax = abs(p.x), ex = L.w;
     float fine = 1.0 - smoothstep(0.02, 0.07, px), mid = 1.0 - smoothstep(0.06, 0.20, px);
-    vec3 stone = vec3(0.935, 0.910, 0.845), paint = gatePaint(L.x), iron = vec3(0.240, 0.260, 0.310);
+    // the frame of a gate that stands open onto a passage has only the vault's shadow inside it to set it off: its stone
+    // takes a deeper wash and a firmer line, so that the mouth reads from across the street (a shut door keeps the pale one)
+    bool isOpen = gateBit(ex, 128.0);
+    vec3 stone = isOpen ? vec3(0.700, 0.668, 0.600) : vec3(0.935, 0.910, 0.845), paint = gatePaint(L.x), iron = vec3(0.240, 0.260, 0.310);
+    float ink = isOpen ? 0.80 : 0.32;
     vec3 col = stone;
     part = 0.0; tr = 0.0;
     float d = gateDist(p, hw, H, head), spring = gateSpring(hw, H, head);
-    float sw = sur < 0.5 ? 0.16 : sur < 1.5 ? 0.30 : 0.22;
+    float sw = gateSw(sur, ex);
     bool single = hw < 0.75;
     // what keeps a wheel off the jamb: a rounded stone, or an iron hoop
     if (!single && (gateBit(ex, 1.0) || gateBit(ex, 2.0)) && p.y < 0.62) {
@@ -849,12 +856,12 @@ vec3 gatePart(vec2 p, vec4 S, vec4 L, float px, out float part, out float tr) {
         }
         if (d < sw) {
             part = 1.0;
-            if (d < 0.025 || d > sw - 0.03) tr = 0.32 * mid;
+            if (d < (isOpen ? 0.04 : 0.025) || d > sw - (isOpen ? 0.045 : 0.03)) tr = ink * mid;
             if (sur > 0.5 && sur < 1.5) {                        // channelled: courses on the jambs, voussoirs round the head
                 float joint = p.y <= spring ? fract(p.y / 0.40) : head < 0.5 ? fract(p.x / 0.40 + 0.5)
                             : fract(atan(p.y - (head > 1.5 ? spring : H - (hw * hw + (H - spring) * (H - spring)) / (2.0 * (H - spring))), p.x) * 9.0 / 3.14159 + 0.5);
                 if (joint < 0.07) tr = max(tr, 0.30 * mid);
-                if (ax < 0.13 + 0.25 * d && p.y > spring) { tr = abs(ax - 0.13 - 0.25 * d) < 0.02 ? 0.40 * mid : 0.0; col = vec3(0.965, 0.945, 0.890); }   // the keystone
+                if (ax < 0.13 + 0.25 * d && p.y > spring) { tr = abs(ax - 0.13 - 0.25 * d) < 0.02 ? 0.40 * mid : 0.0; col = isOpen ? stone * 1.04 : vec3(0.965, 0.945, 0.890); }   // the keystone
             }
             return col;
         }
@@ -865,7 +872,7 @@ vec3 gatePart(vec2 p, vec4 S, vec4 L, float px, out float part, out float tr) {
                 part = 1.0; tr = 0.46 * (1.0 - ax / span) - yy + 0.13 < 0.05 ? 0.40 * mid : 0.0; return stone;
             }
         }
-        if (sur > 0.5 && sur < 1.5 && ax < 0.13 + 0.25 * d && d < sw + 0.12 && p.y > spring) { part = 1.0; tr = d > sw + 0.09 ? 0.40 * mid : 0.0; return vec3(0.965, 0.945, 0.890); }
+        if (sur > 0.5 && sur < 1.5 && ax < 0.13 + 0.25 * d && d < sw + 0.12 && p.y > spring) { part = 1.0; tr = d > sw + 0.09 ? 0.40 * mid : 0.0; return isOpen ? stone * 1.04 : vec3(0.965, 0.945, 0.890); }
         return col;
     }
     if (d > -0.06) { part = 1.0; tr = 0.55; return stone * 0.86; }                         // the reveal, in its own shadow
@@ -962,7 +969,7 @@ vec3 gatePart(vec2 p, vec4 S, vec4 L, float px, out float part, out float tr) {
 // than the ring, a pediment rises over it to a point; a cartouche swells over the crown.
 float gateTop(float dx, vec4 S, float ex, float m) {
     float hw = S.x, H = S.y, head = S.z, sur = S.w;
-    float sw = sur < 0.5 ? 0.16 : sur < 1.5 ? 0.30 : 0.22, spring = gateSpring(hw, H, head);
+    float sw = gateSw(sur, ex), spring = gateSpring(hw, H, head);
     float x = max(dx - m, 0.0), t = -1.0;
     if (x < hw + sw) {
         float ring = H + sw;
@@ -1301,7 +1308,8 @@ void main(void) {
             // where IGN counts the building's levels the wall is divided into that many floors (export.py: _storeys)
             float storeys = era > 0.5 ? floor(h2 / 16.0) : 0.0;
             float fhs = (H - gf - 0.25) / max(storeys, 1.0);
-            if (storeys > 0.5 && fhs > 2.35 && fhs < 3.90) { fh = fhs; nfl = storeys; }
+            bool byCount = storeys > 0.5 && fhs > 2.35 && fhs < 3.90;
+            if (byCount) { fh = fhs; nfl = storeys; }
             // half the width of a window: narrow before 1850, a French window after, wide between the wars, post to post after 1940
             float ww = era < 0.5 ? min(1.25, w * 0.48) * 0.5 : era < 1.5 ? min(0.50, w * 0.27) : era < 3.5 ? min(0.60, w * 0.25) : era < 4.5 ? min(0.58, w * 0.24)
                      : era < 5.5 ? min(1.05, w * 0.36) : era < 6.5 ? w * 0.5 - 0.10 : era < 7.5 ? min(0.70, w * 0.26) : 0.60;
@@ -1328,10 +1336,10 @@ void main(void) {
                 if (du < -0.5 || du > U + 0.5 || era < 0.5 || era > 3.5 || H < 9.0 || gf < 3.5) continue;
                 entK = hL.y - 10.0; ent = entK > 0.5 ? hS.y : 0.0;
             }
-            if (ent > 0.0) {                                       // IGN's count of levels takes the entresol for one
-                float st2 = storeys > 0.5 ? storeys - 1.0 : 0.0;
-                float f2 = st2 > 0.5 ? (H - gf - ent - 0.25) / st2 : fh;
-                float n2 = st2 > 0.5 ? st2 : floor((H - gf - ent + 0.35) / fh);
+            if (ent > 0.0) {                                       // IGN's count of levels takes the entresol for one, or leaves it out:
+                float n2 = byCount ? storeys - 1.0 : floor((H - gf - ent + 0.35) / fh);   // the count less one first, then the count
+                float f2 = byCount ? (H - gf - ent - 0.25) / max(n2, 1.0) : fh;            // (where it was not believed, the period's height)
+                if (byCount && !(f2 >= 2.55 && f2 < 3.90 && n2 >= 2.0)) { n2 = storeys; f2 = (H - gf - ent - 0.25) / n2; }
                 if (f2 >= 2.55 && f2 < 3.90 && n2 >= 2.0) { fh = f2; nfl = n2; } else { ent = 0.0; entK = 0.0; }
             }
             float gu = gf + ent;                                   // where the upper floors begin
