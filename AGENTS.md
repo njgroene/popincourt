@@ -262,7 +262,17 @@ AREA=<name> uv run python -m pipeline.quays plan     # the pieces drawn on the r
 ```
 
 Then check that every stairway's top lies on the street and its foot on a piece (`pipeline.stairs`, the report's
-`water` line), and look at it as for any quay.
+`water` line), and look at it as for any quay. A quay file changes the export only through the `stairs` step, which
+keeps a copy of it: run `pipeline.run --area <name> stairs export`, not `export` alone.
+
+Each piece also says, read off photographs and drawn by rule: `paving` (setts, flags, asphalt, concrete or gravel),
+`kerb` (the water's edge as straight lines with the land on their left, drawn on the mapped edge where it is straight;
+the water is cut on them and a stone coping runs along them), `bollards` and `posts` (every so many metres along the
+kerb). A region must stop a metre short of a quay the bank rule draws (touching it remakes that whole quay along the
+river); where the walker goes on onto that quay, write a `join: true` piece across the gap. Write the routes a walker
+must be able to take under `walks:` (the way down to the next quay, a lock's footbridge); `node scripts/quays.mjs`
+takes each there and back, and `WALKS=1` takes only those. The area's outline stops the walker: a route that crosses it
+ends there, and you say so.
 
 Boats are set out by rule where OpenStreetMap maps a port or a pier, and the booksellers' boxes on the parapets
 of the quays that `config/bookstalls.yaml` names; neither is a survey, and nothing on them is lettered.

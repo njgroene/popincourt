@@ -922,8 +922,8 @@ route in the built viewer and prints the height the walker stood at on each leg.
   bridge passes overhead (`World.levelAt`); the two stretches stay one way only where the two levels meet at the cut (a
   ramp), and where a wall stands between them the way ends there and a walker turns back. A gate's leaves stand on the
   drawn ground (`World.drawnAt`). `quays.mjs` checks that nobody of the street life stands off the quay. **What was
-  given up:** the street life does not take a stairway (steps are not walked by it), so a quay reached only by stairs
-  has nobody on it; a stairway is straight flights
+  given up:** the street life does not take a stairway (steps are not walked by it): who walks a quay reached only
+  by stairs walks its own stretch of way and turns back at the ends; a stairway is straight flights
   between level landings, whatever its stone really does; the steps that go down into the water are not drawn; a
   ramp narrower than the 4 m the quays' sheet is calmed over is drawn gentler at its edges than it is;
   on the path check's one sheet the quays are cut at each bridge, so a stretch reached only under a bridge is
@@ -945,9 +945,32 @@ route in the built viewer and prints the height the walker stood at on each leg.
   half-way up a bank, the slant of the steps between the garden's two terraces); a wall stands where the hand put
   it, a metre at most from the survey's; and the low sheet is still read on 7.5 m squares, so two pieces at
   different levels meet in a slope across one square, not a step. Changing the file makes the export again (the
-  `stairs` step keeps a copy of it in `interim/quays.json`). The export reads the quays' rings and the walls' lines each from its own
-  lowest corner (`shapely.normalize`), so that pieces written at one bank leave every other wall, parapet and
-  bookseller's box exactly where it was: at the Arsenal only the cells round the basin change.
+  `stairs` step keeps a copy of it in `interim/quays.json`: run `stairs export`, not `export` alone). The export
+  reads the quays' rings and the walls' lines each from its own lowest corner (`shapely.normalize`), and closes each
+  cluster of quays by itself (`_closed`: a buffer of the whole river's quays shifts every corner of it by micrometres
+  when one changes), so that pieces written at one bank leave every other wall, parapet and bookseller's box exactly
+  where it was. A region must not touch a quay the bank rule draws: the walls along a long ring are read along all of
+  it, and cutting into the ring moves its parapets' ends a hair from end to end. Where the walker must pass from the
+  pieces onto such a quay, the region stops a metre short and a **join** (`join: true`) carries the walk across: a
+  piece outside the region, on the street's sheet, set to its level within 8 m and walked as a quay (the Arsenal's
+  passage under the Voie Mazas onto the port Henri IV). **Walks** (`walks:`, routes of points) are what the walker
+  must be able to take; `quays.mjs` takes each there and back. Inside a region a bridge's hand model is its own
+  abutment (no quay wall is stood before it), the water of a lock under a modelled bridge is water, and a deck that
+  lands within 1.5 m of the quays under it (a lock's footbridge) has no wall across its ends. **Surfaces and edges,
+  drawn.** A piece's words carry a small vocabulary the export draws by rule, never from a photograph: `paving`
+  (setts, flags, asphalt, concrete, gravel: a code and the angle of the piece's long side in the ground's colour, which
+  `look.ts` draws as a wash with its joints, gone where they would be finer than a pixel; a lawn or a bed of the street
+  plan stays one, and gravel on a piece is taken for the aerial picture's guess); `kerb` (the water's edge as straight
+  lines, the land on their left: inside the ring the water is cut on them, `quays.kerbed`, and a stone coping 0.45 m
+  wide runs along them a hand's breadth proud); `bollards` and `posts` (a black cast-iron mooring bollard, a pale-green
+  service post, every so many metres along the kerb). At the Arsenal they were read off eleven Commons photographs of
+  the basin and the lock, looked at and not kept. The route from the Arsenal to the Seine is walked: the west quay, the
+  south quay, the passage through the pont Morland's west abutment (opened in its hand model), the lock side under the
+  métro bridge, the passage under the Voie Mazas, the join, the port Henri IV; and the lock's footbridge from the south
+  quay to the 4th's outline, which runs down the middle of the lock (the garden side is the 12th's, drawn, not walked).
+  **Also given up:** a garden on three levels (the Arsenal's garden: the promenade, a terrace, an upper terrace) has
+  its two lower ones on the quays' one sheet, so the steps between two terraces are a slope and are left out; drawing
+  them wants a third sheet. Bollards and posts are not in the walker's way.
 - **More buildings by hand.** Three in the 11th are done the way the Mairie is, each file's header
   saying what is measured, what a photograph gave and what is a guess. (A court that a model's wings close in,
   a hole of more than 30 m² in the ground its solids stand on, is open ground: drawn, and walked on where a
