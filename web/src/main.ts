@@ -164,10 +164,10 @@ async function main() {
   const weeks: HoursFile | null = await fetch(`${base}hours.json${ver}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const hours = weeks?.places ? new Hours(device, look.meshMaterial, collision, weeks, () => sky.scripted && !clock.pinned) : null;
   // the parks: railed in, their gates shut at night (parks.ts)
-  const parks = new Parks(app, base, ver, look.meshMaterial, collision, (x, y) => world.groundAt(x, y));
+  const parks = new Parks(app, base, ver, look.meshMaterial, collision, (x, y) => world.drawnAt(x, y));
   parks.init().catch((e) => console.error(e));
   // what moves in the street (life.ts); ?show= sets its models out in a row for a picture
-  const life = new Life(app, base, ver, look.meshMaterial, (x, y) => world.groundAt(x, y));
+  const life = new Life(app, base, ver, look.meshMaterial, (x, y, low) => world.levelAt(x, y, low));
   const sound = new Sound(collision.shapes.trees ?? [], !params.has('shot') && !params.has('fly') && params.get('sound') !== 'off', `${base}life/bells.json${ver}`);
   let shown = !(params.has('show') || params.has('walk') || params.has('drive'));
   life.init().then(async (ok) => {

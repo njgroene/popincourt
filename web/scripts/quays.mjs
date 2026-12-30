@@ -1,6 +1,6 @@
 // A river's lower quays in the built viewer, in a headless browser: every stairway walked down from the street to
 // the quay and up again, the quay wall in the walker's way from above, the walker under a bridge standing on the
-// quay and the walker on it on its deck. Pictures go to <outdir>.
+// quay and the walker on it on its deck; nobody of the street life walks in the air over a quay. Pictures go to <outdir>.
 // Usage: npm run build && node scripts/quays.mjs <outdir> [area]        ONLY=<way id>,<way id>: those stairways only; TRACE=1: where each walk went
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -40,7 +40,8 @@ const stairs = [...flights].map(([name, pieces]) => {
     corners: pieces.slice(1).map((pc) => pc.o), ztop: first.profile[0][1], zfoot: last.profile[last.profile.length - 1][1] };
 }).filter((s) => within(...s.before) && within(...s.foot) && (!only.length || only.includes(s.id)));
 
-const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port: 4189, strictPort: true }, logLevel: 'error' });
+const PORT = Number(process.env.PORT || 4189);
+const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port: PORT, strictPort: true }, logLevel: 'error' });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 const checks = [];
 const check = (what, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${detail ? `: ${detail}` : ''}`); };
@@ -49,7 +50,7 @@ try {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   const s0 = stairs[0] ?? { before: [index.start.x, index.start.y] };
-  await page.goto(`http://localhost:4189/?area=${area}&x=${s0.before[0]}&y=${s0.before[1]}&when=tue-1300&sky=clear&sound=off&life=0`);
+  await page.goto(`http://localhost:${PORT}/?area=${area}&x=${s0.before[0]}&y=${s0.before[1]}&when=tue-1300&sky=clear&sound=off&life=0`);
   await page.waitForFunction(() => window.__state?.ready === true, null, { timeout: 120000 });
   const state = () => page.evaluate(() => ({ x: window.__state.x, y: window.__state.y, z: window.__state.z }));
   const place = async (x, y) => { await page.evaluate(([a, b]) => window.__place(a, b), [x, y]); await page.waitForTimeout(350); };
@@ -135,6 +136,34 @@ try {
     if (under === 1) { await page.waitForTimeout(500); await page.screenshot({ path: resolve(out, 'under_a_bridge.png') }); }
   }
   check('under a bridge the walker stays on the quay', wrong.length === 0, `${under - wrong.length} of ${under} passages${wrong.length ? `; ${wrong.join('; ')}` : ''}`);
+
+  // ---- the street life on the quays: who walks or drives a way of the quays stands on the quay (or on the deck of the
+  // bridge it crosses), never on the street's level carried over it
+  const net = existsSync(file('life/net.json')) ? data('life/net.json') : { paths: [] };
+  const ways = net.paths.filter((p) => p[2] & 2).map((p) => { const q = p[4]; return { x: q[Math.floor(q.length / 4) * 2] / 10, y: q[Math.floor(q.length / 4) * 2 + 1] / 10, n: q.length }; })
+    .sort((a, b) => b.n - a.n);
+  const spots = [];
+  for (const w of ways) if (spots.length < 3 && spots.every((o) => Math.hypot(o.x - w.x, o.y - w.y) > 250)) spots.push(w);
+  let seen = 0;
+  const aloft = [];
+  for (const sp of spots) {
+    await page.goto(`http://localhost:${PORT}/?area=${area}&x=${sp.x}&y=${sp.y}&when=wed-1500&sky=clear&sound=off`);
+    await page.waitForFunction(() => window.__state?.ready === true, null, { timeout: 120000 });
+    await page.waitForTimeout(18000);
+    const got = await page.evaluate(() => {
+      const all = window.__life(), out = [];
+      for (const m of [...all.walkers, ...all.vehicles]) {
+        if (!Number.isFinite(m.z)) continue;
+        const v = window.__levels(m.x, m.y, m.z);
+        if (v.low === null) continue;                    // not over a quay
+        out.push({ x: m.x, y: m.y, z: m.z, off: Math.abs(m.z - v.stand) });
+      }
+      return out;
+    });
+    seen += got.length;
+    for (const g of got) if (g.off > 0.3) aloft.push(`at ${g.x.toFixed(0)},${g.y.toFixed(0)} ${g.off.toFixed(1)} m off the quay`);
+  }
+  check('nobody of the street life walks in the air over a quay', aloft.length === 0, `${seen} seen over the quays near ${spots.length} of their ways${aloft.length ? `; ${aloft.slice(0, 8).join('; ')}` : ''}`);
   check('no page errors', errors.filter((e) => !/pointer ?lock/i.test(e)).length === 0, errors.join(' | '));
 } finally {
   await browser.close();

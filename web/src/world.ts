@@ -98,6 +98,20 @@ export class World {
     return deck.length ? deck[0] : this.sample(this.ground, x, y);
   }
 
+  /** The level of what keeps to a way of its own (a walker, a car, a gate's leaf): on a way of a river's lower quays
+   *  (`low`) the quay, whatever passes overhead, and the street's level only where the way leaves the quay (a ramp);
+   *  elsewhere as groundAt. Left to groundAt, all of them walked a storey up in the air over the quays. */
+  levelAt(x: number, y: number, low = false): number {
+    if (!low) return this.groundAt(x, y);
+    return this.lowAt(x, y) ?? this.sample(this.ground, x, y);
+  }
+
+  /** The drawn ground at (x, y), as the export draws it: the lower quay inside its outline, else the street's level. For
+   *  what stands on the ground and is placed in the viewer (a gate's leaves). */
+  drawnAt(x: number, y: number): number {
+    return this.lowAt(x, y) ?? this.groundAt(x, y);
+  }
+
   /** Where the ground has a second level under the streets': a river's lower quays (collision.json, `low`). */
   setLow(polys: [number, number][][][]) {
     this.quays = polys.map((rings) => {

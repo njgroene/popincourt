@@ -374,6 +374,8 @@ LINE_REACH = 700.0    # m: two stops of a line are joined along the streets when
 SENSOR_REACH = 10.0   # m: a counted stretch gives its flow to the street it lies along within this
 INTO_WALL = 0.6       # m: a mapped path that runs this far through a building is not walked (a passage the model does not open)
 SMALL_NET = 150.0     # m: a piece of pavement network shorter than this, cut off from the rest, is left out
+ON_QUAY = 0.5         # the share of a lane's length on a lower quay from which it is the quay's
+MEET = 0.6            # m: where a way crosses the outline of a lower quay, the two levels this close are one ground (a ramp)
 
 
 def _offset(pts: np.ndarray, off: float) -> np.ndarray:
@@ -424,6 +426,57 @@ def _pieces(ways: list[dict], ox: float, oy: float, ground):
             yield a, b, line, e.get("tags", {})
 
 
+def _levels():
+    """The two levels the viewer stands things on, read as it reads them (web/src/world.ts): the street's heightfield,
+    bilinear, and a river's lower quays on the two triangles of each square; None where the area has no quay."""
+    from .common import OUT as OUT_
+    index = json.loads((OUT_ / "cells" / "index.json").read_text())
+    g = index["ground"]
+    hf = np.frombuffer((OUT_ / "cells" / g["file"]).read_bytes(), "<i2").reshape(g["ny"], g["nx"]).astype(float) / 100
+
+    def street(x, y):
+        fx = min(max((x - g["x0"]) / g["res"], 0), g["nx"] - 1.001)
+        fy = min(max((y - g["y0"]) / g["res"], 0), g["ny"] - 1.001)
+        i, j = int(fx), int(fy)
+        tx, ty = fx - i, fy - j
+        return (hf[j, i] * (1 - tx) + hf[j, i + 1] * tx) * (1 - ty) + (hf[j + 1, i] * (1 - tx) + hf[j + 1, i + 1] * tx) * ty
+    if not g.get("low") or not (OUT_ / "cells" / g["low"]).exists():
+        return street, None
+    lg = g["low_grid"]
+    lf = np.frombuffer((OUT_ / "cells" / g["low"]).read_bytes(), "<i2").reshape(lg["ny"], lg["nx"]).astype(float) / 100
+
+    def low(x, y):
+        u = min(max((x - lg["x0"]) / lg["res"], 0), lg["nx"] - 1.001)
+        v = min(max((y - lg["y0"]) / lg["res"], 0), lg["ny"] - 1.001)
+        i, j = int(u), int(v)
+        fx, fy = u - i, v - j
+        z00, z10, z01, z11 = lf[j, i], lf[j, i + 1], lf[j + 1, i], lf[j + 1, i + 1]
+        return z00 + fx * (z10 - z00) + fy * (z01 - z00) if fx + fy <= 1 else z11 + (1 - fx) * (z01 - z11) + (1 - fy) * (z10 - z11)
+    return street, low
+
+
+def _on_quays(line, quay, street_at, quay_at):
+    """A way cut where it crosses the outline of the lower quays: [(piece, on the quay, joined to the next)], in order.
+    Two pieces are joined where the street's level and the quay's meet within MEET at the cut (a ramp), and not where
+    a wall stands between them."""
+    from shapely.ops import split
+    try:
+        parts = [g for g in split(line, quay.boundary).geoms if g.length > 1e-6]
+    except Exception:
+        parts = [line]
+    out = []
+    for k, g in enumerate(parts):
+        mid = g.interpolate(0.5, normalized=True)
+        low = bool(quay.contains(mid))
+        if k + 1 < len(parts):
+            x, y = g.coords[-1]
+            joined = quay_at is None or abs(street_at(x, y) - quay_at(x, y)) < MEET
+        else:
+            joined = True
+        out.append((g, low, joined))
+    return out
+
+
 def net() -> dict:
     """out/life/net.json: the lanes the cars, cyclists and buses keep to, and the pavements the walkers keep to."""
     import heapq
@@ -438,6 +491,13 @@ def net() -> dict:
     solid = [Polygon(b["rings"][0], b["rings"][1:]) for b in col["buildings"]] + [Polygon(p[0], p[1:]) for p in col.get("water", []) + col.get("closed", [])]
     solid = [g if g.is_valid else g.buffer(0) for g in solid]
     walls = shapely.STRtree(solid)
+    # a river's lower quays (export: collision.json `low`): what keeps to a way that lies on them stands on the quay,
+    # not on the street's level carried over it, whatever bridge passes overhead
+    quay = shapely.union_all([Polygon(r[0], r[1:]).buffer(0) for r in col.get("low", [])] or [Polygon()])
+    shapely.prepare(quay)
+    on_quay = lambda line, t: (not quay.is_empty and t.get("bridge") in (None, "no") and line.intersects(quay)
+                               and line.intersection(quay).length > ON_QUAY * line.length)
+    street_at, quay_at = _levels()
     els = [e for e in osm._elements() if e["type"] == "way" and "geometry" in e and "highway" in e.get("tags", {})]
     no = lambda t, *keys: any(t.get(k) in ("no", "private") for k in keys)
     under = lambda t: t.get("tunnel") in ("yes", "building_passage") or t.get("covered") == "yes" or t.get("indoor") == "yes" or t.get("area") == "yes"
@@ -474,7 +534,8 @@ def net() -> dict:
             trim = min(TRIM + off, 0.3 * ln.length)
             pts = _offset(np.asarray(_cut(ln, trim, trim).simplify(0.25).coords), off)
             lanes.append({"a": a_, "b": b_, "pts": pts, "len": float(np.linalg.norm(np.diff(pts, axis=0), axis=1).sum()), "q": 0.0 if only_bus else q,
-                          "v": pace, "only": only_bus, "ring": t.get("junction") in ("roundabout", "circular"), "twin": None if one else len(lanes) + (1 if a_ == a else -1), "bus": set(), "stops": [], "name": t.get("name", "")})
+                          "v": pace, "only": only_bus, "ring": t.get("junction") in ("roundabout", "circular"), "twin": None if one else len(lanes) + (1 if a_ == a else -1), "bus": set(), "stops": [], "name": t.get("name", ""),
+                          "low": on_quay(ln, t)})
     # a lane that leads nowhere but back (a dead end, or the area's edge) is kept: a car drives to its end and is gone
     out = defaultdict(list)
     for i, e in enumerate(lanes):
@@ -529,7 +590,8 @@ def net() -> dict:
     # ---- the pavements
     paths = [e for e in els if e["tags"]["highway"] in WALK and not under(e["tags"]) and not no(e["tags"], "access", "foot")
              and e["tags"].get("level", "0") in ("0", "") and e["tags"].get("footway") != "access_aisle"]
-    walks, shut = [], 0.0
+    walks, shut, walled = [], 0.0, 0
+    fresh = iter(range(-10**9, -2 * 10**9, -1))
     for a, b, line, t in _pieces(paths, ox, oy, ground):
         inside = sum(line.intersection(solid[int(i)]).length for i in walls.query(line, predicate="intersects"))
         if inside > INTO_WALL:
@@ -537,7 +599,21 @@ def net() -> dict:
             continue
         near = walls.query_nearest(line, max_distance=1.0, all_matches=False)
         room = min([line.distance(solid[int(i)]) for i in near], default=1.0)      # a walker keeps this side of the walls
-        walks.append({"a": a, "b": b, "line": line.simplify(0.25), "c": int(t.get("footway") == "crossing"), "room": float(np.clip(room - 0.35, 0.0, 0.6))})
+        c, room = int(t.get("footway") == "crossing"), float(np.clip(room - 0.35, 0.0, 0.6))
+        # a way that runs onto a river's lower quay: the stretch on the quay is the quay's, the rest the street's, and the
+        # two are one way only where their levels meet (a ramp). Where a quay wall stands between them the way is cut
+        # there and a walker turns back at the wall: walked through, it went on over the quay at the street's level
+        pieces = _on_quays(line, quay, street_at, quay_at) if not quay.is_empty and t.get("bridge") in (None, "no") and line.intersects(quay) else [(line, False, True)]
+        at = [a] + [None] * (len(pieces) - 1) + [b]
+        for k in range(1, len(pieces)):
+            at[k] = next(fresh)
+            if not pieces[k - 1][2]:
+                walled += 1
+        for k, (ln, low, _) in enumerate(pieces):
+            if ln.length < 0.5:
+                continue
+            a_ = at[k] if k == 0 or pieces[k - 1][2] else next(fresh)
+            walks.append({"a": a_, "b": at[k + 1], "line": ln.simplify(0.25), "c": c + 2 * int(low), "room": room})
     # the pieces that hang together; a scrap of path cut off from the rest is not walked
     root = {}
     def find(n):
@@ -560,10 +636,11 @@ def net() -> dict:
         "units": "decimetres, local x east and y north",
         "week": {k: busy.get("city", {}).get(k, []) for k in ("cars", "bikes")},
         "lines": refs,
-        # a lane: [from, to, the lane the other way or -1, cars an hour by day, pace in dm/s, 1 when for buses only + 2 when part of a roundabout, lines, stops, points]
-        "lanes": [[nid(("r", e["a"])), nid(("r", e["b"])), renum.get(e["twin"], -1) if e["twin"] is not None else -1, int(round(e["q"])), int(round(e["v"] * 10)), int(e["only"]) + 2 * int(e["ring"]),
+        # a lane: [from, to, the lane the other way or -1, cars an hour by day, pace in dm/s, 1 when for buses only + 2 when part of a
+        # roundabout + 4 when on a river's lower quay, lines, stops, points]
+        "lanes": [[nid(("r", e["a"])), nid(("r", e["b"])), renum.get(e["twin"], -1) if e["twin"] is not None else -1, int(round(e["q"])), int(round(e["v"] * 10)), int(e["only"]) + 2 * int(e["ring"]) + 4 * int(e["low"]),
                    [refs.index(r) for r in sorted(e["bus"])], [[int(round(s * 10)), [refs.index(r) for r in rr]] for s, rr in e["stops"]], dm(e["pts"])] for e in lanes],
-        # a path: [from, to, 1 when it is a crossing, how far to either side of it a walker may keep, points]
+        # a path: [from, to, 1 when it is a crossing + 2 when on a river's lower quay, how far to either side of it a walker may keep, points]
         "paths": [[nid(("w", w["a"])), nid(("w", w["b"])), w["c"], int(round(w["room"] * 10)), dm(w["line"].coords)] for w in walks],
     }
     DIR.mkdir(parents=True, exist_ok=True)
@@ -571,7 +648,8 @@ def net() -> dict:
     stats = {"lanes": len(lanes), "lanes_km": round(sum(e["len"] for e in lanes) / 1000, 1), "dead_end_km": round(ends / 1000, 1),
              "counted": counted, "bus_lines": refs, "bus_stops": sum(len(e["stops"]) for e in lanes), "bus_stops_listed": int(len(stops)),
              "bus_km": round(sum(e["len"] for e in lanes if e["bus"]) / 1000, 1),
-             "paths": len(walks), "paths_km": round(sum(w["line"].length for w in walks) / 1000, 1), "crossings": sum(w["c"] for w in walks),
+             "paths": len(walks), "paths_km": round(sum(w["line"].length for w in walks) / 1000, 1), "crossings": sum(w["c"] & 1 for w in walks),
+             "quay_km": round(sum(w["line"].length for w in walks if w["c"] & 2) / 1000, 2), "quay_walls": walled,
              "through_walls_km": round(shut / 1000, 2), "scraps_km": round(scraps / 1000, 2), "bytes": (DIR / "net.json").stat().st_size}
     seat_file = DIR / "seats.json"
     seats = json.loads(seat_file.read_text()) if seat_file.exists() else []

@@ -93,5 +93,5 @@ export class Seats {
   }
 
   get count() { return this.guests.size; }
-  get all() { return Array.from(this.guests, ([[x, y, , , row], g]) => ({ x, y, row, name: g.name })); }
+  get all() { return Array.from(this.guests, ([[x, y, z, , row], g]) => ({ x, y, z, row, name: g.name })); }
 }

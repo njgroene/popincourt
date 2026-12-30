@@ -915,8 +915,15 @@ route in the built viewer and prints the height the walker stood at on each leg.
   and what is in it, is by lot; no title, print or lettering is drawn. **Boats** (`pipeline/boats.py`): nothing
   surveys one, so they are set out by rule where OpenStreetMap says boats lie: pleasure boats at the floating
   piers of a marina, barges of the canals' gauge along a river port, barques in the gaps and at the foot of a
-  stairway that comes down by the water. Every one is a plain stand-in, without a name. **What was given up:**
-  the moving life stays on the streets (nobody but the player walks a quay); a stairway is straight flights
+  stairway that comes down by the water. Every one is a plain stand-in, without a name. **The street life on the
+  quays.** A walker or a car keeps to a way of OpenStreetMap's and was stood on the street's level wherever it went, a
+  storey up in the air over every lower quay. Now `life` cuts each way where it crosses the quays' outline: the stretch on
+  the quay is the quay's (`net.json`, a path's flag 2, a lane's 4) and the viewer stands it on the quay's sheet, whatever
+  bridge passes overhead (`World.levelAt`); the two stretches stay one way only where the two levels meet at the cut (a
+  ramp), and where a wall stands between them the way ends there and a walker turns back. A gate's leaves stand on the
+  drawn ground (`World.drawnAt`). `quays.mjs` checks that nobody of the street life stands off the quay. **What was
+  given up:** the street life does not take a stairway (steps are not walked by it), so a quay reached only by stairs
+  has nobody on it; a stairway is straight flights
   between level landings, whatever its stone really does; the steps that go down into the water are not drawn; a
   ramp narrower than the 4 m the quays' sheet is calmed over is drawn gentler at its edges than it is;
   on the path check's one sheet the quays are cut at each bridge, so a stretch reached only under a bridge is

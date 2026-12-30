@@ -16,8 +16,8 @@ import { clock } from './clock';
 
 interface Model { file: string; triangles: number; length: number; height: number }
 interface Line { p: Float32Array; cum: Float32Array; len: number }
-interface Lane extends Line { a: number; b: number; twin: number; q: number; v: number; only: boolean; rank: number; lines: number[]; stops: [number, number[]][]; mx: number; my: number }
-interface Path extends Line { a: number; b: number; crossing: boolean; room: number; mx: number; my: number; at: number[] }   // at: points along it, to ask whether it runs through a park that is shut
+interface Lane extends Line { a: number; b: number; twin: number; q: number; v: number; only: boolean; low: boolean; rank: number; lines: number[]; stops: [number, number[]][]; mx: number; my: number }
+interface Path extends Line { a: number; b: number; crossing: boolean; low: boolean; room: number; mx: number; my: number; at: number[] }   // at: points along it, to ask whether it runs through a park that is shut
 interface Turn { x0: number; y0: number; x1: number; y1: number; x2: number; y2: number; x3: number; y3: number; len: number; t: number }
 interface Vehicle {
   kind: 'car' | 'bus' | 'bike'; e: pc.Entity; lane: number; next: number; s: number; v: number; turn: Turn | null; half: number; wide: number; side: number;
@@ -116,7 +116,7 @@ export class Life {
   get heard(): Vehicle[] { return this.vehicles; }
   on = true;
 
-  constructor(private app: pc.AppBase, private base: string, private ver: string, private material: pc.Material, private groundAt: (x: number, y: number) => number) {
+  constructor(private app: pc.AppBase, private base: string, private ver: string, private material: pc.Material, private levelAt: (x: number, y: number, low?: boolean) => number) {
   }
 
   async init(): Promise<boolean> {
@@ -133,14 +133,14 @@ export class Life {
     this.night = (net.lines as string[]).map((n) => n.startsWith('N'));
     for (const [a, b, twin, q, v, only, lines, stops, pts] of net.lanes as [number, number, number, number, number, number, number[], [number, number[]][], number[]][]) {
       const l = line(pts);
-      this.lanes.push({ ...l, a, b, twin, q, v: (v / 10) * BRISK, only: !!(only & 1), rank: only & 2 ? 1e6 : q + 30, lines, stops: stops.map(([s, r]) => [s / 10, r]), mx: along(l, l.len / 2)[0], my: out4[1] });
+      this.lanes.push({ ...l, a, b, twin, q, v: (v / 10) * BRISK, only: !!(only & 1), low: !!(only & 4), rank: only & 2 ? 1e6 : q + 30, lines, stops: stops.map(([s, r]) => [s / 10, r]), mx: along(l, l.len / 2)[0], my: out4[1] });
       (this.leaving[a] ??= []).push(this.lanes.length - 1);
     }
     for (const [a, b, c, room, pts] of net.paths as [number, number, number, number, number[]][]) {
       const l = line(pts);
       const at: number[] = [];
       for (const f of [0.15, 0.32, 0.5, 0.68, 0.85]) { along(l, l.len * f); at.push(out4[0], out4[1]); }
-      this.paths.push({ ...l, a, b, crossing: !!c, room: room / 10, mx: along(l, l.len / 2)[0], my: out4[1], at });
+      this.paths.push({ ...l, a, b, crossing: !!(c & 1), low: !!(c & 2), room: room / 10, mx: along(l, l.len / 2)[0], my: out4[1], at });
       (this.meeting[a] ??= []).push(this.paths.length - 1);
       (this.meeting[b] ??= []).push(this.paths.length - 1);
     }
@@ -524,7 +524,7 @@ export class Life {
       v.hx += (hx / n - v.hx) * ease; v.hy += (hy / n - v.hy) * ease;
       const m = Math.hypot(v.hx, v.hy) || 1;
       v.hx /= m; v.hy /= m; v.x = x + v.hy * v.side; v.y = y - v.hx * v.side;
-      Life.place(v.e, v.x, v.y, this.groundAt(v.x, v.y), (Math.atan2(v.hy, v.hx) * 180) / Math.PI);
+      Life.place(v.e, v.x, v.y, this.levelAt(v.x, v.y, lane.low), (Math.atan2(v.hy, v.hx) * 180) / Math.PI);
       if (v.gone > 0) { const k = Math.max(0.01, 1 - v.gone * 2); v.e.setLocalScale(k, k, k); }
     }
   }
@@ -561,7 +561,7 @@ export class Life {
       const bob = blocked ? 0 : 0.025 * Math.abs(Math.sin((w.walked / w.stride) * 2 * Math.PI));
       for (const e of w.poses) e.enabled = e === shown;
       w.stand.enabled = w.stand === shown;
-      Life.place(shown, w.x, w.y, this.groundAt(w.x, w.y) + bob, (Math.atan2(w.hy, w.hx) * 180) / Math.PI);
+      Life.place(shown, w.x, w.y, this.levelAt(w.x, w.y, path.low) + bob, (Math.atan2(w.hy, w.hx) * 180) / Math.PI);
     }
   }
 
@@ -584,7 +584,7 @@ export class Life {
 
   /** For the check: where everything is, and how fast. */
   get all() {
-    return { seated: this.seats.all, vehicles: this.vehicles.map((v) => ({ id: v.id, kind: v.kind, wait: v.wait, turn: !!v.turn, next: v.next, left: this.lanes[v.lane].len - v.s, x: v.x, y: v.y, v: v.v, hx: v.hx, hy: v.hy, lane: v.lane, halt: v.halt })), walkers: this.walkers.map((w) => ({ x: w.x, y: w.y, crossing: w.crossing, name: w.name })) };
+    return { seated: this.seats.all, vehicles: this.vehicles.map((v) => ({ id: v.id, kind: v.kind, wait: v.wait, turn: !!v.turn, next: v.next, left: this.lanes[v.lane].len - v.s, x: v.x, y: v.y, z: this.levelAt(v.x, v.y, this.lanes[v.lane].low), v: v.v, hx: v.hx, hy: v.hy, lane: v.lane, halt: v.halt })), walkers: this.walkers.map((w) => ({ x: w.x, y: w.y, z: this.levelAt(w.x, w.y, this.paths[w.path].low), crossing: w.crossing, name: w.name })) };
   }
 
   // ---- a trial of movement: ?walk=walker_a,child,... go to and fro along the row's line; ?drive=car_a,bus,... pass along
@@ -616,7 +616,7 @@ export class Life {
       const shown = m.walker ? phase : 0;
       const bob = m.walker ? 0.025 * Math.abs(Math.sin((m.s / 0.7) * Math.PI)) : 0;
       m.poses.forEach((e, i) => { e.enabled = i === shown; });
-      Life.place(m.poses[shown], px, py, this.groundAt(px, py) + m.dz + bob, face);
+      Life.place(m.poses[shown], px, py, this.levelAt(px, py) + m.dz + bob, face);
     }
   }
 
@@ -629,7 +629,7 @@ export class Life {
       if (!m) { console.error('no such model', name); continue; }
       const along = Math.abs(Math.cos(((face - deg) * Math.PI) / 180)) * m.length + gap;
       const px = x + ux * (s + along / 2), py = y + uy * (s + along / 2);
-      Life.place(await this.make(name), px, py, this.groundAt(px, py) + dz, face);
+      Life.place(await this.make(name), px, py, this.levelAt(px, py) + dz, face);
       s += along;
     }
   }
