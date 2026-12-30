@@ -270,7 +270,8 @@ is put together from them by the `compose` step; nothing is built a second time.
   cell and makes only those whose fingerprint changed; the files the viewer reads are gathered again from
   all the side files and written only where they changed. Every cell is made when the code, the
   libraries or the config changed, when there is no record, when the last export stopped while writing,
-  and with `--force`. A cell made alone is the same file, byte for byte, as the same cell of a full export:
+  and with `--force`; a run whose export finds its index there still compares the record's code with the
+  code of this moment, so cells made by older code (or before there was a record) do not stand. A cell made alone is the same file, byte for byte, as the same cell of a full export:
   on the 11th, after a gate moved, a door added, a landmark file edited, every one of its 624 files was
   (but `ground_classes.gpkg`, which carries the date it was written). By hand: `AREA=<name> uv run python
   -m pipeline.export` (check, and make what changed), `--at X,Y [--radius R]` or `--cells 3_-2,4_-2`
@@ -285,7 +286,9 @@ is put together from them by the `compose` step; nothing is built a second time.
   neighbour's sheet has changed since it was exported is exported again by `compose`.
 - **Who owns a cell.** Along a border both neighbours make the cell. The map takes it whole from one: the
   part whose ground covers most of it, then the one whose outline holds its middle, then the one with more
-  of its outline in it, then the first in `parts`. The mesh is linked, not copied. The heights, the shade
+  of its outline in it, then the first in `parts`. The mesh is linked, not copied; a part writes each mesh
+  (and its lettering) beside the old one and moves it into place, so the map keeps the mesh it was put
+  together with until `compose` runs again, whatever the parts are rebuilt meanwhile. The heights, the shade
   picture, the water, the markets, the bridges and the railway are joined from the parts in the same way.
   The steps that need the whole (path check, mini map, métro, traffic, street life, quarters, review) then
   run on the map; every other step is a part's, and each part keeps its own report.

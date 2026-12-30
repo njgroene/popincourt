@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import unicodedata
 
 GRID = 8            # the texture holds GRID x GRID letters
@@ -116,7 +117,11 @@ def write():
     from .common import OUT
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / "lettering.json"
-    path.write_text(json.dumps(alphabet()))
+    text = json.dumps(alphabet())
+    if not path.exists() or path.read_text() != text:     # moved into place, not written over: a map holds it as a hard link (compose.py)
+        tmp = path.with_name(f"lettering.{os.getpid()}.tmp")
+        tmp.write_text(text)
+        os.replace(tmp, path)
     return path
 
 

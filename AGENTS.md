@@ -414,8 +414,8 @@ A new area often shows a fault in a rule. When you fix one:
 - A new download needs a line in `pipeline/plan.py` with an honest estimate, and its own tag.
 - After a change to the code of the export or of a module it imports, every cell is made again by
   itself at the next export (the record of what each cell is made from, `out/sides/_made_from.json`,
-  holds the code's fingerprint): delete `data/areas/<name>/out/cells/index.json` and run the pipeline,
-  or `AREA=<name> uv run python -m pipeline.export`. `--force` makes every cell whatever the record says.
+  holds the code's fingerprint, and the run checks it even when no file the export reads is newer):
+  run the pipeline, or `AREA=<name> uv run python -m pipeline.export`. `--force` makes every cell whatever the record says.
   When you make a cell read something new in `export.one`, make `made_from` read it too and add its
   name to `COVERED`: a name `one` reads that `COVERED` lacks makes every export a full one, and says so.
   A change that must be local is proved so on `paris11`: the export after it, then `--force` into a

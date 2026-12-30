@@ -20,6 +20,7 @@ import struct
 import subprocess
 import time
 import zlib
+from pathlib import Path
 
 import geopandas as gpd
 import mapbox_earcut as earcut
@@ -2050,8 +2051,13 @@ def write_glb(path, pos, nrm, col, uv0, uv1, idx, extras):
 def meshopt(src, dst):
     """EXT_meshopt_compression through gltfpack (from web/node_modules). Attributes are kept as floats."""
     exe = ROOT / "web" / "node_modules" / ".bin" / "gltfpack"
-    subprocess.run([str(exe), "-i", str(src), "-o", str(dst), "-cc", "-noq", "-kn", "-ke", "-kv"], check=True,
+    # written beside it and moved into place, never over it: a map holds the parts' meshes as hard links (compose.py),
+    # and a file written in place would change the map's mesh under it before the map is put together again
+    dst = Path(dst)
+    tmp = dst.with_name(f"{dst.stem}.{os.getpid()}.tmp.glb")
+    subprocess.run([str(exe), "-i", str(src), "-o", str(tmp), "-cc", "-noq", "-kn", "-ke", "-kv"], check=True,
                    capture_output=True)
+    os.replace(tmp, dst)
 
 
 # ---------------------------------------------------------------- driver
@@ -2186,7 +2192,11 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
     a file the export reads is newer: rebuild.py). `only`, a list of cells, makes those whatever their
     fingerprint and leaves the others unchecked until the next export."""
     index_file = CELLS_DIR / "index.json"
-    if index_file.exists() and not force and not check and not only and not _record().get("unchecked"):
+    rec0 = _record()
+    # the index stands for itself only when the record says what the cells were made by and that is this code: cells
+    # made by older code, or with no record (made before there was one), are checked, as after a change of a source
+    if (index_file.exists() and not force and not check and not only and not rec0.get("unchecked") and rec0.get("cells")
+            and not rec0.get("writing") and rec0.get("code") == _code()):
         return json.loads(index_file.read_text())
     t_run = time.time()
     CELLS_DIR.mkdir(parents=True, exist_ok=True)
