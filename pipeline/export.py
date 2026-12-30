@@ -2650,6 +2650,7 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
     bank_faces, bank_parapets, bank_walls, bank_under, bank_low, bank_near = LineString(), LineString(), LineString(), LineString(), Polygon(), Polygon()
     bank_shore = LineString()
     stair_z, stair_at, stair_why, book_rows = {}, {}, {}, []
+    flights = Polygon()
     zbank = zstreet
     BANKS.clear()
     if not quays.is_empty:
@@ -3574,7 +3575,10 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         # (and the joins of config/quays.yaml: drawn on the street's sheet at a quay's level, between two quays that are kept apart)
         "quays": [rings(p) for p in _polys(shapely.union_all([bank_low, joins_]) if not joins_.is_empty else bank_low) if p.area > 4.0],
         # where the ground has that second level: the quays with their rim in the water, a hand's breadth past the wall
-        "low": [rings(p) for p in _polys(shapely.union_all([quays, joins_]).buffer(0.2, join_style="mitre").simplify(0.15).difference(heads_)) if p.area > 4.0],   # not before the top of a stairway: one steps from the street straight onto its treads
+        # (nor beside a flight: its sides are walls of its own, and the hand's breadth past them would let the walker
+        # who brushes one from the street drop onto the quay)
+        "low": [rings(p) for p in _polys(shapely.union_all([quays, joins_]).buffer(0.2, join_style="mitre").simplify(0.15).difference(heads_)
+                                         .difference(flights.buffer(0.6, join_style="mitre").difference(shapely.union_all([quays, joins_])))) if p.area > 4.0],   # not before the top of a stairway: one steps from the street straight onto its treads
         # for a map that takes cells from this area (compose.py): its outline and the ground it was built on
         "outline": shapely.to_wkt(area, rounding_precision=2), "built_on": shapely.to_wkt(grid.build_area(), rounding_precision=2),
         # whose ground this area drew in its margin, and which state of it (see _one_ground)

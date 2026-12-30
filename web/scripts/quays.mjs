@@ -180,6 +180,9 @@ try {
         if (!Number.isFinite(m.z)) continue;
         const v = window.__levels(m.x, m.y, m.z);
         if (v.low === null) continue;                    // not over a quay
+        // nor at its very edge: the quays' outline is drawn 0.2 m wide of the wall, and a walker along the street's
+        // parapet brushes it
+        if ([[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]].some(([dx, dy]) => window.__levels(m.x + dx, m.y + dy, m.z).low === null)) continue;
         out.push({ x: m.x, y: m.y, z: m.z, off: Math.abs(m.z - v.stand) });
       }
       return out;

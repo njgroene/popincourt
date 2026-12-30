@@ -112,12 +112,14 @@ way 124052614:             # Île Saint-Louis, at the foot of Pont Marie. By han
   top: street
   head: 9
 
-way 155903562:             # measured: 14.5 m long, from 37.2 down to 31.8 m
+way 155903562:             # from the boulevard Morland down to the lock side, beside the pont Morland's west abutment: 14.5 m, 37.2 down to 31.8 m
+  # The returns along the line: two landings, at 35.4 (3.4 to 5.4 m from the top) and 33.6 (8.8 to 10.8 m). On its
+  # left going down lies the métro's land, 3 m under the flight's head (a parapet over it); on its right the
+  # abutment. Looked at from the boulevard, from the lock side and walked down and up (quays.mjs).
   line: [[653428.76, 6860979.34], [653428.99, 6860975.58], [653429.53, 6860970.22], [653430.41, 6860964.94]]
   width: 3.4
-  landings: [[3.8, 5.2], [8.8, 10.8]]
-  sides: [wall, wall]
-  draft: true
+  landings: [[3.4, 5.4], [8.8, 10.8]]
+  sides: [parapet, wall]
 
 way 159220789:             # Port de l'Arsenal. By hand, on the plan of the returns: the whole mapped line (the draft held its lower half,
                            # the foot first): a step in from the pavement at 36.8 m, a turn, and down along the wall to the quay at
@@ -126,23 +128,30 @@ way 159220789:             # Port de l'Arsenal. By hand, on the plan of the retu
   width: 1.6
   sides: [parapet, wall]
 
-way 159220792:             # NOT MEASURED: no flight shows in the returns along the mapped line (15.1 m, step_count 39); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+way 159220792:             # from the boulevard Bourdon down the west quay's wall: 39 steps, 36.6 down to 30.5 m
+  # The flight runs down the face of the quay wall, the street above it on its right; one steps onto it from the
+  # street at its top and off it onto the quay at its foot, each a short leg of OpenStreetMap's line, kept (drawn
+  # straight on, the foot lands against the wall's return, not on the quay). The returns see the street and the
+  # quay on either side and not the flight itself, which the wall's top hides. Looked at from the quay, from the
+  # boulevard and walked down and up (quays.mjs).
   line: [[653492.1, 6861080.25], [653493.14, 6861079.98], [653489.34, 6861067.56], [653490.28, 6861067.2]]
   width: 2.0
-  sides: [parapet, parapet]
-  draft: true
+  sides: [parapet, parapet]      # the right one too: with `wall` the parapet's gap at the head is left open beside it
 
-way 159227326:             # NOT MEASURED: no flight shows in the returns along the mapped line (8.0 m, step_count 19); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
+way 159227326:             # from the boulevard down into the Arsenal's garden (the 12th), beside the footbridge's landing: 19 steps, 35.9 down to 32.6 m
+  # NOT MEASURED: the footbridge and the trees hide the flight from the survey; the line is OpenStreetMap's (a
+  # leg along the boulevard's wall, then a turn into the garden), the width by rule. Looked at from the garden and
+  # from above: it stands as a flight against the boulevard's wall, under the footbridge.
   line: [[653609.57, 6861188.98], [653608.69, 6861192.59], [653606.86, 6861193.25], [653604.53, 6861193.78]]
   width: 2.0
   sides: [parapet, parapet]
-  draft: true
 
-way 159227328:             # measured: 6.5 m long, from 37.6 down to 35.2 m (OpenStreetMap: step_count 22)
+way 159227328:             # from the boulevard de la Bastille down its wall onto the garden's upper terrace (the 12th): 6.5 m, 37.6 down to 35.2 m (step_count 22)
+  # Measured; the boulevard's wall on its left going down, the terrace's drop on its right. Looked at from the
+  # terrace and from above.
   line: [[653660.7, 6861356.78], [653658.92, 6861350.53]]
   width: 2.2
   sides: [wall, parapet]
-  draft: true
 
 way 172312426:             # measured: 12.5 m long, from 35.3 down to 30.3 m (OpenStreetMap: step_count 34)
   line: [[652192.56, 6861566.56], [652203.2, 6861560.0]]
@@ -258,29 +267,18 @@ way 579526746:             # measured: 3.5 m long, from 31.2 down to 29.9 m (Ope
   sides: [parapet, parapet]
   draft: true
 
-way 583281453:             # NOT MEASURED: no flight shows in the returns along the mapped line (2.9 m); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
-  line: [[653427.1, 6860956.05], [653424.8, 6860954.32]]
-  width: 2.0
-  sides: [parapet, parapet]
-  draft: true
-
 way 595912260:             # measured: 9.0 m long, from 34.5 down to 30.0 m (OpenStreetMap: step_count 27)
   line: [[652932.26, 6861518.96], [652924.41, 6861523.37]]
   width: 2.4
   sides: [wall, parapet]
   draft: true
 
-way 627264259:             # measured: 6.0 m long, from 33.4 down to 31.2 m (OpenStreetMap: step_count 17)
+way 627264259:             # from the garden's shelf down to the Arsenal's east quay (the 12th): 6.0 m, 33.4 down to 31.2 m (step_count 17)
+  # Measured: a wide flight, 7.2 m, up the bank from the quay. Looked at from the quay and from above: it stands
+  # cut into the lawn bank between two low walls.
   line: [[653642.55, 6861366.41], [653636.75, 6861367.94]]
   width: 7.2
   sides: [parapet, parapet]
-  draft: true
-
-way 627264260:             # NOT MEASURED: no flight shows in the returns along the mapped line (4.4 m, step_count 9); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
-  line: [[653649.37, 6861362.09], [653645.1, 6861363.24]]
-  width: 2.0
-  sides: [parapet, parapet]
-  draft: true
 
 way 628563837:             # measured: 12.5 m long, from 36.8 down to 30.6 m (OpenStreetMap: step_count 38)
   line: [[652212.76, 6862043.84], [652201.25, 6862048.72]]
@@ -374,24 +372,19 @@ way 754603558:             # NOT MEASURED: no flight shows in the returns along 
   sides: [parapet, parapet]
   draft: true
 
-way 851920655:             # measured: 3.0 m long, from 33.9 down to 32.7 m (OpenStreetMap: step_count 9)
-  line: [[653631.83, 6861290.11], [653629.19, 6861288.7]]
-  width: 8.0
-  sides: [parapet, parapet]
-  draft: true
-
-way 851920656:             # measured: 6.5 m long, from 33.4 down to 31.3 m (OpenStreetMap: step_count 17)
+way 851920656:             # from the garden's shelf down to the east quay at the north end of the bank (the 12th): 6.5 m, 33.4 down to 31.3 m (step_count 17)
+  # Measured. Looked at from the quay and from above.
   line: [[653642.96, 6861392.81], [653638.85, 6861387.78]]
   width: 3.2
   sides: [parapet, parapet]
-  draft: true
 
-way 879817888:             # measured: 22.5 m long, from 38.8 down to 31.3 m (OpenStreetMap: step_count 55)
+way 879817888:             # from the place de la Bastille down to the north end of the port (the 12th): 22.5 m, 38.8 down to 31.3 m (step_count 55)
+  # The returns along the line: three landings, at 37.8 (2.0 to 4.6 m from the top), 35.6 (9.6 to 11.4) and 33.4
+  # (16.4 to 18.2); the draft had them some 3 m low. Looked at from the quay and from above.
   line: [[653690.02, 6861545.12], [653684.65, 6861523.27]]
   width: 5.8
-  landings: [[5.2, 7.8], [12.8, 14.8], [19.8, 21.8]]
+  landings: [[2.0, 4.6], [9.6, 11.4], [16.4, 18.2]]
   sides: [wall, parapet]
-  draft: true
 
 way 926640387:             # measured: 4.0 m long, from 33.0 down to 30.1 m
   line: [[652548.85, 6861375.53], [652550.6, 6861379.13]]
@@ -483,12 +476,6 @@ way 1202625815:            # measured: 15.5 m long, from 35.3 down to 28.6 m (Op
   width: 1.4
   landings: [[4.2, 5.8], [11.2, 13.2]]
   sides: [parapet, wall]
-  draft: true
-
-way 1204145399:            # NOT MEASURED: no flight shows in the returns along the mapped line (1.9 m); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
-  line: [[653679.74, 6861462.54], [653678.18, 6861463.6]]
-  width: 2.0
-  sides: [parapet, parapet]
   draft: true
 
 way 1204230156:            # Quai de l'Hôtel de Ville, below Pont Louis-Philippe. By hand, on the plan of the returns: one stairway in two
@@ -593,6 +580,10 @@ way 1448327181:            # NOT MEASURED: no flight shows in the returns along 
   draft: true
 
 leave:
+  way 583281453: "three or four steps inside the passage under the Voie Mazas (layer -1), which the survey cannot see: the passage is drawn as one gentle ramp (config/quays.yaml, under the Voie Mazas)"
+  way 1204145399: "steps off the Arsenal's east quay down onto the boaters' pontoons (access=permit): not a way of the quays"
+  way 627264260: "nine steps between two terraces of the Arsenal's garden (the 12th), 34.6 down to 33.5: the flat rule draws both terraces on the quays' one sheet, where a step between two pieces is a slope across one of the ground's 7.5 m squares, and a flight on that slope would stand half in the air. A third sheet is needed (docs/PIPELINE.md, Quays drawn flat)"
+  way 851920655: "nine steps between the garden's lower terrace and its upper one (the 12th), 32.7 up to 33.9: as way 627264260"
   way 681870396: "the steps before the Hôtel de Ville that go down into the river: no quay lies at their foot"
   way 1188551577: "the upper flight of way 231653664, drawn with it"
   way 676767707: "the steps down into the Mémorial des Martyrs de la Déportation: inside the monument"
