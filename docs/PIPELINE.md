@@ -651,7 +651,7 @@ route in the built viewer and prints the height the walker stood at on each leg.
   matched to a row of the shops is tied to its wall instead (`wall: true`): it stands on the wall nearest its `at`
   (the City's address plaque), as a place with no name and no hours, its glass never lit. The export
   then leaves the ground floor of those bays bare in the shader (`HAND_CODE` 253) and draws the front as plain
-  shapes in front of the wall, in forty named washes (`HAND` in `web/src/look.ts`): an ink line where two
+  shapes in front of the wall, in forty-one named washes (`HAND` in `web/src/look.ts`): an ink line where two
   meet, the glass lit while the place is open. It runs on round a street corner for `round` metres. The
   name is the shops step's, lettered where the entry says, as on every shop. The neighbours, the upper
   floors, the house's door and the doors by hand are untouched; an open terrace keeps the City's register's

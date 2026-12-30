@@ -35,7 +35,7 @@ STATS = area.OUT / "shopfronts_stats.json"
 WASH = ["honey", "oak", "mahogany", "walnut", "black", "bottle", "oxblood", "rose", "cream", "crimson", "raspberry", "wine",
         "plum", "aubergine", "maroon", "taupe", "grey-beige", "white", "gilt", "navy", "iron", "grey-green", "green", "red",
         "ochre", "pale-yellow", "jade", "caramel", "salmon", "slate", "red-marble", "maroon-brown", "pale-green", "dark-red",
-        "blossom", "blue", "pale-grey", "brown", "anthracite", "sand"]
+        "blossom", "blue", "pale-grey", "brown", "anthracite", "sand", "lime"]
 LAID = {"paint": 0, "mosaic": 1, "marble": 2, "slats": 3}
 GLASS = {"clear": 0, "frosted": 1, "lace": 2, "black": 3}
 CASE = {"varnished", "painted", "metal", "mosaic", "grille"}
