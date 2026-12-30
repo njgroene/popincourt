@@ -74,7 +74,7 @@ import shapely
 from shapely.geometry import Point, Polygon
 from shapely.geometry.polygon import orient
 
-from . import area, church, grid, heights, infill, issues, lidar, statues
+from . import area, church, grid, heights, infill, issues, lidar, memo, statues
 from .common import CONFIG, INTERIM, RAW, RAW_AREA, http_get
 
 OUT = INTERIM / "landmarks.json"
@@ -636,10 +636,9 @@ def stations_wanted(out: list[dict]) -> list[dict]:
 
 
 def _hand_files() -> list[dict]:
-    import yaml
     out = []
     for f in sorted(HAND.glob("*.yaml")) if HAND.exists() else []:
-        d = yaml.safe_load(f.read_text()) or {}
+        d = memo.yaml(f) or {}
         if d.get("places"):                               # the same model in several places: a pair of columns
             for k, xy in enumerate(d["places"]):
                 out.append({**d, "place": xy, "name": (d.get("names") or [d.get("name", f.stem)] * (k + 1))[k], "file": f.name, "stem": f"{f.stem}_{k + 1}"})

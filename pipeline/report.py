@@ -226,11 +226,13 @@ def steps() -> list[dict]:
 
     def review():
         from . import review as rv
-        st, now = _json(rv.STATE), rv.stamp()
-        if st.get("of") != now:
-            return f"a sheet of {st['views']} pairs, made before the rules or the cells last changed", LOOK, "run the step again: python -m pipeline.review"
+        vs = rv.views()
+        stamps = rv.stamps(vs)
+        st, now = _json(rv.STATE), rv.period_stamps(vs, stamps)
+        if st.get("of") != rv.stamp(vs, stamps) or st.get("stamps") != stamps:
+            return f"a sheet of {st['views']} pairs, made before the rules or what its pictures show last changed", LOOK, "run the step again: python -m pipeline.review"
         d = {p: rv._state(p, now) for p in st["periods"]}
-        made = f"{st['views']} pairs of photograph and viewer for {len(d)} period(s): " + ", ".join(
+        made = f"{st['views']} pairs of photograph and viewer for {len(d)} period(s)" + (f" ({st['taken']} taken again at the last run)" if "taken" in st else "") + ": " + ", ".join(
             f"period {p} {v['verdict'] if v else 'waits for a decision'}" for p, v in d.items()) + f"; the sheet: {rv.SHEET}"
         return made, (OK if all(v and v["verdict"] == "accepted" for v in d.values()) else LOOK), ""
 
@@ -274,6 +276,10 @@ def steps() -> list[dict]:
         i = _json(OUT / "cells" / "index.json")
         c = i["cells"]
         made = f"{len(c)} cells, {sum(x['triangles'] for x in c):,} triangles, {_mb(sum(x['bytes'] for x in c))}; start {i['start']['note']}"
+        mf = _json(OUT / "sides" / "_made_from.json") if (OUT / "sides" / "_made_from.json").exists() else {}
+        if mf:                                            # what the last export made again (export.py, "what each cell is made from")
+            made += (f"; the last export made {mf['made']} of them" + (f" ({mf['why']})" if mf.get("why") else ", the others kept by their fingerprint")
+                     + ("; the others not checked yet (--cells or --at)" if mf.get("unchecked") else ""))
         st = i.get("storeys") or {}
         if st.get("from_the_register"):
             made += f"; floors from IGN's count of levels on {st['from_the_register']} buildings, by the rule of their period on {st['by_rule']}"

@@ -400,18 +400,34 @@ A new area often shows a fault in a rule. When you fix one:
 - Check the PlayCanvas version in `web/package.json` and its documentation before writing engine
   code; do not write its API from memory.
 - A step before `export` writes its interim files only when their content changed (see the end of
-  `pipeline/eras.py`): the export is made again whenever a file in `interim/` is newer than the
-  cells. A step after `export` writes nothing into `interim/`.
+  `pipeline/eras.py`): the export runs again whenever a file in `interim/` (or a hand file it reads)
+  is newer than the cells, and makes again only the cells whose fingerprint changed. A step after
+  `export` writes nothing into `interim/`.
+- A local change (a door, a gate, a landmark file) is made by running the steps it goes through, as
+  for any change: `uv run python -m pipeline.run --area <name> parks export` (or `landmarks export`,
+  `export doors`). The export prints how many cells it made again; on the 11th that takes some 30 s
+  in all, not two minutes. If you know where you changed something, `AREA=<name> uv run python -m
+  pipeline.export --at X,Y [--radius R]` (the viewer's metres) or `--cells 3_-2,4_-2` makes those cells
+  whatever their fingerprint; the others are checked at the next export.
 - A step that checks its own work records what it finds with `pipeline/issues.py` (`fixed=` when it
   repaired it, `todo=` when a person must act), and has a row in `pipeline/report.py`.
 - A new download needs a line in `pipeline/plan.py` with an honest estimate, and its own tag.
-- To make the export run again after a code change, delete
-  `data/areas/<name>/out/cells/index.json` and run the pipeline.
+- After a change to the code of the export or of a module it imports, every cell is made again by
+  itself at the next export (the record of what each cell is made from, `out/sides/_made_from.json`,
+  holds the code's fingerprint): delete `data/areas/<name>/out/cells/index.json` and run the pipeline,
+  or `AREA=<name> uv run python -m pipeline.export`. `--force` makes every cell whatever the record says.
+  When you make a cell read something new in `export.one`, make `made_from` read it too and add its
+  name to `COVERED`: a name `one` reads that `COVERED` lacks makes every export a full one, and says so.
+  A change that must be local is proved so on `paris11`: the export after it, then `--force` into a
+  copy, and every file the same but `ground_classes.gpkg` (it carries a date) and the record.
 - The area is read from `AREA` when the package is imported: `AREA=<name> uv run python -m
   pipeline.<step>` runs one step; only `pipeline.run`, `pipeline.plan` and `pipeline.report` take
   `--area`.
 - A change to the export is tested on one arrondissement (`paris11` is the reference), then `paris` is
-  run again: `compose` takes the new cells and says how many changed. Each cell is made by itself
+  run again: `compose` takes the new cells and says how many changed. A decision of the review stands
+  while none of its pictures changed (the rules in `look.ts`, or a cell within the viewer's load radius
+  of the camera): a change in one corner of an arrondissement opens only the periods whose pictures
+  are near it, and only those pictures are taken again. Each cell is made by itself
   (`export.one`), in a process of its own: what a cell needs from the area is read, never written, and
   whatever a cell makes for the viewer besides its mesh goes into its side file, not into a list of
   the area's.

@@ -31,7 +31,7 @@ import shapely.ops
 from shapely.geometry import LineString, Polygon, Point as Point
 from shapely.geometry.polygon import orient
 
-from . import area as area_cfg, boats, bookstalls, bridges, doors as door_list, gather, playgrounds, stairs, church, district, eras, fronts, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, parks as parks_step, infill, lettering, lidar, metro, osm, railway, roofs, shops, streetlife, terrain, test_area, trees, trades
+from . import area as area_cfg, boats, bookstalls, bridges, doors as door_list, gather, memo, playgrounds, stairs, church, district, eras, fronts, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, parks as parks_step, infill, lettering, lidar, metro, osm, railway, roofs, shops, streetlife, terrain, test_area, trees, trades
 from .common import CELL, OUT, ROOT, ground_altitude, load_origin
 
 CELLS_DIR = OUT / "cells"
@@ -161,6 +161,19 @@ def ground_classes(buildings: gpd.GeoDataFrame, cut=None):
     roads = osm.ways(lambda t: t.get("highway") in ROAD_WIDTH and t.get("tunnel") not in ("yes", "building_passage")
                      and t.get("area") != "yes")
     roads = roads[roads.intersects(area)]
+    ways = osm.ways(lambda t: "highway" in t)
+    ways = ways[ways.intersects(area)]
+    # the slowest piece of the export's preparation (some 20 s for an arrondissement), and the same as last time unless
+    # the streets, the kerbs or the buildings changed: kept under the fingerprint of all it is made from (memo.py)
+    import sys
+    key = memo.digest(memo.source(sys.modules[__name__], kerbs), area, buildings.geometry.values, cut,
+                      roads.geometry.values, json.dumps(list(roads.tags), default=str), ways.geometry.values, list(ways.closed),
+                      json.dumps(list(ways.tags), default=str),
+                      [(k, f.read_bytes() if f.exists() else b"") for k in sorted(kerbs.LAYERS) for f in [kerbs.RAW_AREA / "paris" / f"kerbs_{k}.geojson"]])
+    return memo.kept("ground_classes", key, lambda: _ground_classes(area, roads, ways, buildings, cut))
+
+
+def _ground_classes(area, roads, ways, buildings, cut):
     roadway = shapely.union_all([g.buffer(road_width(t) / 2, cap_style="flat", join_style="round", quad_segs=3)
                                  for g, t in zip(roads.geometry, roads.tags)])
     # junction fill: round caps only where ways meet, by closing small gaps
@@ -170,8 +183,6 @@ def ground_classes(buildings: gpd.GeoDataFrame, cut=None):
     blocks = shapely.union_all([Polygon(p.exterior) for p in _polys(closed)])  # courtyards belong to the block
     roadway = roadway.difference(blocks).intersection(area)
     estimate = roadway
-    ways = osm.ways(lambda t: "highway" in t)
-    ways = ways[ways.intersects(area)]
     areas = [Polygon(g.coords) for g, c, t in zip(ways.geometry, ways.closed, ways.tags)
              if c and len(g.coords) >= 4 and (t.get("area") == "yes" or t.get("highway") == "pedestrian")]
     near = shapely.union_all([shapely.union_all(ways.geometry.values).buffer(PAVEMENT_REACH, quad_segs=2)]
@@ -2076,9 +2087,106 @@ def _keep(f, text: str) -> None:
         f.write_text(text)
 
 
-def run(force: bool = False) -> dict:
+def _keep_bytes(f, data: bytes) -> None:
+    if not f.exists() or f.read_bytes() != data:
+        f.write_bytes(data)
+
+
+# ---------------------------------------------------------------- what each cell is made from
+#
+# A cell is made from what the steps before the export left, through the preparation in `run`. Its fingerprint
+# (`made_from` in `run`) is that of every value its own `one` reads, cut to the cell as `one` cuts it: the buildings,
+# trees, furniture and places that are the cell's, every shape it draws clipped to its square, the ground's heights
+# at the corners of its squares, and so on. A cell whose fingerprint is the one on record is not made again: what
+# it would draw is what it drew. The record is out/sides/_made_from.json, beside the side files.
+#
+# The record also holds what every cell is made BY: the source of this module and of every module of the pipeline
+# it may import, the libraries' versions, the area's config and frame. When any of those differs, or there is no
+# record, or the last run stopped while writing, or `one` reads a value that `made_from` does not know of, every
+# cell is made again. The slowest pieces of the preparation are kept on disk under the fingerprint of what they
+# are made from (memo.py): the streets' ground classes, the parsed hand files.
+#
+# What it costs, on the 11th (242 cells, twelve cores): a full export 65 s, of which 45 getting the area ready
+# (20 of them the ground classes) and 20 the cells; a gate, a door or a landmark changed, 22 s: 20 getting ready
+# (what is left is mostly terrain.ground, the street life and the crossings), 2 to fingerprint every cell and
+# make the few whose fingerprint changed.
+
+MADE_FROM = SIDES / "_made_from.json"
+# what `one` reads from the preparation: `made_from` covers each of these (a name `one` closes over that is not
+# here means the fingerprint does not know of it, and every cell is made again until it does)
+COVERED = {"alone", "arc", "arc_at", "arc_pois", "area", "b", "bands", "bank_faces", "bank_low", "bank_near", "bank_parapets", "bank_shore",
+           "bank_under", "bank_walls", "boat_rows", "book_rows", "brick_share", "cells", "covers", "cut", "deck_at", "entrances", "era_of", "fu",
+           "gates", "ground", "hand_doors", "levelled", "levels", "life", "lit_at", "marks", "ox", "oy", "park_at", "park_rows", "pavement",
+           "pitches", "plain_road", "play_rows", "pois", "profiles", "quays", "rail_faces", "rail_fences", "rail_mouths", "rail_near",
+           "rail_parapets", "rail_piers", "rail_platforms", "rail_tracks", "rail_walls", "read_fronts", "roadway", "rows", "sh", "shape",
+           "span_wet", "spans", "spread", "spread_low", "stair_at", "stair_shapes", "stair_z", "stock", "stood", "stretches", "tables", "tr",
+           "tracks", "z0", "zbank", "zbed", "zfun", "zlow", "zmax", "zone", "zrim", "zstreet",
+           "rings", "wall_bits"}             # these two are helpers of `run`, code and the origin
+
+
+def _record() -> dict:
+    try:
+        return json.loads(MADE_FROM.read_text())
+    except Exception:
+        return {}
+
+
+def _code() -> dict:
+    """{module: fingerprint of its source} for this module and every module of the pipeline it may import, at the
+    head of a file or inside a function, and so on down (read from the sources, not from what this process loaded)."""
+    import ast
+    seen, todo = set(), ["export"]
+    while todo:
+        m = todo.pop()
+        f = ROOT / "pipeline" / f"{m}.py"
+        if m in seen or not f.exists():
+            continue
+        seen.add(m)
+        for n in ast.walk(ast.parse(f.read_bytes())):
+            if isinstance(n, ast.ImportFrom) and n.level == 1:
+                todo += [n.module.split(".")[0]] if n.module else [a.name for a in n.names]
+            elif isinstance(n, ast.ImportFrom) and (n.module or "").startswith("pipeline."):
+                todo.append(n.module.split(".")[1])
+    return {f"pipeline.{m}": memo.digest((ROOT / "pipeline" / f"{m}.py").read_bytes()) for m in sorted(seen)}
+
+
+def _settings(ox, oy, z0) -> str:
+    """What every cell is made under besides the code: the libraries, the area's config, its frame."""
+    files = [area_cfg.FILE, area_cfg.ORIGIN] + ([area_cfg.FRAME] if grid.CITY else [])
+    return memo.digest(memo.versions(), [(f.name, f.read_bytes() if f.exists() else b"") for f in files], ox, oy, z0, CELL, SUB, bool(CHURCH))
+
+
+def _why_all(rec: dict, settings: str) -> str:
+    """Why every cell must be made again, or '' when the record can be trusted."""
+    if not rec.get("cells"):
+        return "no record of what the cells were made from"
+    if rec.get("writing"):
+        return "the last export stopped while it wrote its cells"
+    if rec.get("settings") != settings:
+        return "the libraries, the area's config or its frame changed"
+    now, had = _code(), rec.get("code", {})
+    for n in sorted(set(now) | set(had)):
+        if now.get(n) != had.get(n):
+            return f"the code changed ({n})"
+    return ""
+
+
+def cells_at(x: float, y: float, r: float = 20.0) -> list[tuple[int, int]]:
+    """The cells within `r` m of the viewer's point (x, y): for `--at`."""
+    ox, oy = load_origin()
+    p = shapely.Point(ox + x, oy + y)
+    return sorted(k for k, bx in grid.cells().items() if bx.distance(p) <= r)
+
+
+def run(force: bool = False, check: bool = False, only=None) -> dict:
+    """The cells, their side files and what the viewer reads of the area. Returns the index.
+
+    Without `force`, a cell whose fingerprint is on record is kept as it is (see "what each cell is made from"
+    above); `force` makes every cell. `check` runs even when the index is there (the runner removes the index when
+    a file the export reads is newer: rebuild.py). `only`, a list of cells, makes those whatever their
+    fingerprint and leaves the others unchecked until the next export."""
     index_file = CELLS_DIR / "index.json"
-    if index_file.exists() and not force:
+    if index_file.exists() and not force and not check and not only and not _record().get("unchecked"):
         return json.loads(index_file.read_text())
     t_run = time.time()
     CELLS_DIR.mkdir(parents=True, exist_ok=True)
@@ -2195,6 +2303,9 @@ def run(force: bool = False) -> dict:
     tr["ix"] = np.floor((tr.geometry.x - ox) / CELL).astype(int)
     tr["iy"] = np.floor((tr.geometry.y - oy) / CELL).astype(int)
     fu = furniture.load()
+    # each object's own name, which seeds its two hash bytes: its row in the furniture step's file, not its place in
+    # what is left after the cuts below, so that a cut in one garden does not repaint the bins of the whole area
+    fu["fid"] = [str(i) for i in fu.index]
     fu = fu[~fu.geometry.representative_point().within(zone)].copy() if not zone.is_empty else fu
     fc = fu.geometry.representative_point()
     fu["ix"] = np.floor((fc.x - ox) / CELL).astype(int)
@@ -2243,7 +2354,8 @@ def run(force: bool = False) -> dict:
             lines_ = [LineString(ln.coords[k:k + 13]) for ln in lines_ for k in range(0, len(ln.coords) - 1, 12)]
             fu = fu.drop(index=sym.index[rows_])
             if lines_:
-                add = gpd.GeoDataFrame({"kind": "lawn_edge", "height": LAWN_EDGE_H, "radius": 0.0, "road_dx": 0.0, "road_dy": 0.0, "in_test_area": True},
+                add = gpd.GeoDataFrame({"kind": "lawn_edge", "height": LAWN_EDGE_H, "radius": 0.0, "road_dx": 0.0, "road_dy": 0.0, "in_test_area": True,
+                                        "fid": [f"lawn{ln.coords[0][0]:.1f},{ln.coords[0][1]:.1f}" for ln in lines_]},
                                        index=range(len(lines_)), geometry=lines_, crs=fu.crs)
                 ac = add.geometry.representative_point()
                 add["ix"], add["iy"] = np.floor((ac.x - ox) / CELL).astype(int), np.floor((ac.y - oy) / CELL).astype(int)
@@ -2827,7 +2939,7 @@ def run(force: bool = False) -> dict:
 
         fsel = fu[(fu.ix == ix) & (fu.iy == iy)]
         for r in fsel.itertuples():
-            hsh = zlib.crc32(f"f{r.Index}".encode())
+            hsh = zlib.crc32(f"f{r.fid}".encode())
             add_furniture(m, r.kind, r.geometry, float(r.z), r.height, r.radius, (r.road_dx, r.road_dy),
                           (hsh & 255, (hsh >> 8) & 255), seat)
             if r.kind == "lamp":   # a tall mast holds its light 1.3 m out over the carriageway
@@ -3049,11 +3161,148 @@ def run(force: bool = False) -> dict:
                    "steep": [[d, round(x - ox, 1), round(y - oy, 1), yaw, f, st] for d, x, y, yaw, f, st in since("steep")]},
         }
 
+    def made_from(key):
+        """The fingerprint of everything `one(key)` reads, cut to the cell as `one` cuts it (memo.Digest: exact to
+        the bit). When `one` is changed to read something more, this must read it too: COVERED is checked."""
+        ix, iy = key
+        box = cells[key]
+        d = memo.Digest()
+        d("cell", key, box.bounds, ox, oy, z0, brick_share)
+        mine = [o for o in life if (o["ix"], o["iy"]) == key]
+        here = stood.get(key, [])
+        own = {q[4] for bid in b.bid[(b.ix == ix) & (b.iy == iy)] for q in pois.get(bid, ()) if q[4]}
+        own |= {q[4] for k in arc_at.get(key, ()) for q in arc_pois.get(k, ()) if q[4]}
+        used = sorted(own | {o["row"] for o in mine if o.get("row")} | {row for _, row in here if row})
+        loc = {g: k + 1 for k, g in enumerate(used)}
+        places = lambda points: [(x, y, kind, name, loc.get(row, 0), *stock.get(row, ("", ""))) for x, y, kind, name, row in points]
+        # the street life, the solids that stood before the furniture, and the places of the cell, by their number in it
+        d("life", [{**o, "row": loc.get(o["row"], 0)} if o.get("row") else o for o in mine])
+        d("stood", [(p, loc.get(row, 0) if row else 0) for p, row in here])
+        beside = {o["row"]: o["kind"] for o in mine if o.get("row")}
+        for g in used:
+            if g <= len(sh):
+                rw = rows[g - 1] if g - 1 < len(rows) else None
+                d("place", rw, tables[rw[0]] if rw else None, sh.geometry.iloc[g - 1], sh.kind.iloc[g - 1], g in own, beside.get(g), stock.get(g))
+            else:
+                a = alone[g - len(sh) - 1]
+                d("alone", a, tables[a[0]], beside.get(g))
+        # the buildings: each with all the export knows of it
+        sel = b[(b.ix == ix) & (b.iy == iy)]
+        x0, y0, x1, y1 = box.bounds
+        for r in sel.itertuples():
+            d("building", r.bid, r.geometry, float(r.ground_z), float(r.height), era_of.get(r.bid, 0), profiles.get(r.bid), levels.get(r.bid),
+              read_fronts.get(r.bid), hand_doors.get(r.bid, ()), places(pois[r.bid]) if r.bid in pois else None,
+              marks.get(r.bid), r.bid in spread, bool(CHURCH) and r.bid == church.BID)
+            if CHURCH and r.bid == church.BID:
+                d("church", sorted(cells))
+            bx = r.geometry.bounds
+            x0, y0, x1, y1 = min(x0, bx[0] - 10), min(y0, bx[1] - 10), max(x1, bx[2] + 10), max(y1, bx[3] + 10)
+        for k in arc_at.get(key, ()):
+            d("arcade", k, arc[k], places(arc_pois.get(k, ())))
+        for bid, by_cell in spread.items():
+            if key in by_cell:
+                d("spread", bid, marks[bid], spread_low[bid], sorted(by_cell[key]))
+        tsel = tr[(tr.ix == ix) & (tr.iy == iy)]
+        d("trees", [(r.idbase, r.geometry, r.height, r.crown_r, r.crown_base, r.trunk_r) for r in tsel.itertuples()])
+        fsel = fu[(fu.ix == ix) & (fu.iy == iy)]
+        d("furniture", [(r.fid, r.kind, r.geometry, r.z, r.height, r.radius, r.road_dx, r.road_dy) for r in fsel.itertuples()])
+        d("metro", [(k, e) for k, e in enumerate(entrances) if box.contains(shapely.Point(e["top"]))])
+        d("play", [o_ for o_ in play_rows if box.contains(shapely.Point(o_["c"]))])
+        d("boats", [o_ for o_ in boat_rows if box.contains(shapely.Point(o_["c"]))])
+        for st in stair_at.get(key, []):
+            sid = st["row"]["id"]
+            d("stairs", st, stair_z[sid], stair_shapes[sid])
+            sx0, sy0, sx1, sy1 = stair_shapes[sid]["whole"].bounds
+            x0, y0, x1, y1 = min(x0, sx0 - 2), min(y0, sy0 - 2), max(x1, sx1 + 2), max(y1, sy1 + 2)
+        for k_, p_ in enumerate(park_rows):
+            fence = [LineString(f).intersection(box) for f in p_["fence"]]
+            hedge = [(j_, h) for j_, h in enumerate(p_["hedge"]) if box.contains(Polygon(h).buffer(0).representative_point())]
+            gate = [(g_[e], e) for g_ in p_["gates"] for e in ("a", "b") if box.contains(shapely.Point(g_[e]))]
+            if any(not f.is_empty for f in fence) or hedge or gate:
+                d("park", k_, bool(p_.get("low", False)), fence, hedge, gate)
+                for _, h in hedge:
+                    hx0, hy0, hx1, hy1 = Polygon(h).bounds
+                    x0, y0, x1, y1 = min(x0, hx0 - 2), min(y0, hy0 - 2), max(x1, hx1 + 2), max(y1, hy1 + 2)
+        if box.intersects(rail_near):
+            d("rail", [g_.intersection(box) for g_ in (rail_tracks, rail_fences, rail_walls, rail_parapets, rail_faces, rail_mouths)],
+              [q for q in rail_piers if box.contains(shapely.Point(q[0], q[1]))], [p.intersection(box) for p in rail_platforms])
+        near_quays = not quays.is_empty and box.intersects(bank_near)
+        d("low", quays.intersection(box) if near_quays else None, span_wet.intersection(box) if not span_wet.is_empty and box.intersects(span_wet) else None)
+        if not bank_parapets.is_empty and box.intersects(bank_parapets):
+            d("bank", bank_parapets.intersection(box), bank_shore.intersection(box.buffer(1.0)), bank_shore.intersection(box), bank_faces.intersection(box),
+              [o_ for o_ in book_rows if box.contains(shapely.Point(o_["p"]))])
+        d("ground", [g_.intersection(box) for g_ in (plain_road, tracks, bands, pavement, ground)], [(k, g_.intersection(box)) for k, g_ in covers.items()],
+          levelled.intersection(box.buffer(1.0)))
+        d("water", [(geom, lvl) for geom, lvl, _ in stretches if geom.intersects(box.buffer(1.0))])
+        d("locks", [(k, leaf, lo, hi) for k, (leaf, lo, hi) in enumerate(gates) if box.contains(leaf.representative_point())])
+        d("spans", [lm for lm in spans if box.contains(shapely.Point(lm["at"]))])
+        d("pitches", [(k, p) for k, p in enumerate(pitches) if box.contains(p.representative_point())])
+        for p in pitches:
+            if box.contains(p.representative_point()):
+                px0, py0, px1, py1 = p.bounds
+                x0, y0, x1, y1 = min(x0, px0 - 2), min(y0, py0 - 2), max(x1, px1 + 2), max(y1, py1 + 2)
+        d("kerbs", roadway.intersection(box), roadway.intersection(box.buffer(1.0)))
+        d("decks", deck_at.get(key, []), lit_at.get(key, []), park_at.get(key, []), box.intersection(area), bank_walls.intersection(box), bank_under.intersection(box))
+        for lm in deck_at.get(key, []):
+            for side in lm["walk"]["walls"]:
+                wx0, wy0, wx1, wy1 = LineString(side).bounds
+                x0, y0, x1, y1 = min(x0, wx0 - 2), min(y0, wy0 - 2), max(x1, wx1 + 2), max(y1, wy1 + 2)
+        # and what is read anywhere over the ground the cell's things stand on: the shape of the blocks (roofs), the
+        # passages, the carriageway (a blind stops short of it), the lower quays' wall, and the drawn ground itself,
+        # the heights at the corners of its squares on each sheet and where each sheet is the one walked on
+        x0, y0, x1, y1 = x0 - 4, y0 - 4, x1 + 4, y1 + 4
+        clip = lambda g_: shapely.clip_by_rect(g_, x0, y0, x1, y1)
+        d("reach", [clip(g_) for g_ in shape], clip(cut), clip(roadway), clip(bank_low), clip(zone), clip(quays), clip(levelled))
+        st_tree, st_lines, st_names, st_arr = _named_streets()          # what a street plaque on a wall says (add_plaques)
+        if st_tree is not None:
+            d("streets", [(st_lines[int(k)], st_names[int(k)]) for k in sorted(st_tree.query(shapely.box(x0 - 45, y0 - 45, x1 + 45, y1 + 45)))])
+        d("districts", st_arr)                            # whole: a plaque outside them all takes the nearest
+        i0, i1 = int(np.floor((x0 - ox) / SUB)) - 1, int(np.ceil((x1 - ox) / SUB)) + 1
+        j0, j1 = int(np.floor((y0 - oy) / SUB)) - 1, int(np.ceil((y1 - oy) / SUB)) + 1
+        gx, gy = np.meshgrid(ox + np.arange(i0, i1 + 1) * SUB, oy + np.arange(j0, j1 + 1) * SUB)
+        gx, gy = gx.ravel(), gy.ravel()
+        d("heights", *[np.asarray(f_(gx, gy), float) for f_ in (zstreet, zbed, zlow, zfun, zrim, zmax, zbank)])
+        return d.hex()
+
     t_cells = time.time()
-    # each side as its file will give it back: what the map's files are made from here is what a map of several areas reads
-    made = [json.loads(json.dumps(s_, default=lambda v: v.item())) for s_ in _each(one, sorted(cells))]
-    print(f"export: {len(made)} cells in {time.time() - t_cells:.0f} s, after {t_cells - t_run:.0f} s of getting the area ready", flush=True)
+    # every cell is made when the record cannot be trusted; else those whose fingerprint changed, and those asked for
+    rec = {} if force else _record()
+    settings = _settings(ox, oy, z0)
+    why = "asked for (--force)" if force else _why_all(rec, settings)
+    unknown = sorted(set(one.__code__.co_freevars) - COVERED)
+    if unknown and not why:
+        why = f"a cell reads {', '.join(unknown)}, which its fingerprint does not cover (export.COVERED)"
+    had = {} if why else rec["cells"]
+    asked = {tuple(k) for k in (only or []) if tuple(k) in cells}
+    keys = sorted(cells)
+    if only and not why:                                  # those asked for, and any the area lacks
+        keys = [k for k in keys if k in asked or grid.cell_name(*k) not in had or not (SIDES / f"{grid.cell_name(*k)}.json").exists()]
     SIDES.mkdir(parents=True, exist_ok=True)
+    MADE_FROM.write_text(json.dumps({**rec, "writing": True}))     # a run that stops from here on leaves a record not to trust
+
+    def cell(key):
+        try:
+            fp = made_from(key)
+        except Exception as e:                            # a value with no fingerprint: the cell is made, now and every time
+            fp = f"none: {type(e).__name__}: {str(e)[:120]}"
+        name = grid.cell_name(*key)
+        side = SIDES / f"{name}.json"
+        if key not in asked and not fp.startswith("none") and had.get(name) == fp and side.exists() and ((CELLS_DIR / f"{name}.glb").exists() or '"entry":null' in side.read_text()):
+            return fp, None
+        return fp, one(key)
+    done = dict(zip(keys, _each(cell, keys)))
+    fps = {**had, **{grid.cell_name(*k): fp for k, (fp, _) in done.items()}}
+    fresh = {k: s_ for k, (_, s_) in done.items() if s_ is not None}
+    blind = sorted({fp for fp, _ in done.values() if fp.startswith("none")})
+    if blind:
+        print(f"export: {sum(fp.startswith('none') for fp, _ in done.values())} cells have no fingerprint and are made every time ({blind[0]}): "
+              "make `made_from` read that value", flush=True)
+    # each side as its file will give it back: what the map's files are made from here is what a map of several areas reads;
+    # a cell kept is read back from its file
+    made = [json.loads(json.dumps(fresh[k], default=lambda v: v.item())) if k in fresh else json.loads((SIDES / f"{grid.cell_name(*k)}.json").read_text())
+            for k in sorted(cells)]
+    print(f"export: {len(fresh)} of {len(cells)} cells made" + (f" ({why})" if why else f", {len(keys) - len(fresh)} kept by their fingerprint" + (f", {len(asked)} asked for" if asked else ""))
+          + f", in {time.time() - t_cells:.0f} s, after {t_cells - t_run:.0f} s of getting the area ready", flush=True)
     names = {grid.cell_name(*s["cell"]): s for s in made}
     for f_ in [*SIDES.glob("cell_*.json"), *CELLS_DIR.glob("*.glb")]:   # a cell the area no longer has
         if f_.stem not in names or (f_.suffix == ".glb" and not names[f_.stem]["entry"]):
@@ -3070,7 +3319,7 @@ def run(force: bool = False) -> dict:
     gx, gy = np.meshgrid(bx0 + np.arange(nx) * GROUND_RES, by0 + np.arange(ny) * GROUND_RES)
     # the walker never stands on the track bed: the heightfield is the streets' sheet throughout, level to the parapet
     hf = np.clip(np.rint((zstreet(gx.ravel(), gy.ravel()) + KERB) * 100), -32768, 32767).astype("<i2")
-    (CELLS_DIR / "ground.bin").write_bytes(hf.tobytes())
+    _keep_bytes(CELLS_DIR / "ground.bin", hf.tobytes())
     # a river's lower quays: the level one stands at inside `quays`, on the same points (the streets' where there are none)
     if not quays.is_empty:
         # on the corners of the ground's own squares (SUB), and the viewer reads it on the same two triangles a square:
@@ -3081,7 +3330,7 @@ def run(force: bool = False) -> dict:
         lnx, lny = int(np.ceil((qx1 - ox) / SUB)) + 2 - li0, int(np.ceil((qy1 - oy) / SUB)) + 2 - lj0
         lx, ly = np.meshgrid(ox + (li0 + np.arange(lnx)) * SUB, oy + (lj0 + np.arange(lny)) * SUB)
         lf = np.clip(np.rint((low_corners(lx.ravel(), ly.ravel()) + KERB) * 100), -32768, 32767).astype("<i2")
-        (CELLS_DIR / "low.bin").write_bytes(lf.tobytes())
+        _keep_bytes(CELLS_DIR / "low.bin", lf.tobytes())
         low_grid = {"x0": round(li0 * SUB, 3), "y0": round(lj0 * SUB, 3), "res": SUB, "nx": lnx, "ny": lny}
     else:
         (CELLS_DIR / "low.bin").unlink(missing_ok=True)
@@ -3117,6 +3366,7 @@ def run(force: bool = False) -> dict:
     }
     _keep(SIDES / "_area.json", json.dumps(top, separators=(",", ":")))
     index = gather.write(OUT, shops.STATS.parent, made, top)
+    os.utime(index_file)                                  # written only if it changed, but made now: what the runner goes by
     if park_rows:
         (OUT / "parks").mkdir(exist_ok=True)
         pos, nrm, col_, uv0, uv1, idx = park_gate_leaf().arrays()
@@ -3126,12 +3376,27 @@ def run(force: bool = False) -> dict:
         (OUT / "parks" / "_leaf.glb").unlink(missing_ok=True)
     gpd.GeoDataFrame({"cls": ["roadway", "pavement", "ground"]}, geometry=[street_plan, pavement, ground],
                      crs=2154).to_file(OUT / "ground_classes.gpkg", driver="GPKG")
+    # what each cell was made from, and by: read by the next export (and by review.py, through the cells it keeps)
+    MADE_FROM.write_text(json.dumps({"settings": settings, "code": _code(), "cells": {n: fps[n] for n in sorted(names)},
+                                     "unchecked": bool(only) and not why, "made": len(fresh), "why": why, "at": time.strftime("%Y-%m-%dT%H:%M:%S")}, indent=0))
     return index
 
 
 if __name__ == "__main__":
+    # python -m pipeline.export                       the cells whose fingerprint changed (every cell when it cannot be trusted)
+    # python -m pipeline.export --force               every cell
+    # python -m pipeline.export --cells 3_-2,4_-2     these cells, whatever their fingerprint; the others at the next export
+    # python -m pipeline.export --at X,Y [--radius R] the cells within R m (20) of the viewer's point X,Y, the same way
     import sys
-    idx = run(force="--force" in sys.argv)
+    a = sys.argv[1:]
+    want = None
+    if "--cells" in a:
+        want = [tuple(int(v) for v in c.replace("cell_", "").split("_")) for c in a[a.index("--cells") + 1].split(",") if c]
+    if "--at" in a:
+        x_, y_ = (float(v) for v in a[a.index("--at") + 1].split(","))
+        want = (want or []) + cells_at(x_, y_, float(a[a.index("--radius") + 1]) if "--radius" in a else 20.0)
+        print("export: the cells asked for:", ", ".join(grid.cell_name(*k) for k in want), flush=True)
+    idx = run(force="--force" in a, check=True, only=want)
     c = idx["cells"]
     print(len(c), "cells;", sum(x["triangles"] for x in c), "triangles;", sum(x["bytes"] for x in c), "bytes;",
           "largest", max(c, key=lambda x: x["bytes"])["name"], max(x["bytes"] for x in c))

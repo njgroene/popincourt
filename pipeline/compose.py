@@ -17,7 +17,9 @@ The map is an area too (`parts: [paris3, paris10, ...]`), but it measures and dr
 
 After it the steps that look at the whole map run as for any area (path check, mini map, métro, traffic,
 quarters, review). Adding an arrondissement to the map is: build it by itself, add its name to `parts`.
-Changing a hand model is: build its arrondissement again; the map takes the cells that changed.
+Changing a hand model is: build its arrondissement again (its export makes again only the cells the change
+reaches); the map takes the cells that changed. A part whose neighbour's ground changed is exported again the
+same way: only its cells along that neighbour are made again.
 """
 from __future__ import annotations
 
@@ -282,8 +284,8 @@ def run() -> dict:
     parts = [Part(n, frame) for n in area.PARTS]
     again = stale(parts)
     for n in again:                                       # a part is another area: its export runs as its own process
-        print(f"compose: {n} drew its margin before a neighbour's ground was there: exporting it again", flush=True)
-        subprocess.run([sys.executable, "-m", "pipeline.export", "--force"], cwd=area.ROOT, env={**os.environ, "AREA": n}, check=True)
+        print(f"compose: {n} drew its margin before a neighbour's ground was there: exporting again the cells that changed", flush=True)
+        subprocess.run([sys.executable, "-m", "pipeline.export"], cwd=area.ROOT, env={**os.environ, "AREA": n}, check=True)
     if again:
         parts = [Part(n, frame) for n in area.PARTS]
         if stale(parts):
@@ -298,7 +300,7 @@ def run() -> dict:
 
     # the cells: each mesh under a second name, each side file as its owner wrote it
     (OUT / "cells").mkdir(parents=True, exist_ok=True)
-    sides, fresh, kept, built, holes, digests = [], 0, set(), {p.name: 0 for p in parts}, [], {}
+    sides, fresh, kept, built, holes, digests, side_digests = [], 0, set(), {p.name: 0 for p in parts}, [], {}, {}
     before = json.loads(RECORD.read_text()).get("digests", {}) if RECORD.exists() else {}   # what each mesh was when the map was last put together
     for (ix, iy), k in sorted(own.items()):
         p, name = parts[k], gather_name(ix, iy)
@@ -314,6 +316,7 @@ def run() -> dict:
             s["entry"]["from"] = p.name
             built[p.name] += 1
         sides.append(s)
+        side_digests[name] = hashlib.sha1(json.dumps(s, separators=(",", ":")).encode()).hexdigest()[:16]   # what review.py goes by
         box = shapely.box(ox + ix * CELL, oy + iy * CELL, ox + (ix + 1) * CELL, oy + (iy + 1) * CELL)
         bare = box.intersection(walk).difference(p.ground.buffer(0.5)).area
         if bare > 1.0:
@@ -349,6 +352,7 @@ def run() -> dict:
         "parts": {p.name: built[p.name] for p in parts},
     }
     index = gather.write(OUT, INTERIM, sides, top)
+    os.utime(index_file)                                  # written only if it changed, but made now
 
     # the ground classes, for the path check, the mini map and the quarters: each part's, as far as its own cells go
     classes = {}
@@ -395,12 +399,12 @@ def run() -> dict:
               "cells": len(index["cells"]), "new_or_changed": fresh, "triangles": sum(c["triangles"] for c in index["cells"]), "bytes": sum(c["bytes"] for c in index["cells"]),
               "exported_again": again, "markets": markets, "seams": {"edges": len(seams), "over_5cm": len(wide), "max_m": max((s["max_m"] for s in seams), default=0.0),
                                             "mean_m": round(float(np.mean([s["mean_m"] for s in seams])), 3) if seams else 0.0, "widest": wide[:20]},
-              "holes": holes, "digests": digests}
+              "holes": holes, "digests": digests, "side_digests": side_digests}
     RECORD.write_text(json.dumps(record, indent=1))
     return record
 
 
 if __name__ == "__main__":
     r = run()
-    print(json.dumps({k: v for k, v in r.items() if k not in ("holes", "digests")}, indent=1)[:3000])
+    print(json.dumps({k: v for k, v in r.items() if k not in ("holes", "digests", "side_digests")}, indent=1)[:3000])
     print(len(r["holes"]), "cells not whole")
