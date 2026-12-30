@@ -353,10 +353,12 @@ petit_fer_a_cheval:
 les_philosophes:
   kind: cafe
   about: >-
-    A café-restaurant on the cut corner of the rue Vieille-du-Temple and the rue du Trésor, two doors from the Petit
-    Fer à Cheval next door. Its dark painted case has a panelled stall riser and large panes, and a single brown awning turns the
-    corner over two rows of cane chairs.
-  sources: []
+    A café-restaurant on the cut corner of the rue Vieille-du-Temple and the rue du Trésor, one of several cafés that
+    Xavier Denamur bought or opened on this street between 1990 and 1998; the Petit Fer à Cheval, a few doors away,
+    is another. Its varnished wooden case stands under a red awning with a black valance that turns the corner over
+    the terrace.
+  sources:
+    - https://francetoday.com/culture/shopping-boutiques/parisian-walkways-rue-vieille-du-temple/
 
 bourguignon_du_marais:
   kind: restaurant
@@ -582,3 +584,123 @@ aux_anysetiers_du_roy:
   sources:
     - https://pop.culture.gouv.fr/notice/merimee/PA00086247
     - https://fr.wikipedia.org/wiki/Rue_Saint-Louis-en-l%27%C3%8Ele
+
+# ---------------------------------------------------------------- the second sweep (3rd, 4th, 10th, 11th)
+
+cafe_francais:
+  about: >-
+    A large café at 3 place de la Bastille, on the corner block between rue Saint-Antoine and boulevard Henri-IV.
+    Gilbert and Thierry Costes reopened it after about two years of work, joining the former Corso to the old
+    Café Français; it was open again by 2013. India Mahdavi and the studio M/M designed the rooms in blue, white
+    and red, and Louis Benzoni the upper floor.
+  sources:
+    - https://www.gillespudlowski.com/73098/restaurants/paris-4e-retour-au-cafe-francais
+    - https://www.sortiraparis.com/en/hotels-and-restaurants/bars-cafes/articles/61774-le-cafe-francais-a-la-bastille
+
+benoit:
+  about: >-
+    A bistro at 20 rue Saint-Martin opened in 1912 by Benoit Matray, a butcher. His grandson Michel Petit ran it
+    from 1961, and Alain Ducasse's group took it over in 2005; it holds a Michelin star. Inside it keeps its
+    panelling and red velvet.
+  sources:
+    - https://www.sortiraparis.com/en/where-to-eat-in-paris/restaurant/articles/334796-history-restaurant-benoit-paris-4
+
+berthillon:
+  about: >-
+    The ice-cream maker of 29-31 rue Saint-Louis-en-l'Île. Raymond Berthillon (1923-2014) began making ices in
+    1954 in the family's café-hotel, run by the family since 1928. A Gault et Millau notice in 1961 made it known,
+    and it is still a family business that also supplies about a hundred cafés and restaurants.
+  sources:
+    - https://fr.wikipedia.org/wiki/Berthillon
+
+as_du_fallafel:
+  about: >-
+    A falafel shop at 34 rue des Rosiers, opened in 1979 by Isaac and Daisy Peretz as a grocery that sold falafel.
+    It became a full restaurant in 1997. It is kosher and shuts for the Sabbath.
+  sources:
+    - https://fr.wikipedia.org/wiki/L%27As_du_Fallafel
+
+sacha_finkelsztajn:
+  about: >-
+    A Jewish bakery and delicatessen at 27 rue des Rosiers, founded in 1946 by Dora and Itzik Finkelsztajn,
+    immigrants from Poland. It sells Ashkenazi cakes and breads (strudel, poppy-seed cake, cheesecake) and is
+    known by its yellow front. Their grandson Sacha runs it today.
+  sources:
+    - https://www.chocoparis.com/sacha-finkelsztajn/
+
+la_belle_hortense:
+  about: >-
+    A wine bar that is also a bookshop, at 31 rue Vieille-du-Temple. It is one of the places Xavier Denamur
+    created on this street in the 1990s, and the one described as his most personal.
+  sources:
+    - https://francetoday.com/culture/shopping-boutiques/parisian-walkways-rue-vieille-du-temple/
+
+chez_l_ami_louis:
+  about: >-
+    A small restaurant at 32 rue du Vertbois, opened in 1924. Antoine Magnin cooked there for decades until his
+    death in 1987; the room has fourteen tables. The LVMH group bought it in June 2024.
+  sources:
+    - https://en.wikipedia.org/wiki/L%27Ami_Louis
+
+boulangerie_beaumarchais:
+  about: >-
+    A bakery at 28 boulevard Beaumarchais, on the corner of rue du Pasteur-Wagner, fitted out about 1900 by the
+    workshop Benoist et Fils. Its front carries painted ceramic panels of wild flowers and a frieze of thistles at
+    the foot; it was restored in 1988. The front and the shop inside were listed (inscrits) on 23 May 1984,
+    PA00086525.
+  sources:
+    - https://fr.wikipedia.org/wiki/Boulangerie-p%C3%A2tisserie_Beaumarchais
+
+boulangerie_roquette:
+  about: >-
+    A corner bakery at 153 rue de la Roquette whose old front, with painted-glass panels on its piers, was listed
+    (inscrite) in 1984, PA00086527. It is a bakery still, under another name today.
+  sources:
+    - https://fr.wikipedia.org/wiki/Liste_des_monuments_historiques_du_11e_arrondissement_de_Paris
+
+chez_jeannette:
+  about: >-
+    A corner café at 47 rue du Faubourg-Saint-Denis. Its owner, Jeannette, sold it to a young team who promised
+    to keep the name and the 1940s fittings, and it became one of the neighbourhood's busy evening bars. The old
+    lamps, wallpaper and banquettes have since been cleaned.
+  sources:
+    - https://www.timeout.com/paris/en/bars-pubs/chez-jeannette
+
+bouillon_chartier_gare_de_l_est:
+  about: >-
+    A house of the Bouillon Chartier, the chain of cheap set-price restaurants founded in 1896 by Frédéric and
+    Camille Chartier. This one, at 5 rue du 8-Mai-1945 facing the Gare de l'Est, opened in 2022 in a period style;
+    a brasserie called La Strasbourgeoise stood at the address before it.
+  sources:
+    - https://fr.wikipedia.org/wiki/Bouillon_Chartier
+
+du_pain_et_des_idees:
+  about: >-
+    A bakery at 34 rue Yves-Toudic, on the corner of rue de Marseille, run by Christophe Vasseur since 2002. The
+    shop keeps its décor of painted glass and bevelled mirrors from about 1900; the sources disagree on the date
+    the bakery itself first opened. It is described as a listed monument, though it is not in Wikipedia's list of
+    the 10th's.
+  sources:
+    - https://dupainetdesidees.com/en/boulangerie
+    - https://www.visitparisregion.com/fr/du-pain-et-des-idees
+
+antoine_et_lili_rose:
+  about: >-
+    The three Antoine & Lili shops stand side by side at 95-97 quai de Valmy on the canal Saint-Martin, one pink,
+    one green, one yellow; their colours make them one of the canal's best known sights. They sell the brand's
+    women's and children's clothes and objects for the home. The brand is usually dated to 1994.
+  sources:
+    - https://www.timeout.com/paris/en/shopping/antoine-et-lili
+    - https://www.visitparisregion.com/fr/antoine-lili
+
+antoine_et_lili_lime:
+  about: >-
+    The green shop of the three Antoine & Lili shops on the quai de Valmy; the pink one beside it has their story.
+  sources:
+    - https://www.timeout.com/paris/en/shopping/antoine-et-lili
+
+antoine_et_lili_yellow:
+  about: >-
+    The yellow shop of the three Antoine & Lili shops, at 97 quai de Valmy; the pink one beside it has their story.
+  sources:
+    - https://www.timeout.com/paris/en/shopping/antoine-et-lili
