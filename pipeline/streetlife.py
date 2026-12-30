@@ -177,9 +177,33 @@ def _box(c, u, a, b, off=(0.0, 0.0)):
     return Polygon([c - u * a / 2 - v * b / 2, c + u * a / 2 - v * b / 2, c + u * a / 2 + v * b / 2, c - u * a / 2 + v * b / 2])
 
 
-def place(items, roadway, open_ground, built, blockers, fronts, lanes=None, *, trees=(), shops=None, galleries=(), seated=(), chairs=None):
+def _plain(s) -> str:
+    """A name as the register and OpenStreetMap may both spell it: no accents, capitals, letters and digits only."""
+    import unicodedata
+    s = unicodedata.normalize("NFKD", str(s or ""))
+    return "".join(ch for ch in s.upper() if ch.isalnum())
+
+
+def _hand_places(hand, shops):
+    """[(entry, row of the shops table, its point, its plain name)] for the fronts drawn by hand whose terrace is laid out
+    by hand (shopfronts.pieces): their register's permits are left out, and their pieces laid out instead."""
+    from .shopfronts import handle, pieces
+    if not hand or shops is None or not len(shops):
+        return []
+    rows = {h: i for i, h in enumerate(handle(t, n) for t, n in zip(shops.osm_type, shops.osm_id))}
+    out = []
+    for e in hand:
+        if pieces(e) and str(e.get("shop")) in rows:
+            i = rows[str(e["shop"])]
+            out.append((e, i, shops.geometry.iloc[i], _plain(shops["name"].iloc[i] if "name" in shops else "")))
+    return out
+
+
+def place(items, roadway, open_ground, built, blockers, fronts, lanes=None, *, trees=(), shops=None, galleries=(), seated=(), chairs=None, hand=None):
     """Lay every item out on the drawn street. Returns (objects, stats); an object is a dict with a kind,
-    a centre `c`, a unit direction `u`, whether it stands on the carriageway, and what it needs to be drawn."""
+    a centre `c`, a unit direction `u`, whether it stands on the carriageway, and what it needs to be drawn.
+    `hand`: the entries of config/shopfronts.yaml; a front whose terrace is laid out by hand has its pieces laid out
+    here, before anything else, and the register's permits of its place left out."""
     shapely.prepare(roadway); shapely.prepare(open_ground); shapely.prepare(built)
     lanes = roadway if lanes is None else lanes    # where the free lane beside a parked car may lie: the carriageway and the thin strips in it
     shapely.prepare(lanes)
@@ -206,8 +230,40 @@ def place(items, roadway, open_ground, built, blockers, fronts, lanes=None, *, t
                 return n
         return None
 
+    # the terraces laid out by hand (config/shopfronts.yaml): first, so that nothing of the register takes their room
+    from .shopfronts import pieces
+    by_hand = _hand_places(hand, shops)
+    food_xy = None
+    if by_hand:
+        food = shops[shops.kind.isin(["bar", "cafe", "restaurant", "japanese", "fast_food"])]
+        food_xy = (np.array([[g.x, g.y] for g in food.geometry.values]).reshape(-1, 2), food.index.to_numpy())
+        for e, si, pt, _ in by_hand:
+            for p in pieces(e):
+                o = _hand_piece(e, p, si, front, open_ground, side, blocked, taken, stats)
+                if o is not None:
+                    design.finish(o, "hand")
+                    out.append(o)
+
+    def replaced(r):
+        """Is this permit of the register one of a place whose terrace is laid out by hand? Its name is the place's, or
+        the place is the nearest café, bar or restaurant to it within 15 m (as terraces.Designer finds it)."""
+        if not by_hand or r.kind not in ("terrace", "kerbside", "deck"):
+            return False
+        nm = _plain(r.name)
+        if nm and any(nm == n_ for _, _, _, n_ in by_hand if n_):
+            return True
+        xy, ix = food_xy
+        if not len(xy):
+            return False
+        d = np.hypot(xy[:, 0] - r.geometry.x, xy[:, 1] - r.geometry.y)
+        k = int(np.argmin(d))
+        return d[k] < 15.0 and any(shops.index.get_loc(ix[k]) == si for _, si, _, _ in by_hand)
+
     order = {"deck": 0, "cars": 1, "bikes": 2, "docks": 2, "kerbside": 3, "terrace": 4, "stall": 5}
     for r in sorted(items.itertuples(), key=lambda r: order[r.kind]):
+        if replaced(r):
+            stats["permits_replaced_by_hand"] = stats.get("permits_replaced_by_hand", 0) + 1
+            continue
         rng = np.random.default_rng(zlib.crc32(f"{r.kind}{r.geometry.x:.1f}{r.geometry.y:.1f}".encode()))
         h = int(rng.integers(0, 65536))
         hs = (h & 255, h >> 8)
@@ -448,6 +504,121 @@ def place(items, roadway, open_ground, built, blockers, fronts, lanes=None, *, t
             stats["terraces"] += 1; stats["tables"] += len(units); stats["parasols"] += len(outside[::2])
             stats["under_galleries"] = stats.get("under_galleries", 0) + 1
     return out, stats
+
+
+HAND_PITCH = 1.15              # a terrace laid out by hand: between the two rows of a pair
+HAND_AISLE = 0.95              # the walk left between two pairs of rows
+SCREEN_T = 0.08                # a windscreen's thickness, for the walker
+
+
+def _hand_piece(e, p, si, front, open_ground, side, blocked, taken, stats):
+    """One piece of a terrace laid out by hand (config/shopfronts.yaml, `terrace` with `at`): along the street front
+    nearest its `at`, `length` metres of it, `depth` metres out. Its tables stand in pairs of rows, the chairs of each
+    side by side with their backs to the wall and the table before them, an aisle between two pairs; a column is left
+    free every `passage` columns, a way through to the front. The outer row may give some of its places to planter
+    boxes (`planters`) and its middle one to a clipped shrub in a tub (`tub`); windscreens of glass stand across its
+    ends (`screens`); square parasols stand over the tables of its outer row (`parasols`). What does not fit the drawn
+    pavement (a tree, a post, the free way along the kerb) is left out, table by table."""
+    from .common import TO_L93
+    X, Y = TO_L93.transform(*p["at"][:2])
+    sn = front.snap(Point(X, Y), SNAP_FRONT)
+    if sn is None:
+        stats["terrace_far_from_front"] += 1
+        return None
+    lring, ls = sn
+    L, D = float(p.get("length", 6.0)), float(p.get("depth", 2.4))
+    cols = max(1, int(L // UNIT))
+    every = int(p.get("passage", 4))
+    aisle = float(p.get("aisle", HAND_AISLE))
+    offs, d, k = [], 0.45, 0
+    while d + 0.36 <= D + 1e-6:
+        offs.append(d)
+        d += HAND_PITCH if k % 2 == 0 else 0.72 + aisle
+        k += 1
+    offs = offs or [0.45]
+    outer = len(offs) - 1
+    planters = int(p.get("planters", 0) or 0)
+    way = lambda k: every > 1 and (k + 1) % every == 0 and k != cols - 1
+    tub_k = next((k for k in (cols // 2, cols // 2 - 1, cols // 2 + 1) if 0 <= k < cols and not way(k)), cols // 2)
+    reach = max([float(a.get("reach", 1.8)) for a in (e.get("awning") if isinstance(e.get("awning"), list) else [e.get("awning")] if e.get("awning") else [])] or [0.0])
+    cover = float(p.get("sheltered", reach))
+    units, feet, depths, offs_of, pots, fixed, col_of = [], [], [], [], [], [], []
+    ends = []
+    # the columns, numbered from the left as seen from the street (as the front's lights are): u points to the left
+    # of one who faces the front, and the street front may run either way
+    along = [ls + (k - (cols - 1) / 2) * UNIT for k in range(cols)]
+    a0, a1 = front.at(lring, along[0]), front.at(lring, along[-1])
+    n0 = a0 and side(a0[0], a0[1], open_ground)
+    if a1 and n0 is not None and cols > 1 and (a1[0] - a0[0]) @ np.array([n0[1], -n0[0]]) > 0:
+        along = along[::-1]
+    for k in range(cols):
+        at = front.at(lring, along[k])
+        nrm = at and side(at[0], at[1], open_ground)
+        if nrm is None:
+            continue
+        c, _ = at
+        u = np.array([nrm[1], -nrm[0]])
+        ends.append((k, c, u, nrm))
+        if way(k):
+            continue                                          # the way through to the front
+        for j, off in enumerate(offs):
+            cc = c + nrm * off
+            pot = None
+            if j == outer and planters and (k % planters == 0 or k == cols - 1):
+                pot = "planter"
+            elif j == outer and p.get("tub") and k == tub_k:
+                pot = "tub"
+            foot = _box(cc, u, 1.7, 0.72) if pot is None else _box(cc, u, 1.2 if pot == "planter" else 0.7, 0.55 if pot == "planter" else 0.7)
+            if not open_ground.contains(foot) or blocked(foot) or taken.hits(foot) or any(foot.intersects(f) for f in feet + fixed):
+                continue
+            if j == outer and not open_ground.contains(Point(*(c + nrm * (off + 0.36 + PASS)))):
+                continue                                      # the free way along the kerb
+            if pot:
+                pots.append((cc, u, pot))
+                fixed.append(foot)
+                continue
+            units.append((cc, u)); feet.append(foot); depths.append(j); offs_of.append(off); col_of.append(k)
+    if not units:
+        stats["terrace_no_room"] += 1
+        return None
+    for g in feet + fixed:
+        taken.add(g)
+    # the windscreens: across the terrace at an end, from the wall out (`left`, `right` as seen from the street)
+    screens = []
+    sc = p.get("screens")
+    sc = {"at": sc} if isinstance(sc, str) else (sc or {})
+    if sc.get("at") and len(ends) >= 1:
+        (_, c0, u0, n0), (_, c1, u1, n1) = ends[0], ends[-1]
+        first_left = len(ends) == 1 or (c1 - c0) @ u0 < 0     # u points to the left of one who faces the front
+        lft, rgt = ((c0, u0, n0), (c1, u1, n1)) if first_left else ((c1, u1, n1), (c0, u0, n0))
+        sd = float(sc.get("depth", min(D, cover) if cover else D))
+        for name_, (c, u, n), sgn in (("left", lft, 1.0), ("right", rgt, -1.0)):
+            if sc["at"] in (name_, "ends"):
+                a = c + u * sgn * (UNIT / 2 + 0.05) + n * 0.12
+                b = a + n * (sd - 0.12)
+                g = Polygon(_bar(a, b, SCREEN_T)).buffer(0)
+                if open_ground.contains(g) and not blocked(g):
+                    screens.append((a, b))
+                    fixed.append(g)
+                    taken.add(g)
+    # the parasols: over the tables of the outer row, every `every` of them
+    pa = p.get("parasols")
+    shade = []
+    if pa:
+        pa = pa if isinstance(pa, dict) else {}
+        ev = max(1, int(pa.get("every", 2)))
+        row_ = [i for i, j in enumerate(depths) if j == max(depths)]
+        shade = row_[::ev]
+    h = zlib.crc32(f"hand{X:.1f}{Y:.1f}".encode()) & 0xFFFF
+    o = {"kind": "terrace", "c": units[0][0], "u": units[0][1], "road": False, "h": (h & 255, h >> 8), "units": units, "solids": feet,
+         "depths": depths, "offs": offs_of, "fixed": fixed, "pots": pots, "screens": screens, "place": si, "hand_shade": shade,
+         "hand": {"chairs": p.get("chairs", "cane"), "livery": list(p.get("livery") or []), "frame": p.get("frame"), "top": p.get("top"),
+                  "pedestal": p.get("pedestal", "black"), "cover": cover, "screen_height": float(sc.get("height", 1.6)),
+                  "parasol": {"wash": (pa or {}).get("wash", "red"), "size": float((pa or {}).get("size", 3.0))} if pa else None,
+                  "planter": p.get("planter_wash", "black")}}
+    stats["terraces"] += 1; stats["tables"] += len(units); stats["parasols"] += len(shade)
+    stats["terraces_by_hand"] = stats.get("terraces_by_hand", 0) + 1
+    return o
 
 
 # ---------------------------------------------------------------- shapes

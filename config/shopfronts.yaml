@@ -16,11 +16,15 @@
 #   wall       true, instead of `shop`: no row of the shops is surely the front's (shut, another trade, two shops at the
 #              address); it stands on the wall nearest its `at`, with no name and no hours (its glass never lit)
 #   untied     instead of `shop`: why the front is tied to no place yet; it is described and drawn nowhere
+#   with       instead of `shop`, the id of another entry: a second front of that entry's place, on another building
+#              (a café that runs on under the next house); it stands on the wall nearest its `at`, with that place's
+#              name and hours
 #   bays       how many of its building's bays it takes, round the one it stands in (fewer if a neighbour, the
 #              house's door or a door drawn by hand is in the way)
 #   over_door  true: the front may take the bay where the rule put the house's own door (the rule places that door
-#              by lot; where the photograph shows the case running on, the house's door is elsewhere)
-#   round      {width: m, side: left | right}: the front goes on round the street corner for that many metres
+#              by lot; where the photograph shows the case running on, the house's door is elsewhere), and a wall the
+#              rule lays out as one bay
+#   round      {width: m, side: left | right | both}: the front goes on round the street corner for that many metres
 #   case       varnished (wood, varnished) | painted (wood, painted) | metal (thin frames, plate glass) | mosaic |
 #              grille (iron bars before the glass)
 #   wash       the case; joinery: the frames, rails, stall risers and doors inside it (default: the case's);
@@ -44,7 +48,10 @@
 #   awning     a canvas blind on arms, or a list of them: {wash, valance: straight | scalloped, valance_wash, edge
 #              (a line along the valance's foot), stripes (the second wash), reach, fall (share of the reach),
 #              valance_depth, z, box_wash (the roller's box; default iron), cheeks: true, letters, name: true, on:
-#              front | round | all, span: [a, b], per: light}
+#              front | round | all, span: [a, b], per: light, roof (a wash: a deep shelter, a dark roof on a frame from
+#              the wall out, the canvas only its outer `canvas` metres; no arms; frame: the frame's wash)}
+#   windows    small awnings over the windows of the floor above, one to each bay the viewer lays out on every wall
+#              the front runs along: {wash, reach, drop, width, z (their top), valance_depth}
 #   marquise   a fixed canopy of iron and glass over the whole front: {reach, z, roof: flat | scallops | pitched,
 #              rise, glass (a pitched roof's), crest: scrolls | spikes | none, crest_height, festoon: true (a row of
 #              bulbs under its edge), wash}
@@ -58,7 +65,21 @@
 #   wall_name  the name lettered on the wall above: {z, cap, letters, on, span}
 #   terrace    {kind: open, chairs: cane | folding | stack | banquette | high | sling | brasserie | garden}: the
 #              chairs of the terrace the City's register lays out there; or {kind: enclosed, depth, height, wash,
-#              bay}: a glazed terrace closed on the pavement, which the walker goes round
+#              bay}: a glazed terrace closed on the pavement, which the walker goes round; or, where the register's
+#              terrace is too small or missing, an open terrace laid out by hand, one piece or a list of them, each
+#              along the street front nearest its `at` (the register's permits of the place are then left out):
+#              {kind: open, at: [lon, lat] (a point on the pavement before the front), length (m along it), depth (m
+#              out from the wall), chairs, and any of: passage (a column left free every so many, a way through to
+#              the front; default 4, 0 none), aisle (the walk between two pairs of rows; 0.95), sheltered (m out that
+#              are under cover; default the awning's reach), livery: [wash, ..] (the woven chairs' colours, chair by
+#              chair, each with white bands across its back), frame (the chairs' frames), top (the tables' tops),
+#              pedestal, screens: left | right | ends, or {at, depth, height} (windscreens of clear glass in thin dark
+#              frames across the terrace's ends, left and right as seen from the street), parasols: {wash, size,
+#              every} (square parasols on dark masts over the tables of its outer row), planters: n (a planter box
+#              with tall shrubs in place of every n-th table of its outer row, and of its last), planter_wash, tub:
+#              true (a clipped round shrub in a tub at the middle of its outer row)}. The tables stand in pairs of
+#              rows, the chairs side by side facing the street with the table before them; what does not fit the
+#              drawn pavement (a tree, a post, the free way along the kerb) is left out, table by table
 #
 # Not here: Ma Bourgogne (19 place des Vosges): its front is under the arcade of the place des Vosges, which has a
 # hand model (config/landmarks): its front goes into that model, not into this list; so do the other cafés and shops
@@ -1051,23 +1072,60 @@ fronts:
     at: [2.368004, 48.8530786]
     bays: 6
     round: {width: 8.0}
-    over_door: true   # the café runs the whole ground floor round the corner; the house's door is the carved portal beyond it
+    over_door: true   # the café runs the whole ground floor; the house's door is the carved portal beyond it
     case: metal
     wash: black
-    lights: [window, window, door, window, window, window, door, window]
+    lights: [window, window, door, window, window, door, window]   # the first door before the terrace's middle passage
     panes: tall
-    dado: plain
-    dado_height: 0.5
+    dado: none        # the glazed doors folded back in the person's photographs: the room runs on into the terrace
     fascia: none
     name_on: valance
-    awning: {wash: red, valance: straight, reach: 2.8, letters: pale}
-    terrace: {kind: open, chairs: cane}
+    awning: {wash: red, valance: straight, valance_depth: 0.4, reach: 4.6, fall: 0.2, z: 3.95, roof: black, canvas: 1.0, letters: pale}
+    terrace:
+      # the register has three small permits on the corner house and a counter-terrace of 10 by 8 m that no kerb takes
+      # (streetlife: 7.1 by 2.0, 1.22 by 2.74 and 9.7 by 2.45 m), nothing along this house: laid out by hand instead
+      - {kind: open, at: [2.3680940, 48.8530854], length: 11.4, depth: 7.9, aisle: 1.1, passage: 4, chairs: cane, livery: [red, navy],
+         frame: caramel, top: white, tub: true}
+      - {kind: open, at: [2.3681133, 48.8529981], length: 6, depth: 4.6, passage: 2, sheltered: 1.7, chairs: cane, livery: [navy, red],
+         frame: caramel, top: white}
+      - {kind: open, at: [2.3679725, 48.8529244], length: 9.6, depth: 2.45, passage: 0, sheltered: 0, chairs: cane, livery: [red, navy],
+         frame: caramel, top: white, screens: right, parasols: {wash: red, size: 3.0, every: 2}, planters: 4}
     # Seen: three street photographs (Panoramax 7cbd5873..., September 2025, from the square; 733f71c2..., April 2025,
     # and b6ad7fb6..., October 2026, from the side street): a long front of plate glass in thin black frames, tall lights
     # side by side over a low black riser, round a rounded corner; one long bright red awning over all of it, its
     # straight valance lettered in white with the name; a terrace of rattan chairs in red and in blue on the square, a
-    # row of planted boxes along the side street. The small red awnings of the first-floor windows and the planters
-    # are not drawn.
+    # row of planted boxes along the side street. And two photographs sent by the person the project belongs to (December 2026): the front seen square
+    # on from the square, across both houses, and the end of the terrace seen from the corner of boulevard Henri-IV. The
+    # awning is one deep shelter, some 4.5 m out over the pavement: a dark retractable roof on a dark frame, the red
+    # canvas only its outer edge, sloping down to a straight valance with the name in white (a stylised logotype and a
+    # small emblem on it, not drawn); under it the glazed doors folded back. A large terrace under and before it: rows of
+    # small round tables with pale tops on dark pedestals, woven bistro chairs side by side facing the square in two
+    # liveries, red and white, navy and white, alternating (a chevron weave, drawn as white bands across a coloured back);
+    # two rows beyond the awning's edge; a clipped round shrub in a dark tub in the middle of the front. At the end on
+    # the boulevard, a windscreen of clear glass in thin dark frames, then more tables under large square red parasols on
+    # dark masts, bounded by dark planter boxes with tall leafy shrubs. Small red awnings over the windows above the
+    # corner house (cafe_francais_1).
+
+  - id: cafe_francais_1
+    name: "Café Français, the corner house"
+    address: "1 place de la Bastille, corner of boulevard Henri-IV (4e): the same café under the next house"
+    with: cafe_francais
+    at: [2.3680643, 48.8529988]
+    bays: 1           # the rule lays out this wall as one wide bay: the front takes all of it
+    round: {width: 3.2, side: left}
+    over_door: true
+    case: metal
+    wash: black
+    lights: [window, door, window]
+    panes: tall
+    dado: none
+    fascia: none
+    name_on: valance
+    # the corner house stands 3 m out from the next one: its awning reaches out as far as the other's edge
+    awning: {wash: red, valance: straight, valance_depth: 0.4, reach: 1.7, fall: 0.35, z: 3.95, roof: black, canvas: 1.0, letters: pale}
+    windows: {wash: red, reach: 0.55, drop: 0.4, width: 1.1}
+    # Seen: as cafe_francais (the person's photographs): the café runs on under the corner house and round onto the
+    # boulevard, the same glass and the same awning; small red awnings with closed cheeks over its windows above.
 
   - id: benoit
     name: "Benoit"

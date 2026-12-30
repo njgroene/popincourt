@@ -53,6 +53,7 @@ CREST = {"scrolls", "spikes", "none"}
 ROOF = {"flat", "scallops", "pitched"}
 SIGN = {"board", "box", "arrow", "lantern"}
 CHAIRS = {"cane", "folding", "stack", "banquette", "high", "sling", "brasserie", "garden"}
+SCREENS = {"left", "right", "ends"}
 
 PAINT, GLAZE = 165, 168          # COLOR_0.a of a hand front's wash and of its glass (class 6; look.ts: handPaint, handGlass)
 TIMED_OUT, TIMED_SIGN = 7.0, 8.0  # as export.py: out only while the place is open; lit only while it is open
@@ -91,11 +92,11 @@ def config() -> list[dict]:
             raise SystemExit(f"{FILE.name}: two entries have the id {w}")
         seen.add(w)
         if e.get("shop") is None:
-            if not e.get("at") or not (e.get("untied") or e.get("wall") is True):
+            if not e.get("at") or not (e.get("untied") or e.get("wall") is True or e.get("with")):
                 raise SystemExit(f"{FILE.name}: {w}: an entry with no `shop` says where it is (`at`), and that it stands there on its wall "
-                                 "(`wall: true`) or why it is tied to no place (`untied`)")
-            if e.get("wall") and e.get("untied"):
-                raise SystemExit(f"{FILE.name}: {w}: `wall: true` and `untied` contradict each other")
+                                 "(`wall: true`), that it is a second front of another entry's place (`with`), or why it is tied to no place (`untied`)")
+            if sum(bool(e.get(k)) for k in ("wall", "untied", "with")) > 1:
+                raise SystemExit(f"{FILE.name}: {w}: `wall: true`, `with` and `untied` exclude one another")
         elif not str(e["shop"]).startswith(("node/", "way/", "relation/")):
             raise SystemExit(f"{FILE.name}: {w}: `shop` names the place by its OpenStreetMap id, as node/<n> or way/<n>")
         _check(e, w, "case", CASE)
@@ -123,7 +124,7 @@ def config() -> list[dict]:
             _wash(f, w, "wash")
             _check(f, w, "letters", LETTERS)
         for a in _list(e.get("awning")):
-            _wash(a, w, "wash"); _wash(a, w, "valance_wash"); _wash(a, w, "stripes"); _wash(a, w, "edge")
+            _wash(a, w, "wash"); _wash(a, w, "valance_wash"); _wash(a, w, "stripes"); _wash(a, w, "edge"); _wash(a, w, "roof"); _wash(a, w, "frame")
             _check(a, w, "valance", VALANCE); _check(a, w, "letters", LETTERS)
         mq = e.get("marquise")
         if mq:
@@ -144,9 +145,24 @@ def config() -> list[dict]:
         bd = e.get("board")
         if bd:
             _wash(bd, w, "wash"); _wash(bd, w, "border"); _check(bd, w, "letters", LETTERS)
-        t = e.get("terrace")
-        if t:
+        for t in _list(e.get("terrace")):
             _check(t, w, "kind", {"open", "enclosed"}); _check(t, w, "chairs", CHAIRS); _wash(t, w, "wash")
+            for k in ("frame", "top", "pedestal", "planter_wash"):
+                _wash(t, w, k)
+            for lv in t.get("livery") or []:
+                _wash(t, w, "livery", lv)
+            sc = t.get("screens")
+            _check({"screens": sc.get("at") if isinstance(sc, dict) else sc}, w, "screens", SCREENS)
+            if isinstance(t.get("parasols"), dict):
+                _wash(t["parasols"], w, "wash")
+            if t.get("at") and not (t.get("length") and t.get("depth")):
+                raise SystemExit(f"{FILE.name}: {w}: a terrace laid out by hand (`at`) gives its `length` and its `depth`")
+        for wa in _list(e.get("windows")):
+            _wash(wa, w, "wash")
+    ids = {str(e.get("id")) for e in rows}
+    for e in rows:
+        if e.get("with") and (str(e["with"]) not in ids or not next(x for x in rows if str(x.get("id")) == str(e["with"])).get("shop")):
+            raise SystemExit(f"{FILE.name}: {e.get('id')}: `with: {e['with']}` names no entry tied to a place")
     return rows
 
 
@@ -170,10 +186,15 @@ def handle(osm_type, osm_id) -> str:
         return ""
 
 
+def pieces(e) -> list[dict]:
+    """The pieces of an entry's terrace laid out by hand (those that say where: `at`), for streetlife._hand_piece."""
+    return [t for t in _list(e.get("terrace")) if isinstance(t, dict) and t.get("kind", "open") == "open" and t.get("at")]
+
+
 def chairs(sh, rows=None) -> dict:
     """{row of the shops table: chair style} for the listed fronts whose open terrace names its chairs (terraces.py)."""
-    by = {str(e["shop"]): e["terrace"]["chairs"] for e in (config() if rows is None else rows)
-          if e.get("shop") and isinstance(e.get("terrace"), dict) and e["terrace"].get("chairs")}
+    by = {str(e["shop"]): t["chairs"] for e in (config() if rows is None else rows) for t in _list(e.get("terrace"))[:1]
+          if e.get("shop") and isinstance(t, dict) and t.get("chairs")}
     if not by:
         return {}
     return {i: by[h] for i, h in zip(sh.index, (handle(t, n) for t, n in zip(sh.osm_type, sh.osm_id))) if h in by}
@@ -420,9 +441,10 @@ def _crest(kind, x):
     return 0.45 + 0.4 * abs(np.sin(np.pi * f)) ** 0.6 + 0.15 * (abs(f - 0.5) < 0.05)
 
 
-def draw(m, ring, run, u0, u1, e, ground, name, row, corner=(False, False)):
+def draw(m, ring, run, u0, u1, e, ground, name, row, corner=(False, False), bays=None):
     """Draw entry `e` over [u0, u1] of facade run `run` of a footprint ring (export.add_building's form), the shop's
-    ground at `ground`. `corner`: does the span begin, or end, where another street front of the building meets it."""
+    ground at `ground`. `corner`: does the span begin, or end, where another street front of the building meets it.
+    `bays`: run -> (number of bays, their width), as the viewer lays out the windows of that run (for `windows`)."""
     v, L, off, tot, rid, front, street = ring[:7]
     nv = len(v)
     ids = sorted((i for i in range(nv) if rid[i] == run and L[i] > 1e-3), key=lambda i: off[i])
@@ -443,12 +465,13 @@ def draw(m, ring, run, u0, u1, e, ground, name, row, corner=(False, False)):
         if not pts:
             pts.append(a + d * (lo - off[i]))
         pts.append(a + d * (hi - off[i]))
-    # round the corner: the street fronts that follow, for `round` metres
+    # round the corner: the street fronts that follow, for `round` metres (`side: both`: either way)
     rnd, before = e.get("round"), 0.0
+    after, ahead = [], []                                  # (run, where along it the piece starts, its length): what follows, what goes before
     if rnd and pts:
         side = rnd.get("side") or ("right" if corner[1] and u1 >= run_len - 1e-6 else "left" if corner[0] and u0 <= 1e-6 else None)
-        left = float(rnd.get("width", 4.0))
-        if side == "right" and u1 >= run_len - 1e-6:
+        if side in ("right", "both") and u1 >= run_len - 1e-6:
+            left = float(rnd.get("width", 4.0))
             k = ids[-1]
             while left > 0.3:
                 k = (k + 1) % nv
@@ -456,8 +479,10 @@ def draw(m, ring, run, u0, u1, e, ground, name, row, corner=(False, False)):
                     break
                 take = min(L[k], left)
                 pts.append(v[k] + (v[(k + 1) % nv] - v[k]) / L[k] * take)
+                after.append((int(rid[k]), float(off[k]), take))
                 left -= take
-        elif side == "left" and u0 <= 1e-6:
+        if side in ("left", "both") and u0 <= 1e-6:
+            left = float(rnd.get("width", 4.0))
             k = ids[0]
             while left > 0.3:
                 k = (k - 1) % nv
@@ -466,6 +491,7 @@ def draw(m, ring, run, u0, u1, e, ground, name, row, corner=(False, False)):
                 take = min(L[k], left)
                 b = v[(k + 1) % nv]
                 pts.insert(0, b - (b - v[k]) / L[k] * take)
+                ahead.insert(0, (int(rid[k]), float(off[k] + L[k] - take), take))
                 before += take
                 left -= take
     if len(pts) < 2:
@@ -475,6 +501,12 @@ def draw(m, ring, run, u0, u1, e, ground, name, row, corner=(False, False)):
         return False
     pen = Pen(m, path, ground)
     _front(pen, path, e, name, row, (before, before + (u1 - u0)))
+    if e.get("windows") and bays is not None:              # the small awnings over the windows of the floor above
+        pieces_, s = [], 0.0
+        for r_, a_, t_ in ahead + [(int(run), float(u0), float(u1 - u0))] + after:
+            pieces_.append((s, r_, a_, t_))
+            s += t_
+        _windows(pen, e, pieces_, bays, row)
     DRAWN[str(e["id"])] = DRAWN.get(str(e["id"]), 0) + 1
     n_ = path.normal(path.L / 2)
     AT.append((str(e["id"]), float(path.p[0][0]), float(path.p[0][1]), float(path.p[-1][0]), float(path.p[-1][1]), float(n_[0]), float(n_[1])))
@@ -738,9 +770,9 @@ def _front(pen: Pen, path: Path, e: dict, name: str, row: int, main=None):
     if wn and text:
         for a, b in _spans(wn, lay, S, parts):
             pen.letters(a, b, float(wn.get("z", 7.0)), 0.03, text, float(wn.get("cap", 0.5)), LETTERS[wn.get("letters", "dark")], row, least=0.12)
-    t = e.get("terrace")
-    if isinstance(t, dict) and t.get("kind") == "enclosed":
-        _enclosed(pen, t, S, H, row, _spans(t, lay, S, parts)[0])
+    for t in _list(e.get("terrace")):
+        if isinstance(t, dict) and t.get("kind") == "enclosed":
+            _enclosed(pen, t, S, H, row, _spans(t, lay, S, parts)[0])
 
 
 def _spans(o, lay, S, parts=None):
@@ -857,7 +889,20 @@ def _awning(pen, aw, lay, S, H, zm, text, row, parts=None):
         if b - a < 0.6:
             continue
         pen.box(a, b, zt - 0.02, zt + 0.14, 0.05, 0.2, pen.paint("iron" if aw.get("box_wash") is None else aw["box_wash"]))   # the roller's box
-        if stripes:
+        if aw.get("roof"):                                 # a deep shelter: a dark roof on a frame, the canvas only its outer edge
+            R = pen.paint(aw["roof"])
+            canvas = min(float(aw.get("canvas", 1.0)), reach - 0.3)
+            dr = reach - canvas
+            zr = zt - 0.05 * dr
+            pen.sheet(a, b, [(0.15, zt), (dr, zr)], R, uv1=timed)
+            pen.sheet(a, b, [(dr, zr), (reach, zo)], W, uv1=timed)
+            F_ = pen.paint(aw.get("frame", aw["roof"]))                                                    # the frame stays when the roof is drawn in
+            pen.box(a, b, zr - 0.12, zr + 0.03, dr - 0.06, dr + 0.06, F_, bottom=True)                      # its front beam
+            n_ = max(2, int(round((b - a) / 1.5)))
+            for q in range(n_ + 1):                                                                       # its rafters, wall to beam
+                sq = min(max(a + (b - a) * q / n_, a + 0.03), b - 0.03)
+                pen.sheet(sq - 0.03, sq + 0.03, [(0.15, zt - 0.1), (dr, zr - 0.1)], F_)
+        elif stripes:
             n = max(2, int(round((b - a) / 0.32)))
             for q in range(n):
                 pen.sheet(a + (b - a) * q / n, a + (b - a) * (q + 1) / n, [(0.15, zt), (reach, zo)], W if q % 2 == 0 else pen.paint(stripes), uv1=timed)
@@ -874,11 +919,43 @@ def _awning(pen, aw, lay, S, H, zm, text, row, parts=None):
                 P = lambda d, z: (*(pen.path.p[k] + pen.path.t[k] * (s - pen.path.S[k]) + pen.path.n[k] * d), pen.z + z)
                 pen.quad(P(0.15, zt), P(reach, zo), P(reach, zo - val * 0.6), P(0.15, zo - val * 0.6 + 0.3), W, t, None, timed)
                 pen.quad(P(0.15, zt), P(reach, zo), P(reach, zo - val * 0.6), P(0.15, zo - val * 0.6 + 0.3), W, -t, None, timed)
-        for s in ([a + 0.3, b - 0.3] if b - a > 1.6 else [(a + b) / 2]):     # the arms under it
+        for s in ([] if aw.get("roof") else [a + 0.3, b - 0.3] if b - a > 1.6 else [(a + b) / 2]):     # the arms under it (a roof's frame has none)
             pen.sheet(s - 0.015, s + 0.015, [(0.08, zt - 0.9), (reach - 0.05, zo - 0.03)], pen.paint("iron"), uv1=timed)
-        if text:
-            pen.letters(a, b, zo - val / 2 + (0.03 if scal else 0.0), reach + 0.012, text, min(0.2, val * 0.62),
+        if text:                                           # on the longest straight stretch of it: letters do not turn a corner
+            st = pen.path.stations(a, b)
+            la, lb = max(zip(st[:-1], st[1:]), key=lambda q: q[1] - q[0])
+            pen.letters(la, lb, zo - val / 2 + (0.03 if scal else 0.0), reach + 0.012, text, min(0.2, val * 0.62),
                         LETTERS[aw.get("letters", "pale")], row, uv1=timed, least=0.08)
+
+
+def _windows(pen, e, pieces_, bays, row):
+    """Small awnings over the windows of the floor above the front: one over the middle of each bay the viewer lays out
+    there (export._bays, look.ts), on each wall the front runs along, a sloping canvas with closed cheeks."""
+    timed = (row, TIMED_OUT) if row else (0, 0)
+    for wa in _list(e.get("windows")):
+        W = pen.paint(wa.get("wash", "red"))
+        reach, drop = float(wa.get("reach", 0.6)), float(wa.get("drop", 0.45))
+        zt, half = float(wa.get("z", GROUND_FLOOR + 2.55)), float(wa.get("width", 1.2)) / 2
+        val = float(wa.get("valance_depth", 0.12))
+        done = set()
+        for s0, r_, a_, t_ in pieces_:
+            nb, w = bays(r_)
+            for j in range(nb):
+                uc = 0.55 + (j + 0.5) * w                     # look.ts: the bays' margin is 0.55 m
+                if not (a_ + half - 0.05 <= uc <= a_ + t_ - half + 0.05) or (r_, j) in done:
+                    continue
+                done.add((r_, j))
+                s = s0 + uc - a_
+                lo, hi = max(s - half, 0.02), min(s + half, pen.path.L - 0.02)
+                pen.box(lo - 0.03, hi + 0.03, zt - 0.02, zt + 0.08, 0.02, 0.12, pen.paint("iron"))     # its box on the wall
+                pen.sheet(lo, hi, [(0.06, zt), (reach, zt - drop)], W, uv1=timed)
+                pen.curtain(lo, hi, reach, lambda s_: zt - drop, lambda s_: zt - drop - val, W, step=0.5, uv1=timed)
+                for sc in (lo, hi):                           # its cheeks
+                    k = pen.path.seg(min(max(sc, lo + 1e-3), hi - 1e-3))
+                    t = np.array([*pen.path.t[k], 0.0])
+                    P = lambda d, z: (*(pen.path.p[k] + pen.path.t[k] * (sc - pen.path.S[k]) + pen.path.n[k] * d), pen.z + z)
+                    for o_ in (t, -t):
+                        pen.quad(P(0.06, zt), P(reach, zt - drop), P(reach, zt - drop - val), P(0.06, zt - drop - val), W, o_, None, timed)
 
 
 def _sign(pen, sg, S, H):
@@ -969,7 +1046,7 @@ def run() -> dict:
         if not inside and str(e["id"]) not in drawn:
             continue                                      # another area's front
         here.append(str(e["id"]))
-        if not e.get("shop") and not e.get("wall"):
+        if not e.get("shop") and not e.get("wall") and not e.get("with"):
             untied.append(str(e["id"]))
         elif not e.get("shop"):
             if str(e["id"]) not in drawn:

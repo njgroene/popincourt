@@ -31,6 +31,10 @@ class Designer:
         self.neighbours = {}
 
     def finish(self, o, plan):
+        if plan == "hand":                                   # a terrace laid out by hand: its entry says what stands on it
+            style = o["hand"]["chairs"] if o["hand"]["chairs"] in STYLES else "cane"
+            o.update(plan="hand", style=style, shade=o.get("hand_shade", []))
+            return
         a, b = o["h"]
         c = Point(o["c"])
         i = self.places.nearest(c)
@@ -63,10 +67,144 @@ class Designer:
         o.update(plan=plan, style=style, shade=shade)
 
 
+def _hand_paint(wash, fallback):
+    """A wash of the hand file (shopfronts.WASH), as a front drawn by hand paints it (look.ts: HAND)."""
+    from .shopfronts import PAINT, WASH
+    return (6, WASH.index(wash if wash in WASH else fallback), 0, PAINT)
+
+
+def draw_hand(m, o, z, timed, sit=None):
+    """A terrace laid out by hand (streetlife._hand_piece; config/shopfronts.yaml): woven bistro chairs side by side,
+    their backs to the wall, in the washes the entry names, the two liveries alternating chair by chair, each with white
+    bands across its back; small round tables with pale tops on dark pedestals; square parasols on dark masts; windscreens
+    of clear glass in thin dark frames, drawn as their frames and a few glints, so that what stands behind shows; planter
+    boxes with tall shrubs, a clipped round shrub in a tub. The tables, chairs and parasols are out while the place is
+    open; the screens and the planted boxes stay."""
+    from .export import _rect, add_prism, add_slab
+    from .shopfronts import GLAZE, GLASS
+    from .streetlife import _plate
+
+    hd = o["hand"]
+    liv = [w for w in hd.get("livery") or [] if w] or ["red"]
+    seats = [_hand_paint(w, "red") for w in liv]
+    white = _hand_paint("white", "white")
+    frame = _hand_paint(hd.get("frame") or "caramel", "caramel")
+    top = _hand_paint(hd.get("top") or "white", "white")
+    ped = _hand_paint(hd.get("pedestal") or "black", "black")
+    box_w = _hand_paint(hd.get("planter") or "black", "black")
+    leaf = (6, o["h"][0], o["h"][1], 145)
+    glint = (6, GLASS["frosted"], 0, GLAZE)
+
+    def slab(c, u, v, w, d, off, lo, hi, col):
+        add_slab(m, _rect(c, u, v, w, d, off), z + lo, z + hi, col, bottom=lo > .1)
+
+    def post(c, radius, lo, hi, col, sides=4, taper=1.0):
+        add_prism(m, c[0], c[1], radius, z + lo, z + hi, sides, col, taper=taper)
+
+    # what stays: the windscreens, the planted boxes
+    sh = float(hd.get("screen_height", 1.6))
+    for a, b in o.get("screens", []):
+        a, b = np.asarray(a, float), np.asarray(b, float)
+        L = float(np.hypot(*(b - a)))
+        if L < 0.3:
+            continue
+        t = (b - a) / L
+        n = np.array([-t[1], t[0]])
+        k = max(1, int(np.ceil(L / 1.25)))
+        for q in range(k + 1):                                            # the posts
+            slab(a + t * (L * q / k), t, n, .045, .045, (0, 0), 0, sh, ped)
+        for lo, hi in ((0.06, 0.12), (sh - 0.05, sh)):                    # the rails
+            slab(a + t * L / 2, t, n, L, .04, (0, 0), lo, hi, ped)
+        for q in range(k):                                                # glints across each pane
+            x0 = L * q / k
+            w = L / k
+            for f, wd in ((0.18, 0.07), (0.34, 0.035)):
+                s0 = x0 + w * f
+                _plate(m, a, t, [(s0, 0.35), (s0 + wd, 0.35), (s0 + wd + 0.45 * w, sh - 0.3), (s0 + 0.45 * w, sh - 0.3)], -.006, .006, z, glint)
+    for c, u, kind in o.get("pots", []):
+        c, u = np.asarray(c, float), np.asarray(u, float)
+        v = np.array([-u[1], u[0]])
+        if kind == "planter":
+            slab(c, u, v, 1.2, .5, (0, 0), 0, .58, box_w)
+            slab(c, u, v, 1.24, .54, (0, 0), .58, .63, box_w)
+            for s, hh in ((-.36, 1.75), (0.0, 2.05), (.36, 1.85)):          # tall leafy shrubs, three to a box, each a few loose tufts
+                q = c + u * s
+                post(q, .14, .6, .95, leaf, 5, 1.6)
+                post(q + v * .04, .26, .95, hh - .45, leaf, 7, .95)
+                post(q - v * .03 + u * .03, .22, hh - .5, hh, leaf, 6, .35)
+        else:                                                             # a clipped round shrub in a square tub
+            slab(c, u, v, .55, .55, (0, 0), 0, .5, box_w)
+            slab(c, u, v, .6, .6, (0, 0), .5, .55, box_w)
+            post(c, .04, .55, .75, frame, 4)
+            post(c, .2, .62, .76, leaf, 10, 1.75)
+            post(c, .35, .76, 1.0, leaf, 10, 1.14)
+            post(c, .4, 1.0, 1.2, leaf, 10, .78)
+            post(c, .31, 1.2, 1.34, leaf, 10, .45)
+
+    since = len(m.uv1)
+    high = o["style"] == "high"
+    h, tt = (.73, 1.04) if high else (.45, .74)
+    cover = float(hd.get("cover") or 0.0)
+    for i, (c, u) in enumerate(o["units"]):
+        c, u = np.asarray(c, float), np.asarray(u, float)
+        v = np.array([-u[1], u[0]])                                       # out to the street: the way the chairs face
+        tc = c + .1 * v
+        post(tc, .18, -.03, .045, ped, 5, .65)                            # the table: its foot, its stem, its round top
+        post(tc, .043, .04, tt - .04, ped, 4)
+        post(tc, .29, tt - .045, tt, top, 10)
+        for j, sign in enumerate((-1, 1)):
+            P, F = c + sign * .5 * u - .12 * v, v
+            S = np.array([-F[1], F[0]])
+            if sit:
+                sit(P, F, z + h, timed[0] if timed else 0, bool(o.get("offs") and o["offs"][i] < cover), sign)
+            seat = seats[(i * 2 + j + o["depths"][i]) % len(seats)]
+            cbox = lambda f, s_, lf, ls, lo, hi, col: add_slab(m, _rect(P, F, S, lf, ls, (f, s_)), z + lo, z + hi, col, bottom=lo > .1)
+            cbox(0, 0, .4, .41, h - .06, h, seat)                         # the woven seat, white at its front edge
+            cbox(.17, 0, .06, .412, h - .055, h + .004, white)
+            for df in (-.16, .16):
+                for ds in (-.16, .16):
+                    add_prism(m, *(P + df * F + ds * S), .022, z - .03, z + h - .05, 3, frame, taper=1)
+            if high:
+                cbox(0, 0, .36, .34, .25, .28, frame)
+                continue
+            _plate(m, P - .19 * F, S, [(-.205, h), (.205, h), (.205, .79), (.14, .89), (0, .92), (-.14, .89), (-.205, .79)], -.02, .02, z, seat)
+            for lo, hi in ((.56, .6), (.69, .73)):                        # white bands across the woven back
+                cbox(-.19, 0, .05, .412, lo, hi, white)
+            cbox(-.19, 0, .05, .415, .86, .9, frame)                      # the bent cane of its top rail
+    for i in o.get("shade", []):                                          # square parasols on dark masts
+        pa = hd.get("parasol") or {}
+        c, u = np.asarray(o["units"][i][0], float), np.asarray(o["units"][i][1], float)
+        v = np.array([-u[1], u[0]])
+        tc = c + .1 * v
+        r = float(pa.get("size", 3.0)) / 2
+        cloth = _hand_paint(pa.get("wash", "red"), "red")
+        post(tc, .035, tt, 2.75, ped, 4)
+        zr, za = z + 2.42, z + 2.82
+        corners = [tc + r * (sx * u + sy * v) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        apex = np.array([tc[0], tc[1], za])
+        for q in range(4):                                                # the canopy: four flat sides up to the mast
+            p0, p1 = corners[q], corners[(q + 1) % 4]
+            P3 = np.array([[p0[0], p0[1], zr], [p1[0], p1[1], zr], apex])
+            nrm = np.cross(P3[1] - P3[0], P3[2] - P3[0])
+            nrm = nrm / np.linalg.norm(nrm)
+            if nrm[2] < 0:
+                P3, nrm = P3[[1, 0, 2]], -nrm
+            m.add(P3, tuple(nrm), cloth, np.zeros((3, 2)), (0, 0), [0, 1, 2])
+            m.add(P3[[1, 0, 2]], tuple(-nrm), cloth, np.zeros((3, 2)), (0, 0), [0, 1, 2])
+        add_slab(m, _rect(tc, u, v, 2 * r, 2 * r, (0, 0)), zr - .2, zr, cloth, bottom=True)   # its valance all round
+        for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):             # the ribs under it
+            q = tc + r * .95 * (sx * u + sy * v)
+            _plate(m, tc, (q - tc) / np.linalg.norm(q - tc), [(0, 1.95), (r * 1.34, 2.2), (r * 1.34, 2.24), (0, 2.0)], -.012, .012, z, ped)
+    if timed:
+        m.stamp(since, timed)
+
+
 def draw(m, o, z, timed, sit=None):
     from .export import _rect, add_prism, add_slab
     from .streetlife import _plate
 
+    if o.get("plan") == "hand":
+        return draw_hand(m, o, z, timed, sit)
     a, b = o["h"]
     plan, style = o["plan"], o["style"]
     seat, frame, top, cloth = STYLES[style]
