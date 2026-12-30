@@ -27,7 +27,7 @@
 #              trim: the frames round the lights of a mosaic case; pier_wash: the piers (stone between metal frames)
 #   washes     honey oak mahogany walnut black bottle oxblood rose cream crimson raspberry wine plum aubergine maroon
 #              taupe grey-beige white gilt navy iron grey-green green red ochre pale-yellow jade caramel salmon slate
-#              red-marble maroon-brown pale-green dark-red blossom blue pale-grey brown anthracite sand
+#              red-marble maroon-brown pale-green dark-red blossom blue pale-grey brown anthracite sand lime
 #   lights     left to right: window | door (a glazed pair, or one leaf if narrow) | panel (a plain bordered panel) |
 #              pier | wall (no case there: the house's wall between two cases); any of them as {kind: .., width: m,
 #              and any of the words below for that one alone}
@@ -43,7 +43,8 @@
 #   name_on    fascia | valance | blinds | board | wall | none: where the shop's name is lettered
 #   awning     a canvas blind on arms, or a list of them: {wash, valance: straight | scalloped, valance_wash, edge
 #              (a line along the valance's foot), stripes (the second wash), reach, fall (share of the reach),
-#              valance_depth, z, cheeks: true, letters, name: true, on: front | round | all, span: [a, b], per: light}
+#              valance_depth, z, box_wash (the roller's box; default iron), cheeks: true, letters, name: true, on:
+#              front | round | all, span: [a, b], per: light}
 #   marquise   a fixed canopy of iron and glass over the whole front: {reach, z, roof: flat | scallops | pitched,
 #              rise, glass (a pitched roof's), crest: scrolls | spikes | none, crest_height, festoon: true (a row of
 #              bulbs under its edge), wash}
@@ -60,9 +61,11 @@
 #              bay}: a glazed terrace closed on the pavement, which the walker goes round
 #
 # Not here: Ma Bourgogne (19 place des Vosges): its front is under the arcade of the place des Vosges, which has a
-# hand model (config/landmarks): its front goes into that model, not into this list. The places with no usable
-# photograph (Café Charbon, Benoit, Chez l'Ami Louis, Chez Jeannette, Le Progrès, Chez Janou, Bistrot Paul Bert) are
-# left to the rule until someone has seen them.
+# hand model (config/landmarks): its front goes into that model, not into this list; so do the other cafés and shops
+# under those arcades. Le Carillon (18 rue Alibert, 10e) stays on the rule by choice. Left to the rule until someone
+# has seen them: Café Charbon (the photographs show only its mural wall and terrace), Le Progrès (under scaffolding in
+# 2025), Chez Janou (no picture of the front), Bistrot Paul Bert (a night view only), Izraël (its inside only), and
+# the old bakery of 45 rue Popincourt (boarded up in 2026). The "Not here" lines of each section below name the rest.
 
 fronts:
 
@@ -446,18 +449,25 @@ fronts:
     bays: 3
     round: {width: 4.0}
     over_door: true
-    case: painted
+    case: varnished
     wash: walnut
-    lights: [window, window, door, window, window]
+    lights: [window, window, panel, window, door, window]
+    panes: tall
     dado: panelled
+    panel: {wash: walnut, border: brown}
     fascia: none
     name_on: valance
-    awning: {wash: brown, valance: straight, valance_wash: black, valance_depth: 0.4, reach: 2.2, letters: pale}
+    awning: {wash: red-marble, valance: straight, valance_wash: black, valance_depth: 0.32, reach: 2.4, fall: 0.42, letters: pale}
     terrace: {kind: open, chairs: cane}
-    # Seen: Commons "Restaurant les Philosophes - rue vieille du Temple - Paris.jpg" (2016, at night): a cut corner; a
-    # painted case dark brown to black with a panelled dado and large panes, the door on the cut corner; one awning
-    # round the corner in warm brown cloth (drawn `brown`: maroon-brown read as black) with a black straight valance
-    # lettered in white; two rows of cream and brown rattan chairs. The heaters are not drawn.
+    # Seen: three photographs. Commons "Restaurant "Les philosophes", Rue Vieille-du-Temple (37189062866).jpg" (2017,
+    # daylight, black and white): the long front on rue du Trésor, a varnished case of dark wood, a run of tall narrow
+    # lights in pairs over a panelled riser, a plain panel between two of them, the door with a transom near the
+    # corner; one long sloping awning with a dark straight valance lettered in white. Two street photographs already on
+    # disk (Panoramax db87d326... and d4719e55..., July 2025, daylight, coarse): the awning's cloth is a muted brick red,
+    # not brown or black, and it runs round the corner, with the trees of rue du Trésor beside it. Commons "Restaurant
+    # les Philosophes - rue vieille du Temple - Paris.jpg" (2016, night): the same warm red cloth over a black valance
+    # with the name in white; two rows of cream and brown rattan chairs. The heaters, the menu board in its frame and
+    # the white lamps hanging inside are not drawn.
 
   - id: temps_des_cerises
     name: "Le Temps des Cerises"
@@ -1027,3 +1037,318 @@ fronts:
     # fascia with very large navy capitals (the name lettered is today's), a pair of navy-painted doors with a transom,
     # small picture panels in mosaic either side (plain cream panels), base panels of pink and green lozenge tiles (a
     # plain salmon riser).
+
+  # ---------------------------------------------------------------- the second sweep (all four arrondissements)
+  # Places a first sweep left for want of a photograph, and others it did not think of: the cafés of the place de la
+  # Bastille, the counters and delicatessens of rue des Rosiers, an ice-cream maker of the Île Saint-Louis, the listed
+  # bakery fronts of the 11th, the canal's shops, the bouillon facing the Gare de l'Est. Where Commons had nothing
+  # recent, an open street photograph was looked at (Panoramax, named on the `Seen:` line, kept out of the model).
+
+  - id: cafe_francais
+    name: "Café Français"
+    address: "3 place de la Bastille, between rue Saint-Antoine and boulevard Henri-IV (4e)"
+    shop: node/541201919
+    at: [2.368004, 48.8530786]
+    bays: 6
+    round: {width: 8.0}
+    over_door: true   # the café runs the whole ground floor round the corner; the house's door is the carved portal beyond it
+    case: metal
+    wash: black
+    lights: [window, window, door, window, window, window, door, window]
+    panes: tall
+    dado: plain
+    dado_height: 0.5
+    fascia: none
+    name_on: valance
+    awning: {wash: red, valance: straight, reach: 2.8, letters: pale}
+    terrace: {kind: open, chairs: cane}
+    # Seen: three street photographs (Panoramax 7cbd5873..., September 2025, from the square; 733f71c2..., April 2025,
+    # and b6ad7fb6..., October 2026, from the side street): a long front of plate glass in thin black frames, tall lights
+    # side by side over a low black riser, round a rounded corner; one long bright red awning over all of it, its
+    # straight valance lettered in white with the name; a terrace of rattan chairs in red and in blue on the square, a
+    # row of planted boxes along the side street. The small red awnings of the first-floor windows and the planters
+    # are not drawn.
+
+  - id: benoit
+    name: "Benoit"
+    address: "20 rue Saint-Martin, corner of rue de la Verrerie (4e)"
+    shop: node/2685572988
+    at: [2.3500541, 48.8584067]
+    bays: 3
+    round: {width: 6.0}
+    over_door: true
+    case: painted
+    wash: bottle
+    lights: [window, window, door, window, window]
+    curtains: lace
+    dado: panelled
+    fascia: none
+    name_on: valance
+    awning: {wash: crimson, valance: straight, reach: 1.6, letters: gilt, on: all}
+    lamps: {kind: globe, at: piers, z: 2.7, out: 0.3}
+    # Seen: Commons "Benoît Saint-Martin.jpg" (2019): a corner house of cream stone; round the corner a painted case of
+    # dark blue-green, a panelled riser, windows with white half-curtains, glazed doors; over each stretch a crimson
+    # awning with a straight valance carrying the name in gold script; white globe lamps on short brackets between the
+    # bays; planters along the pavement (not drawn).
+
+  - id: berthillon
+    name: "Berthillon"
+    address: "29 rue Saint-Louis-en-l'Île (4e)"
+    shop: node/4126621093
+    at: [2.3567917, 48.8516845]
+    bays: 2
+    over_door: true   # the case fills the house's width between its stone piers
+    case: varnished
+    wash: honey
+    lights: [window, panel, door, panel, window]
+    panes: mullion
+    transom: true
+    panel: {wash: honey, border: oak}
+    panel_width: 0.6
+    door_width: 1.1
+    dado: panelled
+    fascia: {wash: honey, deep: 0.45, letters: dark}
+    # Seen: Commons "Berthillon, 29 rue Saint-Louis-en-L'Ile, Paris 11 September 2019.jpg" (2019, square on): a case of
+    # pale varnished oak between two piers of old stone, about 5.5 m: two windows each with a mullion and a rail under
+    # small top lights, a panelled riser, a tall plain panel each side of the glazed door (the carved initial on each is
+    # not drawn); a fascia of the same oak with the name in dark letters. The ice-cream counter of no. 31 next door,
+    # under its awning, is another front.
+
+  - id: as_du_fallafel
+    name: "L'As du Fallafel"
+    address: "34 rue des Rosiers (4e)"
+    shop: node/4413941090
+    at: [2.3590682, 48.857415]
+    bays: 2
+    case: painted
+    wash: green
+    lights: [window, window, door, window]
+    dado: panelled
+    fascia: {wash: black, deep: 0.7, letters: pale}
+    # Seen: Commons "L'As du Fallafel, Paris 30 January 2017.jpg" (2017) and "LAs Du Fallafel, 34 Rue des Rosiers, 75004
+    # Paris 2008.jpg" (2008): a painted case of bright green under a deep black fascia with the name in pale capitals;
+    # big windows over panelled risers, the door to the right; the queue on the pavement. The menus, notices and
+    # pictures stuck on the glass, the emblem on the fascia and the neon signs are not drawn.
+
+  - id: sacha_finkelsztajn
+    name: "Sacha Finkelsztajn"
+    address: "27 rue des Rosiers (4e)"
+    shop: node/3738168386
+    at: [2.3584602, 48.8576096]
+    bays: 2
+    case: painted
+    wash: ochre
+    lights: [panel, window, door, window, panel]
+    panel: {wash: ochre, border: white}
+    panel_width: 0.45
+    door_width: 1.0
+    transom: true
+    dado: louvred
+    fascia: {wash: ochre, deep: 0.6, letters: dark, cornice: ochre}
+    # Seen: Commons "Paris-Sacha Finkelsztajn-102-Rue des Rosiers 27-2017-gje.jpg" (2017, square on) and "Paris 75004
+    # Rue des Rosiers no 027 Sacha Finkelsztajn 01a.jpg" (2013): the whole case painted a strong yellow, its mouldings
+    # picked out in white; a deep fascia under a cornice with the name in dark capitals; a narrow lettered panel at each
+    # end (plain panels), a window either side of the glazed door, a small grille over the door, louvred vents in the
+    # riser. What is written on the panels and the glass is not drawn.
+
+  - id: la_belle_hortense
+    name: "La Belle Hortense"
+    address: "31 rue Vieille-du-Temple (4e)"
+    shop: node/4360647189
+    at: [2.3574373, 48.8575029]
+    bays: 2
+    case: painted
+    wash: blue
+    lights: [window, door, window]
+    transom: true
+    dado: panelled
+    fascia: {wash: blue, deep: 0.55, letters: pale}
+    # Seen: a street photograph already on disk (Panoramax db87d326..., July 2025, coarse: layout and colour only): a
+    # painted case of deep blue, a fascia of the same with the name and a second line in pale capitals, big windows
+    # with a rail near the top, the door between them; books and frames behind the glass.
+
+  - id: chez_l_ami_louis
+    name: "Chez l'Ami Louis"
+    address: "32 rue du Vertbois (3e)"
+    shop: node/5002835638
+    at: [2.3581834, 48.8670358]
+    bays: 2
+    over_door: true
+    case: painted
+    wash: walnut
+    lights: [{kind: window, width: 1.0}, {kind: door, width: 0.9}, window, {kind: door, width: 0.9}, window]
+    transom: true
+    dado: panelled
+    fascia: {wash: walnut, deep: 0.85, letters: gilt}
+    sign: {kind: board, wash: white, at: right, z: 5.6, size: [0.55, 0.9]}
+    # Seen: two street photographs (Panoramax ef4523fe..., July 2024, in sun, and 85b5ba4d..., July 2025, overcast): a
+    # low old case of very dark brown wood, two doors and three windows, the upper lights in small leaded lozenges
+    # (drawn as a rail of small lights), red-and-white check half-curtains (not drawn: no such curtain in the
+    # vocabulary); a deep fascia leaning out over the front under a little hood, the name in gold capitals; a white
+    # sign board on a bracket at the first floor. The words painted on the glass and on the board are not drawn.
+
+  - id: boulangerie_beaumarchais
+    name: "Boulangerie-pâtisserie Beaumarchais"
+    address: "28 boulevard Beaumarchais, corner of rue du Pasteur-Wagner (11e)"
+    shop: node/6652809540
+    at: [2.3687555, 48.8559624]
+    bays: 3
+    round: {width: 6.0}
+    case: painted
+    wash: jade
+    lights: [panel, window, door, window, panel, panel, window]
+    panel: {wash: cream, border: jade}
+    panel_width: 0.5
+    dado: plain
+    dado_wash: maroon
+    fascia: {wash: cream, deep: 0.55, letters: dark}
+    awning: {wash: pale-grey, valance: straight, reach: 1.5, z: 2.9}
+    # Seen: Commons "Bakery, Rue du Pasteur-Wagner, Paris, 2016.jpg" (2016, square on), "Boulangerie-pâtisserie
+    # Beaumarchais door, Paris 5 September 2010.jpg" and "Paris - Boulevard Beaumarchais 28.JPG" (2015). PA00086525,
+    # inscrit 1984. A corner case of teal-painted wood; between its windows tall panels of painted tiles, cream with
+    # flowers (plain cream panels in a teal border); a riser of tiles in dark red and green (drawn plain dark red); a
+    # cream tiled fascia with the name in brown capitals; pale grey awnings. The flowers of the tiles are not drawn.
+
+  - id: boulangerie_roquette
+    name: "Boulangerie, 153 rue de la Roquette"
+    address: "153 rue de la Roquette, corner of 41 rue de la Folie-Regnault (11e)"
+    shop: node/3621414117
+    at: [2.3865872, 48.8595546]
+    bays: 3
+    round: {width: 5.0}
+    case: painted
+    wash: bottle
+    lights: [panel, window, door, window, panel, window, panel]
+    panel: {wash: cream, border: gilt}
+    panel_width: 0.5
+    dado: marble
+    dado_wash: bottle
+    fascia: {wash: black, deep: 0.6, letters: gilt}
+    # Seen: Commons "Boulangerie Roquette1.jpg" and "Boulangerie Roquette3.jpg" (2011), and a street photograph
+    # (Panoramax ff1e45e1..., May 2024): PA00086527, inscrit 1984. A corner case of bottle-green wood on a riser of
+    # green veined marble; a black fascia with gold capitals running round; tall narrow painted-glass panels on the
+    # piers, cream with a landscape in an oval (plain cream panels in a gilt border); large windows, the door near the
+    # corner. Unchanged in 2024.
+
+  - id: chez_jeannette
+    name: "Chez Jeannette"
+    address: "47 rue du Faubourg-Saint-Denis, corner of rue d'Enghien (10e)"
+    shop: node/1272453911
+    at: [2.3535012, 48.8716803]
+    bays: 3
+    round: {width: 6.0}
+    over_door: true
+    case: metal
+    wash: cream
+    pier_wash: grey-beige
+    pier: 0.45
+    lights: [window, door, window, window, door]
+    dado: plain
+    dado_height: 0.5
+    fascia: {wash: red, deep: 1.0}
+    name_on: valance
+    awning:
+      - {wash: cream, valance: scalloped, valance_depth: 0.28, reach: 0.35, fall: 0.1, on: all, letters: red, name: true, z: 2.85, box_wash: red}
+      - {wash: red, valance: scalloped, valance_wash: cream, reach: 2.0, on: round, z: 2.8}
+    sign: {kind: board, wash: cream, at: left, z: 5.2, size: [0.45, 1.3]}
+    terrace: {kind: open, chairs: cane}
+    # Seen: a street photograph (Panoramax 82c0f865..., August 2025): a cut corner of a plain old house; along both
+    # streets a deep fascia of faded red cloth, and under it a cream scalloped valance carrying the name in red script;
+    # stone piers between large panes in pale frames; on the faubourg a red awning with a cream scalloped valance over
+    # the terrace of rattan chairs; an upright sign lettered with the name on a bracket at the first floor. The painted
+    # board on the corner pier is not drawn.
+
+  - id: bouillon_chartier_gare_de_l_est
+    name: "Bouillon Chartier Gare de l'Est"
+    address: "5 rue du 8-Mai-1945, facing the Gare de l'Est (10e)"
+    shop: node/251851391
+    at: [2.3587708, 48.8759117]
+    bays: 4
+    over_door: true
+    case: varnished
+    wash: mahogany
+    lights: [door, window, door, window, door, window, door]
+    door_width: 1.3
+    dado: panelled
+    fascia: none
+    name_on: valance
+    awning: {wash: red, valance: straight, valance_depth: 0.75, reach: 1.3, fall: 0.55, letters: pale}
+    lamps: {kind: globe, at: fascia, z: 3.05, out: 0.6}
+    # Seen: Commons "Bouillon Chartier Gare de l'Est, Paris.jpg" (2023) and a street photograph (Panoramax 97889f1e...,
+    # July 2025): a long varnished case of dark red-brown wood, tall glazed doors between narrow windows over panelled
+    # risers; over the whole front a deep red canopy leaning out, its face lettered with the name in large cream
+    # capitals; white globe lamps hanging under it. The menu boards and the festive garlands are not drawn.
+
+  - id: du_pain_et_des_idees
+    name: "Du Pain et des Idées"
+    address: "34 rue Yves-Toudic, corner of rue de Marseille (10e)"
+    shop: node/324294628
+    at: [2.3629042, 48.8712472]
+    bays: 2
+    round: {width: 5.0}
+    case: painted
+    wash: pale-grey
+    lights: [panel, window, door, window, panel]
+    panel: {wash: black, border: gilt}
+    panel_width: 0.55
+    dado: panelled
+    fascia: {wash: walnut, deep: 0.55, letters: gilt}
+    awning: {wash: black, valance: straight, reach: 1.6, z: 2.85}
+    # Seen: Commons "Du Pain et des Idées, 34 rue Yves Toudic, 75010 Paris, September 2017.jpg" (2017, black and white:
+    # the corner, painted-glass panels at the piers, the fascia and the awnings) and a street photograph (Panoramax
+    # da629679..., July 2025, for the colours): a case painted a pale blue-grey, a dark fascia with the name in gold, a
+    # black awning, wide windows; wooden benches on the pavement (not drawn). The painted pictures of the panels are not
+    # drawn: plain dark panels in a gilt border.
+
+  - id: antoine_et_lili_rose
+    name: "Antoine & Lili (the pink shop)"
+    address: "95 quai de Valmy (10e)"
+    shop: node/6122404845
+    at: [2.3628016, 48.8739211]
+    bays: 4
+    round: {width: 5.0}
+    case: painted
+    wash: blossom
+    lights: [window, window, door, window, panel, window]
+    panes: tall
+    transom: true
+    panel: {wash: blossom, border: blossom}
+    dado: panelled
+    fascia: {wash: blossom, deep: 0.55, letters: dark}
+    # Seen: three street photographs (Panoramax eac5631f..., 3055659e... and dcbbbadd..., October 2026): a long case
+    # painted pink running round the corner, tall lights side by side with small top lights braced with a cross (drawn
+    # as a rail of small lights), a panelled riser, the name in dark capitals on the pink fascia. Beside it the house's
+    # dark green coach door, then the green and the yellow shops of the same name.
+
+  - id: antoine_et_lili_lime
+    name: "Antoine & Lili (the green shop)"
+    address: "95 quai de Valmy (10e)"
+    shop: node/3728225651
+    at: [2.3627849, 48.8740138]
+    bays: 2
+    case: painted
+    wash: lime
+    lights: [window, door, window]
+    transom: true
+    dado: panelled
+    fascia: {wash: lime, deep: 0.5, letters: dark}
+    # Seen: the same street photographs (Panoramax 3055659e..., October 2026) and Commons "Antoine et Lili, 95 Quai de
+    # Valmy, 75010 Paris, 2016.jpg" (2016): a case painted a bright lime green, a glazed door with a crossed top light, a
+    # wide window, a panelled riser, the name in dark letters on the fascia.
+
+  - id: antoine_et_lili_yellow
+    name: "Antoine & Lili (the yellow shop)"
+    address: "97 quai de Valmy (10e)"
+    shop: node/6122404846
+    at: [2.3627318, 48.8741317]
+    bays: 2
+    case: painted
+    wash: ochre
+    lights: [panel, window, window, window]
+    panel: {wash: ochre, border: ochre}
+    panel_width: 0.8
+    dado: panelled
+    fascia: {wash: ochre, deep: 0.5}
+    # Seen: the same street photographs (Panoramax 3055659e..., October 2026) and Commons "Antoine et Lili, 95 Quai de
+    # Valmy, 75010 Paris, 2016.jpg" (2016): a case painted a strong yellow, a tall plain panel at the left, three tall
+    # windows with shaped heads behind folding lattice gates (the gates, and the shaped heads, are not drawn).

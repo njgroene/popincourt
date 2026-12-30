@@ -54,6 +54,19 @@ it must bring to the person (the download plan, the decision gates, hand models,
    hand files. Sites are assigned by the centre of their model, with the market register’s point for
    long pitches. Only hand models are included beyond the walking boundary, under the nearest district.
 
+   The [guide to the shops and restaurants](SHOPS.md) is its sibling: every front of `config/shopfronts.yaml`
+   that an arrondissement of the map drew, with the history notes of `config/shopguide.yaml` (keyed by the
+   front's `id`: `about`, `sources`, and `listed`/`merimee`, `view`, `walk` where needed). Run
+   `uv run python -m pipeline.shopguide` from the repository root: it reads where each part set each front
+   (`out/shopfronts_stats.json`), takes the missing pictures from the pavement opposite, square to the front
+   and 8 to 12 m out, and writes `SHOPS.md` and [its page](shops/index.html), whose look it shares with the
+   landmark guide (`pipeline/guide.css`). `--dist <folder>` is the build to take the pictures in (an absolute
+   path, or one relative to `web/`), `--area parts` asks a build holding the arrondissements as separate areas
+   for each front's own, `--retake [id ...]` takes pictures again, `--no-pictures` only writes the pages, and
+   `--contact <png>` writes a sheet of every picture to look over. A front with no note is listed with its name,
+   address and kind, and the run names it. How the fronts are drawn is said once at the top of the page; the
+   notes are about the places, from sources named under each.
+
    `config/active_area` names the default for both the pipeline and the viewer: it is the map, `paris`
    (so far the 3rd, 10th and 11th), which is what a plain `npm run build` holds and `npm run deploy`
    publishes, and no other. The map is not built: it is put together from its parts, the arrondissements,
@@ -651,7 +664,7 @@ route in the built viewer and prints the height the walker stood at on each leg.
   matched to a row of the shops is tied to its wall instead (`wall: true`): it stands on the wall nearest its `at`
   (the City's address plaque), as a place with no name and no hours, its glass never lit. The export
   then leaves the ground floor of those bays bare in the shader (`HAND_CODE` 253) and draws the front as plain
-  shapes in front of the wall, in forty named washes (`HAND` in `web/src/look.ts`): an ink line where two
+  shapes in front of the wall, in forty-one named washes (`HAND` in `web/src/look.ts`): an ink line where two
   meet, the glass lit while the place is open. It runs on round a street corner for `round` metres. The
   name is the shops step's, lettered where the entry says, as on every shop. The neighbours, the upper
   floors, the house's door and the doors by hand are untouched; an open terrace keeps the City's register's

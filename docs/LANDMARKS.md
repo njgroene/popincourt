@@ -4,6 +4,8 @@ These 231 views show the map’s hand-built landmarks, fitted buildings and monu
 
 Use Find in your browser, search GitHub with `path:docs/LANDMARKS.md`, or open the [searchable catalogue](landmarks/index.html) locally to filter by name, kind and arrondissement. Coordinates mark the model. The links start on nearby pavement where possible. Border models outside the walkable outline appear under the nearest arrondissement.
 
+The cafés, restaurants and old shopfronts whose fronts are drawn by hand have a guide of their own: [Shops and restaurants of Paris](SHOPS.md).
+
 ## A to Z
 
 **A** · [Archives nationales - Hôtel de Soubise](#site-archives_nationales) · [Atelier Brancusi](#site-atelier_brancusi)
