@@ -24,6 +24,13 @@ from pathlib import Path
 COUNTS = ("storeys", "fronts", "shops", "signs", "blinds", "plaques", "foot", "roof")
 
 
+def _keep(f: Path, text: str) -> None:
+    """Write a file only when what it holds changed: the steps made from it (rebuild.py) then stand, and a map's
+    path check is not run again for a change that did not reach its collision."""
+    if not f.exists() or f.read_text() != text:
+        f.write_text(text)
+
+
 def add(into: dict, more: dict) -> dict:
     """Counts added up, key by key."""
     for k, v in more.items():
@@ -100,10 +107,10 @@ def write(out: Path, interim: Path, sides: list[dict], top: dict) -> dict:
         "cells": entries,
     }
     (out / "life").mkdir(parents=True, exist_ok=True)
-    (out / "life" / "seats.json").write_text(json.dumps(seats, separators=(",", ":")))
+    _keep(out / "life" / "seats.json", json.dumps(seats, separators=(",", ":")))
     (out / "cells").mkdir(parents=True, exist_ok=True)
     steep = [t for t in at["steep"] if t[5]]
-    (interim / "shops_placed.json").write_text(json.dumps({
+    _keep(interim / "shops_placed.json", json.dumps({
         **counts["shops"], **top.get("shops", {}), "signs": counts["signs"], "blinds": counts["blinds"], "plaques": counts["plaques"],
         "blind_at": at["blind"], "plaque_at": at["plaque"],
         "fronts_on_local_ground": {**{k: int(v) for k, v in counts["foot"].items()},
@@ -114,7 +121,7 @@ def write(out: Path, interim: Path, sides: list[dict], top: dict) -> dict:
     # hours.json: row i + 1 of `places` is what a front, a sign or a terrace goes by whose cell starts at `rows` and
     # whose mesh carries i + 1 - rows
     if places:
-        (out / "hours.json").write_text(json.dumps({
+        _keep(out / "hours.json", json.dumps({
             "about": "places[i] is row i + 1: [table, 1 if its hours are assumed, kind, x, y, and the way its front faces (0, 0 when no front is drawn), optional trade ID (trades.py, absent = generic)]. "
                      "tables: seven lists of [start, end] in minutes, Monday first; an end over 1440 runs past midnight. A place is numbered inside its "
                      "cell: the row of what a mesh carries is that number plus the cell's `rows` in cells/index.json. The tables of a terrace that "
@@ -123,15 +130,15 @@ def write(out: Path, interim: Path, sides: list[dict], top: dict) -> dict:
             "counts": {"fronts": fronts, **top.get("life_rows", {})}}, separators=(",", ":")))
     else:
         (out / "hours.json").unlink(missing_ok=True)
-    (out / "flyover.json").write_text(json.dumps(top.get("flyover") or []))
+    _keep(out / "flyover.json", json.dumps(top.get("flyover") or []))
     # every light, in decimetres from the origin: street lamps, and one over the mouth of each métro entrance
-    (out / "lamps.json").write_text(json.dumps(lamps, separators=(",", ":")))
+    _keep(out / "lamps.json", json.dumps(lamps, separators=(",", ":")))
     # the ground of every floodlit monument, as rings in metres: the viewer lights what stands on it after dark
-    (out / "lit.json").write_text(json.dumps(lit, separators=(",", ":")))
+    _keep(out / "lit.json", json.dumps(lit, separators=(",", ":")))
     # the parks for the viewer: each outline, its gates and the hours it is open; and one leaf of a gate, which it swings
-    (out / "parks.json").write_text(json.dumps({"leaf": {"file": "parks/leaf.glb", "width": top["gate_leaf"]}, "parks": parks}, separators=(",", ":")))
+    _keep(out / "parks.json", json.dumps({"leaf": {"file": "parks/leaf.glb", "width": top["gate_leaf"]}, "parks": parks}, separators=(",", ":")))
     # collision: building footprints as 2D polygons in local coordinates, plus the walkable boundary
-    (out / "collision.json").write_text(json.dumps({
+    _keep(out / "collision.json", json.dumps({
         "version": 1, "units": "metres", "frame": "x=east, y=north, relative to the origin in cells/index.json",
         "bounds": top["bounds"], "trees": col["trees"], "posts": col["posts"], "metro": col["metro"],
         # [which of `solids`, row in hours.json]: the tables of a terrace, which stand there only while the place is open
@@ -150,5 +157,5 @@ def write(out: Path, interim: Path, sides: list[dict], top: dict) -> dict:
         # `under`, the quay wall and the water's edge under a bridge (to who is on the quay)
         "over": col["over"], "under": col["under"],
         "buildings": col["buildings"]}, separators=(",", ":")))
-    (out / "cells" / "index.json").write_text(json.dumps(index, indent=1))
+    _keep(out / "cells" / "index.json", json.dumps(index, indent=1))
     return index

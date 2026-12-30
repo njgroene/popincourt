@@ -53,7 +53,7 @@ import numpy as np
 import shapely
 from shapely.geometry import Polygon
 
-from . import grid, groundcover, issues, osm
+from . import grid, groundcover, issues, memo, osm
 from .common import CONFIG, INTERIM, ROOT, load_origin
 
 OUT = INTERIM / "bridges.json"
@@ -69,10 +69,9 @@ BEYOND = 0.05     # a bridge with less than this share of itself inside the outl
 def _hand() -> dict:
     """{name or id a hand file gives as `bridge` or under `with`: (the file's name, the bridge it is part of or
     None, whether the file is still a draft)}"""
-    import yaml
     out = {}
     for f in sorted(HAND.glob("*.yaml")) if HAND.exists() else []:
-        d = yaml.safe_load(f.read_text()) or {}
+        d = memo.yaml(f) or {}
         if d.get("bridge") is not None:
             out[str(d["bridge"])] = (f.name, None, bool(d.get("draft")))
             for other in d.get("with") or []:

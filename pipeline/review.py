@@ -13,8 +13,13 @@ decides nothing itself. It runs only where the reference photographs are switche
      kept in config/areas/<area>.review.json, which is meant to be committed: who builds the area next sees
      what was looked at and what was found. Until every period is decided the step is "to look at" in the
      report, and a `refine` stays open until the same period is accepted.
-  3. a decision is about what was on the sheet. When the rules or the cells change the sheet is made again and
-     the gates open again.
+  3. a decision is about the pictures it was given on. Each picture has a stamp of everything that can show in it:
+     the rules (look.ts), the photograph, and what the viewer loads round the camera (every cell within its load
+     radius, mesh and side file, and there the shade picture, the heightfield, the bridges' decks, the doors drawn
+     by hand, the markets; the lettering). A period's decision stands while every one of its pictures has the stamp
+     it had; when one changes, that picture is taken again and the period waits for a decision again. A change of
+     look.ts changes every stamp. The others stand: a gate moved in one garden opens no gate whose pictures are
+     far from it.
 
     AREA=<name> python -m pipeline.review                      make the sheet if it is out of date, say what waits
     AREA=<name> python -m pipeline.review --accept 2           the rule of period 2 fits (--accept all: every period)
@@ -47,12 +52,85 @@ LABEL = {1: "before 1850 (faubourg)", 2: "1851 to 1894 (the Haussmann order)", 3
          5: "1915 to 1939", 6: "1940 to 1974", 7: "1975 to 1999", 8: "since 2000"}
 
 
-def stamp() -> str:
-    """What a decision is about: the rules as written and the cells as exported."""
-    h = hashlib.sha1()
-    for f in (WEB / "src" / "look.ts", OUT / "cells" / "index.json", reference.INDEX):
-        h.update(f.read_bytes() if f.exists() else b"-")
-    return h.hexdigest()[:10]
+def _load_radius() -> float | None:
+    """How far round the camera the viewer loads cells (LOAD_RADIUS in web/src/world.ts); None if it cannot be read,
+    and then every cell counts as seen."""
+    import re
+    m = re.search(r"LOAD_RADIUS\s*=\s*([0-9.]+)", (WEB / "src" / "world.ts").read_text()) if (WEB / "src" / "world.ts").exists() else None
+    return float(m.group(1)) if m else None
+
+
+def _digest(b: bytes | None) -> str | None:
+    return hashlib.sha1(b).hexdigest()[:16] if b is not None else None
+
+
+def stamps(vs: list[dict]) -> dict[str, str]:
+    """{view: the stamp of everything that can show in its picture}. Two equal stamps mean the same picture but for
+    what moves by itself (the street life, the clock)."""
+    import numpy as np
+    from . import compose
+    index = json.loads((OUT / "cells" / "index.json").read_text())
+    if area.PARTS:                                         # a map: its meshes are its parts', and compose has their digests
+        rec = json.loads(compose.RECORD.read_text()) if compose.RECORD.exists() else {}
+        mesh, side = rec.get("digests", {}), rec.get("side_digests", {})
+        cells = {c["name"]: (c["bounds"], mesh.get(c["name"]), side.get(c["name"])) for c in index["cells"]}
+    else:
+        cells = {c["name"]: (c["bounds"], _digest((OUT / "cells" / c["file"]).read_bytes()),
+                             _digest((OUT / "sides" / f"{c['name']}.json").read_bytes()) if (OUT / "sides" / f"{c['name']}.json").exists() else None)
+                 for c in index["cells"]}
+    reach = _load_radius()
+    rules = (WEB / "src" / "look.ts").read_bytes() if (WEB / "src" / "look.ts").exists() else b"-"
+    read = lambda f: json.loads(f.read_text()) if f.exists() else None
+    letters = _digest((OUT / "lettering.json").read_bytes()) if (OUT / "lettering.json").exists() else None
+    doors, markets = read(OUT / "doors.json") or [], (read(OUT / "markets.json") or {}).get("markets", [])
+    g = index["ground"]
+    field = np.frombuffer((OUT / "cells" / g["file"]).read_bytes(), "<i2").reshape(g["ny"], g["nx"]) if (OUT / "cells" / g["file"]).exists() else None
+    shade, pic = read(OUT / "shade.json"), None
+    if shade and (OUT / "shade.png").exists():
+        from PIL import Image
+        pic = np.asarray(Image.open(OUT / "shade.png"))
+    out = {}
+    for v in vs:
+        x, y = v["x"], v["y"]
+        r = reach if reach is not None else 1e9
+        near = lambda px, py, m=0.0: (px - x) ** 2 + (py - y) ** 2 <= (r + m) ** 2
+        seen = sorted((n, a, b_) for n, (bd, a, b_) in cells.items()
+                      if np.hypot(max(bd[0] - x, 0, x - bd[2]), max(bd[1] - y, 0, y - bd[3])) <= r + 1.0)
+        h = hashlib.sha1()
+        for part in (rules, json.dumps({k: v[k] for k in sorted(v)}, sort_keys=True).encode(), json.dumps(seen).encode(), str(reach).encode(),
+                     json.dumps([g, letters]).encode(),
+                     json.dumps([d for d in index.get("decks", []) if any(near(px, py, 1.0) for px, py in d["ring"])]).encode(),
+                     json.dumps([d for d in doors if near(d.get("x", 0.0), d.get("y", 0.0), 1.0)] if all(isinstance(d, dict) for d in doors) else doors).encode(),
+                     json.dumps([[m, _digest((OUT / m["file"]).read_bytes()) if m.get("file") and (OUT / m["file"]).exists() else None]
+                                 for m in markets if near(m["at"][0], m["at"][1], 60.0)]).encode()):
+            h.update(hashlib.sha1(part).digest())
+        if field is not None:                              # the heightfield round the camera
+            i0, i1 = int((x - r - g["x0"]) // g["res"]), int((x + r - g["x0"]) // g["res"]) + 2
+            j0, j1 = int((y - r - g["y0"]) // g["res"]), int((y + r - g["y0"]) // g["res"]) + 2
+            h.update(field[max(j0, 0):max(j1, 0), max(i0, 0):max(i1, 0)].tobytes())
+        if pic is not None:                                # the shade picture round it: the sun's shadows on what is seen
+            c0, c1 = int((x - r - shade["x0"]) // shade["res"]), int((x + r - shade["x0"]) // shade["res"]) + 2
+            r0, r1 = int((shade["y1"] - (y + r)) // shade["res"]), int((shade["y1"] - (y - r)) // shade["res"]) + 2
+            h.update(json.dumps([shade[k] for k in ("x0", "y1", "res", "nx", "ny", "z0", "step")]).encode())
+            h.update(np.ascontiguousarray(pic[max(r0, 0):max(r1, 0), max(c0, 0):max(c1, 0)]).tobytes())
+            h.update(json.dumps([t for t in shade.get("trees", []) if near(t[0] / 10, t[1] / 10, 30.0)]).encode())
+        out[v["name"]] = h.hexdigest()[:20]
+    return out
+
+
+def period_stamps(vs: list[dict], st: dict[str, str]) -> dict[int, str]:
+    """{period: the stamp of its pictures}: what a decision on it is about."""
+    out = {}
+    for p in sorted({v["period"] for v in vs}):
+        out[p] = hashlib.sha1(json.dumps(sorted((v["name"], st[v["name"]]) for v in vs if v["period"] == p)).encode()).hexdigest()[:20]
+    return out
+
+
+def stamp(vs: list[dict] | None = None, st: dict[str, str] | None = None) -> str:
+    """The stamp of the whole sheet: of every picture on it."""
+    vs = views() if vs is None else vs
+    st = stamps(vs) if st is None else st
+    return hashlib.sha1(json.dumps(sorted(st.items())).encode()).hexdigest()[:10]
 
 
 def _vfov(hfov: float, w: int, h: int) -> float:
@@ -87,15 +165,18 @@ def decisions() -> dict:
                                                                          "the review sheet (pipeline/review.py)", "decisions": {}}
 
 
-def _state(period: int, now: str) -> dict | None:
-    """The decision on a period that still holds: made about this very sheet."""
+def _state(period: int, now: dict[int, str]) -> dict | None:
+    """The decision on a period that still holds: made on pictures every one of which is as it was."""
     d = decisions()["decisions"].get(str(period))
-    return d if d and d.get("of") == now else None
+    return d if d and d.get("of") == now.get(period) else None
 
 
-def decide(period: int, verdict: str, note: str = "") -> None:
+def decide(period: int, verdict: str, note: str = "", now: dict[int, str] | None = None) -> None:
+    if now is None:
+        vs = views()
+        now = period_stamps(vs, stamps(vs))
     d = decisions()
-    d["decisions"][str(period)] = {"verdict": verdict, "note": note, "at": time.strftime("%Y-%m-%d"), "of": stamp()}
+    d["decisions"][str(period)] = {"verdict": verdict, "note": note, "at": time.strftime("%Y-%m-%d"), "of": now[period]}
     DECISIONS.write_text(json.dumps(d, indent=1, ensure_ascii=False) + "\n")
 
 
@@ -114,7 +195,7 @@ def _inline(path) -> str:
     return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
-def _page(vs: list[dict], now: str) -> None:
+def _page(vs: list[dict], sheet: str, now: dict[int, str]) -> None:
     out = ["<!doctype html><meta charset='utf-8'><title>Fronts: drawn and photographed</title>",
            "<style>body{font:15px/1.45 system-ui,sans-serif;margin:24px;max-width:1500px;color:#223}h2{margin-top:36px}"
            ".pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 4px}.pair img{width:100%;display:block}"
@@ -124,7 +205,7 @@ def _page(vs: list[dict], now: str) -> None:
            "<p>Left, a street photograph from Panoramax. Right, the viewer from the same place, looking the same way. The photographs are "
            "for looking at only: nothing in them is traced or measured, and neither they nor this page are shipped (the page holds its pictures: it is one file). The dates behind the "
            "periods are IGN's and coarse, and a front is drawn as the type of its period, not as itself: look for whether the street reads "
-           f"right, not for a match window by window. Sheet {now}.</p>"]
+           f"right, not for a match window by window. Sheet {sheet}.</p>"]
     for period in sorted({v["period"] for v in vs}):
         d = _state(period, now)
         out.append(f"<h2>Period {period}: {LABEL[period]}</h2>")
@@ -141,17 +222,23 @@ def _page(vs: list[dict], now: str) -> None:
     SHEET.write_text("\n".join(out))
 
 
-def make(vs: list[dict], now: str) -> str | None:
-    """Take the viewer's pictures and write the page. Returns why not, or None."""
+def make(vs: list[dict], st: dict[str, str], had: dict) -> str | None:
+    """Take again the viewer's pictures whose stamp changed (or that are missing), and keep the stamps. Returns why
+    not, or None."""
     if not shutil.which("node") or not (WEB / "node_modules" / "playwright").exists():
         return "the viewer's tools are not installed (in web/: npm install, npx playwright install chromium)"
     DIR.mkdir(parents=True, exist_ok=True)
-    (DIR / "views.json").write_text(json.dumps(vs))
-    r = subprocess.run(["node", "scripts/review.mjs", str(DIR / "views.json"), str(DIR)], cwd=WEB, env={**os.environ, "AREA": area.NAME},
-                       capture_output=True, text=True, timeout=3600)
-    if r.returncode != 0:
-        return "the viewer could not take its pictures: " + (r.stderr.strip().splitlines() or ["no message"])[-1][:200]
-    STATE.write_text(json.dumps({"of": now, "at": time.strftime("%Y-%m-%dT%H:%M:%S"), "views": len(vs), "periods": sorted({v["period"] for v in vs})}))
+    was = had.get("stamps", {})
+    again = [v for v in vs if was.get(v["name"]) != st[v["name"]] or not (DIR / f"{v['name']}.png").exists()]
+    if again:
+        (DIR / "views.json").write_text(json.dumps(again))
+        r = subprocess.run(["node", "scripts/review.mjs", str(DIR / "views.json"), str(DIR)], cwd=WEB, env={**os.environ, "AREA": area.NAME},
+                           capture_output=True, text=True, timeout=3600)
+        if r.returncode != 0:
+            return "the viewer could not take its pictures: " + (r.stderr.strip().splitlines() or ["no message"])[-1][:200]
+    print(f"review: {len(again)} of {len(vs)} pictures taken again, the others are as they were", flush=True)
+    STATE.write_text(json.dumps({"of": stamp(vs, st), "at": time.strftime("%Y-%m-%dT%H:%M:%S"), "views": len(vs), "taken": len(again),
+                                 "periods": sorted({v["period"] for v in vs}), "stamps": st}))
     return None
 
 
@@ -160,10 +247,12 @@ def run(ask: bool | None = None) -> dict | None:
     if not reference.INDEX.exists():
         print("review: no reference photographs for this area (audits: [reference]): nothing to compare the fronts with")
         return None
-    now, vs = stamp(), views()
+    vs = views()
+    st = stamps(vs)
+    sheet, now = stamp(vs, st), period_stamps(vs, st)
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
-    if state.get("of") != now:
-        why = make(vs, now)
+    if state.get("of") != sheet or state.get("stamps") != st:
+        why = make(vs, st, state)
         if why:
             issues.found("fronts_sheet_not_made", f"the review sheet was not made: {why}", todo="put that right, then: python -m pipeline.review", step="review")
             print("review: " + why)
@@ -176,10 +265,10 @@ def run(ask: bool | None = None) -> dict | None:
             if _state(p, now) is None:
                 a = input(f"  period {p}, {LABEL[p]}: [a]ccepted, [r]efine, enter to leave it open: ").strip().lower()
                 if a in ("a", "accepted"):
-                    decide(p, "accepted")
+                    decide(p, "accepted", now=now)
                 elif a in ("r", "refine"):
-                    decide(p, "refine", input("    what is wrong: ").strip())
-    _page(vs, now)                                         # with the decisions as they now stand
+                    decide(p, "refine", input("    what is wrong: ").strip(), now=now)
+    _page(vs, sheet, now)                                  # with the decisions as they now stand
     waiting = []
     for p in periods:
         d = _state(p, now)
@@ -187,7 +276,7 @@ def run(ask: bool | None = None) -> dict | None:
             old = decisions()["decisions"].get(str(p))
             waiting.append(p)
             issues.found("fronts_await_decision", f"the fronts of period {p} ({LABEL[p]}) wait for a decision"
-                         + (f": the rules or the cells changed since they were {old['verdict']} on {old['at']}" if old else ""),
+                         + (f": a picture it was {old['verdict']} on has changed since {old['at']} (the rules, or what stands round the camera)" if old else ""),
                          todo=f"look at {SHEET}, then: AREA={area.NAME} uv run python -m pipeline.review --accept {p}   or   --refine {p} \"what is wrong\"", step="review")
         elif d["verdict"] == "refine":
             issues.found("fronts_to_refine", f"the fronts of period {p} ({LABEL[p]}) were found wanting on {d['at']}: {d['note'] or 'no note'}",
@@ -203,7 +292,9 @@ if __name__ == "__main__":
         raise SystemExit("name the area in the environment: AREA=<name> uv run python -m pipeline.review ...")
     if args and args[0] in ("--accept", "--refine"):
         state = json.loads(STATE.read_text()) if STATE.exists() else None
-        if not state or state.get("of") != stamp():
+        vs = views()
+        st = stamps(vs)
+        if not state or state.get("of") != stamp(vs, st) or state.get("stamps") != st:
             raise SystemExit("the sheet is out of date or was never made: run python -m pipeline.review first, and look at it")
         which = state["periods"] if args[1] == "all" else [int(args[1])]
         if any(p not in state["periods"] for p in which):
@@ -211,7 +302,7 @@ if __name__ == "__main__":
         if args[0] == "--refine" and len(args) < 3:
             raise SystemExit("say what is wrong: --refine 2 \"the balconies are too low\"")
         for p in which:
-            decide(p, "accepted" if args[0] == "--accept" else "refine", " ".join(args[2:]))
+            decide(p, "accepted" if args[0] == "--accept" else "refine", " ".join(args[2:]), now=period_stamps(vs, st))
         run(ask=False)
     else:
         run()

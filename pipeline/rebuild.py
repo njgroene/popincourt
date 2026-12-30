@@ -15,7 +15,10 @@ otherwise go unnoticed: the old cells would stand, cut to the old shape. Two sta
 A third rule is about time, not place (`refresh`): the later steps are made from the earlier ones' files and
 from the hand files in config/landmarks/ and config/statues.yaml. When one of those is newer than what was made from it, the output
 goes and the step makes it again: a hand file written or edited since the landmarks were stood, landmarks
-or water levels newer than the cells, cells newer than the path check, the mini map or the shadow map.
+or water levels newer than the cells, cells newer than the path check, the mini map or the shadow map. For the
+export that means checking, not making everything: it makes again only the cells whose fingerprint changed
+(export.py, "what each cell is made from"), and writes the files the viewer reads only where they changed, so
+the steps after it run again only when what they read did.
 
 Popincourt keeps its files where they were before areas existed, mixed with other things: there the run
 stops and says what to move, and clears nothing.
@@ -121,8 +124,11 @@ def _made_from(step: str):
     if step == "landmarks":                               # the statues stand among the landmarks, and give way to their models
         return sorted((area.ROOT / "config" / "landmarks").glob("*.yaml")) + [I / "statues.json"], [I / "landmarks.json"]
     if step == "export":
+        # the steps' files, and the hand files the export reads itself. Its index then goes, and the export makes again
+        # only the cells whose fingerprint changed (export.py, "what each cell is made from")
         made = [f for f in I.iterdir() if f.is_file() and f.name not in BOOKKEEPING and not f.name.startswith("plan")] if I.exists() else []
-        return made, [index]
+        hand = [area.FILE] + [area.ROOT / "config" / f for f in ("bridges.yaml", "bookstalls.yaml", "doors.yaml", "stairs.yaml", "skate.yaml")]
+        return made + hand + sorted((area.ROOT / "config" / "landmarks").glob("*.yaml")), [index]
     return {"pathcheck": ([collision], [walked]), "viewpoints": ([index, walked], [O / "viewpoints.json"]),
             "minimap": ([collision, walked], [O / "minimap.json"]), "transit": ([collision, walked], [O / "metro.json"]),
             "markets": ([collision, index], [O / "markets.json"]), "doors": ([collision, area.ROOT / "config" / "doors.yaml"], [O / "doors.json"]), "shade": ([index], [O / "shade.png", O / "shade.json"])}.get(step, ([], []))
