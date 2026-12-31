@@ -250,7 +250,7 @@ gap in the parapet; `top: street`, with `head: N`, for one whose first metres ar
 monument, into the water).
 
 A stretch of water named in `config/quays.yaml` (so far the Bassin de l'Arsenal, and the Seine's right bank in the 4th
-from the Voie Mazas to the pont Marie) has its lower quays drawn flat, by
+from the Voie Mazas to the pont au Change) has its lower quays drawn flat, by
 hand (`pipeline/quays.py`, [docs/PIPELINE.md](docs/PIPELINE.md), "Quays drawn flat"). For each you write its
 `region` and, for each flat surface in it, a `ring` with straight borders (a wall on the returns or on what
 OpenStreetMap maps; the ring may run out into the water, whose own outline is the edge), its `level` (the middle of
@@ -273,7 +273,12 @@ kerb). A region must stop a metre short of a quay the bank rule draws (touching 
 river); where the walker goes on onto that quay, write a `join: true` piece across the gap. Write the routes a walker
 must be able to take under `walks:` (the way down to the next quay, a lock's footbridge); `node scripts/quays.mjs`
 takes each there and back, and `WALKS=1` takes only those. The area's outline stops the walker: a route that crosses it
-ends there, and you say so.
+ends there, and you say so. Lay a route round what stands on the quay (trees, benches, bicycle stands, a terrace's
+tables), a metre or more clear of it, and with points no more than 3 m apart on a ramp: the check counts any drop of
+more than a metre between two points as a fall. A bridge the rule left as "a street tagged as a bridge" because it
+stood on land gets a hand model once a quay drawn flat passes under it (the footbridge of the Port de l'Hôtel de
+Ville); a ramp of such a bridge that is filled to the ground is written with `solid: true` walk pieces, whose sides
+are walls on both levels.
 
 Boats are set out by rule where OpenStreetMap maps a port or a pier, and the booksellers' boxes on the parapets
 of the quays that `config/bookstalls.yaml` names; neither is a survey, and nothing on them is lettered.

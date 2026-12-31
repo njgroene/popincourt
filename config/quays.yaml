@@ -414,3 +414,306 @@ Port des Célestins:
       surface: "asphalt (OpenStreetMap surface=asphalt)"
       edges: "the retaining walls on both sides; the quai at its head"
 
+    under the pont Marie:
+      # Under the pont Marie, between the riverside road, the promenade and the foot of the ramp from the west: the road
+      # comes out of its tunnel under the bridge's head here (not drawn) and runs on into the port de l'Hôtel de Ville's,
+      # at the level the pieces round it have here.
+      ring: [[652852.80, 6861668.90], [652886.80, 6861653.90], [652886.80, 6861633.90], [652852.80, 6861613.90]]
+      level: 30.30
+      paving: asphalt
+      surface: "asphalt (OpenStreetMap 56184908, the road's tunnel under the bridge, surface=asphalt)"
+      edges: "the quai's retaining wall; the bridge's abutment over it"
+
+Port de l'Hôtel de Ville:
+  # The Seine's right bank from the pont Marie to the pont d'Arcole: the port de l'Hôtel de Ville along the water, the old
+  # riverside road (Parc Rives de Seine) along the quai's walls, and the three ramps between the road and the quai: up to
+  # the head of the pont Louis-Philippe from the east, down from it to the west, and up to the quai by the Jardin des
+  # Combattants-de-la-Nueve. The Jardin Federico-García-Lorca (gravel, a wooden sculpture, a playground) lies on the
+  # lower level beside the road, a few decimetres over the promenade, and is drawn on its piece; the footbridge from the
+  # quai over the road comes down to it by a ramp along the promenade (config/landmarks/bridge_45173100.yaml). The road
+  # passes the pont Louis-Philippe and the pont d'Arcole in tunnels under their heads; here it runs on open under
+  # their decks beside the quay, which passes under their first arches as it does in the city, and the tunnels are not
+  # drawn. Levels the middle of the LiDAR returns, the quay and the road on one gentle incline stretch by stretch;
+  # walls on OpenStreetMap's retaining walls. The region meets the port des Célestins's under the pont Marie and the
+  # quai de Gesvres's under the pont d'Arcole.
+  water: La Seine
+  region: [[652776.18, 6861711.47], [652778.47, 6861708.75], [652781.87, 6861706.80], [652790.42, 6861702.11],
+          [652795.90, 6861700.70], [652859.02, 6861665.40], [652863.74, 6861655.44], [652867.62, 6861649.65],
+          [652861.74, 6861639.32], [652881.05, 6861607.94], [652844.65, 6861611.92], [652829.29, 6861635.00],
+          [652783.35, 6861660.33], [652783.47, 6861646.14], [652627.90, 6861740.17], [652535.67, 6861796.95],
+          [652535.67, 6861806.61], [652469.60, 6861847.13], [652457.03, 6861850.43], [652444.08, 6861855.29],
+          [652432.33, 6861861.38], [652393.88, 6861885.71], [652378.97, 6861902.18], [652362.59, 6861912.22],
+          [652346.50, 6861921.93], [652367.73, 6861955.83], [652381.22, 6861947.70], [652390.94, 6861943.68],
+          [652454.94, 6861904.68], [652455.23, 6861904.40], [652455.42, 6861903.97], [652457.82, 6861902.50],
+          [652464.89, 6861898.67], [652469.36, 6861897.04], [652474.38, 6861889.23], [652485.94, 6861885.67],
+          [652574.17, 6861831.57], [652574.17, 6861831.69], [652648.34, 6861786.22], [652650.07, 6861775.63],
+          [652651.81, 6861774.58], [652652.11, 6861774.29], [652652.90, 6861771.79], [652662.56, 6861765.93],
+          [652664.54, 6861765.85], [652679.30, 6861767.34], [652744.26, 6861730.09], [652744.27, 6861729.04],
+          [652775.90, 6861711.70]]
+  walks:
+    # the right bank's lower quay from the port des Célestins under the pont Marie, the pont Louis-Philippe, the pont
+    # d'Arcole and the pont Notre-Dame to the mouth of the tunnel under the pont au Change; up the ramp to the head of
+    # the pont Louis-Philippe, round behind the end of its deck on the quai and down the one beyond it; up the ramp to the
+    # quai by the Jardin des Combattants-de-la-Nueve. Laid on the path check's raster a metre or more clear of the trees,
+    # the benches, the bicycle stands and the footbridge's ramp, with points 3 m apart on the ramps
+    along the right bank to the pont au Change: [[652918.0, 6861614.9], [652911.9, 6861619.0], [652905.7, 6861623.0],
+      [652899.6, 6861627.1], [652893.4, 6861631.1], [652887.3, 6861635.2], [652881.1, 6861639.2],
+      [652875.0, 6861643.3], [652868.8, 6861647.3], [652862.7, 6861651.4], [652856.5, 6861655.4],
+      [652856.0, 6861656.4], [652850.3, 6861661.7], [652844.5, 6861666.9], [652839.2, 6861669.7],
+      [652833.9, 6861672.6], [652828.5, 6861675.4], [652823.2, 6861678.2], [652817.9, 6861681.1],
+      [652812.5, 6861683.9], [652807.4, 6861686.9], [652802.2, 6861689.9], [652797.0, 6861692.9],
+      [652791.5, 6861695.4], [652786.0, 6861697.9], [652780.5, 6861700.4], [652775.5, 6861703.7],
+      [652770.5, 6861707.1], [652765.5, 6861710.4], [652760.4, 6861713.4], [652755.2, 6861716.4],
+      [652750.0, 6861719.4], [652747.3, 6861714.9], [652744.5, 6861710.4], [652739.5, 6861713.6],
+      [652734.5, 6861716.7], [652729.5, 6861719.9], [652724.4, 6861722.9], [652719.2, 6861725.9],
+      [652714.0, 6861728.9], [652708.9, 6861732.1], [652703.7, 6861735.2], [652698.5, 6861738.4],
+      [652693.4, 6861741.6], [652688.2, 6861744.7], [652683.0, 6861747.9], [652677.9, 6861750.9],
+      [652672.7, 6861753.9], [652667.5, 6861756.9], [652662.5, 6861760.1], [652657.5, 6861763.2],
+      [652652.5, 6861766.4], [652647.4, 6861769.6], [652642.2, 6861772.7], [652637.0, 6861775.9],
+      [652631.9, 6861779.1], [652626.7, 6861782.2], [652621.5, 6861785.4], [652616.4, 6861788.4],
+      [652611.2, 6861791.4], [652606.0, 6861794.4], [652601.0, 6861797.6], [652596.0, 6861800.7],
+      [652591.0, 6861803.9], [652585.9, 6861807.1], [652580.7, 6861810.2], [652575.5, 6861813.4],
+      [652573.0, 6861818.9], [652573.0, 6861822.9], [652568.5, 6861827.4], [652563.0, 6861830.2],
+      [652557.5, 6861833.1], [652552.0, 6861835.9], [652547.4, 6861839.4], [652542.7, 6861842.9],
+      [652538.0, 6861846.4], [652532.9, 6861849.6], [652527.7, 6861852.7], [652522.5, 6861855.9],
+      [652517.4, 6861859.1], [652512.2, 6861862.2], [652507.0, 6861865.4], [652500.7, 6861868.7],
+      [652494.4, 6861872.0], [652488.1, 6861875.3], [652481.8, 6861878.6], [652475.5, 6861881.9],
+      [652469.9, 6861883.7], [652464.2, 6861885.6], [652458.5, 6861887.4], [652453.4, 6861890.2],
+      [652448.2, 6861893.1], [652443.0, 6861895.9], [652437.1, 6861900.0], [652431.2, 6861904.1],
+      [652425.3, 6861908.2], [652419.4, 6861912.3], [652413.5, 6861916.4], [652409.4, 6861920.9],
+      [652405.2, 6861925.4], [652401.0, 6861929.9], [652396.0, 6861932.9], [652391.0, 6861935.9],
+      [652386.0, 6861938.9], [652380.9, 6861942.1], [652375.7, 6861945.2], [652370.5, 6861948.4],
+      [652365.4, 6861951.6], [652360.2, 6861954.7], [652355.0, 6861957.9], [652349.9, 6861960.9],
+      [652344.7, 6861963.9], [652339.5, 6861966.9], [652334.4, 6861969.7], [652329.2, 6861972.6],
+      [652324.0, 6861975.4], [652318.7, 6861978.1], [652313.4, 6861980.7], [652308.0, 6861983.4],
+      [652302.9, 6861986.4], [652297.7, 6861989.4], [652292.5, 6861992.4], [652287.2, 6861995.6],
+      [652281.9, 6861998.7], [652276.5, 6862001.9], [652271.4, 6862004.9], [652266.2, 6862007.9],
+      [652261.0, 6862010.9], [652255.9, 6862013.9], [652250.7, 6862016.9], [652245.5, 6862019.9],
+      [652240.5, 6862023.1], [652235.5, 6862026.2], [652230.5, 6862029.4], [652224.9, 6862031.6],
+      [652219.2, 6862033.7], [652213.5, 6862035.9], [652208.0, 6862038.4], [652202.5, 6862040.9],
+      [652197.0, 6862043.4], [652189.8, 6862045.9], [652182.5, 6862048.4], [652176.9, 6862050.9],
+      [652171.2, 6862053.4], [652165.5, 6862055.9], [652160.0, 6862058.4], [652154.5, 6862060.9],
+      [652149.0, 6862063.4], [652143.7, 6862065.7], [652138.4, 6862068.1], [652133.0, 6862070.4],
+      [652127.4, 6862072.9], [652121.7, 6862075.4], [652116.0, 6862077.9]]
+    over the head of the pont Louis-Philippe: [[652763.0, 6861702.9], [652761.0, 6861704.9], [652759.0, 6861706.9],
+      [652757.0, 6861708.9], [652755.0, 6861710.9], [652753.0, 6861712.9], [652751.0, 6861714.9],
+      [652749.0, 6861716.9], [652747.0, 6861718.9], [652745.0, 6861720.9], [652743.0, 6861722.9],
+      [652741.0, 6861724.9], [652738.5, 6861726.4], [652736.0, 6861727.9], [652733.4, 6861729.4],
+      [652730.9, 6861730.9], [652728.3, 6861732.4], [652725.8, 6861733.9], [652723.3, 6861735.4],
+      [652720.7, 6861736.9], [652718.2, 6861738.4], [652715.7, 6861739.9], [652713.1, 6861741.4],
+      [652710.6, 6861742.9], [652708.0, 6861744.4], [652705.6, 6861745.9], [652703.1, 6861747.5],
+      [652700.7, 6861749.0], [652698.2, 6861750.6], [652695.7, 6861752.1], [652693.3, 6861753.6],
+      [652690.8, 6861755.2], [652688.3, 6861756.7], [652685.9, 6861758.3], [652683.4, 6861759.8],
+      [652681.0, 6861761.3], [652678.5, 6861762.9], [652676.0, 6861764.4], [652674.5, 6861766.9],
+      [652675.0, 6861769.4], [652673.4, 6861771.4], [652671.7, 6861773.4], [652670.0, 6861775.4],
+      [652667.5, 6861777.0], [652665.0, 6861778.6], [652662.5, 6861780.2], [652660.0, 6861781.8],
+      [652657.5, 6861783.4], [652655.9, 6861781.9], [652654.2, 6861780.4], [652652.5, 6861778.9],
+      [652650.0, 6861778.9], [652647.5, 6861778.9], [652645.0, 6861778.9], [652642.8, 6861780.6],
+      [652640.5, 6861782.2], [652638.2, 6861783.8], [652635.9, 6861785.5], [652633.6, 6861787.1],
+      [652631.3, 6861788.8], [652629.0, 6861790.4], [652626.8, 6861792.1], [652624.5, 6861793.7],
+      [652622.2, 6861795.3], [652619.9, 6861797.0], [652617.6, 6861798.6], [652615.3, 6861800.3],
+      [652613.0, 6861801.9], [652610.5, 6861803.4], [652608.0, 6861805.0], [652605.5, 6861806.5],
+      [652603.0, 6861808.1], [652600.5, 6861809.6], [652598.0, 6861811.1], [652595.5, 6861812.7],
+      [652593.0, 6861814.2], [652590.5, 6861815.7], [652588.0, 6861817.3], [652585.5, 6861818.8],
+      [652583.0, 6861820.3], [652580.5, 6861821.9], [652578.0, 6861823.4], [652575.4, 6861824.2],
+      [652572.8, 6861824.9], [652570.2, 6861825.7], [652567.5, 6861826.4]]
+    up to the quai by the Jardin des Combattants: [[652388.0, 6861939.9], [652390.3, 6861938.4],
+      [652392.6, 6861936.8], [652394.9, 6861935.3], [652397.1, 6861933.7], [652399.4, 6861932.2],
+      [652401.7, 6861930.6], [652403.9, 6861929.1], [652406.2, 6861927.5], [652408.5, 6861926.0],
+      [652410.8, 6861924.5], [652413.0, 6861922.9], [652415.5, 6861921.5], [652418.0, 6861920.2],
+      [652420.5, 6861918.8], [652423.0, 6861917.4], [652425.5, 6861916.0], [652428.0, 6861914.7],
+      [652430.5, 6861913.3], [652433.0, 6861911.9], [652435.5, 6861910.5], [652438.0, 6861909.2],
+      [652440.5, 6861907.8], [652443.0, 6861906.4], [652445.6, 6861905.0], [652448.2, 6861903.6],
+      [652450.8, 6861902.1], [652453.3, 6861900.7], [652455.9, 6861899.3], [652458.5, 6861897.8],
+      [652461.0, 6861896.4], [652464.0, 6861896.4], [652466.0, 6861897.9], [652468.0, 6861899.4],
+      [652470.3, 6861899.0], [652472.5, 6861898.7], [652474.8, 6861898.3], [652477.0, 6861897.9]]
+  pieces:
+    promenade, the pont Louis-Philippe to the pont Marie:
+      # The quay along the water, the pont Louis-Philippe to the pont Marie: an incline from 29.60 to 30.30.
+      ring: [[652861.74, 6861639.32], [652881.05, 6861607.94], [652844.65, 6861611.92], [652829.29, 6861635.00],
+            [652783.35, 6861660.33], [652783.47, 6861646.14], [652646.05, 6861729.20], [652663.54, 6861757.14],
+            [652749.98, 6861704.93], [652749.87, 6861717.08], [652778.45, 6861700.69], [652852.91, 6861659.66],
+            [652853.86, 6861657.65], [652863.58, 6861643.05], [652863.84, 6861643.02]]
+      ramp: [[652662.46, 6861755.42], [652864.77, 6861641.90]]
+      levels: [29.60, 30.30]
+      paving: setts
+      kerb: [[652659.32, 6861750.40], [652691.70, 6861731.47], [652719.59, 6861717.65], [652719.66, 6861714.70],
+            [652864.13, 6861635.44]]
+      bollards: 15
+      surface: "granite setts (Commons photographs Port Hôtel Ville 2021-08-23 3 and 4: a promenade of setts under plane trees beside the asphalt road)"
+      edges: "the water's granite kerb with mooring bollards, the boats of the port de l'Hôtel de Ville along it; plane trees"
+    road, the pont Louis-Philippe to the pont Marie:
+      # The old riverside road along the quai's wall, 7 m wide, on the promenade's incline.
+      ring: [[652742.87, 6861717.40], [652742.82, 6861729.19], [652781.87, 6861706.80], [652858.27, 6861664.70],
+            [652859.97, 6861661.10], [652867.62, 6861649.65], [652863.84, 6861643.02], [652863.58, 6861643.05],
+            [652853.86, 6861657.65], [652852.91, 6861659.66], [652778.45, 6861700.69], [652749.87, 6861717.08],
+            [652749.98, 6861704.93], [652663.54, 6861757.14], [652667.26, 6861763.08]]
+      ramp: [[652662.46, 6861755.42], [652864.77, 6861641.90]]
+      levels: [29.60, 30.30]
+      paving: asphalt
+      surface: "asphalt (OpenStreetMap surface=asphalt; the same photographs: a road of asphalt with a kerb of setts)"
+      edges: "the quai's retaining wall"
+    promenade, the foot of the ramp down from the pont Louis-Philippe to the pont Louis-Philippe:
+      # The quay along the water, the foot of the ramp down from the pont Louis-Philippe to the pont Louis-Philippe: an incline from 30.30 to 29.60.
+      ring: [[652646.05, 6861729.20], [652627.90, 6861740.17], [652538.54, 6861795.19], [652560.42, 6861830.14],
+            [652568.67, 6861825.09], [652568.67, 6861815.39], [652645.12, 6861768.33], [652663.54, 6861757.14]]
+      ramp: [[652557.46, 6861825.42], [652662.46, 6861755.42]]
+      levels: [30.30, 29.60]
+      paving: setts
+      kerb: [[652550.65, 6861814.54], [652611.07, 6861777.15], [652616.54, 6861778.52], [652659.32, 6861750.40]]
+      bollards: 15
+      surface: "granite setts (Commons photographs Port Hôtel Ville 2021-08-23 3 and 4: a promenade of setts under plane trees beside the asphalt road)"
+      edges: "the water's granite kerb with mooring bollards, the boats of the port de l'Hôtel de Ville along it; plane trees"
+    road, the foot of the ramp down from the pont Louis-Philippe to the pont Louis-Philippe:
+      # The old riverside road along the quai's wall, 7 m wide, on the promenade's incline.
+      ring: [[652575.62, 6861829.03], [652575.64, 6861819.26], [652648.77, 6861774.30], [652667.26, 6861763.08],
+            [652663.54, 6861757.14], [652645.12, 6861768.33], [652568.67, 6861815.39], [652568.67, 6861825.09],
+            [652560.42, 6861830.14], [652564.13, 6861836.08]]
+      ramp: [[652557.46, 6861825.42], [652662.46, 6861755.42]]
+      levels: [30.30, 29.60]
+      paving: asphalt
+      surface: "asphalt (OpenStreetMap surface=asphalt; the same photographs: a road of asphalt with a kerb of setts)"
+      edges: "the quai's retaining wall"
+    promenade, along the Jardin Federico-García-Lorca:
+      # The quay along the water, along the Jardin Federico-García-Lorca: an incline from 30.10 to 30.30.
+      ring: [[652538.54, 6861795.19], [652535.67, 6861796.95], [652535.67, 6861806.61], [652472.87, 6861845.12],
+            [652490.38, 6861873.09], [652560.42, 6861830.14]]
+      ramp: [[652487.46, 6861868.42], [652557.46, 6861825.42]]
+      levels: [30.10, 30.30]
+      paving: setts
+      kerb: [[652481.06, 6861858.20], [652550.65, 6861814.54]]
+      bollards: 15
+      surface: "granite setts (Commons photographs Port Hôtel Ville 2021-08-23 3 and 4: a promenade of setts under plane trees beside the asphalt road)"
+      edges: "the water's granite kerb with mooring bollards, the boats of the port de l'Hôtel de Ville along it; plane trees"
+    road, along the Jardin Federico-García-Lorca:
+      # The old riverside road along the quai's wall, 7 m wide, on the promenade's incline.
+      ring: [[652560.42, 6861830.14], [652490.38, 6861873.09], [652494.10, 6861879.02], [652564.13, 6861836.08]]
+      ramp: [[652487.46, 6861868.42], [652557.46, 6861825.42]]
+      levels: [30.10, 30.30]
+      paving: asphalt
+      surface: "asphalt (OpenStreetMap surface=asphalt; the same photographs: a road of asphalt with a kerb of setts)"
+      edges: "the quai's retaining wall"
+    promenade, the foot of the ramp to the Jardin Federico-García-Lorca:
+      # The quay along the water, the foot of the ramp to the Jardin Federico-García-Lorca: an incline from 30.50 to 30.10.
+      ring: [[652472.87, 6861845.12], [652469.60, 6861847.13], [652457.03, 6861850.43], [652444.08, 6861855.29],
+            [652432.33, 6861861.38], [652409.10, 6861876.08], [652426.61, 6861904.05], [652448.78, 6861890.02],
+            [652457.52, 6861885.49], [652467.04, 6861881.92], [652477.24, 6861879.24], [652481.41, 6861878.60],
+            [652490.38, 6861873.09]]
+      ramp: [[652427.46, 6861905.42], [652487.46, 6861868.42]]
+      levels: [30.50, 30.10]
+      paving: setts
+      kerb: [[652425.82, 6861902.80], [652465.49, 6861877.95], [652465.14, 6861872.01], [652469.21, 6861865.47],
+            [652481.06, 6861858.20]]
+      bollards: 15
+      surface: "granite setts (Commons photographs Port Hôtel Ville 2021-08-23 3 and 4: a promenade of setts under plane trees beside the asphalt road)"
+      edges: "the water's granite kerb with mooring bollards, the boats of the port de l'Hôtel de Ville along it; plane trees"
+    road, the foot of the ramp to the Jardin Federico-García-Lorca:
+      # The old riverside road along the quai's wall, 7 m wide, on the promenade's incline.
+      ring: [[652469.17, 6861888.60], [652478.67, 6861886.10], [652483.87, 6861885.30], [652494.10, 6861879.02],
+            [652490.38, 6861873.09], [652481.41, 6861878.60], [652477.24, 6861879.24], [652467.04, 6861881.92],
+            [652457.52, 6861885.49], [652448.78, 6861890.02], [652426.61, 6861904.05], [652430.32, 6861909.99],
+            [652452.27, 6861896.10], [652460.37, 6861891.90]]
+      ramp: [[652427.46, 6861905.42], [652487.46, 6861868.42]]
+      levels: [30.50, 30.10]
+      paving: asphalt
+      surface: "asphalt (OpenStreetMap surface=asphalt; the same photographs: a road of asphalt with a kerb of setts)"
+      edges: "the quai's retaining wall"
+    promenade, the pont d'Arcole to the foot of the ramp up to the quai:
+      # The quay along the water, the pont d'Arcole to the foot of the ramp up to the quai: an incline from 30.20 to 30.50.
+      ring: [[652409.10, 6861876.08], [652393.88, 6861885.71], [652378.97, 6861902.18], [652362.59, 6861912.22],
+            [652346.50, 6861921.93], [652364.02, 6861949.90], [652379.73, 6861940.42], [652400.25, 6861927.84],
+            [652415.32, 6861911.19], [652426.61, 6861904.05]]
+      ramp: [[652362.46, 6861947.42], [652427.46, 6861905.42]]
+      levels: [30.20, 30.50]
+      paving: setts
+      kerb: [[652375.68, 6861942.86], [652405.72, 6861916.18], [652425.82, 6861902.80]]
+      bollards: 15
+      surface: "granite setts (Commons photographs Port Hôtel Ville 2021-08-23 3 and 4: a promenade of setts under plane trees beside the asphalt road)"
+      edges: "the water's granite kerb with mooring bollards, the boats of the port de l'Hôtel de Ville along it; plane trees"
+    road, the pont d'Arcole to the foot of the ramp up to the quai:
+      # The old riverside road along the quai's wall, 7 m wide, on the promenade's incline.
+      ring: [[652404.73, 6861933.31], [652419.84, 6861916.56], [652430.32, 6861909.99], [652426.61, 6861904.05],
+            [652415.32, 6861911.19], [652400.25, 6861927.84], [652379.73, 6861940.42], [652364.02, 6861949.90],
+            [652367.73, 6861955.83], [652383.37, 6861946.40]]
+      ramp: [[652362.46, 6861947.42], [652427.46, 6861905.42]]
+      levels: [30.20, 30.50]
+      paving: asphalt
+      surface: "asphalt (OpenStreetMap surface=asphalt; the same photographs: a road of asphalt with a kerb of setts)"
+      edges: "the quai's retaining wall"
+    ramp up to the pont Louis-Philippe:
+      # The ramp of setts from the road up along the quai's wall (OpenStreetMap 145299647) to the head of the pont
+      # Louis-Philippe, between that wall and the wall over the road (145299648), 0.8 m short of it so that a wall
+      # stands between. The returns give 30.75 at its foot, drawn down to the road's level, and 35.05 at its head.
+      ring: [[652678.97, 6861765.80], [652742.77, 6861729.22], [652742.86, 6861718.34], [652666.40, 6861764.53]]
+      ramp: [[652742.77, 6861723.30], [652672.07, 6861765.10]]
+      levels: [29.87, 35.05]
+      paving: setts
+      surface: "setts (OpenStreetMap 159230381, surface=sett)"
+      edges: "the quai's retaining wall; a wall over the road"
+    ramp down from the pont Louis-Philippe:
+      # The ramp from the head of the pont Louis-Philippe down along the quai's wall (145299649) to the road, between
+      # that wall and the wall over the road (145299646), 0.8 m short of it. The returns give 30.70 at its foot and
+      # 34.92 at its head.
+      ring: [[652575.67, 6861829.01], [652646.97, 6861785.30], [652648.60, 6861775.34], [652576.09, 6861819.98],
+            [652575.67, 6861819.30]]
+      ramp: [[652575.67, 6861824.15], [652647.87, 6861779.80]]
+      levels: [30.21, 34.92]
+      paving: asphalt
+      surface: "asphalt (OpenStreetMap 184074380, surface=asphalt)"
+      edges: "the quai's retaining wall; a wall over the road"
+    ramp up to the quai by the Jardin des Combattants-de-la-Nueve:
+      # The road's ramp from the old riverside road up to the quai de l'Hôtel de Ville by the Jardin des
+      # Combattants-de-la-Nueve, between the walls 629480834 and 629480836, 0.8 m short of the latter. The returns
+      # give 29.99 at its foot, drawn to the road's level, and 33.58 at its head, the quai's level here.
+      ring: [[652404.77, 6861933.28], [652457.07, 6861901.20], [652464.27, 6861897.30], [652468.37, 6861895.80],
+            [652473.13, 6861888.39], [652469.41, 6861889.36], [652460.70, 6861892.63], [652452.67, 6861896.79],
+            [652420.30, 6861917.28], [652419.87, 6861916.60]]
+      ramp: [[652412.77, 6861923.90], [652470.77, 6861891.90]]
+      levels: [30.41, 33.60]
+      paving: asphalt
+      surface: "asphalt (OpenStreetMap 4294231, surface=asphalt)"
+      edges: "the retaining walls on both sides; the quai at its head"
+
+Quai de Gesvres:
+  # The Seine's right bank from the pont d'Arcole to the pont au Change, under the quai de Gesvres: the old riverside
+  # road (Parc Rives de Seine) and its walk along the water, one asphalt surface 13 to 17 m wide, behind an iron
+  # railing on the water's edge. It passes under the pont Notre-Dame's first arch. Stairway 628563837 comes down
+  # to it from the head of the pont Notre-Dame. At the pont au Change the road goes into the tunnel under the
+  # Châtelet, which is not drawn: the quay ends at the tunnel's mouth. Levels the middle of the LiDAR returns
+  # (the walk along the water lies some 0.5 m under the road: drawn on one incline between them).
+  water: La Seine
+  region: [[652332.49, 6861930.38], [652218.01, 6861996.86], [652190.65, 6862007.25], [652188.87, 6862009.03],
+          [652158.77, 6862021.35], [652158.77, 6862025.70], [652111.87, 6862046.70], [652111.30, 6862046.52],
+          [652086.69, 6862044.09], [652083.16, 6862079.99], [652084.51, 6862080.56], [652085.46, 6862081.23],
+          [652085.89, 6862081.64], [652086.60, 6862082.56], [652086.89, 6862083.07], [652087.35, 6862084.35],
+          [652096.33, 6862085.24], [652100.43, 6862088.72], [652100.80, 6862088.92], [652115.90, 6862089.95],
+          [652116.38, 6862089.87], [652206.82, 6862049.74], [652207.13, 6862049.52], [652214.01, 6862042.42],
+          [652214.23, 6862042.06], [652214.50, 6862040.98], [652235.27, 6862033.10], [652236.04, 6862032.65],
+          [652239.17, 6862033.79], [652239.56, 6862033.81], [652239.93, 6862033.68], [652353.93, 6861965.68],
+          [652354.29, 6861965.31], [652355.44, 6861963.25], [652367.73, 6861955.83], [652346.50, 6861921.93]]
+  pieces:
+    quay, the pont Notre-Dame to the pont d'Arcole:
+      # The road and its walk, the pont Notre-Dame to the pont d'Arcole: an incline from 30.05 to 30.20.
+      ring: [[652235.27, 6862033.10], [652352.87, 6861964.80], [652367.73, 6861955.83], [652346.50, 6861921.93],
+            [652332.49, 6861930.38], [652218.01, 6861996.86], [652199.08, 6862004.05], [652220.73, 6862038.62]]
+      ramp: [[652212.46, 6862025.42], [652362.46, 6861947.42]]
+      levels: [30.05, 30.20]
+      paving: asphalt
+      kerb: [[652214.28, 6862028.32], [652242.52, 6862014.78], [652297.94, 6861980.93], [652363.49, 6861949.06]]
+      railing: true
+      surface: "asphalt (OpenStreetMap 1575127055, 1469306736: surface=asphalt)"
+      edges: "an iron railing along the water's edge (Commons photograph Paris Plages 2009, 16 Août (6)); the quai's retaining wall"
+    quay, the pont au Change to the pont Notre-Dame:
+      # The road and its walk, the pont au Change to the pont Notre-Dame: an incline from 29.65 to 30.05.
+      ring: [[652198.77, 6862051.61], [652198.77, 6862048.20], [652211.47, 6862043.00], [652212.87, 6862041.60],
+            [652220.73, 6862038.62], [652199.08, 6862004.05], [652190.65, 6862007.25], [652188.87, 6862009.03],
+            [652158.77, 6862021.35], [652158.77, 6862025.70], [652111.87, 6862046.70], [652111.30, 6862046.52],
+            [652086.69, 6862044.09], [652085.22, 6862059.05], [652101.95, 6862085.79], [652103.07, 6862085.90],
+            [652114.17, 6862089.50]]
+      ramp: [[652095.46, 6862075.42], [652212.46, 6862025.42]]
+      levels: [29.65, 30.05]
+      paving: asphalt
+      kerb: [[652098.03, 6862079.51], [652214.28, 6862028.32]]
+      railing: true
+      surface: "asphalt (OpenStreetMap 1575127055, 1469306736: surface=asphalt)"
+      edges: "an iron railing along the water's edge (Commons photograph Paris Plages 2009, 16 Août (6)); the quai's retaining wall"

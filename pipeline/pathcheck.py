@@ -215,9 +215,18 @@ def run() -> dict:
     rails_ = [Polygon(g_.coords) for g_, c_ in zip(rails_.geometry, rails_.closed) if c_ and len(g_.coords) > 3] if len(rails_) else []
     rail_land = ra.mask(translate_(shapely.union_all(rails_).buffer(0), -ox, -oy)) if rails_ else None
     lost, shut = np.zeros(ra.walk.shape, bool), np.zeros(ra.walk.shape, bool)
+    # a river's lower quay (a road along it, as the voie Georges-Pompidou is) is not a street closed off: on this one
+    # sheet the quays are cut at each bridge, and a stretch reached only under one is counted with the quays, below
+    quay_pockets = []
+    low_ = ra.mask(shapely.union_all([Polygon(q[0], q[1:]).buffer(0) for q in col.get("quays", [])])) if col.get("quays") else None
     for k in np.nonzero(ra.size * RES * RES >= POCKET_MIN)[0] + 1 if road is not None else []:
         m = ra.label == k
         if reach[m].any() or (m & road).sum() * RES * RES < POCKET_ROAD:
+            continue
+        if low_ is not None and not (m & edge).any() and (m & low_).sum() > 0.6 * m.sum() and not (rail_land is not None and (m & rail_land).sum() > 0.6 * m.sum()):
+            ys, xs = np.nonzero(m)
+            j = np.hypot(ys - ys.mean(), xs - xs.mean()).argmin()
+            quay_pockets.append([round(v) for v in ra.xy(ys[j], xs[j])] + [round(float(m.sum()) * RES * RES)])
             continue
         ys, xs = np.nonzero(m)
         j = np.hypot(ys - ys.mean(), xs - xs.mean()).argmin()
@@ -399,6 +408,7 @@ def run() -> dict:
             if got < 0.3 * m.sum() * RES * RES:
                 c = g.representative_point()
                 res["quays"]["out_of_reach"].append([round(c.x), round(c.y), round(float(m.sum()) * RES * RES)])
+        res["quays"]["out_of_reach"] += quay_pockets
         if res["quays"]["out_of_reach"]:
             far = res["quays"]["out_of_reach"]
             issues.found("quay_not_reached", f"{len(far)} stretch(es) of lower quay ({sum(v[2] for v in far)} m2) are not reached on this check, which cuts the quays at each "

@@ -957,8 +957,9 @@ route in the built viewer and prints the height the walker stood at on each leg.
   between level landings, whatever its stone really does; the steps that go down into the water are not drawn; a
   ramp narrower than the 4 m the quays' sheet is calmed over is drawn gentler at its edges than it is;
   on the path check's one sheet the quays are cut at each bridge, so a stretch reached only under a bridge is
-  noted, not walked. **Quays drawn flat, by hand** (`pipeline/quays.py`, `config/quays.yaml`; so far the port de
-  l'Arsenal and the Seine's right bank in the 4th from the Voie Mazas to the pont Marie). The rule above reads a quay off the returns, and on a narrow quay its 4 m window takes in the top
+  noted, not walked (it is counted with the quays out of reach, not as a street closed off, even where the quay is a
+  road). **Quays drawn flat, by hand** (`pipeline/quays.py`, `config/quays.yaml`; so far the port de
+  l'Arsenal and the Seine's right bank in the 4th from the Voie Mazas to the pont au Change). The rule above reads a quay off the returns, and on a narrow quay its 4 m window takes in the top
   of the wall: the Arsenal's west quay, 6 m wide, was drawn rising up to 4 m into its wall over a third of its length,
   its wall stepping with the 1 m grid. The returns are not to blame (half of the west quay's lie within 5 cm of one
   height over 520 m); the reading is. So where the file names a stretch of water, its quays inside the file's
@@ -1023,6 +1024,28 @@ route in the built viewer and prints the height the walker stood at on each leg.
   quay's level; the sloping stone face at the water is not drawn (a word for it waits: the boats would lie on it); the
   promenade of the port des Célestins is drawn on the road's incline, up to 0.4 m over its returns by the water;
   the riverside road's tunnels (under the esplanade, under the pont Marie) are not drawn.
+  **The port de l'Hôtel de Ville and the quai de Gesvres** (the pont Marie to the pont au Change) are drawn the same
+  way, in five sections between the bridges and the ramps, each a promenade of setts with its kerb and bollards and
+  the road beside it, each section level and the next at its own level (29.6 to 30.5 m, read off the returns); the
+  ramps up to the head of the pont Louis-Philippe and down from it, and the road's old ramp up to the quai by the
+  Jardin des Combattants-de-la-Nueve, as planes between the OpenStreetMap walls; at Gesvres a narrow quay with an
+  iron railing at the water, ending at the mouth of the tunnel under the pont au Change. The Jardin
+  Federico-García-Lorca lies on the lower level, beside the road, and is drawn on the promenade's piece. The
+  promenade passes each bridge on its own level: under the pont Louis-Philippe, the pont d'Arcole and the pont
+  Notre-Dame the quay runs on under the arch (the road's tunnels under the first two are drawn open under the deck),
+  and under the pont Marie a piece fills the gap to the port des Célestins. A footbridge crosses the road from the
+  quai and comes down a ramp along the promenade (OpenStreetMap way 45173100): the bridge rule had left it as a street
+  tagged as a bridge, being on land, and its plan's railings stood across the road below; it has a hand model now,
+  its ramp written as `solid` walk pieces (`landmarks._walk`: filled to the ground, its sides are walls to who walks on
+  the quay too, and where the span lands on it the end of the fill is a wall to who passes under). The walks are laid
+  on the path check's raster, a metre or more clear of what stands on the quays, and no more than 3 m apart on the
+  ramps. **Every change on a river stays where it is made, again:** the walls, faces and parapets of a long quay were
+  cut where a test held by sampling each line every 2 m from its start, and a quay's ring runs for kilometres, so a
+  piece written at the Hôtel de Ville moved the ends of faces by up to 2 m at the Voie Mazas, 400 m away; each segment
+  of a line is now sampled from its own two ends (`_where_each`), and the walls are cut line by line. **Given up
+  here:** the ramps are narrower than the ground's 7.5 m squares, so their surface dips by up to 0.6 m where a square's
+  corner falls on the quay beside them; the road's tunnels are not drawn; the bicycle stands at the head of the pont
+  Louis-Philippe are walked round.
 - **More buildings by hand.** Three in the 11th are done the way the Mairie is, each file's header
   saying what is measured, what a photograph gave and what is a guess. (A court that a model's wings close in,
   a hole of more than 30 m² in the ground its solids stand on, is open ground: drawn, and walked on where a

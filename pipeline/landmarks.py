@@ -71,7 +71,7 @@ import unicodedata
 import geopandas as gpd
 import numpy as np
 import shapely
-from shapely.geometry import Point, Polygon
+from shapely.geometry import LineString, Point, Polygon
 from shapely.geometry.polygon import orient
 
 from . import area, church, grid, heights, infill, issues, lidar, memo, statues
@@ -932,6 +932,8 @@ def _walk(hand: dict, o: np.ndarray, e: np.ndarray, ground: float) -> dict | Non
         P = lambda a_, b_: [float(x) for x in o + u * a_ + v * b_]
         pieces.append({"ring": [P(s_[0], t0), P(s_[-1], t0), P(s_[-1], t1), P(s_[0], t1)], "o": [float(o[0]), float(o[1])], "u": [float(u[0]), float(u[1])],
                        "profile": [[round(float(a_), 2), round(float(z_), 3)] for a_, z_ in zip(s_, z)]})
+        if q.get("solid"):                                # filled down to the ground: a ramp on its own bank, not a span
+            pieces[-1]["solid"] = True
     shapes = [Polygon(p["ring"]) for p in pieces]
     whole = shapely.union_all([g.buffer(0.02, join_style="mitre") for g in shapes]).buffer(-0.02, join_style="mitre").simplify(0.01)
 
@@ -971,7 +973,18 @@ def _walk(hand: dict, o: np.ndarray, e: np.ndarray, ground: float) -> dict | Non
                         j += 1
                     walls.append([[float(v) for v in p0 + d * i / k], [float(v) for v in p0 + d * j / k]])
                     i = j
-    return {"pieces": pieces, "walls": walls, "ring": [[float(x), float(y)] for x, y in max(getattr(whole, "geoms", [whole]), key=lambda g: g.area).exterior.coords[:-1]]}
+    out = {"pieces": pieces, "walls": walls, "ring": [[float(x), float(y)] for x, y in max(getattr(whole, "geoms", [whole]), key=lambda g: g.area).exterior.coords[:-1]]}
+    solid = [g for p, g in zip(pieces, shapes) if p.get("solid")]
+    if solid:
+        # a piece filled down to the ground (`solid: true`) is a wall on every level: its sides are walls to who walks
+        # by on a lower quay too, who would otherwise step up onto it or walk under it; and where it meets a piece
+        # that spans (the deck of a footbridge landing on its ramp) the end of the fill is a wall to who passes under
+        S = shapely.union_all([g.buffer(0.02, join_style="mitre") for g in solid]).buffer(-0.02, join_style="mitre")
+        out["walls_both"] = [k for k, w_ in enumerate(walls) if S.buffer(0.3).contains(LineString(w_).centroid)]
+        inner = S.boundary.difference(whole.boundary.buffer(0.05))
+        out["walls_under"] = [[[float(v) for v in a_], [float(v) for v in b_]] for ln in getattr(inner, "geoms", [inner]) if ln.geom_type == "LineString"
+                              for a_, b_ in zip(ln.coords[:-1], ln.coords[1:])]
+    return out
 
 
 def _place_bridge(hand: dict, out: list[dict]) -> bool:

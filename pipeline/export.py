@@ -2058,6 +2058,53 @@ def _on_corners(fn, geom, ox, oy):
     return at
 
 
+def _where_each(lines, test, step=2.0):
+    """`_where` read segment by segment: each straight segment of each line sampled from its own two ends, so that
+    where a stretch is cut depends on that segment alone. Read along the whole line, the samples sat where the line's
+    start and length put them: a river's quay is one ring kilometres long, and a change at one end of it moved every
+    cut of its faces and walls by up to a stride at the other."""
+    out = []
+    for ln in _each_line(lines):
+        c = np.asarray(ln.coords)[:, :2]
+        if len(c) < 2:
+            continue
+        d = c[1:] - c[:-1]
+        L = np.hypot(d[:, 0], d[:, 1])
+        n = np.maximum(2, np.ceil(L / step).astype(int) + 1)
+        t = np.concatenate([np.linspace(0.0, 1.0, k) for k in n])
+        seg = np.repeat(np.arange(len(L)), n)
+        p = c[seg] + d[seg] * t[:, None]
+        ok_all = np.asarray(test(p[:, 0], p[:, 1]), bool)
+        run, o = [], 0
+        for i, k in enumerate(n):
+            ok, a_, b_ = ok_all[o:o + k], c[i], c[i + 1]
+            o += k
+            s = np.linspace(0.0, L[i], k)
+            at = lambda u, a_=a_, i=i: tuple(c[i]) if u <= 0.0 else tuple(c[i + 1]) if u >= L[i] else tuple(a_ + d[i] * (u / L[i]))
+            q = 0
+            while q < k:
+                j = q
+                while ok[q] and j + 1 < k and ok[j + 1]:
+                    j += 1
+                if ok[q]:
+                    a = (s[q] + s[q - 1]) / 2 if q else 0.0
+                    b = (s[j] + s[j + 1]) / 2 if j + 1 < k else L[i]
+                    if q == 0 and run and run[-1] == at(0.0):       # going on from the segment before, through its end
+                        run.append(at(b))
+                    else:
+                        if len(run) > 1:
+                            out.append(run)
+                        run = [at(a), at(b)]
+                    if j + 1 < k:                                   # stops inside the segment
+                        out.append(run)
+                        run = []
+                q = j + 1
+        if len(run) > 1:
+            out.append(run)
+    out = [LineString(r) for r in out if LineString(r).length > 0.05]
+    return shapely.MultiLineString(out) if out else LineString()
+
+
 def _where(lines, test, step=2.0, dissolve=True):
     """The stretches of `lines` where `test` (of Lambert-93 points) holds, read every `step` m."""
     out = []
@@ -2727,7 +2774,7 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         under_ = shapely.union_all([water.shape(o) for o in water.load()]).intersection(modelled).intersection(regions_) if not regions_.is_empty else Polygon()
         wet_b = shapely.union_all([wet_, under_]).buffer(0.3)
         edge = shapely.normalize(_lines_each(quays.boundary, lambda ln: ln.difference(build_edge).difference(wet_b)))
-        bank_faces = _where(edge, lambda x, y: fall(x, y) > FACE_FROM, dissolve=False)
+        bank_faces = _where_each(edge, lambda x, y: fall(x, y) > FACE_FROM)
         if not regions_.is_empty:                         # a bridge's hand model is its own abutment there: no face before it
             cut_ = modelled.buffer(1.2).intersection(regions_.buffer(2.0))
             bank_faces = _lines_each(bank_faces, lambda ln: ln.difference(cut_))
@@ -2748,14 +2795,14 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         flights = shapely.union_all([sh["whole"] for sh in drawn] or [Polygon()])
         # (each line by itself, never the union of all: see _lines_each)
         keep_ = lambda g_: _lines_each(g_, lambda ln: clear(ln).difference(tops))
-        bank_parapets = _local(keep_(_where(edge, lambda x, y: fall(x, y) > PARAPET_FROM, dissolve=False)))
+        bank_parapets = _local(keep_(_where_each(edge, lambda x, y: fall(x, y) > PARAPET_FROM)))
         # and where no lower quay lies between: the street stands straight over the river, behind the same parapet
         shores = []
         river = [(water.shape(o), float(o["level"]) - z0) for o in water.load() if o["area_m2"] >= terrain.BIG_WATER]
         wet_big = shapely.union_all([g_ for g_, _ in river] or [Polygon()])
         for g_, lvl in river:
             shore = g_.boundary.intersection(wet_big.boundary.buffer(0.05)).intersection(grid.build_area()).difference(quays.buffer(1.0)).difference(build_edge)
-            shores.append(_where(shore, lambda x, y, lvl=lvl: zstreet(x, y) - lvl > PARAPET_FROM, dissolve=False))
+            shores.append(_where_each(shore, lambda x, y, lvl=lvl: zstreet(x, y) - lvl > PARAPET_FROM))
         bank_shore = _local(keep_(shapely.MultiLineString([q for s_ in shores for q in _each_line(s_)]) if shores else LineString()))
         bank_parapets = _local(shapely.MultiLineString(_each_line(bank_parapets) + _each_line(bank_shore)))
         book_rows = bookstalls.place(bank_parapets)
@@ -2764,11 +2811,13 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
                                       if p.area > 20.0] or [Polygon()]).simplify(0.2).buffer(0).difference(heads_)
         # the wall for the walker: wherever the drop is more than a high step, but for the top of a stairway; a
         # stairway's own sides are walls of its own
-        walls_ = _where(edge, lambda x, y: fall(x, y) > WALL_FROM).difference(tops).difference(flights.buffer(0.15))
+        # (each line by itself, read segment by segment: see _where_each and _lines_each)
+        flights_b = flights.buffer(0.15)
+        walls_ = _lines_each(_where_each(edge, lambda x, y: fall(x, y) > WALL_FROM), lambda ln: ln.difference(tops).difference(flights_b))
         over_ = modelled.buffer(0.4)
-        bank_walls = walls_.difference(over_).simplify(0.15)
+        bank_walls = _lines_each(walls_, lambda ln: ln.difference(over_).simplify(0.15))
         # under a bridge: the wall, and the water's edge (the bridge is cut out of the water, which is closed)
-        bank_under = shapely.union_all([walls_.intersection(over_), wet_.intersection(modelled).boundary.intersection(quays.buffer(1.0))]).simplify(0.15)
+        bank_under = shapely.union_all([_lines_each(walls_, lambda ln: ln.intersection(over_)), wet_.intersection(modelled).boundary.intersection(quays.buffer(1.0))]).simplify(0.15)
         # a deck the walker on the quay steps straight onto (a footbridge over a lock, between two lower quays): the
         # walls under it are none, or they would stand across it to who walks it from the quay (collision.ts: on such
         # a deck one is still on the quays' level)
@@ -3466,12 +3515,13 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
             # of the river's quays and the sides of their stairways. `over`: the sides of a bridge that passes over a
             # lower quay, walls only to who is on the bridge; `under`: the quay wall and the water's edge under a
             # bridge, walls only to who is on the quay
-            "walls": [[[round(x - ox, 2), round(y - oy, 2)] for x, y in side] for lm in deck_at.get(key, []) for side in lm["walk"]["walls"]
-                      if not LineString(side).intersects(bank_low)]
+            "walls": [[[round(x - ox, 2), round(y - oy, 2)] for x, y in side] for lm in deck_at.get(key, []) for k_, side in enumerate(lm["walk"]["walls"])
+                      if not LineString(side).intersects(bank_low) or k_ in lm["walk"].get("walls_both", ())]
                      + wall_bits(bank_walls.intersection(box)) + [w_ for st in stair_at.get(key, []) for w_ in wall_bits(LineString(w__) for w__ in st["walls"])],
-            "over": [[[round(x - ox, 2), round(y - oy, 2)] for x, y in side] for lm in deck_at.get(key, []) for side in lm["walk"]["walls"]
-                     if LineString(side).intersects(bank_low)],
-            "under": wall_bits(bank_under.intersection(box)),
+            "over": [[[round(x - ox, 2), round(y - oy, 2)] for x, y in side] for lm in deck_at.get(key, []) for k_, side in enumerate(lm["walk"]["walls"])
+                     if LineString(side).intersects(bank_low) and k_ not in lm["walk"].get("walls_both", ())],
+            "under": wall_bits(bank_under.intersection(box))
+                     + [[[round(x - ox, 2), round(y - oy, 2)] for x, y in side] for lm in deck_at.get(key, []) for side in lm["walk"].get("walls_under", [])],
             "metro": [[round(e["top"][0] - ox, 2), round(e["top"][1] - oy, 2), e["name"]] for e in mouths],
             # every light, in decimetres from the origin: street lamps, and one over the mouth of each métro entrance
             "lamps": [[round((x - ox) * 10), round((y - oy) * 10), round(h * 10)] for x, y, h in [*since("lights"), *([e["top"][0], e["top"][1], 3.4] for e in mouths)]],

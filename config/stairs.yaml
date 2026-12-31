@@ -232,17 +232,21 @@ way 427472017:             # Port Henri IV, at the head of the ramp from the qua
   landings: [[5.5, 8.5]]
   sides: [parapet, parapet]
 
-way 499288027:             # measured: 10.5 m long, from 35.6 down to 30.5 m
+way 499288027:             # Port de l'Hôtel de Ville: the east flight of the pair under the quai de l'Hôtel de Ville (way 499288029
+                           # is the other), from the quai at 35.6 m down along the wall to the riverside road at 30.5 m (10.5 m in
+                           # the returns). The wall on its left going down, entered from the quai at its top.
   line: [[652784.72, 6861703.39], [652793.7, 6861697.96]]
   width: 2.0
   sides: [wall, parapet]
-  draft: true
+  enter: left
 
-way 499288029:             # measured: 11.0 m long, from 35.6 down to 30.4 m
+way 499288029:             # Port de l'Hôtel de Ville: the west flight of the pair, from the quai at 35.6 m down along the wall to the
+                           # riverside road at 30.4 m (11.0 m in the returns). The wall on its right going down, entered from the
+                           # quai at its top.
   line: [[652781.46, 6861705.46], [652771.66, 6861710.45]]
   width: 2.0
   sides: [parapet, wall]
-  draft: true
+  enter: right
 
 way 579281159:             # measured: 4.5 m long, from 33.3 down to 31.6 m (OpenStreetMap: step_count 13)
   line: [[653251.79, 6860849.7], [653255.05, 6860852.8]]
@@ -287,11 +291,12 @@ way 627264259:             # from the garden's shelf down to the Arsenal's east 
   width: 7.2
   sides: [parapet, parapet]
 
-way 628563837:             # measured: 12.5 m long, from 36.8 down to 30.6 m (OpenStreetMap: step_count 38)
-  line: [[652212.76, 6862043.84], [652201.25, 6862048.72]]
+way 628563837:             # Quai de Gesvres: from the head of the pont Notre-Dame at 36.8 m down along the quai's wall, between it
+                           # and the flight's own parapet (OpenStreetMap 628563835), to the quay at 30.0 m (step_count 38; 12.5 m
+                           # in the returns). Its foot carried on to OpenStreetMap's, where the parapet ends and the quay opens.
+  line: [[652212.76, 6862043.84], [652198.2, 6862049.9]]
   width: 1.6
   sides: [parapet, wall]
-  draft: true
 
 way 645302290:             # NOT MEASURED: no flight shows in the returns along the mapped line (6.0 m, step_count 17); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
   line: [[651909.25, 6861724.57], [651912.92, 6861723.0], [651914.75, 6861722.28]]
