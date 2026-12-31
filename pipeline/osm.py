@@ -5,10 +5,11 @@ yet is one more query, not a new download of everything.
   base    streets, rails, green, water drawn as ways, barriers, amenities, stations (what every step reads)
   shops   shops, galleries, crafts and offices
   water   water mapped as relations (a canal or a basin with islands or locks), lock gates, waterway nodes
+  art     public artworks (tourism=artwork): murals, graffiti walls, mosaics, sculptures; read by artworks.py alone
   extra   whatever `osm.extra` in the area config lists, e.g. ["way[bridge]", "relation[type=bridge]"]
 
-`base` and `shops` are always needed; an area adds others with `osm.bundles: [water]` (plan.py suggests
-them from what IGN maps there). Where the query reaches (`osm.scope`):
+`base` and `shops` are always needed; an area adds others with `osm.bundles: [water, art]` (plan.py suggests
+water from what IGN maps there). Where the query reaches (`osm.scope`):
   area            the neighbourhood's outline and 200 m round it: small, and light on the Overpass server.
                   The default when the outline can be drawn without OpenStreetMap (a disc round a lon/lat,
                   a polygon file, the whole arrondissement).
@@ -49,7 +50,9 @@ BUNDLES = {
   relation{p}[type=multipolygon][landuse];""", "out body geom;", "overpass"),
     "shops": ("node{p}[shop]; way{p}[shop]; node{p}[craft]; way{p}[craft]; node{p}[office]; way{p}[office];" + _GALLERIES, "out body center;", "overpass-shops"),
     "water": ("relation{p}[natural=water]; relation{p}[waterway]; node{p}[waterway]; way{p}[water]; way{p}[lock]; node{p}[lock];", "out body geom;", "overpass"),
+    "art": ("node{p}[tourism=artwork]; way{p}[tourism=artwork]; relation{p}[tourism=artwork];", "out body geom;", "overpass-art"),
 }
+OWN = ("shops", "art")    # bundles read by their own steps only, never mixed into ways(), nodes() and relations()
 _SELECTOR = re.compile(r"^(node|way|relation)(\[[\w:\"=~^$|.* -]+\])+$")
 
 
@@ -155,10 +158,10 @@ def shops_raw() -> dict:
 
 @functools.lru_cache(maxsize=None)
 def _elements() -> list[dict]:
-    """Everything but the shops: the base bundle and whatever else the area asked for, each element once."""
+    """Everything but the shops and the artworks: the base bundle and whatever else the area asked for, each element once."""
     out, seen = [], set()
     for b in needed():
-        if b == "shops":
+        if b in OWN:
             continue
         for e in bundle(b)["elements"]:
             k = (e["type"], e["id"])
