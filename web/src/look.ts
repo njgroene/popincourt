@@ -53,7 +53,9 @@ void main(void) {
         row = lo + 2048.0 * hi;
         if (row > 0.5) row += uRow0;
         uv1 -= vec2(512.0 * lo, 262144.0 * hi);
-    } else if (cls > 5.5 && uv1.x > 0.5 && uv1.y > 6.5 && uv1.y < 8.5) {
+    } else if (cls > 5.5 && uv1.x > 0.5 && abs(uv1.x - floor(uv1.x + 0.5)) < 0.002 && min(abs(uv1.y - 7.0), abs(uv1.y - 8.0)) < 0.002) {
+        // (exactly a row and a mark: a tree's crown carries its radius and half-height here, and a crown between 13
+        // and 17 m high was once taken for a terrace's table, and went in with it when that place shut)
         row = uv1.x + uRow0;
         // the tables of a terrace are taken in while the place is shut
         if (uv1.y < 7.5 && uHoursRows > 0.5
