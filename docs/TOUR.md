@@ -42,7 +42,7 @@ The name is that of the quarter of the 11th where it began, round the Richard-Le
   one. The bulk is measured; the detail on the walls is still drawn by rule.
 - **Statues and Wallace fountains.** Every statue and bust Wikidata places on the map, and every
   Wallace fountain of the City's register, stands where the register says, as a plain stand-in. A
-  statue whose sculptor died more than seventy years ago may be sculpted by hand to resemble it: the
+  statue, like any work of public art, may be sculpted by hand to resemble it: the
   Monument à la République is the first.
 - **Parks behind their fences.** Every public park and garden has its railing, its hedge and its
   gates, open by day and shut at night. Each garden is checked against the City's registers: one

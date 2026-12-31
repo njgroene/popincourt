@@ -88,8 +88,8 @@ Courtyard buildings get a variant at random.
 The idea is to give each building a skin based on its own façade.
 
 Shopfronts vary by trade. Bridges, mainline railway stations and selected landmarks have
-hand-built models. Statues are plain stand-ins unless the work is in the public domain
-and someone has modelled it by hand.
+hand-built models. Statues and other public art are plain stand-ins until someone
+has modelled the work by hand.
 
 ![The hand-built Gare du Nord seen from the forecourt](docs/stages/72_station_nord_front.png)
 
