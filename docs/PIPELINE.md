@@ -964,14 +964,37 @@ pictures).
   down from the street the quay is level for 4 m round it, at the level of its foot. A stairway whose two ends the drawn ground has less
   than 0.8 m apart is not drawn, and the report names it with the reason. **Where no lower quay lies between**,
   the street stands straight over the river: the same stone parapet runs along the water's edge there, on the
-  street's own level (`shore_m` in the report). **Under a bridge that has a model** the water runs on and nothing
+  street's own level (`shore_m` in the report), but only where the drawn water lies beside it: under a deck the
+  mapped river runs on to the bridge's mapped outline, and a parapet stood there across the way onto the bridge.
+  The parapet stands wherever the street is more than WALL_FROM (0.6 m) over the quay, as the wall that stops the
+  walker does (from 1 m, 300 m of wall stopped the walker with nothing drawn on it). **The net**: the quays'
+  outline for the walker (`low` in `collision.json`) is walked every half metre, and wherever the street beside
+  it stands more than WALL_FROM over the quay with no wall, stairway, ramp, deck or building there, a wall and its
+  parapet are stood on that gap (`gaps_walled` in the report): before, a walker who found a crack between a
+  bridge's abutment, a stairway's head and the quay wall dropped a storey. The water under a deck is cut out of the
+  walker's way by the deck itself (its walk), not by a band 0.3 m round it: the band left a strip beside a walled
+  deck to slip down. The street sheet inside a region of `config/quays.yaml` never sinks to within 1.5 m of the
+  water (`quays.OVER_WATER`), and the banks rule takes the upper quartile of each block, leaving out the returns
+  off the quays' foot (`terrain.banks`): read by their mean, the Cité's bridgeheads dipped into a crack beside the
+  deck. **The edge rule** (`pipeline/edges.py`): every half metre of a deck's walls and of the quay walls, and of
+  every parapet and every piece of a bridge's model that rises through the walker's way at a deck's edge, the
+  export sets what stops the walker against what is drawn there. A deck wall with nothing of its model on it (a
+  bridgehead past the model's own parapet, a footbridge's landing standing over the street) gets a parapet drawn
+  at the deck's level: a railing where the bridge's sides are iron, else a plain stone parapet like the quay's;
+  a quay wall with none gets the quay's parapet; and the deck's edge beside a piece of its model that nothing
+  stopped the walker at (a parapet past the deck's walled stretch, on ground level with it) is shut. What is
+  left goes into `out/edges.json` and the report's `water` line, and `web/scripts/bridges.mjs` prints it with its
+  holes and fails on it. Given up: those parapets are a type, not the bridge's, and at a short landing they are
+  a block of stone by itself. **Under a bridge that has a model** the water runs on and nothing
   of the street plan is drawn over it: the carriageway there is the deck's, which the model draws; laid on the
   street sheet it hung down to the river and walled up every arch. **The booksellers' boxes**
   (`pipeline/bookstalls.py`): on the parapets of the quays `config/bookstalls.yaml` names (the eleven the City
   lets to its booksellers), within 22 m of the street of that name, stands of two to four dark green boxes of the
   regulation size (2 m by 0.75, 0.35 m high at the pavement and 0.60 at the river), gaps between the stands, one
   stretch in seven empty, six stands in ten open with the lid raised as a roof on its stays. Which stand is open,
-  and what is in it, is by lot; no title, print or lettering is drawn. **Boats** (`pipeline/boats.py`): nothing
+  and what is in it, is by lot; no title, print or lettering is drawn. No box stands against a bridge, on its
+  deck, or within a metre of a stairway's head (the stand goes on without it); the edge rule counts any that
+  does (`bookstalls_misplaced`). **Boats** (`pipeline/boats.py`): nothing
   surveys one, so they are set out by rule where OpenStreetMap says boats lie: pleasure boats at the floating
   piers of a marina, barges of the canals' gauge along a river port, barques in the gaps and at the foot of a
   stairway that comes down by the water. Every one is a plain stand-in, without a name. **The street life on the
