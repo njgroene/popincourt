@@ -517,7 +517,8 @@ def _hand_piece(e, p, si, front, open_ground, side, blocked, taken, stats):
     side by side with their backs to the wall and the table before them, an aisle between two pairs; a column is left
     free every `passage` columns, a way through to the front. The outer row may give some of its places to planter
     boxes (`planters`) and its middle one to a clipped shrub in a tub (`tub`); windscreens of glass stand across its
-    ends (`screens`); square parasols stand over the tables of its outer row (`parasols`). What does not fit the drawn
+    ends (`screens`); square parasols stand over the tables of its outer row (`parasols`), each in a table or, with
+    `span` or `back`, on the ground between the tables of a run of them. What does not fit the drawn
     pavement (a tree, a post, the free way along the kerb) is left out, table by table."""
     from .common import TO_L93
     X, Y = TO_L93.transform(*p["at"][:2])
@@ -601,22 +602,39 @@ def _hand_piece(e, p, si, front, open_ground, side, blocked, taken, stats):
                     screens.append((a, b))
                     fixed.append(g)
                     taken.add(g)
-    # the parasols: over the tables of the outer row, every `every` of them
+    # the parasols: over the tables of the outer row, every `every` of them; or (`span`, `back`) one over each run of
+    # `span` tables side by side in that row, its mast between them and `back` metres in from them, on the ground
     pa = p.get("parasols")
-    shade = []
+    shade, masts = [], []
     if pa:
         pa = pa if isinstance(pa, dict) else {}
-        ev = max(1, int(pa.get("every", 2)))
         row_ = [i for i, j in enumerate(depths) if j == max(depths)]
-        shade = row_[::ev]
+        span, back = max(1, int(pa.get("span", 1))), float(pa.get("back", 0.0))
+        if span == 1 and back == 0:
+            shade = row_[::max(1, int(pa.get("every", 2)))]
+        else:
+            runs = []                                         # tables in consecutive columns: no passage, tub, planter or gap between
+            for i in sorted(row_, key=lambda i: col_of[i]):
+                if runs and col_of[i] == col_of[runs[-1][-1]] + 1:
+                    runs[-1].append(i)
+                else:
+                    runs.append([i])
+            for run in runs:
+                for g in (run[q:q + span] for q in range(0, len(run), span)):
+                    uu = np.mean([units[i][1] for i in g], axis=0)
+                    uu = uu / np.linalg.norm(uu)
+                    vv = np.array([-uu[1], uu[0]])            # out to the street
+                    tc = np.mean([units[i][0] for i in g], axis=0) + (0.1 - back) * vv
+                    masts.append([float(tc[0]), float(tc[1]), float(uu[0]), float(uu[1])])
     h = zlib.crc32(f"hand{X:.1f}{Y:.1f}".encode()) & 0xFFFF
     o = {"kind": "terrace", "c": units[0][0], "u": units[0][1], "road": False, "h": (h & 255, h >> 8), "units": units, "solids": feet,
          "depths": depths, "offs": offs_of, "fixed": fixed, "pots": pots, "screens": screens, "place": si, "hand_shade": shade,
+         **({"hand_masts": masts} if masts else {}),           # parasols standing on the ground, between tables
          "hand": {"chairs": p.get("chairs", "cane"), "livery": list(p.get("livery") or []), "frame": p.get("frame"), "top": p.get("top"),
                   "pedestal": p.get("pedestal", "black"), "cover": cover, "screen_height": float(sc.get("height", 1.6)),
                   "parasol": {"wash": (pa or {}).get("wash", "red"), "size": float((pa or {}).get("size", 3.0))} if pa else None,
                   "planter": p.get("planter_wash", "black")}}
-    stats["terraces"] += 1; stats["tables"] += len(units); stats["parasols"] += len(shade)
+    stats["terraces"] += 1; stats["tables"] += len(units); stats["parasols"] += len(shade) + len(masts)
     stats["terraces_by_hand"] = stats.get("terraces_by_hand", 0) + 1
     return o
 

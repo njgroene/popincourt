@@ -75,7 +75,10 @@
 #              chair, each with white bands across its back), frame (the chairs' frames), top (the tables' tops),
 #              pedestal, screens: left | right | ends, or {at, depth, height} (windscreens of clear glass in thin dark
 #              frames across the terrace's ends, left and right as seen from the street), parasols: {wash, size,
-#              every} (square parasols on dark masts over the tables of its outer row), planters: n (a planter box
+#              every, span, back} (square parasols on dark masts over the tables of its outer row: in every
+#              `every`-th table; or, with span: n, one over each run of n tables side by side, a passage, a tub or a
+#              planter ending a run, its mast on the ground between them on a foot plate, back: m that far in from
+#              the row towards the wall, so that it covers the row behind too), planters: n (a planter box
 #              with tall shrubs in place of every n-th table of its outer row, and of its last), planter_wash, tub:
 #              true (a clipped round shrub in a tub at the middle of its outer row)}. The tables stand in pairs of
 #              rows, the chairs side by side facing the street with the table before them; what does not fit the
@@ -1085,7 +1088,7 @@ fronts:
       # the register has three small permits on the corner house and a counter-terrace of 10 by 8 m that no kerb takes
       # (streetlife: 7.1 by 2.0, 1.22 by 2.74 and 9.7 by 2.45 m), nothing along this house: laid out by hand instead
       - {kind: open, at: [2.3680940, 48.8530854], length: 11.4, depth: 7.9, aisle: 1.1, passage: 4, chairs: cane, livery: [red, navy],
-         frame: caramel, top: white, tub: true, parasols: {wash: red, size: 3.0, every: 2}}
+         frame: caramel, top: white, tub: true, parasols: {wash: red, size: 3.8, span: 2, back: 0.6}}
       - {kind: open, at: [2.3681133, 48.8529981], length: 6, depth: 4.6, passage: 2, sheltered: 1.7, chairs: cane, livery: [navy, red],
          frame: caramel, top: white}
       - {kind: open, at: [2.3679725, 48.8529244], length: 9.6, depth: 2.45, passage: 0, sheltered: 0, chairs: cane, livery: [red, navy],

@@ -679,7 +679,8 @@ route in the built viewer and prints the height the walker stood at on each leg.
   place (its name, or the place nearest them) are left out. The tables stand in pairs of rows, the chairs side by
   side facing the street with the table before them, an aisle between two pairs and a free column every few, a
   way through to the door; they take the place's hours and are walls only while it is open. The entry may add
-  woven chairs in alternating liveries, square parasols over the outer row, planter boxes with tall shrubs and a
+  woven chairs in alternating liveries, square parasols over the outer row (in its tables, or on
+  the ground between them, one over each run of a few tables and set back to cover the row behind), planter boxes with tall shrubs and a
   clipped shrub in a tub (walls at all hours), and windscreens of clear glass across the ends, drawn as their
   dark frames and a few glints so that what stands behind shows through (the viewer has no transparent glass).
   Each entry is in the fingerprint of the cells of its building:

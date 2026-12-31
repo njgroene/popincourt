@@ -155,6 +155,9 @@ def config() -> list[dict]:
             _check({"screens": sc.get("at") if isinstance(sc, dict) else sc}, w, "screens", SCREENS)
             if isinstance(t.get("parasols"), dict):
                 _wash(t["parasols"], w, "wash")
+                bad = set(t["parasols"]) - {"wash", "size", "every", "span", "back"}
+                if bad:
+                    raise SystemExit(f"{FILE.name}: {w}: a terrace's parasols take wash, size, every, span and back, not {', '.join(sorted(map(str, bad)))}")
             if t.get("at") and not (t.get("length") and t.get("depth")):
                 raise SystemExit(f"{FILE.name}: {w}: a terrace laid out by hand (`at`) gives its `length` and its `depth`")
         for wa in _list(e.get("windows")):

@@ -171,14 +171,21 @@ def draw_hand(m, o, z, timed, sit=None):
             for lo, hi in ((.56, .6), (.69, .73)):                        # white bands across the woven back
                 cbox(-.19, 0, .05, .412, lo, hi, white)
             cbox(-.19, 0, .05, .415, .86, .9, frame)                      # the bent cane of its top rail
-    for i in o.get("shade", []):                                          # square parasols on dark masts
-        pa = hd.get("parasol") or {}
-        c, u = np.asarray(o["units"][i][0], float), np.asarray(o["units"][i][1], float)
+    pa = hd.get("parasol") or {}
+    # square parasols on dark masts: standing in a table of the outer row, or on the ground between tables, on a foot plate
+    masts = [(np.asarray(o["units"][i][0], float) + .1 * np.array([-o["units"][i][1][1], o["units"][i][1][0]]),
+              np.asarray(o["units"][i][1], float), False) for i in o.get("shade", [])]
+    masts += [(np.array(q[:2], float), np.array(q[2:4], float), True) for q in o.get("hand_masts", [])]
+    for tc, u, ground in masts:
         v = np.array([-u[1], u[0]])
-        tc = c + .1 * v
         r = float(pa.get("size", 3.0)) / 2
         cloth = _hand_paint(pa.get("wash", "red"), "red")
-        post(tc, .035, tt, 2.75, ped, 4)
+        if ground:
+            slab(tc, u, v, .42, .42, (0, 0), -.02, .05, ped)              # the foot plate
+            post(tc, .09, .05, .16, ped, 6, .6)
+            post(tc, .04, .05, 2.75, ped, 4)
+        else:
+            post(tc, .035, tt, 2.75, ped, 4)
         zr, za = z + 2.42, z + 2.82
         corners = [tc + r * (sx * u + sy * v) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
         apex = np.array([tc[0], tc[1], za])
