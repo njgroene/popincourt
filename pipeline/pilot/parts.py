@@ -40,7 +40,7 @@ S: dict = {}                      # the prepared layers, by the name `one` reads
 _C: dict = {}                     # what is worked out once per process from S (indexes, places' numbers)
 VERSION = {"bldg": 1, "arcades": 1, "spread": 1, "trees": 1, "furniture": 1, "life": 1, "metro": 1, "play": 1, "boats": 1, "stairs": 1,
            "parks": 1, "rail": 1, "quaymarks": 1, "bank": 1, "ground": 1, "spans": 1, "pitches": 1, "graffiti": 1, "kerbs": 1,
-           "glb": 1, "side": 1}
+           "glb": 3, "side": 3}             # 3: cell_parts reads `foreign_in` (exam 10c)
 # PILOT_VERSION=bldg:2,trees:2 bumps rules for an exam run without editing this file
 import os as _os
 for _kv in filter(None, _os.environ.get("PILOT_VERSION", "").split(",")):
@@ -866,8 +866,11 @@ def _entry_of(ix, iy):
 
 
 def cell_parts(ctx, key):
-    """Every part of a cell, in the order `one` draws them: [(name, value)]."""
-    out = [("bldg:" + bid, ctx.need("bldg", bid)) for bid in ctx.read("bids_of", *key)]
+    """Every part of a cell, in the order `one` draws them: [(name, value)]. A building that has a part from another maker
+    (foreign.py) takes that one."""
+    bids = ctx.read("bids_of", *key)
+    fo = ctx.read("foreign_in", *key)
+    out = [("bldg:" + bid, ctx.need("imported" if bid in fo else "bldg", bid)) for bid in bids]
     for p in CELL_PARTS:
         out.append((p, ctx.need(p, key)))
     return out
@@ -883,6 +886,65 @@ def merge(parts) -> tuple | None:
         idx.append(a[5].astype(np.uint32) + np.uint32(n))
         n += len(a[0])
     return tuple(np.concatenate([a[i] for a in arrs]) for i in range(5)) + (np.concatenate(idx),)
+
+
+def _foreign_file():
+    from pathlib import Path
+    from .. import area
+    return Path(_os.environ.get("PILOT_STORE", area.ROOT / "data" / "pilot" / area.NAME)) / "foreign.json"
+
+
+@core.source("foreign")
+def _foreign():
+    """{bid: entry} of the parts that come from another maker (data/pilot/<area>/foreign.json)."""
+    f = _foreign_file()
+    return json.loads(f.read_text()) if f.exists() else {}
+
+
+@core.source("foreign_in")
+def _foreign_in(ix, iy):
+    """The foreign parts among a cell's buildings: what a cell reads of foreign.json, so that a part placed in one cell
+    leaves the others' records alone."""
+    fo = _foreign()
+    return {b: fo[b] for b in cell_bids(ix, iy) if b in fo}
+
+
+@core.source("foreign_of")
+def _foreign_of(bid):
+    return _foreign().get(bid)
+
+
+@core.source("file_bytes")
+def _file_bytes(path):
+    from pathlib import Path
+    return Path(path).read_bytes()
+
+
+@core.rule("imported", version=1)
+def imported(ctx, bid):
+    """A building's part made elsewhere: its mesh read from a plain GLB (foreign.py), stood at the building's anchor."""
+    from . import foreign
+    ov = ctx.read("foreign_of", bid)
+    pos, idx = foreign.read_plain_glb(ctx.read("file_bytes", ov["glb"]))
+    r = ctx.read("building", bid).value
+    ox, oy, z0 = ctx.read("frame")
+    c = r.geometry.centroid
+    ground = r.ground_z - z0
+    a = np.radians(float(ov.get("yaw_deg", 0.0)))
+    lx, ly, lz = pos[:, 0], -pos[:, 2], pos[:, 1]           # glTF is Y up, -Z north; the export is x east, y north, z up
+    X = c.x + lx * np.cos(a) - ly * np.sin(a)
+    Y = c.y + lx * np.sin(a) + ly * np.cos(a)
+    P = np.column_stack([X, Y, lz + ground])
+    hsh = zlib.crc32(bid.encode())
+    m = E.Mesh()
+    with Capture() as cap:
+        for t in idx.reshape(-1, 3):
+            p3 = P[t]
+            n = np.cross(p3[1] - p3[0], p3[2] - p3[0])
+            n = n / max(np.linalg.norm(n), 1e-9)
+            cls = E.CLASS_WALL if abs(n[2]) < 0.5 else E.CLASS_ROOF
+            m.add(p3, n, (cls, hsh & 255, (hsh >> 8) & 255, 255), np.zeros((3, 2)), (0, 0), [0, 1, 2])
+    return pack(m, cap, {"rings": [{"id": r.bid, "rings": _rings(r.geometry.simplify(0.05), ox, oy)}], "foreign": ov["glb"]})
 
 
 @core.rule("glb", version=VERSION["glb"])

@@ -103,6 +103,28 @@ def main(argv) -> dict:
         elif v != "here":
             scope = [tuple(int(x) for x in c.replace("cell_", "").split("_")) for c in v.split(",")]
     variant = argv[argv.index("--variant") + 1] if "--variant" in argv else "main"
+    if "--switch" in argv:                                # serve another variant: publish its refs, nothing made
+        v = argv[argv.index("--switch") + 1]
+        t = time.time()
+        rep["published"] = publish(store(), scope, area.OUT, v)
+        stage(f"switch the region to variant {v!r}: its cells written from the store", t)
+        t = time.time()
+        gather_area()
+        stage("gather the viewer's files", t)
+        rep["total_s"] = round(time.time() - T0, 2)
+        return rep
+    if "--top" in argv:                                   # the area's top: what the cells do not read (title, flyover)
+        t = time.time()
+        f = area.OUT / "sides" / "_area.json"
+        top = json.loads(f.read_text())
+        new = {**top, "title": area.TITLE, "flyover": area.CFG.get("flyover") or []}
+        rep["top_changed"] = new != top
+        if new != top:
+            f.write_text(json.dumps(new, separators=(",", ":")))
+            gather_area()
+        stage("the area's top: title and flyover into _area.json, the viewer's files gathered if it changed", t)
+        rep["total_s"] = round(time.time() - T0, 2)
+        return rep
     t = time.time()
     state = prepare.prepare()
     stage("prepare the area (pilot: present preparation, its slow pieces kept by what they read)", t)
@@ -185,7 +207,7 @@ if __name__ == "__main__":
             for x in r[k]:
                 by[x[0]] = by.get(x[0], 0) + 1
             print(f"{k}: {len(r[k])} {by}")
-    for k in ("drift", "why", "stale", "compare", "published", "audit_moved", "prepare", "seconds_by_rule"):
+    for k in ("top_changed", "drift", "why", "stale", "compare", "published", "audit_moved", "prepare", "seconds_by_rule"):
         if r.get(k):
             v = r[k]
             if k == "published":

@@ -1,0 +1,211 @@
+{
+ "edit": "2",
+ "runs": [
+  {
+   "label": "edit",
+   "args": [
+    "--publish",
+    "out"
+   ],
+   "env": {},
+   "exit": 0,
+   "wall_s": 25.66,
+   "stages": [
+    [
+     "start python and import",
+     0.21
+    ],
+    [
+     "prepare the area (pilot: present preparation, its slow pieces kept by what they read)",
+     19.77
+    ],
+    [
+     "check and make the parts of 47 cells",
+     4.51
+    ],
+    [
+     "publish into /private/tmp/claude-501/-Users-talos-Code-popincourt/3775656d-73b4-45e7-9201-bc0fee7f70ed/scratchpad/dev/data/areas/paris11/out",
+     0.1
+    ],
+    [
+     "gather the viewer's files (index, collision, hours, lamps, parks, seats) from every side file",
+     0.65
+    ]
+   ],
+   "made": 2,
+   "made_by_rule": {
+    "bldg": 1,
+    "glb": 1
+   },
+   "cells_remade": [
+    "3_-7"
+   ],
+   "same": 5,
+   "back": 0,
+   "drift": [],
+   "why": [
+    "read @bldg('BATIMENT0000000245187409_0', 'main') changed",
+    "read @glb([3, -7], 'main') changed",
+    "read building('BATIMENT0000000245187409_0',) changed",
+    "read graffiti_in(2, -7) changed",
+    "read graffiti_in(2, -8) changed",
+    "read graffiti_in(3, -7) changed",
+    "read graffiti_in(3, -8) changed"
+   ],
+   "published": {
+    "written": [
+     "cell_3_-7.glb"
+    ]
+   },
+   "compare": null,
+   "stale": null,
+   "audit_moved": null,
+   "prepare": {
+    "terrain.ground": {
+     "made": false,
+     "files": 10,
+     "s": 0.01
+    },
+    "kerbs.zebra": {
+     "made": false,
+     "files": 3,
+     "s": 0.01
+    },
+    "streetlife.place": {
+     "made": false,
+     "files": 0,
+     "s": 0.84
+    }
+   },
+   "seconds_by_rule": {
+    "glb": 0.31,
+    "graffiti": 0.26,
+    "side": 0.02,
+    "bldg": 0.01
+   },
+   "log": ""
+  },
+  {
+   "label": "back",
+   "args": [
+    "--publish",
+    "out"
+   ],
+   "env": {},
+   "exit": 0,
+   "wall_s": 17.29,
+   "stages": [
+    [
+     "start python and import",
+     0.34
+    ],
+    [
+     "prepare the area (pilot: present preparation, its slow pieces kept by what they read)",
+     13.6
+    ],
+    [
+     "check and make the parts of 47 cells",
+     2.54
+    ],
+    [
+     "publish into /private/tmp/claude-501/-Users-talos-Code-popincourt/3775656d-73b4-45e7-9201-bc0fee7f70ed/scratchpad/dev/data/areas/paris11/out",
+     0.05
+    ],
+    [
+     "gather the viewer's files (index, collision, hours, lamps, parks, seats) from every side file",
+     0.48
+    ]
+   ],
+   "made": 0,
+   "made_by_rule": {},
+   "cells_remade": [],
+   "same": 0,
+   "back": 7,
+   "drift": [],
+   "why": [],
+   "published": {
+    "written": [
+     "cell_3_-7.glb"
+    ]
+   },
+   "compare": null,
+   "stale": null,
+   "audit_moved": null,
+   "prepare": {
+    "terrain.ground": {
+     "made": false,
+     "files": 10,
+     "s": 0.0
+    },
+    "kerbs.zebra": {
+     "made": false,
+     "files": 3,
+     "s": 0.0
+    },
+    "streetlife.place": {
+     "made": false,
+     "files": 0,
+     "s": 0.52
+    }
+   },
+   "seconds_by_rule": {},
+   "log": ""
+  }
+ ],
+ "edit_to_viewer_s": 25.66,
+ "restored": true,
+ "not_restored": [],
+ "checks": {
+  "smoke": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "metro": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "markets": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "life": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "parks": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "bridges": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "hours": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "sound": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "clock": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "picture": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  }
+ },
+ "total_s": 43.67
+}

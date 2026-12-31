@@ -1,0 +1,244 @@
+{
+ "edit": "5a",
+ "runs": [
+  {
+   "label": "edit, no version bump",
+   "args": [
+    "--publish",
+    "out"
+   ],
+   "env": {},
+   "exit": 0,
+   "wall_s": 59.53,
+   "stages": [
+    [
+     "start python and import",
+     0.31
+    ],
+    [
+     "prepare the area (pilot: present preparation, its slow pieces kept by what they read)",
+     55.54
+    ],
+    [
+     "check and make the parts of 47 cells",
+     2.76
+    ],
+    [
+     "publish into /private/tmp/claude-501/-Users-talos-Code-popincourt/3775656d-73b4-45e7-9201-bc0fee7f70ed/scratchpad/dev/data/areas/paris11/out",
+     0.08
+    ],
+    [
+     "gather the viewer's files (index, collision, hours, lamps, parks, seats) from every side file",
+     0.5
+    ]
+   ],
+   "made": 0,
+   "made_by_rule": {},
+   "cells_remade": [],
+   "same": 0,
+   "back": 0,
+   "drift": [],
+   "why": [],
+   "published": {
+    "written": []
+   },
+   "compare": null,
+   "stale": null,
+   "audit_moved": null,
+   "prepare": {
+    "terrain.ground": {
+     "made": false,
+     "files": 10,
+     "s": 0.0
+    },
+    "kerbs.zebra": {
+     "made": false,
+     "files": 3,
+     "s": 0.01
+    },
+    "streetlife.place": {
+     "made": false,
+     "files": 0,
+     "s": 0.51
+    }
+   },
+   "seconds_by_rule": {},
+   "log": ""
+  },
+  {
+   "label": "audit of the region",
+   "args": [
+    "--audit"
+   ],
+   "env": {},
+   "exit": 0,
+   "wall_s": 52.77,
+   "stages": [
+    [
+     "start python and import",
+     0.28
+    ],
+    [
+     "prepare the area (pilot: present preparation, its slow pieces kept by what they read)",
+     13.24
+    ],
+    [
+     "audit: every part of the scope made again and compared",
+     38.86
+    ]
+   ],
+   "made": 0,
+   "made_by_rule": {},
+   "cells_remade": [],
+   "same": 0,
+   "back": 0,
+   "drift": null,
+   "why": null,
+   "published": {
+    "written": null
+   },
+   "compare": null,
+   "stale": null,
+   "audit_moved": {},
+   "prepare": {
+    "terrain.ground": {
+     "made": false,
+     "files": 10,
+     "s": 0.0
+    },
+    "kerbs.zebra": {
+     "made": false,
+     "files": 3,
+     "s": 0.01
+    },
+    "streetlife.place": {
+     "made": false,
+     "files": 0,
+     "s": 0.48
+    }
+   },
+   "seconds_by_rule": null,
+   "log": ""
+  },
+  {
+   "label": "back",
+   "args": [
+    "--publish",
+    "out"
+   ],
+   "env": {},
+   "exit": 0,
+   "wall_s": 48.56,
+   "stages": [
+    [
+     "start python and import",
+     0.21
+    ],
+    [
+     "prepare the area (pilot: present preparation, its slow pieces kept by what they read)",
+     44.93
+    ],
+    [
+     "check and make the parts of 47 cells",
+     2.65
+    ],
+    [
+     "publish into /private/tmp/claude-501/-Users-talos-Code-popincourt/3775656d-73b4-45e7-9201-bc0fee7f70ed/scratchpad/dev/data/areas/paris11/out",
+     0.07
+    ],
+    [
+     "gather the viewer's files (index, collision, hours, lamps, parks, seats) from every side file",
+     0.38
+    ]
+   ],
+   "made": 0,
+   "made_by_rule": {},
+   "cells_remade": [],
+   "same": 0,
+   "back": 0,
+   "drift": [],
+   "why": [],
+   "published": {
+    "written": []
+   },
+   "compare": null,
+   "stale": null,
+   "audit_moved": null,
+   "prepare": {
+    "terrain.ground": {
+     "made": false,
+     "files": 10,
+     "s": 0.0
+    },
+    "kerbs.zebra": {
+     "made": false,
+     "files": 3,
+     "s": 0.01
+    },
+    "streetlife.place": {
+     "made": false,
+     "files": 0,
+     "s": 0.5
+    }
+   },
+   "seconds_by_rule": {},
+   "log": ""
+  }
+ ],
+ "edit_to_viewer_s": 59.53,
+ "restored": true,
+ "not_restored": [],
+ "checks": {
+  "smoke": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "metro": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "markets": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "life": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "parks": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "bridges": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "hours": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "sound": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "clock": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "picture": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  }
+ },
+ "total_s": 161.2
+}

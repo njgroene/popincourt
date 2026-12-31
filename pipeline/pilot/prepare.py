@@ -150,6 +150,12 @@ def prepare() -> dict:
         patched.append((kerbs, "zebra", _node("kerbs.zebra", kerbs.zebra, lambda *a, **kw: [a, sorted(kw.items())])))
         # config/quays.yaml, parsed 16 times by the present preparation (2.7 s): once for its text
         patched.append((quays_hand, "config", _once_per_text(quays_hand.config, area.ROOT / "config" / "quays.yaml")))
+        # the streets' ground classes (some 30 s): the present export keeps one result, under the source of the whole of
+        # export.py, so any edit of that file (a comment) makes it again, and going back makes it again. Here: under the
+        # source of the functions of export.py it reaches, and one result kept for each key
+        from .. import memo
+        patched.append((memo, "source", _source_reached(memo.source, E, "_ground_classes")))
+        patched.append((memo, "kept", _kept_by_key(memo.kept, {"ground_classes"})))
     keep = [(m, n, getattr(m, n)) for m, n, _ in patched]
     for m, n, v in patched:
         setattr(m, n, v)
@@ -161,6 +167,66 @@ def prepare() -> dict:
             setattr(m, n, v)
     state["__graffiti_args"], state["__graffiti_fn"], state["__nodes"] = got, real, dict(NODE_LOG)
     return state
+
+
+def reached(mod, start: str) -> list:
+    """The functions of `mod` that `start` can call by name (its code's names, and theirs, in its nested code too)."""
+    import types
+    seen, todo = [], [start]
+    while todo:
+        n = todo.pop()
+        f = getattr(mod, n, None)
+        if n in seen or not isinstance(f, types.FunctionType) or f.__module__ != mod.__name__:
+            continue
+        seen.append(n)
+        codes = [f.__code__]
+        while codes:
+            c = codes.pop()
+            todo += list(c.co_names)
+            codes += [k for k in c.co_consts if isinstance(k, types.CodeType)]
+    return sorted(seen)
+
+
+def _codes(f):
+    import types
+    out, todo = [], [f.__code__]
+    while todo:
+        c = todo.pop()
+        out.append(c)
+        todo += [k for k in c.co_consts if isinstance(k, types.CodeType)]
+    return out
+
+
+def _source_reached(real, mod, start: str):
+    import inspect
+
+    @functools.wraps(real)
+    def source(*modules):
+        if mod not in modules:
+            return real(*modules)
+        import types
+        rest = [m for m in modules if m is not mod]
+        names = reached(mod, start)
+        # and the module's constants those functions name (ROAD_WIDTH, KERB...): their values, not the file's text
+        consts = sorted({c for n in names for code in _codes(getattr(mod, n)) for c in code.co_names
+                         if hasattr(mod, c) and not isinstance(getattr(mod, c), (types.FunctionType, types.ModuleType, type))})
+        NODE_LOG["ground_classes: functions and constants of export.py read"] = [len(names), len(consts)]
+        return core.digest([real(*rest) if rest else "", [(n, inspect.getsource(getattr(mod, n))) for n in names],
+                            [(c, repr(getattr(mod, c))) for c in consts]])
+    return source
+
+
+def _kept_by_key(real, names: set):
+    @functools.wraps(real)
+    def kept(name, key, make):
+        if name not in names:
+            return real(name, key, make)
+        t = time.time()
+        made = []
+        v = real(f"{name}.{key[:16]}", key, lambda: made.append(1) or make())
+        NODE_LOG[name] = {"made": bool(made), "s": round(time.time() - t, 2)}
+        return v
+    return kept
 
 
 def _once_per_text(fn, path: Path):

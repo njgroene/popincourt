@@ -1,0 +1,624 @@
+{
+ "edit": "4",
+ "runs": [
+  {
+   "label": "4a: one street, scope its cells (bldg:2)",
+   "args": [
+    "--scope",
+    "cell_1_-4,cell_2_-4,cell_2_-3,cell_3_-4,cell_3_-3",
+    "--publish",
+    "out"
+   ],
+   "env": {
+    "PILOT_VERSION": "bldg:12"
+   },
+   "exit": 0,
+   "wall_s": 15.35,
+   "stages": [
+    [
+     "start python and import",
+     0.24
+    ],
+    [
+     "prepare the area (pilot: present preparation, its slow pieces kept by what they read)",
+     13.41
+    ],
+    [
+     "check and make the parts of 5 cells",
+     1.1
+    ],
+    [
+     "publish into /private/tmp/claude-501/-Users-talos-Code-popincourt/3775656d-73b4-45e7-9201-bc0fee7f70ed/scratchpad/dev/data/areas/paris11/out",
+     0.01
+    ],
+    [
+     "gather the viewer's files (index, collision, hours, lamps, parks, seats) from every side file",
+     0.35
+    ]
+   ],
+   "made": 12,
+   "made_by_rule": {
+    "bldg": 12
+   },
+   "cells_remade": [],
+   "same": 179,
+   "back": 8,
+   "drift": [],
+   "why": [
+    "version 1 -> 12"
+   ],
+   "published": {
+    "written": [
+     "cell_1_-4.glb",
+     "cell_1_-4.json",
+     "cell_2_-4.glb",
+     "cell_2_-4.json",
+     "cell_3_-4.glb",
+     "cell_3_-3.glb",
+     "cell_3_-3.json"
+    ]
+   },
+   "compare": null,
+   "stale": null,
+   "audit_moved": null,
+   "prepare": {
+    "terrain.ground": {
+     "made": false,
+     "files": 10,
+     "s": 0.0
+    },
+    "ground_classes: functions of export.py read": 4,
+    "ground_classes": {
+     "made": false,
+     "s": 0.01
+    },
+    "kerbs.zebra": {
+     "made": false,
+     "files": 3,
+     "s": 0.0
+    },
+    "streetlife.place": {
+     "made": false,
+     "files": 0,
+     "s": 0.48
+    }
+   },
+   "seconds_by_rule": {
+    "bldg": 0.75
+   },
+   "log": ""
+  },
+  {
+   "label": "4a: status of the rest of the region",
+   "args": [
+    "--status"
+   ],
+   "env": {
+    "PILOT_VERSION": "bldg:12"
+   },
+   "exit": 0,
+   "wall_s": 13.97,
+   "stages": [
+    [
+     "start python and import",
+     0.21
+    ],
+    [
+     "prepare the area (pilot: present preparation, its slow pieces kept by what they read)",
+     12.5
+    ],
+    [
+     "status (nothing made)",
+     1.04
+    ]
+   ],
+   "made": 0,
+   "made_by_rule": {},
+   "cells_remade": [],
+   "same": 0,
+   "back": 0,
+   "drift": null,
+   "why": null,
+   "published": {
+    "written": null
+   },
+   "compare": null,
+   "stale": {
+    "glb": {
+     "1_-11": "bldg BATIMENT0000000245197521_0 stale (version 1 -> 12)",
+     "1_-10": "bldg BATIMENT0000000245197559_0 stale (version 1 -> 12)",
+     "1_-9": "bldg BATIMENT0000000245185717_0 stale (version 1 -> 12)",
+     "1_-8": "bldg BATIMENT0000000245185806_0 stale (version 1 -> 12)",
+     "1_-7": "bldg BATIMENT0000000245185959_0 stale (version 1 -> 12)",
+     "1_-6": "bldg BATIMENT0000000245186194_0 stale (version 1 -> 12)",
+     "1_-5": "bldg BATIMENT0000000245186530_0 stale (version 1 -> 12)",
+     "1_-3": "bldg BATIMENT0000000245187008_0 stale (version 1 -> 12)",
+     "2_-11": "bldg BATIMENT0000000240742129_0 stale (version 1 -> 12)",
+     "2_-10": "bldg BATIMENT0000000245197535_0 stale (version 1 -> 12)",
+     "2_-9": "bldg BATIMENT0000000245185732_0 stale (version 1 -> 12)",
+     "2_-8": "bldg BATIMENT0000000245185972_0 stale (version 1 -> 12)",
+     "2_-7": "bldg BATIMENT0000000245185973_0 stale (version 1 -> 12)",
+     "2_-6": "bldg BATIMENT0000000245186272_0 stale (version 1 -> 12)",
+     "2_-5": "bldg BATIMENT0000000245186665_0 stale (version 1 -> 12)",
+     "2_-2": "bldg BATIMENT0000000245187332_0 stale (version 1 -> 12)",
+     "3_-12": "bldg BATIMENT0000000240741946_0 stale (version 1 -> 12)",
+     "3_-11": "bldg BATIMENT0000000240741905_0 stale (version 1 -> 12)",
+     "3_-10": "bldg BATIMENT0000000240741869_0 stale (version 1 -> 12)",
+     "3_-9": "bldg BATIMENT0000000240741909_0 stale (version 1 -> 12)",
+     "3_-8": "bldg BATIMENT0000000240754464_0 stale (version 1 -> 12)",
+     "3_-7": "bldg BATIMENT0000000240754485_0 stale (version 1 -> 12)",
+     "3_-6": "bldg BATIMENT0000000245185688_0 stale (version 1 -> 12)",
+     "3_-5": "bldg BATIMENT0000000245186654_0 stale (version 1 -> 12)",
+     "3_-2": "bldg BATIMENT0000000240754521_0 stale (version 1 -> 12)",
+     "4_-10": "bldg BATIMENT0000000240741873_0 stale (version 1 -> 12)",
+     "4_-9": "bldg BATIMENT0000000240741884_0 stale (version 1 -> 12)",
+     "4_-8": "bldg BATIMENT0000000240754460_0 stale (version 1 -> 12)",
+     "4_-7": "bldg BATIMENT0000000240754486_0 stale (version 1 -> 12)",
+     "4_-6": "bldg BATIMENT0000000240754500_0 stale (version 1 -> 12)",
+     "4_-5": "bldg BATIMENT0000000240754605_0 stale (version 1 -> 12)",
+     "4_-4": "bldg BATIMENT0000000240754534_0 stale (version 1 -> 12)",
+     "4_-3": "bldg BATIMENT0000000240754508_0 stale (version 1 -> 12)",
+     "5_-8": "bldg BATIMENT0000000240755651_0 stale (version 1 -> 12)",
+     "5_-7": "bldg BATIMENT0000000240755616_0 stale (version 1 -> 12)",
+     "5_-6": "bldg BATIMENT0000000240755708_0 stale (version 1 -> 12)",
+     "5_-5": "bldg BATIMENT0000000240755713_0 stale (version 1 -> 12)",
+     "5_-4": "bldg BATIMENT0000000240756237_0 stale (version 1 -> 12)",
+     "6_-6": "bldg BATIMENT0000000240756125_0 stale (version 1 -> 12)",
+     "6_-5": "bldg BATIMENT0000000240756302_0 stale (version 1 -> 12)"
+    },
+    "side": {
+     "1_-11": "glb 1_-11 stale (bldg BATIMENT0000000245197521_0 stale (version 1 -> 12))",
+     "1_-10": "glb 1_-10 stale (bldg BATIMENT0000000245197559_0 stale (version 1 -> 12))",
+     "1_-9": "glb 1_-9 stale (bldg BATIMENT0000000245185717_0 stale (version 1 -> 12))",
+     "1_-8": "glb 1_-8 stale (bldg BATIMENT0000000245185806_0 stale (version 1 -> 12))",
+     "1_-7": "glb 1_-7 stale (bldg BATIMENT0000000245185959_0 stale (version 1 -> 12))",
+     "1_-6": "glb 1_-6 stale (bldg BATIMENT0000000245186194_0 stale (version 1 -> 12))",
+     "1_-5": "glb 1_-5 stale (bldg BATIMENT0000000245186530_0 stale (version 1 -> 12))",
+     "1_-3": "glb 1_-3 stale (bldg BATIMENT0000000245187008_0 stale (version 1 -> 12))",
+     "2_-11": "glb 2_-11 stale (bldg BATIMENT0000000240742129_0 stale (version 1 -> 12))",
+     "2_-10": "glb 2_-10 stale (bldg BATIMENT0000000245197535_0 stale (version 1 -> 12))",
+     "2_-9": "glb 2_-9 stale (bldg BATIMENT0000000245185732_0 stale (version 1 -> 12))",
+     "2_-8": "glb 2_-8 stale (bldg BATIMENT0000000245185972_0 stale (version 1 -> 12))",
+     "2_-7": "glb 2_-7 stale (bldg BATIMENT0000000245185973_0 stale (version 1 -> 12))",
+     "2_-6": "glb 2_-6 stale (bldg BATIMENT0000000245186272_0 stale (version 1 -> 12))",
+     "2_-5": "glb 2_-5 stale (bldg BATIMENT0000000245186665_0 stale (version 1 -> 12))",
+     "2_-2": "glb 2_-2 stale (bldg BATIMENT0000000245187332_0 stale (version 1 -> 12))",
+     "3_-12": "glb 3_-12 stale (bldg BATIMENT0000000240741946_0 stale (version 1 -> 12))",
+     "3_-11": "glb 3_-11 stale (bldg BATIMENT0000000240741905_0 stale (version 1 -> 12))",
+     "3_-10": "glb 3_-10 stale (bldg BATIMENT0000000240741869_0 stale (version 1 -> 12))",
+     "3_-9": "glb 3_-9 stale (bldg BATIMENT0000000240741909_0 stale (version 1 -> 12))",
+     "3_-8": "glb 3_-8 stale (bldg BATIMENT0000000240754464_0 stale (version 1 -> 12))",
+     "3_-7": "glb 3_-7 stale (bldg BATIMENT0000000240754485_0 stale (version 1 -> 12))",
+     "3_-6": "glb 3_-6 stale (bldg BATIMENT0000000245185688_0 stale (version 1 -> 12))",
+     "3_-5": "glb 3_-5 stale (bldg BATIMENT0000000245186654_0 stale (version 1 -> 12))",
+     "3_-2": "glb 3_-2 stale (bldg BATIMENT0000000240754521_0 stale (version 1 -> 12))",
+     "4_-10": "glb 4_-10 stale (bldg BATIMENT0000000240741873_0 stale (version 1 -> 12))",
+     "4_-9": "glb 4_-9 stale (bldg BATIMENT0000000240741884_0 stale (version 1 -> 12))",
+     "4_-8": "glb 4_-8 stale (bldg BATIMENT0000000240754460_0 stale (version 1 -> 12))",
+     "4_-7": "glb 4_-7 stale (bldg BATIMENT0000000240754486_0 stale (version 1 -> 12))",
+     "4_-6": "glb 4_-6 stale (bldg BATIMENT0000000240754500_0 stale (version 1 -> 12))",
+     "4_-5": "glb 4_-5 stale (bldg BATIMENT0000000240754605_0 stale (version 1 -> 12))",
+     "4_-4": "glb 4_-4 stale (bldg BATIMENT0000000240754534_0 stale (version 1 -> 12))",
+     "4_-3": "glb 4_-3 stale (bldg BATIMENT0000000240754508_0 stale (version 1 -> 12))",
+     "5_-8": "glb 5_-8 stale (bldg BATIMENT0000000240755651_0 stale (version 1 -> 12))",
+     "5_-7": "glb 5_-7 stale (bldg BATIMENT0000000240755616_0 stale (version 1 -> 12))",
+     "5_-6": "glb 5_-6 stale (bldg BATIMENT0000000240755708_0 stale (version 1 -> 12))",
+     "5_-5": "glb 5_-5 stale (bldg BATIMENT0000000240755713_0 stale (version 1 -> 12))",
+     "5_-4": "glb 5_-4 stale (bldg BATIMENT0000000240756237_0 stale (version 1 -> 12))",
+     "6_-6": "glb 6_-6 stale (bldg BATIMENT0000000240756125_0 stale (version 1 -> 12))",
+     "6_-5": "glb 6_-5 stale (bldg BATIMENT0000000240756302_0 stale (version 1 -> 12))"
+    }
+   },
+   "audit_moved": null,
+   "prepare": {
+    "terrain.ground": {
+     "made": false,
+     "files": 10,
+     "s": 0.0
+    },
+    "ground_classes: functions of export.py read": 4,
+    "ground_classes": {
+     "made": false,
+     "s": 0.01
+    },
+    "kerbs.zebra": {
+     "made": false,
+     "files": 3,
+     "s": 0.0
+    },
+    "streetlife.place": {
+     "made": false,
+     "files": 0,
+     "s": 0.48
+    }
+   },
+   "seconds_by_rule": null,
+   "log": ""
+  },
+  {
+   "label": "4b: rolled out, the region (bldg:3)",
+   "args": [
+    "--publish",
+    "out"
+   ],
+   "env": {
+    "PILOT_VERSION": "bldg:13"
+   },
+   "exit": 0,
+   "wall_s": 22.35,
+   "stages": [
+    [
+     "start python and import",
+     0.2
+    ],
+    [
+     "prepare the area (pilot: present preparation, its slow pieces kept by what they read)",
+     12.57
+    ],
+    [
+     "check and make the parts of 47 cells",
+     8.93
+    ],
+    [
+     "publish into /private/tmp/claude-501/-Users-talos-Code-popincourt/3775656d-73b4-45e7-9201-bc0fee7f70ed/scratchpad/dev/data/areas/paris11/out",
+     0.05
+    ],
+    [
+     "gather the viewer's files (index, collision, hours, lamps, parks, seats) from every side file",
+     0.35
+    ]
+   ],
+   "made": 454,
+   "made_by_rule": {
+    "bldg": 454
+   },
+   "cells_remade": [],
+   "same": 1292,
+   "back": 90,
+   "drift": [],
+   "why": [
+    "version 1 -> 13",
+    "version 12 -> 13"
+   ],
+   "published": {
+    "written": [
+     "cell_1_-11.glb",
+     "cell_1_-11.json",
+     "cell_1_-10.glb",
+     "cell_1_-10.json",
+     "cell_1_-9.glb",
+     "cell_1_-9.json",
+     "cell_1_-8.glb",
+     "cell_1_-8.json",
+     "cell_1_-7.glb",
+     "cell_1_-7.json",
+     "cell_1_-6.glb",
+     "cell_1_-6.json",
+     "cell_1_-5.glb",
+     "cell_1_-5.json",
+     "cell_1_-4.glb",
+     "cell_1_-4.json",
+     "cell_1_-3.glb",
+     "cell_1_-3.json",
+     "cell_2_-11.glb",
+     "cell_2_-11.json",
+     "cell_2_-10.glb",
+     "cell_2_-10.json",
+     "cell_2_-9.glb",
+     "cell_2_-9.json",
+     "cell_2_-8.glb",
+     "cell_2_-8.json",
+     "cell_2_-7.glb",
+     "cell_2_-6.glb",
+     "cell_2_-6.json",
+     "cell_2_-5.glb",
+     "cell_2_-5.json",
+     "cell_2_-4.glb",
+     "cell_2_-3.glb",
+     "cell_2_-3.json",
+     "cell_2_-2.glb",
+     "cell_2_-2.json",
+     "cell_3_-12.glb",
+     "cell_3_-11.glb",
+     "cell_3_-11.json",
+     "cell_3_-10.glb",
+     "cell_3_-10.json",
+     "cell_3_-9.glb",
+     "cell_3_-9.json",
+     "cell_3_-8.glb",
+     "cell_3_-8.json",
+     "cell_3_-7.glb",
+     "cell_3_-7.json",
+     "cell_3_-6.glb",
+     "cell_3_-6.json",
+     "cell_3_-5.glb",
+     "cell_3_-5.json",
+     "cell_3_-4.glb",
+     "cell_3_-3.glb",
+     "cell_3_-3.json",
+     "cell_3_-2.glb",
+     "cell_3_-2.json",
+     "cell_4_-10.glb",
+     "cell_4_-10.json",
+     "cell_4_-9.glb",
+     "cell_4_-9.json",
+     "cell_4_-8.glb",
+     "cell_4_-8.json",
+     "cell_4_-7.glb",
+     "cell_4_-7.json",
+     "cell_4_-6.glb",
+     "cell_4_-5.glb",
+     "cell_4_-5.json",
+     "cell_4_-4.glb",
+     "cell_4_-3.glb",
+     "cell_4_-3.json",
+     "cell_5_-8.glb",
+     "cell_5_-8.json",
+     "cell_5_-7.glb",
+     "cell_5_-7.json",
+     "cell_5_-6.glb",
+     "cell_5_-6.json",
+     "cell_5_-5.glb",
+     "cell_5_-5.json",
+     "cell_5_-4.glb",
+     "cell_5_-4.json",
+     "cell_6_-6.glb",
+     "cell_6_-6.json",
+     "cell_6_-5.glb",
+     "cell_6_-5.json"
+    ]
+   },
+   "compare": null,
+   "stale": null,
+   "audit_moved": null,
+   "prepare": {
+    "terrain.ground": {
+     "made": false,
+     "files": 10,
+     "s": 0.0
+    },
+    "ground_classes: functions of export.py read": 4,
+    "ground_classes": {
+     "made": false,
+     "s": 0.01
+    },
+    "kerbs.zebra": {
+     "made": false,
+     "files": 3,
+     "s": 0.0
+    },
+    "streetlife.place": {
+     "made": false,
+     "files": 0,
+     "s": 0.52
+    }
+   },
+   "seconds_by_rule": {
+    "bldg": 6.46
+   },
+   "log": ""
+  },
+  {
+   "label": "back (bldg:1)",
+   "args": [
+    "--publish",
+    "out"
+   ],
+   "env": {},
+   "exit": 0,
+   "wall_s": 16.3,
+   "stages": [
+    [
+     "start python and import",
+     0.21
+    ],
+    [
+     "prepare the area (pilot: present preparation, its slow pieces kept by what they read)",
+     12.77
+    ],
+    [
+     "check and make the parts of 47 cells",
+     2.65
+    ],
+    [
+     "publish into /private/tmp/claude-501/-Users-talos-Code-popincourt/3775656d-73b4-45e7-9201-bc0fee7f70ed/scratchpad/dev/data/areas/paris11/out",
+     0.06
+    ],
+    [
+     "gather the viewer's files (index, collision, hours, lamps, parks, seats) from every side file",
+     0.36
+    ]
+   ],
+   "made": 0,
+   "made_by_rule": {},
+   "cells_remade": [],
+   "same": 0,
+   "back": 1836,
+   "drift": [],
+   "why": [],
+   "published": {
+    "written": [
+     "cell_1_-11.glb",
+     "cell_1_-11.json",
+     "cell_1_-10.glb",
+     "cell_1_-10.json",
+     "cell_1_-9.glb",
+     "cell_1_-9.json",
+     "cell_1_-8.glb",
+     "cell_1_-8.json",
+     "cell_1_-7.glb",
+     "cell_1_-7.json",
+     "cell_1_-6.glb",
+     "cell_1_-6.json",
+     "cell_1_-5.glb",
+     "cell_1_-5.json",
+     "cell_1_-4.glb",
+     "cell_1_-4.json",
+     "cell_1_-3.glb",
+     "cell_1_-3.json",
+     "cell_2_-11.glb",
+     "cell_2_-11.json",
+     "cell_2_-10.glb",
+     "cell_2_-10.json",
+     "cell_2_-9.glb",
+     "cell_2_-9.json",
+     "cell_2_-8.glb",
+     "cell_2_-8.json",
+     "cell_2_-7.glb",
+     "cell_2_-6.glb",
+     "cell_2_-6.json",
+     "cell_2_-5.glb",
+     "cell_2_-5.json",
+     "cell_2_-4.glb",
+     "cell_2_-4.json",
+     "cell_2_-3.glb",
+     "cell_2_-3.json",
+     "cell_2_-2.glb",
+     "cell_2_-2.json",
+     "cell_3_-12.glb",
+     "cell_3_-11.glb",
+     "cell_3_-11.json",
+     "cell_3_-10.glb",
+     "cell_3_-10.json",
+     "cell_3_-9.glb",
+     "cell_3_-9.json",
+     "cell_3_-8.glb",
+     "cell_3_-8.json",
+     "cell_3_-7.glb",
+     "cell_3_-7.json",
+     "cell_3_-6.glb",
+     "cell_3_-6.json",
+     "cell_3_-5.glb",
+     "cell_3_-5.json",
+     "cell_3_-4.glb",
+     "cell_3_-3.glb",
+     "cell_3_-3.json",
+     "cell_3_-2.glb",
+     "cell_3_-2.json",
+     "cell_4_-10.glb",
+     "cell_4_-10.json",
+     "cell_4_-9.glb",
+     "cell_4_-9.json",
+     "cell_4_-8.glb",
+     "cell_4_-8.json",
+     "cell_4_-7.glb",
+     "cell_4_-7.json",
+     "cell_4_-6.glb",
+     "cell_4_-5.glb",
+     "cell_4_-5.json",
+     "cell_4_-4.glb",
+     "cell_4_-3.glb",
+     "cell_4_-3.json",
+     "cell_5_-8.glb",
+     "cell_5_-8.json",
+     "cell_5_-7.glb",
+     "cell_5_-7.json",
+     "cell_5_-6.glb",
+     "cell_5_-6.json",
+     "cell_5_-5.glb",
+     "cell_5_-5.json",
+     "cell_5_-4.glb",
+     "cell_5_-4.json",
+     "cell_6_-6.glb",
+     "cell_6_-6.json",
+     "cell_6_-5.glb",
+     "cell_6_-5.json"
+    ]
+   },
+   "compare": null,
+   "stale": null,
+   "audit_moved": null,
+   "prepare": {
+    "terrain.ground": {
+     "made": false,
+     "files": 10,
+     "s": 0.0
+    },
+    "ground_classes: functions of export.py read": 4,
+    "ground_classes": {
+     "made": false,
+     "s": 0.01
+    },
+    "kerbs.zebra": {
+     "made": false,
+     "files": 3,
+     "s": 0.0
+    },
+    "streetlife.place": {
+     "made": false,
+     "files": 0,
+     "s": 0.48
+    }
+   },
+   "seconds_by_rule": {},
+   "log": ""
+  }
+ ],
+ "street_cells": [
+  "cell_1_-4",
+  "cell_2_-4",
+  "cell_2_-3",
+  "cell_3_-4",
+  "cell_3_-3"
+ ],
+ "edit_to_viewer_s": 15.35,
+ "restored": true,
+ "not_restored": [],
+ "checks": {
+  "smoke": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "metro": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "markets": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "life": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "parks": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "bridges": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "hours": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "sound": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "clock": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "picture": {
+   "run": true,
+   "cells": [
+    "cell_1_-4",
+    "cell_2_-4",
+    "cell_3_-3"
+   ],
+   "why": ""
+  }
+ },
+ "total_s": 68.52
+}

@@ -180,11 +180,11 @@ class Build:
         data = self.store.get(out)
         return data if RULES[rule].raw else pickle.loads(data)
 
-    def _match(self, rec: dict, depth_ok=True) -> tuple[bool, str]:
-        """Whether every read of one trace, made again, gives what it gave then."""
+    def _match(self, rec: dict, variant: str) -> tuple[bool, str]:
+        """Whether every read of one trace, made again (on this variant), gives what it gave then."""
         for src, args, d in rec["reads"]:
             if src.startswith("@"):
-                now = self.make(src[1:], tuple(args[0]) if isinstance(args[0], list) else args[0], args[1])
+                now = self.make(src[1:], tuple(args[0]) if isinstance(args[0], list) else args[0], variant)
             else:
                 try:
                     now = digest(SOURCES[src](*args))
@@ -198,6 +198,8 @@ class Build:
         """(the trace that still holds, or None; why none does). The newest trace is tried first, then the older ones
         kept beside it: going back to an earlier state finds its output in the store and makes nothing."""
         r, recs = RULES[rule], self.store.traces(rule, key, variant)
+        if not recs and variant != "main":               # a new variant starts from main's traces: what it shares is not made
+            recs = self.store.traces(rule, key, "main")
         if not recs:
             return None, "never made"
         why = ""
@@ -208,7 +210,7 @@ class Build:
             if not self.store.has(rec["out"]):
                 why = why or "output not in the store"
                 continue
-            ok, w = self._match(rec)
+            ok, w = self._match(rec, variant)
             if ok:
                 if rec.get("code") != r.code:
                     self.drift.append((rule, _kname(key)))
@@ -261,6 +263,8 @@ class Build:
 
     def _peek(self, rule, key, variant):
         r, recs = RULES[rule], self.store.traces(rule, key, variant)
+        if not recs and variant != "main":               # a new variant starts from main's traces: what it shares is not made
+            recs = self.store.traces(rule, key, "main")
         if not recs:
             return False, "never made"
         rec = recs[0]                                     # what is served is the newest trace
