@@ -48,12 +48,16 @@ way 55407765:              # measured: 8.5 m long, from 35.3 down to 30.7 m (Ope
   sides: [wall, parapet]
   draft: true
 
-way 55463173:              # Île Saint-Louis, quai de Bourbon, between the pont Louis-Philippe and the pont Marie: from the pavement at
-                           # 35.4 m down west along the quai's wall to the lower quay at 29.6 m (OpenStreetMap: step_count 35; the returns show
-                           # the whole 11.2 m flight). The wall on its left going down, a parapet on its side over the quay.
-  line: [[652696.25, 6861639.24], [652684.71, 6861645.21]]
-  width: 1.8
+way 55463173:              # Île Saint-Louis, quai de Bourbon, between the pont Louis-Philippe and the pont Marie. By hand, on the plan of the
+                           # returns: the flight lies 0.8 m to the wall's side of the mapped line, against the quai's wall, from the
+                           # pavement at 35.3 m, which runs out level over its head, down west to the lower quay at 29.6 m (OpenStreetMap:
+                           # step_count 35; 11.5 m of flight in the returns). The wall on its left going down, a parapet on its side over
+                           # the quay; `head` gives its first metres back to the street.
+  line: [[652696.33, 6861638.30], [652684.34, 6861644.50]]
+  width: 1.6
   sides: [wall, parapet]
+  top: street
+  head: 2
 
 way 55463176:              # Île Saint-Louis, quai d'Orléans. By hand, on the plan of the returns: a narrow flight along the quay wall, the
                            # street on its right going down, entered from the street at its east end. The returns show its head (35.8 m)
