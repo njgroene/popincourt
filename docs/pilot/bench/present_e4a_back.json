@@ -1,0 +1,118 @@
+{
+ "label": "present_e4a_back",
+ "at": "2027-01-01T00:03:14",
+ "stages": [
+  {
+   "stage": "run paris11",
+   "s": 161.7,
+   "exit": 0,
+   "steps": {
+    "district": 0.0,
+    "osm": 0.1,
+    "test_area": 0.0,
+    "bdtopo": 0.0,
+    "lidar": 0.0,
+    "volumes": 0.0,
+    "heights": 0.0,
+    "infill": 0.0,
+    "eras": 0.3,
+    "reference": 0.0,
+    "roofs": 0.0,
+    "trees": 0.0,
+    "furniture": 0.0,
+    "groundcover": 0.0,
+    "parks": 3.0,
+    "playgrounds": 10.1,
+    "water": 0.0,
+    "railway": 0.0,
+    "bridges": 0.0,
+    "shops": 0.0,
+    "hours": 0.3,
+    "streetlife": 0.0,
+    "statues": 0.0,
+    "landmarks": 0.0,
+    "artworks": 0.1,
+    "graffiti": 4.2,
+    "stairs": 6.4,
+    "boats": 0.0,
+    "fronts": 0.0,
+    "export": 67.2,
+    "pathcheck": 0.0,
+    "viewpoints": 0.0,
+    "minimap": 0.2,
+    "transit": 0.0,
+    "markets": 2.9,
+    "busyness": 0.1,
+    "life": 0.6,
+    "quarters": 0.0,
+    "doors": 0.2,
+    "shopfronts": 0.0,
+    "graffiti_rule": 0.0,
+    "shade": 2.5,
+    "review": 54.3
+   },
+   "export": "export: 242 of 242 cells made (the code changed (pipeline.export)), in 23 s, after 43 s of getting the area ready"
+  },
+  {
+   "stage": "run paris",
+   "s": 113.4,
+   "exit": 0,
+   "steps": {
+    "district": 0.0,
+    "osm": 0.2,
+    "test_area": 0.0,
+    "compose": 6.6,
+    "pathcheck": 0.0,
+    "viewpoints": 0.1,
+    "minimap": 0.6,
+    "transit": 0.0,
+    "busyness": 0.1,
+    "life": 6.0,
+    "quarters": 0.0,
+    "doors": 1.4,
+    "review": 88.8
+   },
+   "compose": "549 cells, 25,361,875 triangles, 445 MB, each taken from the arrondissement that owns it: paris3 59 of the 94 it made, paris4 104 of the 125 it made, paris10 171 of the 190 it made, paris11 215 of the 242 it made; 4 new or changed since the map was last put together; 11 market(s); 48 cell edges where two arrondissements meet, their grounds 0.0 cm apart on average and 0 cm at most"
+  },
+  {
+   "stage": "viewer build (paris11)",
+   "s": 0.4,
+   "exit": 0
+  }
+ ],
+ "changed_files": {
+  "paris11": [
+   "paris11/cells/cell_1_-4.glb",
+   "paris11/cells/cell_2_-4.glb",
+   "paris11/cells/cell_3_-3.glb",
+   "paris11/cells/cell_3_-4.glb",
+   "paris11/cells/index.json",
+   "paris11/ground_classes.gpkg",
+   "paris11/sides/_made_from.json",
+   "paris11/sides/cell_1_-4.json",
+   "paris11/sides/cell_2_-4.json",
+   "paris11/sides/cell_3_-3.json"
+  ],
+  "paris": [
+   "paris/cells/cell_1_-4.glb",
+   "paris/cells/cell_2_-4.glb",
+   "paris/cells/cell_3_-3.glb",
+   "paris/cells/cell_3_-4.glb",
+   "paris/cells/index.json",
+   "paris/ground_classes.gpkg"
+  ]
+ },
+ "paris11_cells_changed": [
+  "cell_1_-4",
+  "cell_2_-4",
+  "cell_3_-3",
+  "cell_3_-4"
+ ],
+ "region_cells_changed": [
+  "cell_1_-4",
+  "cell_2_-4",
+  "cell_3_-3",
+  "cell_3_-4"
+ ],
+ "total_s": 275.5
+}
