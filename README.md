@@ -59,6 +59,7 @@ The City publishes the following registers under ODbL 1.0.
 | Référentiel des comptages routiers | Stretches of road covered by traffic sensors |
 | Comptages routiers permanents | Hourly vehicle counts on those stretches |
 | Comptage vélo | Hourly bicycle counts at each counter |
+| Dans Ma Rue, anomalies signalées | Where graffiti, tags and stickers are reported, on walls, shutters and street furniture (only for an area with `graffiti: true`) |
 
 The pipeline reads photographs. No images, crops or sampled colours from them reach the viewer.
 Nothing comes from Google. No paid service, API key or account is needed.
@@ -180,6 +181,7 @@ The photo audits and visual review are optional.
 | `statues` | Locate statues, busts and Wallace fountains. |
 | `landmarks` | Fit landmarks to LiDAR and apply hand models. |
 | `fronts` | Choose façade variants from street photographs. |
+| `graffiti` | Count reported graffiti by place, for an area that asks for it. |
 | `export` | Write the cells, collision data and starting point. |
 | `compose` | Join the built arrondissements and check their shared edges. |
 | `pathcheck` | Check that streets, destinations and bridges are reachable on foot. |

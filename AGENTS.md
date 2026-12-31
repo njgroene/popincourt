@@ -89,7 +89,11 @@ with your recommendation; a note about water usually means adding `osm: {bundles
 config and planning again. Street art and public artworks (murals, graffiti walls, Invader's mosaics,
 sculptures: OpenStreetMap's `tourism=artwork`) are the `art` bundle, `osm: {bundles: [water, art]}`: add
 it when the person wants them listed; it is one more line in the plan (`overpass-art`, one request, under a
-megabyte) and the `artworks` step lists and counts them, drawing nothing yet. When they agree:
+megabyte) and the `artworks` step lists and counts them, drawing nothing yet. Where graffiti is reported
+(the City's "Dans Ma Rue" register, ODbL) comes with `graffiti: true`: one line more in the plan
+(`paris-dansmarue-graffiti`, one CSV request an arrondissement, some 3 to 7 MB each), and the `graffiti` step
+writes a density of reports by place. They are graffiti that was cleaned off: where it comes back, not a census.
+When they agree:
 
 ```
 uv run python -m pipeline.plan --area <name> --approve

@@ -281,6 +281,18 @@ def steps() -> list[dict]:
         note = "; ".join(f"{n} left out ({why})" for why, n in s["dropped"].items() if why != "beyond the build area")
         return made, OK, note
 
+    def graffiti():
+        from . import graffiti as g
+        s = _json(g.STATS)
+        if not g.wanted():
+            return "the area does not ask for the City's reports of graffiti (`graffiti: true`)", OK, ""
+        if s is None:
+            return "no reports read yet", NOT_RUN, ""
+        b = s["by_support"]
+        made = (f"{s['kept']:,} report(s) of {s['read']:,} read ({', '.join(map(str, s['years']))}) at {s['places']:,} place(s): {b['wall']:,} on walls, "
+                f"{b['shutter']:,} on shutters, {b['furniture']:,} on street furniture; reports of graffiti cleaned off, not a census")
+        return made, OK, "; ".join(f"{n:,} left out ({why})" for why, n in s["left_by_reason"].items())
+
     def export():
         i = _json(OUT / "cells" / "index.json")
         c = i["cells"]
@@ -446,7 +458,7 @@ def steps() -> list[dict]:
                "parks": (parks, INTERIM / "parks_stats.json"), "playgrounds": (playgrounds, INTERIM / "playgrounds_stats.json"), "stairs": (stairs, INTERIM / "stairs_stats.json"), "boats": (boats, INTERIM / "boats_stats.json"), "water": (water, INTERIM / "water_stats.json"), "railway": (railway, INTERIM / "railway_stats.json"),
                "bridges": (bridges, INTERIM / "bridges_stats.json"), "shops": (shops, INTERIM / "shops_stats.json"), "hours": (hours, INTERIM / "hours_stats.json"), "eras": (eras, INTERIM / "eras_stats.json"), "fronts": (fronts, INTERIM / "fronts_stats.json"), "reference": (reference, area.RAW_AREA / "reference" / "index.json"),
                "streetlife": (streetlife, INTERIM / "streetlife.gpkg"), "statues": (statues, INTERIM / "statues_stats.json"),
-               "landmarks": (landmarks, INTERIM / "landmarks_stats.json"), "artworks": (artworks, INTERIM / "artworks.json"), "export": (export, OUT / "cells" / "index.json"),
+               "landmarks": (landmarks, INTERIM / "landmarks_stats.json"), "artworks": (artworks, INTERIM / "artworks.json"), "graffiti": (graffiti, None), "export": (export, OUT / "cells" / "index.json"),
                "compose": (compose, INTERIM / "compose.json"),
                "pathcheck": (pathcheck, OUT / "pathcheck.json"), "viewpoints": (viewpoints, OUT / "viewpoints.json"),
                "minimap": (minimap, OUT / "minimap.json"), "transit": (transit, OUT / "metro.json"),
