@@ -1,6 +1,6 @@
 # Landmarks of Paris
 
-These 231 views show the map’s hand-built landmarks, fitted buildings and monuments, named gardens and open-air markets. The viewer drew every picture in the same summer morning light. The tables list another 15 works represented by plain figures and 20 Wallace fountains.
+These 232 views show the map’s hand-built landmarks, fitted buildings and monuments, named gardens and open-air markets. The viewer drew every picture in the same summer morning light. The tables list another 15 works represented by plain figures and 20 Wallace fountains.
 
 Use Find in your browser, search GitHub with `path:docs/LANDMARKS.md`, or open the [searchable catalogue](landmarks/index.html) locally to filter by name, kind and arrondissement. Coordinates mark the model. The links start on nearby pavement where possible. Border models outside the walkable outline appear under the nearest arrondissement.
 
@@ -10,7 +10,7 @@ The cafés, restaurants and old shopfronts whose fronts are drawn by hand have a
 
 **A** · [Archives nationales - Hôtel de Soubise](#site-archives_nationales) · [Atelier Brancusi](#site-atelier_brancusi)
 
-**B** · [Basilique Notre-Dame du Perpétuel Secours](#site-basilique_notre_dame_du_perpetuel_secours) · [Bibliothèque de l'Arsenal](#site-bibliotheque_de_l_arsenal) · [Boulevard de la Chapelle — Gare de l’Est](#site-boulevard_de_la_chapelle_31297649) · [Boulevard de la Chapelle — Gare du Nord](#site-boulevard_de_la_chapelle_1436949937)
+**B** · [Basilique Notre-Dame du Perpétuel Secours](#site-basilique_notre_dame_du_perpetuel_secours) · [Bibliothèque de l'Arsenal](#site-bibliotheque_de_l_arsenal) · [Boulevard de la Chapelle — Gare de l’Est](#site-boulevard_de_la_chapelle_31297649) · [Boulevard de la Chapelle — Gare du Nord](#site-boulevard_de_la_chapelle_1436949937) · [Bridge (OpenStreetMap way 45173100)](#site-bridge_45173100)
 
 **C** · [CARAN](#site-caran) · [Caserne des Célestins](#site-caserne_des_celestins) · [Cathédrale Notre-Dame](#site-cathedrale_notre_dame) · [Cathédrale Sainte-Croix de Paris des Arméniens](#site-cathedrale_sainte_croix_des_armeniens) · [Centre Georges Pompidou](#site-centre_pompidou) · [Centre Maayan](#site-centre_maayan) · [Chapelle Copte Notre-Dame d'Égypte](#site-chapelle_copte_notre_dame_d_egypte) · [Chapelle de l'Hôpital Saint-Louis](#site-chapelle_de_l_hopital_saint_louis) · [Charlemagne et ses leudes](#site-charlemagne_et_ses_leudes) · [Cirque d'Hiver](#site-cirque_d_hiver) · [Colonne de Juillet](#site-colonne_de_juillet) · [Colonnes du Trône](#site-colonnes_du_trone)
 
@@ -1004,6 +1004,16 @@ Jean-Pierre Cortot (died 1843) carved the white marble group after a model by Ch
 
 ### Bridges and footbridges
 
+<a name="site-bridge_45173100"></a>
+
+#### Bridge (OpenStreetMap way 45173100)
+
+![Bridge (OpenStreetMap way 45173100)](landmarks/img/bridge_45173100.jpg)
+
+4e · near Quai de l'Hôtel de Ville · 48.85491, 2.35310 · [Walk here](https://njgroene.github.io/popincourt/?x=-782.42&y=-1401.64)
+
+Bridge (OpenStreetMap way 45173100) appears on the map as a bridge. The hand model follows the LiDAR profile for about 53 m along the crossing.
+
 <a name="site-bridge_568554108"></a>
 
 #### Passerelle de l’écluse de l’Arsenal
@@ -1040,7 +1050,7 @@ Michal and Gariel built this river crossing in 1852–53. The hand model follows
 
 ![Pont au Change](landmarks/img/pont_au_change.jpg)
 
-4e boundary · Seine · 48.85670, 2.34680 · [Walk here](https://njgroene.github.io/popincourt/?x=-1226.49&y=-1163.47)
+4e boundary · Seine · 48.85670, 2.34680 · [Walk here](https://njgroene.github.io/popincourt/?x=-1226.24&y=-1173.23)
 
 De Lagalisserie and Vaudrey’s bridge opened in 1860 after two years of work. The hand model follows the LiDAR profile for about 112 m along the crossing.
 
@@ -1060,7 +1070,7 @@ Henri-Prosper Bernard and Jules Lax designed this cast-iron crossing with steel 
 
 ![Pont d'Arcole](landmarks/img/pont_d_arcole.jpg)
 
-4e · Seine · 48.85552, 2.35059 · [Walk here](https://njgroene.github.io/popincourt/?x=-958.71&y=-1304.12)
+4e · Seine · 48.85552, 2.35059 · [Walk here](https://njgroene.github.io/popincourt/?x=-939.64&y=-1305.07)
 
 Alphonse Oudry and Nicolas Cadiat’s bridge of 1856 was strengthened in 1889. The hand model follows the LiDAR profile for about 102 m along the crossing.
 
@@ -1070,7 +1080,7 @@ Alphonse Oudry and Nicolas Cadiat’s bridge of 1856 was strengthened in 1889. T
 
 ![Pont de l'Archevêché](landmarks/img/pont_de_l_archeveche.jpg)
 
-4e boundary · Seine · 48.85155, 2.35157 · [Walk here](https://njgroene.github.io/popincourt/?x=-887.17&y=-1749.64)
+4e boundary · Seine · 48.85155, 2.35157 · [Walk here](https://njgroene.github.io/popincourt/?x=-896.65&y=-1750.01)
 
 Plouard’s crossing of 1828 is the narrowest Paris road bridge over the Seine. The hand model follows the LiDAR profile for about 92 m along the crossing.
 
@@ -1090,7 +1100,7 @@ The stone-clad reinforced concrete crossing dates from 1924–28. A tall pylon s
 
 ![Pont de Sully — grand bras](landmarks/img/pont_de_sully_146497601.jpg)
 
-4e boundary · Seine · 48.84975, 2.35787 · [Walk here](https://njgroene.github.io/popincourt/?x=-410.53&y=-1925.95)
+4e boundary · Seine · 48.84975, 2.35787 · [Walk here](https://njgroene.github.io/popincourt/?x=-418.39&y=-1922.07)
 
 This arm of the Pont de Sully links the left bank to the island. Paul Vaudrey and Gustave Brosselin’s crossing opened in 1877. The hand model follows the LiDAR profile for about 181 m along the crossing.
 
@@ -1100,7 +1110,7 @@ This arm of the Pont de Sully links the left bank to the island. Paul Vaudrey an
 
 ![Pont de Sully — petit bras](landmarks/img/pont_de_sully_146497603.jpg)
 
-4e · Seine · 48.85062, 2.36077 · [Walk here](https://njgroene.github.io/popincourt/?x=-217.59&y=-1885.28)
+4e · Seine · 48.85062, 2.36077 · [Walk here](https://njgroene.github.io/popincourt/?x=-189.15&y=-1888.65)
 
 This arm of the Pont de Sully links the island to the right bank. The bridge crosses the river on a skew. The hand model follows the LiDAR profile for about 111 m along the crossing.
 
@@ -1120,7 +1130,7 @@ Garnuchot worked under the direction of Féline-Romany on this crossing of 1861�
 
 ![Pont Marie](landmarks/img/pont_marie.jpg)
 
-4e · Seine · 48.85286, 2.35741 · [Walk here](https://njgroene.github.io/popincourt/?x=-457.39&y=-1607.77)
+4e · Seine · 48.85286, 2.35741 · [Walk here](https://njgroene.github.io/popincourt/?x=-462.21&y=-1590.75)
 
 Christophe Marie and his successors built this five-arch bridge in 1614–35. Two spans required rebuilding after the flood of 1658. The hand model follows the LiDAR profile for about 106 m along the crossing.
 
@@ -1160,7 +1170,7 @@ The road bridge over the ninth lock opened in 1879 and was widened in 1928. The 
 
 ![Pont Notre-Dame](landmarks/img/pont_notre_dame.jpg)
 
-4e · Seine · 48.85618, 2.34862 · [Walk here](https://njgroene.github.io/popincourt/?x=-1101.76&y=-1227.12)
+4e · Seine · 48.85618, 2.34862 · [Walk here](https://njgroene.github.io/popincourt/?x=-1090.18&y=-1217.26)
 
 The masonry of 1853 survives at the banks. The centre was rebuilt before the bridge reopened in 1919. The hand model follows the LiDAR profile for about 113 m along the crossing.
 
