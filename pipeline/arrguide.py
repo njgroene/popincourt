@@ -5,7 +5,7 @@ takes the map arrondissement by arrondissement. For each part of the map (config
 docs/guide/<N>/index.html: an introduction and the quarters (config/arrguide.yaml, the `quarters` step), the notable
 sites with their pictures, a suggested walk, a map drawn from the minimap's street lines, a searchable index of
 everything in that arrondissement that was written by hand rather than drawn by rule, the street art OpenStreetMap
-maps there, a few figures from the area's own steps, and what is still missing. docs/guide/index.html is the front
+maps there, a few local figures and market days. docs/guide/index.html is the front
 page of all the guides. A part with no entry in config/arrguide.yaml still gets a page; nothing in this file needs
 changing when an arrondissement is added to the map.
 
@@ -63,9 +63,9 @@ MAP = DATA / "paris/out"
 DEMO = "https://njgroene.github.io/popincourt/"
 REPO = "https://github.com/njgroene/popincourt/blob/main/"
 KINDS = {**LANDMARK_KINDS,
-         "shopfront": "Shop fronts", "door": "Street doors and open gates", "house": "Timber-framed houses and entresols",
-         "quay": "Quays drawn flat", "stair": "Quay stairways", "gate": "Garden gates placed by hand",
-         "bookstall": "Booksellers’ quays", "figure": "Statues posed by hand", "skate": "Skate ground laid out by hand"}
+         "shopfront": "Shops and restaurants", "door": "Street doors and open gates", "house": "Timber-framed houses and entresols",
+         "quay": "Riverside walks", "stair": "Quay stairways", "gate": "Garden gates",
+         "bookstall": "Booksellers’ quays", "figure": "Garden and street sculptures", "skate": "Skate spots"}
 ART = {"mosaic": "Mosaics", "mural": "Murals", "graffiti": "Graffiti", "sculpture": "Sculptures", "statue": "Statues",
        "relief": "Reliefs", "installation": "Installations", "other": "Other works"}
 # Left out of the street art at the owner's word: Invader's mosaics (a project of their own) and the painted decoration
@@ -111,8 +111,9 @@ def sentences(text):
 
 def plain(text, keep=3):
     """A guide's text without its sentences about how the model was made."""
-    words = ("model", "LiDAR", "viewer", "mapped grounds", "survey")
-    return " ".join([s for s in sentences(text) if not any(w in s for w in words)][:keep])
+    words = ("model", "LiDAR", "viewer", "mapped grounds", "survey", "IGN names")
+    prose = " ".join([s for s in sentences(text) if not any(w in s for w in words)][:keep])
+    return re.sub(r" \(died \d{4}\)", "", prose)
 
 
 def line_of(path, pattern):
@@ -128,26 +129,27 @@ def file_link(rel, pattern=None):
     return {"path": rel, "url": REPO + rel + (f"#L{n}" if n else "")}
 
 
-def item_comments(path, ident):
-    """The words of a list entry's own comment lines (doors.yaml, houses.yaml: what was seen), up to "Seen:"."""
-    lines = Path(path).read_text().splitlines()
-    out, inside = [], False
-    for line in lines:
-        if re.match(r'\s*- id: "?%s"?\s*$' % re.escape(ident), line):
-            inside = True
-            continue
-        if inside:
-            if re.match(r"\s*- id:", line) or re.match(r"^\S", line):
-                break
-            m = re.match(r"\s+#\s?(.*)", line)
-            if m:
-                out.append(m.group(1))
-    text = " ".join(out).split("Seen:")[0].strip()
-    return text
+def door_note(door):
+    """Describe the doorway from its features. The survey comments are for editors."""
+    head = {"round": "a round arch", "segment": "a shallow arch", "lintel": "a straight lintel"}[door["head"]]
+    if door.get("open"):
+        return f"Walk through the passage under {head}."
+    if door.get("leaves") == "grille":
+        return f"An iron grille closes the passage under {head}."
+    paint = door["paint"]
+    colour = {"bleached": "pale wood", "forest": "forest green", "honey": "honey-coloured",
+              "slate": "slate grey", "navy": "navy blue"}.get(paint, paint)
+    detail = {"fan": "A fanlight fills the space above.", "lattice": "A lattice covers the glass above."}.get(door.get("over"))
+    if not detail:
+        detail = {"nails": "Rows of studs pick out the panels.", "fans": "Look for the iron grilles near the foot of the doors."}.get(door.get("leaves"))
+    features = {"guards": "Stone guards flank the entrance.", "knocker": "Look for the ring knocker.",
+                "cartouche": "Look up for the cartouche.", "wicket": "One leaf has a smaller door set into it."}
+    detail = detail or next((features[k] for k in door.get("with", []) if k in features), "")
+    return f"{colour[0].upper() + colour[1:]} doors under {head}." + (" " + detail if detail else "")
 
 
 def key_comment(path, key):
-    """The comment on a mapping key's own line (stairs.yaml, parks.yaml, statues.yaml)."""
+    """The comment on a mapping key's own line (parks.yaml, statues.yaml)."""
     for line in Path(path).read_text().splitlines():
         if line.startswith(f"{key}:"):
             return line.split("#", 1)[1].strip() if "#" in line else ""
@@ -217,11 +219,14 @@ def landmarks(city, catalogue):
             continue
         walk = [*e["walk"], yaw_to(e["walk"], e["viewer"])]
         file = e.get("file") or ""
-        out.append(entry(e["kind"], "l-" + e["slug"], e["name"], e["viewer"], walk, e["arrondissement"],
-                         where=e.get("street") or "", note=plain(e["description"], 2),
+        name, note = e["name"], plain(e["description"], 2)
+        if name.startswith("Bridge (OpenStreetMap way"):
+            name, note = "Riverside footbridge", ""
+        out.append(entry(e["kind"], "l-" + e["slug"], name, e["viewer"], walk, e["arrondissement"],
+                         where=e.get("street") or "", note=note,
                          file=file_link(file) if file else None,
                          picture=f"../../landmarks/{e['picture']}" if e.get("picture") else None,
-                         guide={"label": "In the landmark guide", "url": f"../../landmarks/index.html#{e['slug']}"},
+                         guide={"label": "Landmark guide", "url": f"../../landmarks/index.html#{e['slug']}"},
                          also=e.get("other_names") or []))
     return out
 
@@ -243,14 +248,19 @@ def shopfronts(city, shops):
             f = fronts.get(key, {})
             g = guide.get(key) or guide.get(str(f.get("with") or ""))
             walk = list(g["walk"]) if g else city.out_front(mid, (nx, ny), (9, 8, 7, 6, 5, 4))
-            note = " ".join(sentences(g["about"])[:2]) if g and g.get("about") else ""
-            if f.get("with"):
-                note = (f"A second front of {g['name']}. " if g else "A second front of a place listed apart. ") + note
+            note = plain(g.get("about"), 1) if g else ""
+            # Keep the first clause, omitting inventory references and cross-references to other shops.
+            note = re.split(r"[;:] |, PA[0-9]+|, named in the list of", note)[0]
+            note = note.replace("fitted out", "decorated").replace("by the decorator ", "by ")
+            if note and not note.endswith((".", "!", "?")):
+                note += "."
+            if f.get("with") and g:
+                note = f"{g['name']} continues round the corner here."
             out.append(entry("shopfront", "s-" + key, f.get("name") or (g or {}).get("name") or key, mid, walk,
-                             part.number, where=re.sub(r"\s*\(\d+e\)\s*$", "", f.get("address") or ""), note=note,
+                             part.number, where=re.sub(r"\s*\(\d+e\)(:.*)?$", "", f.get("address") or ""), note=note,
                              file=file_link("config/shopfronts.yaml", rf"- id: \"?{re.escape(key)}\"?\s*$"),
                              picture=f"../../shops/{g['picture']}" if g else None,
-                             guide={"label": "In the shop guide", "url": f"../../shops/index.html#{g['slug']}"} if g else None))
+                             guide={"label": "Shop guide", "url": f"../../shops/index.html#{g['slug']}"} if g else None))
     return out
 
 
@@ -269,20 +279,15 @@ def doors(city):
             walk = city.out_front(at, (d["nx"], d["ny"]))
             if key in doors_yaml:
                 y = doors_yaml[key]
-                words = item_comments(CONFIG / "doors.yaml", key)
-                if not words:
-                    w, h = y.get("opening") or (0, 0)
-                    words = f"A door {w} m wide and {h} m high, {y.get('head', '')}-headed, painted {y.get('paint', '')}."
-                if y.get("open"):
-                    words = "A gate standing open onto a passage the walker can go through. " + words
+                words = door_note(y)
                 out.append(entry("door", "d-" + key, y.get("name") or key, at, walk, part.number,
                                  where=re.sub(r"\s*\(\d+e\)\s*$", "", y.get("address") or ""), note=words,
                                  file=file_link("config/doors.yaml", rf'- id: "?{re.escape(key)}"?\s*$'),
                                  tag="open gate" if y.get("open") else None))
             elif key in houses:
                 y, sort = houses[key]
-                words = item_comments(CONFIG / "houses.yaml", key) or (
-                    "A timber-framed front over the ground floor." if sort == "timber" else "A row of fronts with an entresol.")
+                words = ("Look above the ground floor for the timber frame." if sort == "timber"
+                         else "Look for the low windows of the entresol above the shopfront.")
                 out.append(entry("house", "h-" + key, y.get("name") or key, at, walk, part.number,
                                  where=re.sub(r"\s*\(\d+e\)\s*$", "", y.get("address") or ""), note=words,
                                  file=file_link("config/houses.yaml", rf'- id: "?{re.escape(key)}"?\s*$'),
@@ -290,7 +295,7 @@ def doors(city):
     return out
 
 
-def quays(city):
+def quays(city, notes):
     out = []
     for name, q in (yaml.safe_load((CONFIG / "quays.yaml").read_text()) or {}).items():
         if not isinstance(q, dict) or not q.get("region"):
@@ -311,20 +316,15 @@ def quays(city):
             rings = [sh.Polygon([v(p) for p in pc["ring"]]) for pc in pieces.values() if isinstance(pc, dict) and pc.get("ring")]
             p = max(rings, key=lambda r: r.area).representative_point() if rings else region.representative_point()
             walk = [round(p.x, 1), round(p.y, 1), 0]
-        paving = sorted({pc.get("paving") for pc in pieces.values() if isinstance(pc, dict) and pc.get("paving")})
-        if pieces:
-            note = (f"{len(pieces)} piece{'s' if len(pieces) != 1 else ''} drawn flat at their own levels: "
-                    + ", ".join(pieces) + "." + (f" Paved in {', '.join(paving)}." if paving else ""))
-        else:
-            note = "No lower quay here: the street is run down to the water."
-        if walks:
-            note += " Routes walked by the check: " + ", ".join(walks) + "."
+        quay = notes.get(arr, {}).get("quays", {}).get(name, {})
+        at = quay.get("at", at)  # Keep a guide pin in place as the bank outline changes.
+        note = quay.get("text", "" if pieces else "Stay at street level here. There is no lower quay.")
         out.append(entry("quay", "q-" + web_slug(name), name, at, walk, arr, where=q.get("water") or "",
                          note=note, file=file_link("config/quays.yaml", rf"^{re.escape(name)}:")))
     return out
 
 
-def stairs(city):
+def stairs(city, notes):
     out = []
     for key, s in (yaml.safe_load((CONFIG / "stairs.yaml").read_text()) or {}).items():
         if not str(key).startswith("way ") or not isinstance(s, dict) or not s.get("line") or s.get("draft") or s.get("leave"):
@@ -336,15 +336,11 @@ def stairs(city):
         d = line[1] - line[0]
         d = d / (np.hypot(*d) or 1)
         start = line[0] - 2.5 * d
-        words = key_comment(CONFIG / "stairs.yaml", key)
-        name, _, rest = words.partition(":")
-        if not rest or len(name) > 90:
-            name, rest = f"Stairway, OpenStreetMap {key}", words
-        sides = " and ".join(s.get("sides") or [])
-        note = (rest.strip() + " " if rest.strip() else "") + f"{s.get('width', '?')} m wide" + (f", between {sides}" if sides else "") + "."
+        number = int(key.split()[1])
+        name = notes.get(arr, {}).get("stairs", {}).get(number, "Steps to the lower quay")
         out.append(entry("stair", "t-" + key.split()[1], name.strip(), line[0].tolist(),
                          [round(float(start[0]), 1), round(float(start[1]), 1), yaw_to(start, line[0])], arr,
-                         note=note, file=file_link("config/stairs.yaml", rf"^{re.escape(key)}:")))
+                         file=file_link("config/stairs.yaml", rf"^{re.escape(key)}:")))
     return out
 
 
@@ -367,12 +363,11 @@ def gates(city):
         d = np.array(pts[0]) - centre
         d = d / (np.hypot(*d) or 1)
         start = np.array(pts[0]) + 4 * d
-        n = len(pts)
-        note = f"{n} gate{'s' if n != 1 else ''} placed where the street photographs show them, in place of the rule's."
+        note = "Garden entrance" if len(pts) == 1 else f"{len(pts)} garden entrances"
         words = key_comment(CONFIG / "parks.yaml", key)
         out.append(entry("gate", "g-" + key.split()[-1], (g or {}).get("name") or words.split(":")[0] or key, pts[0],
                          [round(float(start[0]), 1), round(float(start[1]), 1), yaw_to(start, centre)], arr,
-                         note=(words + ". " if words else "") + note,
+                         note=note,
                          file=file_link("config/parks.yaml", rf"^{re.escape(key)}:")))
     return out
 
@@ -395,7 +390,7 @@ def bookstalls(city):
             continue
         out.append(entry("bookstall", "b-" + web_slug(name), name, [mid.x, mid.y],
                          [round(mid.x, 1), round(mid.y, 1), yaw_to([mid.x, mid.y], [ahead.x, ahead.y])], arr,
-                         note="The booksellers’ green boxes stand on the parapets of this quay, set out along it by rule.",
+                         note="Look for the green boxes of the bouquinistes along the parapet.",
                          file=file_link("config/bookstalls.yaml", re.escape(name))))
     return out
 
@@ -421,7 +416,7 @@ def figures(city):
         start = [at[0], at[1] - 6]
         words = key_comment(CONFIG / "statues.yaml", q)
         out.append(entry("figure", "f-" + q, s.get("name") or q, at, [*start, 0], arr,
-                         note=(words + ". " if words else "") + "A plain stand-in whose pose follows published descriptions.",
+                         where=words.partition(", ")[2].split(" (")[0],
                          file=file_link("config/statues.yaml", rf"^{re.escape(q)}:")))
     for key, g in (yaml.safe_load((CONFIG / "skate.yaml").read_text()) or {}).items():
         if not isinstance(g, dict) or not g.get("away_from"):
@@ -433,7 +428,7 @@ def figures(city):
             continue
         out.append(entry("skate", "k-" + key.split()[-1], "Skate ground, place de la République" if abs(at[0]) < 60 and abs(at[1]) < 60 else f"Skate ground, OpenStreetMap {key}",
                          spot, [*spot, yaw_to(spot, at)], arr,
-                         note=f"{len(g.get('pieces') or [])} pieces of low stone furniture set out by hand from photographs: ledges, a diamond, a star, a bench, steps and a deck.",
+                         note="Look for the low stone ledges and steps on the south-east side of the square.",
                          file=file_link("config/skate.yaml", rf"^{re.escape(key)}:")))
     return out
 
@@ -446,7 +441,9 @@ def artworks(city):
         for w in (part.stat("interim/artworks.json", {}) or {}).get("works", []):
             artist = (w.get("artist") or "").strip()
             name = (w.get("name") or "").strip()
-            if "invader" in artist.lower() or (w.get("kind") == "mosaic" and INVADER_CODE.match(name)):
+            if "invader" in artist.lower() or "invader" in name.lower() or (w.get("kind") == "mosaic" and INVADER_CODE.match(name)):
+                continue
+            if name == "Paris, France, vendredi 13 novembre 2015":  # outside the guide’s remit
                 continue
             if artist.lower() in NOT_STREET_ART:
                 continue
@@ -490,7 +487,7 @@ def stations(city):
     return out
 
 
-def counts(part, catalogue, n_stations, n_art):
+def counts(part, n_quarters, n_stations, markets):
     """A few figures, each from the file it names."""
     inside = part.district
     out = []
@@ -499,9 +496,8 @@ def counts(part, catalogue, n_stations, n_art):
         if value is not None:
             out.append(dict(value=value, label=label, source=source))
 
-    add(f"{inside.area / 1e6:.2f} km²", "inside the outline", "interim/district.gpkg")
-    h = part.stat("interim/heights_stats.json", {})
-    add(f"{h.get('buildings_test_area', 0):,}", "buildings", "interim/heights_stats.json")
+    add(f"{inside.area / 1e6:.2f} km²", "area", "interim/district.gpkg")
+    add(str(n_quarters), "quarters", "out/quarters.json")
     trees = part.root / "interim/trees.gpkg"
     if trees.exists():
         t = gpd.read_file(trees, columns=[], bbox=inside.bounds)
@@ -521,19 +517,23 @@ def counts(part, catalogue, n_stations, n_art):
     parks = part.stat("interim/parks_stats.json", {})
     if parks.get("parks") is not None:
         add(str(parks["parks"]), "gardens behind railings", "interim/parks_stats.json")
-    bridges = sum(e["kind"] == "bridge" and e["model"] == "hand" for e in catalogue if e["arrondissement"] == part.number)
-    if bridges:
-        add(str(bridges), "bridges and footbridges", "docs/landmarks/catalogue.json")
     add(str(n_stations), "métro stations", "out/metro.json of the map")
-    m = part.stat("out/markets_stats.json", {})
-    if m.get("drawn"):
-        add(str(len(m["drawn"])), "open-air markets", "out/markets_stats.json")
-    st = part.stat("interim/statues_stats.json", {})
-    if st:
-        add(str(len(st.get("statues") or [])), "statues", "interim/statues_stats.json")
-        wf = st.get("wallace_fountains")
-        add(str(len(wf) if isinstance(wf, list) else wf or 0), "Wallace fountains", "interim/statues_stats.json")
-    add(str(n_art), "works of street art mapped", "interim/artworks.json")
+    if markets:
+        add(str(len(markets)), "open-air markets", "out/markets.json")
+    return out
+
+
+def market_days(part):
+    days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    names = {"Marché Elisabeth Ii- Fleurs": "Marché aux fleurs Reine-Elizabeth II",
+             "Marché Barbes": "Marché Barbès", "Marché Menilmontant": "Marché Ménilmontant",
+             "Marché Père Chaillet - Bio": "Marché biologique Père Chaillet"}
+    out = []
+    for m in part.stat("out/markets.json", {}).get("markets", []):
+        opened = [day for day, hours in zip(days, m["hours"]) if hours]
+        if opened:
+            label = "Daily" if len(opened) == 7 else ", ".join(opened)
+            out.append(dict(name=names.get(m["name"], m["name"]), days=label))
     return out
 
 
@@ -661,7 +661,14 @@ def source(url):
     if m:
         title = unicodedata.normalize("NFC", re.sub(r"_", " ", url.rsplit("/", 1)[-1]))
         from urllib.parse import unquote
-        return dict(label=f"Wikipedia ({m.group(1)}): {unquote(title)}", url=url)
+        return dict(label=f"{unquote(title)} · Wikipedia ({m.group(1)})", url=url)
+    if host == "paris.fr":
+        title = re.sub(r"-[0-9]+$", "", url.rsplit("/", 1)[-1]).replace("-", " ")
+        title = title.title().replace("Marche ", "Marché ").replace("Barbes", "Barbès").replace("Menilmontant", "Ménilmontant")
+        title = title.replace("Biologique Pere", "biologique Père").replace("Aux Fleurs Reine Elizabeth Ii", "aux fleurs Reine-Elizabeth II")
+        return dict(label=f"{title} · Ville de Paris", url=url)
+    if host == "pop.culture.gouv.fr":
+        return dict(label="Ministère de la Culture · Monuments historiques", url=url)
     return dict(label=host, url=url)
 
 
@@ -672,7 +679,7 @@ def resolve(stop, catalogue, shops, here):
         if not e:
             raise SystemExit(f"{NOTES.name}: no landmark `{stop['landmark']}` in docs/landmarks/catalogue.json")
         return dict(name=stop.get("name") or e["name"], kind=LANDMARK_KINDS.get(e["kind"], e["kind"]),
-                    where=e.get("street") or "", text=stop.get("text") or plain(e["description"]),
+                    where=stop.get("where") or e.get("street") or "", text=stop.get("text") or plain(e["description"]),
                     picture=f"../../landmarks/{e['picture']}" if e.get("picture") else None,
                     at=e["viewer"], walk=[*e["walk"], yaw_to(e["walk"], e["viewer"])],
                     ref="l-" + e["slug"] if e["model"] == "hand" else None,
@@ -681,7 +688,7 @@ def resolve(stop, catalogue, shops, here):
         s = shops.get(stop["shop"])
         if not s:
             raise SystemExit(f"{NOTES.name}: no shop `{stop['shop']}` in docs/shops/shops.json")
-        return dict(name=stop.get("name") or s["name"], kind="Shop front by hand", where=s.get("address") or "",
+        return dict(name=stop.get("name") or s["name"], kind="Shops and restaurants", where=s.get("address") or "",
                     text=stop.get("text") or " ".join(sentences(s.get("about"))[:2]),
                     picture=f"../../shops/{s['picture']}", at=s["viewer"], walk=s["walk"], ref="s-" + s["slug"],
                     guide=f"../../shops/index.html#{s['slug']}")
@@ -695,7 +702,7 @@ def build(city, notes, page_only):
     shops = read(ROOT / "docs/shops/shops.json")
     by_slug = {e["slug"]: e for e in catalogue}
     shop_by = {s["slug"]: s for s in shops}
-    index = (landmarks(city, catalogue) + shopfronts(city, shops) + doors(city) + quays(city) + stairs(city)
+    index = (landmarks(city, catalogue) + shopfronts(city, shops) + doors(city) + quays(city, notes) + stairs(city, notes)
              + gates(city) + bookstalls(city) + figures(city))
     art, qs, ms = artworks(city), quarters(city), stations(city)
     minimap = read(MAP / "minimap.json")
@@ -719,7 +726,12 @@ def build(city, notes, page_only):
         stops = [resolve(s, by_slug, shop_by, n) for s in walk.get("stops") or []]
         svg = draw_map(part, city, minimap, gardens)
         works = sorted(art.get(n, []), key=lambda w: (w["name"] == "", w["name"].lower()))
-        figs = counts(part, catalogue, len(ms.get(n, [])), len(works))
+        markets = market_days(part)
+        figs = counts(part, len(qs[n]), len(ms[n]), markets)
+        descriptions = {s["ref"]: s["text"] for s in sites if s["ref"]}
+        for place in mine:
+            if place["id"] in descriptions:
+                place["note"] = descriptions[place["id"]]
         hero = note.get("picture")
         data = dict(
             number=n, ordinal=ordinal(n), name=note.get("name") or "", line=note.get("line") or "",
@@ -727,7 +739,7 @@ def build(city, notes, page_only):
             hero=f"../img/{hero}.jpg" if hero else None, quarters=qs.get(n, []), stations=ms.get(n, []),
             sites=sites, walk=dict(title=walk.get("title") or "", about=walk.get("about") or "", stops=stops),
             index=mine, kinds={k_: KINDS[k_] for k_ in order if any(e["kind"] == k_ for e in mine)},
-            art=works, art_kinds=ART, figures=figs, periods=periods(part), missing=missing(part, catalogue),
+            art=works, art_kinds=ART, figures=figs, periods=periods(part), markets=markets,
             demo=DEMO,
             others=[dict(number=p.number, ordinal=ordinal(p.number)) for p in city.parts])
         out = DOC / str(n)
@@ -736,11 +748,10 @@ def build(city, notes, page_only):
         (out / "index.html").write_text(html)
         by_kind = Counter(e["kind"] for e in mine)
         cards.append(dict(number=n, ordinal=ordinal(n), name=data["name"], line=data["line"],
-                          picture=f"img/{hero}.jpg" if hero else None, hand=len(mine), sites=len(sites),
-                          art=len(works), buildings=next((f["value"] for f in figs if f["label"] == "buildings"), ""),
-                          kinds={KINDS[k_]: c for k_, c in sorted(by_kind.items(), key=lambda kv: order.index(kv[0]))}))
+                          picture=f"img/{hero}.jpg" if hero else None, sites=len(sites), stations=len(ms[n]),
+                          terraces=next((f["value"] for f in figs if f["label"] == "café terraces on the pavement"), "0")))
         print(f"{ordinal(n)}: {len(mine)} hand models ({', '.join(f'{c} {k_}' for k_, c in by_kind.most_common())}); "
-              f"{len(sites)} sites, {len(stops)} stops, {len(works)} works of street art, {len(data['missing'])} lists of what is missing")
+              f"{len(sites)} sites, {len(stops)} stops, {len(works)} works of street art")
     slim = [dict(id=e["id"], name=e["name"], kind=e["kind"], arr=e["arr"], where=e["where"]) for e in index
             if e["arr"] in city.by_number]
     (DOC / "index.html").write_text(page("arrguide_front.html", __CARDS__=cards, __KINDS__=KINDS, __INDEX__=slim, __DEMO__=DEMO))

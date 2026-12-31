@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="popincourt-guide">
 <title>An arrondissement of Paris · Popincourt</title>
+<meta name="description" content="A walk through a Paris arrondissement, with a street map, places to stop and métro stations along the way.">
 <style>
 __STYLE__
 /* The guide per arrondissement (pipeline/arrguide.py): the guides' look, with a map, an index in rows and a few figures. */
@@ -76,7 +77,6 @@ ol.rows p { margin:.2rem 0; max-width:80ch }
 ol.rows .place, ol.rows .links { font:.86rem/1.5 system-ui,sans-serif; color:var(--quiet) }
 ol.rows .links { display:flex; flex-wrap:wrap; gap:.1rem 1.1rem; margin-top:.3rem }
 ol.rows .links a { font-weight:600 }
-ol.rows code { font:.8rem/1.4 ui-monospace,Menlo,monospace; overflow-wrap:anywhere }
 .tag { display:inline-block; margin-left:.4rem; padding:0 .4rem; border:1px solid var(--rule); border-radius:3px; font:.72rem/1.5 system-ui,sans-serif; color:var(--quiet); vertical-align:2px }
 .bars { margin:.6rem 0 0; padding:0; list-style:none; max-width:44rem; font:.88rem/1.4 system-ui,sans-serif }
 .bars li { display:grid; grid-template-columns:minmax(7rem,11rem) minmax(0,1fr) 3.5rem; gap:.7rem; align-items:center; padding:.18rem 0 }
@@ -87,10 +87,9 @@ ol.rows code { font:.8rem/1.4 ui-monospace,Menlo,monospace; overflow-wrap:anywhe
 .figures div { border-top:1px solid var(--rule); padding-top:.45rem }
 .figures dt { font-size:clamp(1.7rem,3.4vw,2.3rem); line-height:1.1; font-variant-numeric:lining-nums }
 .figures dd { margin:.1rem 0 0; font:.86rem/1.4 system-ui,sans-serif; color:var(--quiet) }
-details { margin:.8rem 0; max-width:90ch }
-summary { cursor:pointer; font:600 .95rem/1.5 system-ui,sans-serif; padding:.35rem 0 }
-details ul { margin:.3rem 0 .6rem; padding-left:1.2rem; font:.88rem/1.55 system-ui,sans-serif }
-details li { margin:.15rem 0; overflow-wrap:anywhere }
+details { margin:1rem 0; max-width:90ch }
+summary { cursor:pointer; font:600 .95rem/1.5 system-ui,sans-serif }
+details ul { padding-left:1.2rem; font:.9rem/1.6 system-ui,sans-serif }
 .works { columns:2 22rem; column-gap:2.5rem; list-style:none; padding:0 }
 .works li { break-inside:avoid; padding:.3rem 0; border-bottom:1px solid var(--rule) }
 .works span { color:var(--quiet) }
@@ -121,8 +120,8 @@ footer ul { padding-left:1.1rem }
 <div class="contents"></div>
 
 <section id="sites">
-  <h2>Notable sites</h2>
-  <p class="about">The places worth the walk, numbered as on the map. Each picture is the viewer’s own, on a summer morning; “Walk here” opens the map at that spot.</p>
+  <h2>Sights</h2>
+  <p class="about">Match each number to the map below, or choose “Walk here” to start from that spot.</p>
   <main class="sites"></main>
 </section>
 
@@ -135,21 +134,21 @@ footer ul { padding-left:1.1rem }
 <section id="map">
   <h2>The map</h2>
   <div class="layers">
-    <label class="site"><input type="checkbox" value="site" checked><i></i>Notable sites</label>
+    <label class="site"><input type="checkbox" value="site" checked><i></i>Sights</label>
     <label class="walk"><input type="checkbox" value="walk" checked><i></i>The walk</label>
-    <label class="model"><input type="checkbox" value="model" checked><i></i>Made by hand</label>
+    <label class="model"><input type="checkbox" value="model" checked><i></i>Place index</label>
     <label class="art"><input type="checkbox" value="art"><i></i>Street art</label>
   </div>
   <figure class="map">__MAP__</figure>
-  <figcaption>The arrondissement’s outline, its streets, gardens and water, drawn from the map’s own data. Each pin is a link: a number to its site, a dot to its entry in the index, a diamond to its work of street art. The walk is drawn as a straight line between its stops, not as a route. The index’s search dims the dots it leaves out.</figcaption>
+  <figcaption>Choose a number for a sight, a dot for a place in the index or a diamond for a street art location. Follow the letters in order and choose your own streets between stops. Search the index to highlight matching places.</figcaption>
 </section>
 
 <section id="index">
-  <h2>Made by hand</h2>
-  <p class="about">Everything here was written by hand, one entry in a file of the repository, rather than drawn by rule: the landmarks and bridges, the shop fronts, street doors and timber-framed houses, the quays and their stairways, the gates of a few gardens. Each row names its file.</p>
+  <h2>Place index</h2>
+  <p class="about">Look up a favourite café or find other stops along your street. Choose “On the map” to find your bearings or “Walk here” to start outside.</p>
   <form role="search">
-    <label>Search the index<input type="search" placeholder="Try hôtel, pont or rue des Rosiers" autocomplete="off"></label>
-    <label>Kind<select><option value="">All kinds</option></select></label>
+    <label>Name or street<input type="search" placeholder="Try hôtel, pont or rue des Rosiers" autocomplete="off"></label>
+    <label>Category<select><option value="">All categories</option></select></label>
     <button type="reset">Clear</button>
   </form>
   <output aria-live="polite"></output>
@@ -160,8 +159,8 @@ footer ul { padding-left:1.1rem }
   <h2>Street art</h2>
   <p class="about"></p>
   <div class="cols">
-    <div><h3>By kind</h3><ul class="bars kinds"></ul></div>
-    <div><h3>Artists most often named</h3><ul class="bars artists"></ul></div>
+    <div><h3>Types of work</h3><ul class="bars kinds"></ul></div>
+    <div><h3>Artists</h3><ul class="bars artists"></ul></div>
   </div>
   <h3 class="named-head"></h3>
   <ul class="works"></ul>
@@ -169,24 +168,15 @@ footer ul { padding-left:1.1rem }
 
 <section id="figures">
   <h2>In figures</h2>
-  <p class="about">Counted from the area’s own data, inside the arrondissement’s outline.</p>
   <dl class="figures"></dl>
-  <h3>Buildings by the period they date from</h3>
+  <div class="markets"><h3>Market days</h3><ul></ul></div>
+  <h3>Buildings by approximate date</h3>
   <ul class="bars periods"></ul>
-  <details class="where"><summary>Where each figure comes from</summary><ul></ul></details>
-</section>
-
-<section id="missing">
-  <h2>Still to do here</h2>
-  <p class="about">For anyone who would like to help: what in this arrondissement is still drawn by rule or waits for a look. AGENTS.md says how each is taken up.</p>
-  <div class="lists"></div>
 </section>
 
 <footer>
-  <p class="sources"></p>
-  <p>Pictures are the viewer’s own renders, never photographs. Map data © OpenStreetMap contributors, Ville de Paris, IGN, Apur.
-  This page is written by <a href="https://github.com/njgroene/popincourt/blob/main/pipeline/arrguide.py">pipeline/arrguide.py</a>
-  from <a href="https://github.com/njgroene/popincourt/blob/main/config/arrguide.yaml">config/arrguide.yaml</a> and the built map.</p>
+  <details class="sources"><summary>Further reading</summary><ul></ul></details>
+  <p>Map data © OpenStreetMap contributors, Ville de Paris, IGN, Apur.</p>
 </footer>
 <script>
 const D = __DATA__;
@@ -209,7 +199,7 @@ function fold(text) {
   return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/œ/g, 'oe').replace(/[^a-z0-9]+/g, ' ').trim();
 }
 const title = 'The ' + D.ordinal + ' arrondissement';
-document.title = title + (D.name ? ' · ' + D.name : '') + ' · Popincourt';
+document.title = title + (D.name && D.name !== 'Popincourt' ? ' · ' + D.name : '') + ' · Popincourt';
 $('nav .demo').href = D.demo;
 for (const o of D.others) {
   const label = o.ordinal;
@@ -219,8 +209,8 @@ for (const o of D.others) {
 if (D.name) el($('h1'), 'small', D.name);
 $('h1').append(title);
 const hero = $('.hero');
-if (D.hero) { hero.src = D.hero; hero.alt = 'The ' + D.ordinal + ' arrondissement from the air, in the viewer'; } else hero.remove();
-$('.intro').textContent = D.intro || 'No introduction has been written for this arrondissement yet (config/arrguide.yaml).';
+if (D.hero) { hero.src = D.hero; hero.alt = 'The ' + D.ordinal + ' arrondissement from the air'; } else hero.remove();
+if (D.intro) $('.intro').textContent = D.intro; else $('.intro').remove();
 const chips = $('.chips');
 function chipList(head, items, label) {
   if (!items.length) return;
@@ -231,14 +221,13 @@ function chipList(head, items, label) {
     if (label) el(a, 'i', ' ' + label(it));
   }
 }
-chipList('Start a walk in one of its quarters', D.quarters);
-chipList('Or come up from the métro', D.stations, s => s.lines.join(' '));
+chipList('Start in a neighbourhood', D.quarters);
+chipList('Or start at a métro station', D.stations, s => s.lines.join(' '));
 
 // contents
 const toc = $('.contents');
-const sections = [['sites', 'Notable sites'], ['walk', 'A walk'], ['map', 'The map'], ['index', 'Made by hand (' + D.index.length + ')'],
-  ['art', 'Street art (' + D.art.length + ')'], ['figures', 'In figures'], ['missing', 'Still to do']];
-el(toc, 'span', 'On this page: ');
+const sections = [['sites', 'Sights'], ['walk', 'A walk'], ['map', 'The map'], ['index', 'Place index (' + D.index.length + ')'],
+  ['art', 'Street art (' + D.art.length + ')'], ['figures', 'In figures']];
 for (const [id, label] of sections) if (document.getElementById(id) && !(id === 'walk' && !D.walk.stops.length)) { link(toc, label, '#' + id); toc.append(' '); }
 
 // sites
@@ -251,7 +240,7 @@ D.sites.forEach((s, i) => {
     const img = el(card, 'img');
     img.loading = 'lazy';
     img.src = s.picture;
-    img.alt = s.name + ' in the viewer';
+    img.alt = s.name;
   }
   if (s.kind) el(card, 'small', s.kind);
   el(card, 'h2', s.name);
@@ -259,14 +248,14 @@ D.sites.forEach((s, i) => {
   if (s.text) el(card, 'p', s.text);
   const links = el(card, 'div', '', 'links');
   link(links, 'Walk here ↗', walkUrl(s.walk));
-  if (s.ref) link(links, 'In the index', '#m-' + s.ref).dataset.ref = s.ref;
-  else if (s.guide) link(links, 'In the guide', s.guide);
+  if (s.ref) link(links, 'Place index', '#m-' + s.ref).dataset.ref = s.ref;
+  else if (s.guide) link(links, 'Landmark guide', s.guide);
 });
 
 // the walk
 if (D.walk.stops.length) {
-  $('#walk h2').textContent = 'A walk: ' + D.walk.title;
-  $('#walk .about').textContent = D.walk.about + ' The stops are lettered as on the map.';
+  $('#walk h2').textContent = D.walk.title;
+  $('#walk .about').textContent = D.walk.about;
   const ol = $('#walk ol');
   for (const s of D.walk.stops) {
     const li = el(ol, 'li');
@@ -344,14 +333,14 @@ const rows = $('ol.rows');
 const count = $('#index output');
 for (const [key, label] of Object.entries(D.kinds)) kind.add(new Option(label + ' (' + D.index.filter(e => e.kind === key).length + ')', key));
 for (const e of D.index) {
-  e.terms = fold([e.name, ...(e.also || []), e.where, e.note, D.kinds[e.kind], e.kind, e.tag || '', e.file ? e.file.path : ''].join(' '));
+  e.terms = fold([e.name, ...(e.also || []), e.where, e.note, D.kinds[e.kind], e.kind, e.tag || ''].join(' '));
   const li = document.createElement('li');
   li.id = 'm-' + e.id;
   if (e.picture) {
     const img = el(li, 'img');
     img.loading = 'lazy';
     img.src = e.picture;
-    img.alt = e.name + ' in the viewer';
+    img.alt = e.name;
   } else li.className = 'bare';
   const body = el(li, 'div');
   el(body, 'small', D.kinds[e.kind]);
@@ -364,10 +353,6 @@ for (const e of D.index) {
   const onMap = link(links, 'On the map', '#map');
   onMap.addEventListener('click', () => flash(e.id));
   if (e.guide) link(links, e.guide.label, e.guide.url);
-  if (e.file) {
-    const f = link(links, '', e.file.url);
-    el(f, 'code', e.file.path);
-  }
   e.row = li;
 }
 function show() {
@@ -382,7 +367,7 @@ function show() {
     total++;
     rows.append(e.row);
   }
-  count.textContent = total ? total + ' of ' + D.index.length + ' made by hand' : 'No matches. Try a shorter word or clear the filters.';
+  count.textContent = total ? total + ' of ' + D.index.length + ' places' : 'No places found. Try a street name or clear the filters.';
 }
 function reveal(id) {
   if (!document.getElementById('m-' + id)) { form.reset(); search.value = ''; kind.value = ''; show(); }
@@ -408,8 +393,8 @@ if (D.art.length) {
   const named = D.art.filter(w => w.name);
   const artists = {};
   for (const w of D.art) for (const a of (w.artist || '').split(/\s*;\s*/)) if (a) artists[a] = (artists[a] || 0) + 1;
-  $('#art .about').textContent = 'OpenStreetMap maps ' + D.art.length + ' works of street art in the ' + D.ordinal +
-    ': mosaics, murals, sculptures and more, ' + named.length + ' of them with a name. They are mapped, not modelled: the viewer does not draw them yet. Turn on “Street art” on the map to see where they are.';
+  $('#art .about').textContent = 'Turn on “Street art” to find ' + D.art.length +
+    ' locations on the map. The diamonds mark where the works are in Paris. The street views show the surroundings only.';
   const byKind = {};
   for (const w of D.art) byKind[w.kind] = (byKind[w.kind] || 0) + 1;
   bars($('#art .kinds'), Object.entries(byKind).sort((a, b) => b[1] - a[1]).map(([key, n]) => [D.art_kinds[key] || key, n]));
@@ -417,18 +402,18 @@ if (D.art.length) {
   if (top.length) bars($('#art .artists'), top);
   else $('#art .artists').parentElement.remove();
   if (named.length) {
-    $('#art .named-head').textContent = 'The named works (' + named.length + ')';
+    $('#art .named-head').textContent = 'Works by title (' + named.length + ')';
     const ul = $('#art .works');
     for (const w of named) {
       const li = el(ul, 'li');
       li.id = w.id;
       el(li, 'b', w.name);
-      el(li, 'span', ' · ' + [D.art_kinds[w.kind] ? D.art_kinds[w.kind].replace(/s$/, '').toLowerCase() : w.kind, w.artist, w.year].filter(Boolean).join(', ') + ' · ');
-      link(li, 'Walk here ↗', walkUrl(w.walk));
+      el(li, 'span', ' · ' + [w.kind === 'other' ? 'artwork' : w.kind, w.artist, w.year].filter(Boolean).join(', ') + ' · ');
+      link(li, 'Visit the street ↗', walkUrl(w.walk));
     }
   } else $('#art .named-head').remove();
 } else {
-  $('#art .about').textContent = 'OpenStreetMap maps no work of street art in this arrondissement yet.';
+  $('#art .about').textContent = 'There are no street art locations on this map.';
   $('#art .cols').remove();
 }
 function bars(ul, list) {
@@ -444,36 +429,20 @@ function bars(ul, list) {
 
 // figures
 const dl = $('dl.figures');
-const where = $('.where ul');
 for (const f of D.figures) {
   const div = el(dl, 'div');
-  div.title = 'From ' + f.source;
   el(div, 'dt', f.value);
   el(div, 'dd', f.label);
-  el(where, 'li', f.label + ': ' + f.source);
 }
+for (const m of D.markets) el($('.markets ul'), 'li', m.name + ' · ' + m.days);
+if (!D.markets.length) $('.markets').remove();
 if (D.periods.length) bars($('.bars.periods'), D.periods.map(p => [p.label, p.n]));
 
-// still to do
-const lists = $('#missing .lists');
-if (!D.missing.length) el(lists, 'p', 'Nothing the data names. Walk it and say what you find.');
-for (const m of D.missing) {
-  const d = el(lists, 'details');
-  el(d, 'summary', m.head);
-  const ul = el(d, 'ul');
-  for (const it of m.items) {
-    const li = el(ul, 'li');
-    if (it.url) link(li, it.name, it.url); else li.textContent = it.name;
-  }
-}
-
 // sources
-const src = $('.sources');
 if (D.sources.length) {
-  src.append('The introduction was read on: ');
-  D.sources.forEach((s, i) => { if (i) src.append(' · '); link(src, s.label, s.url); });
-  src.append('. The notes on the sites come from the landmark and shop guides, which name their own sources.');
-} else src.remove();
+  const list = $('.sources ul');
+  for (const s of D.sources) link(el(list, 'li'), s.label, s.url);
+} else $('.sources').remove();
 if (location.hash.startsWith('#m-')) reveal(location.hash.slice(3));
 </script>
 </html>
