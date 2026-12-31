@@ -9,6 +9,8 @@ origin: {station: Voltaire}
 grid: city                     # on the city's one grid (config/city.json): its cells can be taken into the map
 fronts: {photos: on_disk}      # its ground is photographed; the strip its margin gains on the grid reads what the 10th's photographs show
 landmarks: auto                # every landmark OpenStreetMap names in the area gets a model (pipeline/landmarks.py)
+osm:
+  bundles: [art]               # the artworks OpenStreetMap maps, for the street art (pipeline/artworks.py)
 
 # reference photographs of dated fronts, to look at when the rules for the fronts are drawn (pipeline/reference.py)
 audits: [reference]
