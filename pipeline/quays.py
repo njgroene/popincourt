@@ -272,10 +272,10 @@ def _grid_mask(poly, X, Y):
     return shapely.contains_xy(poly, X, Y) if not poly.is_empty else np.zeros(X.shape, bool)
 
 
-def apply(d: dict, street0: dict, street: dict, lowd, low, figures: dict, returns):
+def apply(d: dict, street0: dict, street: dict, lowd, low, figures: dict, returns, shut=None):
     """The flat rule over what terrain.banks drew (see the module's text). `street0`: the street sheet before the bank
-    rule; `street`, `lowd`, `low`: the bank rule's street sheet, quays' sheet and zone. Returns them changed inside
-    each region, and the figures."""
+    rule; `street`, `lowd`, `low`: the bank rule's street sheet, quays' sheet and zone; `shut`: the railway's zone,
+    which the quays lose afterwards (terrain.ground). Returns them changed inside each region, and the figures."""
     es = entries()
     if not es or returns is None or not len(returns):
         return street, lowd, low, figures
@@ -298,7 +298,12 @@ def apply(d: dict, street0: dict, street: dict, lowd, low, figures: dict, return
         # lies: past the region's edge the bank rule's sheet would pull the ground at a piece's border down or up (a
         # landing open onto the street at its level got a wall along its edge)
         pieces_ = shapely.union_all([p["poly"] for p in e["pieces"]] or [Polygon()])
+        # (not the railway's zone, which is no quay once terrain.ground has taken it out: the bank rule drew line 5's cutting
+        # beside the Arsenal's lock side as a quay of its own, its corners kept its level, and the lock side's setts rose
+        # up to it in a hump across the ground's last square)
         others_ = low.difference(region.buffer(0.5))
+        if shut is not None and not shut.is_empty:
+            others_ = others_.difference(shut)
         joined = shapely.union_all([joined, pieces_.buffer(SHEET_REACH, join_style="mitre").difference(others_.buffer(1.0))])
         x0, y0, x1, y1 = joined.bounds
         c0, c1 = max(0, int(np.floor((x0 - lowd["x0"]) / lr))), min(z.shape[1] - 1, int(np.ceil((x1 - lowd["x0"]) / lr)))

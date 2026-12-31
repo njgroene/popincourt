@@ -48,8 +48,8 @@ Bassin de l'Arsenal:
            [653463.19, 6860975.42], [653475.81, 6860986.11], [653466.32, 6860996.15], [653460.29, 6860997.98],
            [653620.21, 6861524.53], [653710.15, 6861497.22], [653549.33, 6860967.7], [653542.16, 6860969.88],
            [653499.43, 6860957.88], [653492.7, 6860966.71], [653481.27, 6860979.99], [653468.56, 6860969.23],
-           [653474.05, 6860962.91], [653451.07, 6860938.65], [653442.79, 6860957.58], [653427.53, 6860945.26],
-           [653426.52, 6860946.42], [653417.13, 6860940.41], [653409.77, 6860945.77]]
+           [653474.05, 6860962.91], [653451.07, 6860938.65], [653434.27, 6860936.9], [653424.27, 6860935.4],
+           [653421.47, 6860938.69], [653418.94, 6860941.57], [653417.13, 6860940.41], [653409.77, 6860945.77]]
   walks:
     # from the Arsenal's west quay through the pont Morland and under the Voie Mazas to the port Henri IV, the Seine's
     # lower quay; and from the south quay onto the lock's footbridge as far as the 4th goes: the boundary with the
@@ -194,6 +194,19 @@ Bassin de l'Arsenal:
       paving: setts
       surface: "granite setts, a concrete walk along the lock (OpenStreetMap surface=sett; photographs Écluse Arsenal Paris 1 and 2)"
       edges: "the lock's coping with a pale-green railing and bollards, the métro bridge's lattice girders overhead, the retaining wall under the quai Henri IV and the foot of its stairway"
+    the lock's tail:
+      # Between the lock side and the water below the lock's lower gates, under the Voie Mazas, to the abutment the
+      # Voie Mazas's model stands beside the passage. The returns give a platform at 31.5 on the lock's head (a few, under
+      # the decks) and none beyond; the bank rule read the rest off nothing and drew a slope sliding from the lock side
+      # down into the water. Drawn as the lock side's floor run on to the water, on the lock side's incline (level at
+      # 30.35 over all of it): a plain floor with the quay wall at the water. Given up: the lock head's platform a metre up.
+      ring: [[653427.82, 6860949.49], [653430.97, 6860952.25], [653445.59, 6860963.53], [653445.0, 6860960.0],
+             [653452.0, 6860944.0], [653451.07, 6860938.65], [653434.27, 6860936.9], [653427.07, 6860946.6]]
+      ramp: [[653458.0, 6860972.0], [653428.0, 6860953.0]]
+      levels: [30.95, 30.35]
+      paving: setts
+      surface: "granite setts, as the lock side (not seen: under the decks)"
+      edges: "the lock's walls and the water below the lower gates; the Voie Mazas's abutment; the lock side"
     under the Voie Mazas:
       # The passage under the road bridge, beside its abutment, to the port Henri IV (cut off by the region where the
       # port's own region begins). The returns give 30.30 to 30.46 along it; the port lies at 30.61.
@@ -311,8 +324,9 @@ Port des Célestins:
   # old riverside road (Parc Rives de Seine) under the quai des Célestins, with the two ramps of setts along its wall,
   # the pair of stairways between them and the road's ramp at the rue Saint-Paul. Levels the middle of the LiDAR
   # returns; walls on OpenStreetMap's retaining walls, straightened. The region meets the port Henri IV's under the
-  # pont de Sully, and stops short of the port de l'Hôtel de Ville at the pont Marie, whose tunnel under the bridge is
-  # not drawn.
+  # pont de Sully, and meets the port de l'Hôtel de Ville's under the pont Marie, whose road tunnel under the bridge's
+  # head is not drawn: the region runs on under the first arch to the abutment, which is the wall there (left out, the
+  # street's sheet lay at the quai's level under the arch, and one saw it from below, white, through a hole beside it).
   water: La Seine
   region: [[652946.45, 6861616.01], [652977.16, 6861599.53], [652980.03, 6861599.76], [652990.87, 6861594.45],
            [653051.77, 6861560.33], [653054.67, 6861555.84], [653070.87, 6861546.92], [653076.92, 6861545.42],
@@ -320,7 +334,8 @@ Port des Célestins:
            [653133.52, 6861395.81], [653131.4, 6861391.28], [653131.23, 6861373.4], [653084.22, 6861373.4],
            [653084.4, 6861408.11], [653071.54, 6861412.18], [653075.53, 6861456.49], [653074.93, 6861465.97],
            [653070.85, 6861476.17], [653057.69, 6861498.78], [653049.27, 6861504.68], [653049.27, 6861494.43],
-           [652898.43, 6861579.7], [652861.74, 6861639.32], [652867.62, 6861649.65], [652890.38, 6861650.66],
+           [652898.43, 6861579.7], [652861.74, 6861639.32], [652867.62, 6861649.65], [652863.74, 6861655.44],
+           [652861.58, 6861660.0], [652862.07, 6861660.9], [652881.27, 6861649.9], [652890.38, 6861650.66],
            [652943.91, 6861620.42]]
   walks:
     # the whole right bank's lower quay, from the pont Marie under the pont de Sully to the port Henri IV and on to

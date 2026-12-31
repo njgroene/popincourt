@@ -986,9 +986,16 @@ route in the built viewer and prints the height the walker stood at on each leg.
   pieces onto such a quay, the region stops a metre short and a **join** (`join: true`) carries the walk across: a
   piece outside the region, on the street's sheet, set to its level within 8 m and walked as a quay (the Arsenal's
   passage under the Voie Mazas onto the port Henri IV). **Walks** (`walks:`, routes of points) are what the walker
-  must be able to take; `quays.mjs` takes each there and back. Inside a region a bridge's hand model is its own
-  abutment (no quay wall is stood before it), the water of a lock under a modelled bridge is water, and a deck that
-  lands within 1.5 m of the quays under it (a lock's footbridge) has no wall across its ends. **Surfaces and edges,
+  must be able to take; `quays.mjs` takes each there and back; `walkshots.mjs` takes a picture every 9 m along
+  each, looking ahead as a phone held upright does, there and back, and lays them on a contact sheet. Inside a region
+  a bridge's hand model is its own abutment: no quay face is stood within 1.2 m of what the model stands on the
+  ground with (a box, or a stretch of a ribbon, whose foot is 2.5 m under its deck and on the drawn ground: an arch's
+  springings, not the rest of its curve), and under the rest of its deck the face stands, being the only wall between
+  the quay and the street's sheet. The water of a lock under a modelled bridge is water, and a deck that lands within
+  1.5 m of the quays under it (a lock's footbridge) has no wall across its ends. A pavement's kerb that crosses from
+  the quays' sheet onto the street's is cut where the two meet, each piece at its own sheet's level (before, it rose
+  up the face as a pale ribbon). The pieces' fill round them stops short of the bank rule's quays, but not of the
+  railway's zone: there the rule's quay is the cutting's bed, and a piece beside it kept its own level. **Surfaces and edges,
   drawn.** A piece's words carry a small vocabulary the export draws by rule, never from a photograph: `paving`
   (setts, flags, asphalt, concrete, gravel: a code and the angle of the piece's long side in the ground's colour, which
   `look.ts` draws as a wash with its joints, gone where they would be finer than a pixel; a lawn or a bed of the street
@@ -998,7 +1005,9 @@ route in the built viewer and prints the height the walker stood at on each leg.
   service post, every so many metres along the kerb). At the Arsenal they were read off eleven Commons photographs of
   the basin and the lock, looked at and not kept. The route from the Arsenal to the Seine is walked: the west quay, the
   south quay, the passage through the pont Morland's west abutment (opened in its hand model), the lock side under the
-  métro bridge, the passage under the Voie Mazas, the join, the port Henri IV; and the lock's footbridge from the south
+  métro bridge, the passage under the Voie Mazas, the join, the port Henri IV; the lock's tail, between the lock side
+  and the water below the lower gates under the Voie Mazas, is drawn as the lock side's floor run on to the water
+  (the lock's head platform, a metre up, is given up); and the lock's footbridge from the south
   quay to the 4th's outline, which runs down the middle of the lock (the garden side is the 12th's, drawn, not walked).
   **Also given up:** a garden on three levels (the Arsenal's garden: the promenade, a terrace, an upper terrace) has
   its two lower ones on the quays' one sheet, so the steps between two terraces are a slope and are left out; drawing
