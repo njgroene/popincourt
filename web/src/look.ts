@@ -53,7 +53,9 @@ void main(void) {
         row = lo + 2048.0 * hi;
         if (row > 0.5) row += uRow0;
         uv1 -= vec2(512.0 * lo, 262144.0 * hi);
-    } else if (cls > 5.5 && uv1.x > 0.5 && uv1.y > 6.5 && uv1.y < 8.5) {
+    } else if (cls > 5.5 && uv1.x > 0.5 && abs(uv1.x - floor(uv1.x + 0.5)) < 0.002 && min(abs(uv1.y - 7.0), abs(uv1.y - 8.0)) < 0.002) {
+        // (exactly a row and a mark: a tree's crown carries its radius and half-height here, and a crown between 13
+        // and 17 m high was once taken for a terrace's table, and went in with it when that place shut)
         row = uv1.x + uRow0;
         // the tables of a terrace are taken in while the place is shut
         if (uv1.y < 7.5 && uHoursRows > 0.5
@@ -1256,16 +1258,33 @@ void main(void) {
             if (uDoorS[di].x > 0.0 && abs(dot(rel, dAt.zw)) < 1.5 && abs(dot(rel, vec2(-dAt.w, dAt.z))) < uDoorS[di].x + 0.5) discard;
         }
     }
-    // winter: a crown is only its twigs, a broken scribble the street shows through
+    // winter: a crown is its branches and twigs. Near, only they are drawn and the street shows through between them;
+    // further off the gaps fill, patch by patch, with the pale haze a bare crown makes at a distance, so that a tree
+    // far down a quay is a soft grey mass and never a bare pole with nothing on it.
+    float twig = 0.0;
     if (crown && uSeason.y > 0.5) {
-        // three sets of thin wavering strokes that climb through the crown; only they are kept. Far off they
-        // thicken to stay a pixel wide.
         vec3 q = vWorld + vec3(h1, h2, h1 + h2) * 0.37;
-        q += (texture2D(uPaper, q.xz * 0.045 + q.y * 0.03).gba - 0.5) * 2.2;
-        vec3 t = vec3(q.x + 0.42 * q.y, q.x - 0.38 * q.y + 0.6 * q.z, q.z - 0.35 * q.y) * vec3(1.25, 1.05, 1.15);
-        vec3 w = max(vec3(0.032), 0.6 * fwidth(t));
-        vec3 band = step(abs(fract(t) - 0.5), w);
-        if (band.x + band.y + band.z < 0.5 || vDepth > 140.0) discard;
+        vec4 nz = texture2D(uPaper, q.xz * 0.045 + q.y * 0.03);
+        // branches: strokes that climb each lump of the crown from below, round it by its own normal, wavering and
+        // leaning as they go; twice as many in its middle and four times in its upper part, each of them forking
+        // off one below it, and none over the top of the lump or under its very bottom, where they would meet in a star
+        float az = atan(n.z, n.x) * 0.15915;
+        float lvl = clamp(floor((n.y + 0.55) * 2.2), 0.0, 2.0);
+        float b = (az * (7.0 + mod(h2, 4.0)) + (nz.g - 0.5) * 0.9 + 0.06 * q.y) * exp2(lvl);
+        float fb = min(fwidth(b), 0.3);                // (not across the seam where the angle wraps round)
+        // a branch some 6 cm thick low down and 3 cm in the top, whatever the girth of the lump (its radius from the
+        // crown's, carried in the second texture coordinates)
+        float gap = 6.283 * 0.7 * vUv1.x * sqrt(max(1.0 - n.y * n.y, 0.04)) / ((7.0 + mod(h2, 4.0)) * exp2(lvl));
+        float wb = max((0.03 - 0.006 * lvl) / max(gap, 0.05), 0.7 * fb);
+        float branch = (1.0 - smoothstep(wb, wb + fb, abs(fract(b + 0.5) - 0.5))) * (1.0 - smoothstep(0.55, 0.85, n.y)) * smoothstep(-0.97, -0.82, n.y);
+        // twigs: a finer, broken crossing set on the crown's upper and outer part
+        vec3 qq = q + (nz.gba - 0.5) * 2.2;
+        float t = (qq.x - 0.45 * qq.y + 0.7 * qq.z) * 0.9;
+        float wt = max(0.022, 0.6 * fwidth(t));
+        float fine = (1.0 - smoothstep(wt, wt + fwidth(t), abs(fract(t) - 0.5))) * step(0.45, nz.r) * smoothstep(-0.4, 0.3, n.y);
+        twig = max(branch, 0.8 * fine);
+        float haze = smoothstep(30.0, 75.0, vDepth);
+        if (twig < 0.5 && texture2D(uPaper, q.xz * 0.13 + q.y * 0.11).b > haze * 1.15) discard;
     }
 
     // every building and every tree has its own id, so that an ink line falls between neighbours
@@ -2107,7 +2126,8 @@ void main(void) {
                 vec3 leaf = a < 0.36 ? vec3(0.930, 0.760, 0.360) : a < 0.70 ? vec3(0.890, 0.600, 0.320) : vec3(0.820, 0.470, 0.330);
                 base = mix(base, leaf, 0.88 * uSeason.x * step(0.16, fract(h1 * 0.731 + h2 * 0.217)));
             }
-            if (uSeason.y > 0.5) base = vec3(0.560, 0.510, 0.500);
+            // winter: brown-grey twigs over the pale haze of the crown seen from afar
+            if (uSeason.y > 0.5) base = mix(vec3(0.800, 0.790, 0.815), vec3(0.560, 0.510, 0.500), twig);
             wuv = vWorld.xz + vWorld.y * 0.7 + vec2(h1, h2);
         } else if (prop) {
             float hpx = max(fwidth(vUv0.x), fwidth(vUv0.y));

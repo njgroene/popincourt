@@ -53,7 +53,8 @@ for (const p of timed) for (let i = 0; i + 1 < p.ring.length && fences.length < 
   if (clear(...from) && clear(...to) && inRing(p.ring, ...to) && !inRing(p.ring, ...from)) fences.push({ park: p, from, yaw: yawTo(inn[0], inn[1]) });
 }
 
-const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port: 4187, strictPort: true }, logLevel: 'error' });
+const PORT = Number(process.env.PORT || 4187);   // PORT=: another, when that one is taken
+const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port: PORT, strictPort: true }, logLevel: 'error' });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 const checks = [];
 const check = (what, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${detail ? `: ${detail}` : ''}`); };
@@ -66,7 +67,7 @@ try {
   page.on('pageerror', (e) => errors.push(String(e)));
   const name = (n) => resolve(out, `${phone ? 'phone_' : ''}${n}.png`);
   const open = async (q) => {
-    await page.goto(`http://localhost:4187/?${new URLSearchParams({ area, weather: 'clear', sound: 'off', ...q })}`);
+    await page.goto(`http://localhost:${PORT}/?${new URLSearchParams({ area, weather: 'clear', sound: 'off', ...q })}`);
     await page.waitForFunction(() => window.__state?.ready === true, null, { timeout: 90000 });
     await page.waitForTimeout(2500);
   };
