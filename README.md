@@ -128,6 +128,7 @@ covers every step and config option. The [illustrated walkthrough](docs/TOUR.md#
 shows how the map takes shape. Browse the [landmark catalogue](docs/LANDMARKS.md), or [search it online](https://njgroene.github.io/popincourt/landmarks/).
 The cafés, brasseries and old shopfronts drawn by hand have a [guide of their own](docs/SHOPS.md), [also online](https://njgroene.github.io/popincourt/shops/).
 How the river's quays were drawn, and what failed along the way, is told in [a short report](https://njgroene.github.io/popincourt/quays/) ([its page in this repository](docs/quays/index.html)).
+All of these start from [the guides' front page](https://njgroene.github.io/popincourt/guide/) ([in this repository](docs/guide/index.html)), with a guide to each arrondissement built so far: its notable sites, a walk, a map and a searchable index of everything made by hand there.
 
 ### Build commands
 

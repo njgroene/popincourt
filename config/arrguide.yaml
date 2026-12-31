@@ -1,0 +1,241 @@
+# The guide per arrondissement (pipeline/arrguide.py, pages under docs/guide/). One entry per arrondissement of the
+# map, keyed by its number. Everything here is written by hand; everything else on the pages (the index of hand
+# models, the map, the street art, the figures, what is still missing) is read from the repository and from the
+# built data, so an arrondissement with no entry here still gets a page, with its hand models as its notable sites.
+#
+#   name      its other name (the 11th is Popincourt)
+#   line      one line for its card on the front page
+#   intro     four to six sentences in our own words; every fact from a page named under `sources`
+#   sources   the pages the introduction was read on (a URL; Wikipedia and the City's pages are labelled by site)
+#   picture   the shot (under `shots`) that opens the page and stands on its card
+#   sites     the dozen places worth the walk, in the order the page shows them: `landmark: <slug>` (an entry of
+#             docs/landmarks/catalogue.json) or `shop: <id>` (docs/shops/shops.json) takes its picture, its text and
+#             its walk from that guide; `name` with `shot`, `at` (viewer metres) and `walk` ([x, y, yaw]) is a place
+#             of its own, with `kind`, the small heading over its name. `text` replaces the guide's text; a guide's sentences about the model are left out.
+#   walk      a suggested walk: `title`, `about`, and `stops` (as `sites`, in the order they are walked)
+#   shots     new pictures, taken in the viewer: [x, y, yaw, pitch, eye, fov] in its frame (yaw 0 north, positive
+#             west), `hero: true` for an opening picture (taken larger), `query` for anything else the address takes
+#
+# A walk link opens the demo at that point. Pictures are the viewer's own renders, never photographs.
+
+3:
+  name: Temple
+  line: The quieter northern half of the Marais, its town houses turned museums, and the market of the Enfants-Rouges.
+  intro: >-
+    The 3rd is the second smallest of the twenty arrondissements, 1.17 km² on the Right Bank, and it is now governed
+    together with the 1st, 2nd and 4th as Paris Centre. Its four administrative quarters are Arts-et-Métiers,
+    Enfants-Rouges, Archives and Sainte-Avoye. It holds the quieter northern part of the Marais, “the marsh”, where
+    nobles built their town houses, the hôtels particuliers, from the thirteenth century to the seventeenth; after the
+    Revolution the district fell into neglect, and in 1964 André Malraux made the Marais the first protected district
+    of its kind in France. Walk there for the courtyards of those houses, many of them museums now: the Hôtel de Soubise
+    of the National Archives, the Musée Picasso, the Musée Carnavalet, and the Musée des Arts et Métiers to the
+    north-west, with the square du Temple between them.
+  sources:
+    - https://en.wikipedia.org/wiki/3rd_arrondissement_of_Paris
+    - https://en.wikipedia.org/wiki/Le_Marais
+  picture: air_3
+  sites:
+    - landmark: archives_nationales
+    - landmark: hotel_sale
+    - landmark: musee_carnavalet
+    - landmark: musee_des_arts_et_metiers
+    - landmark: marche_des_enfants_rouges
+      text: A market has stood here since 1615, behind a narrow entrance on the rue de Bretagne; its iron and glass sheds date from after 1912.
+    - name: Rue de Bretagne
+      kind: Streets
+      shot: street_3
+      at: [-152.8, -479.1]
+      walk: [-152.8, -479.1, 43]
+      text: A street running from the square du Temple past the Enfants-Rouges towards the rue Vieille-du-Temple.
+    - landmark: square_du_temple_elie_wiesel
+      text: A public garden behind a tall railing with five gates that shut at night by the City's seasonal hours.
+    - landmark: eglise_saint_nicolas_des_champs
+    - landmark: hotel_de_guenegaud
+    - landmark: hotel_liberal_bruant
+    - landmark: monument_a_la_republique
+    - shop: bouillon_republique
+  walk:
+    title: From the Arts et Métiers to the Archives
+    about: A morning across the upper Marais from north to south, from one museum to the next by way of the market; about 1.8 km.
+    stops:
+      - landmark: musee_des_arts_et_metiers
+      - landmark: eglise_saint_nicolas_des_champs
+      - landmark: square_du_temple_elie_wiesel
+      - landmark: marche_des_enfants_rouges
+      - landmark: hotel_sale
+      - landmark: musee_carnavalet
+      - landmark: archives_nationales
+  shots:
+    air_3: {cam: [-514.0, -891.0, -45.0, -33.7, 95, 60], hero: true}
+    street_3: {cam: [-152.8, -479.1, 42.7, 2, 1.6, 62], query: life=off}
+
+4:
+  name: Hôtel-de-Ville
+  line: Notre-Dame, the Hôtel de Ville, the two islands, the southern Marais and the quays of the Seine.
+  intro: >-
+    The 4th, also called Hôtel-de-Ville, covers 1.601 km² of the Right Bank and the river, and takes in the whole of the
+    Île Saint-Louis and the eastern end of the Île de la Cité with Notre-Dame. Its quarters are Saint-Merri,
+    Saint-Gervais, Arsenal and Notre-Dame. North of the river it holds the southern, livelier part of the Marais, where
+    the streets round the rue des Rosiers, the Pletzl, became a great Jewish quarter; the place des Vosges, laid out
+    under Henri IV from 1605 as the place Royale, is its grandest square. Walk there for Notre-Dame, the Hôtel de Ville
+    as it was rebuilt between 1874 and 1882, the Centre Pompidou, the July Column on the place de la Bastille, which the
+    4th shares with the 11th and 12th, and for the lower quays along the Seine.
+  sources:
+    - https://en.wikipedia.org/wiki/4th_arrondissement_of_Paris
+    - https://en.wikipedia.org/wiki/Le_Marais
+  picture: air_4
+  sites:
+    - landmark: cathedrale_notre_dame
+    - landmark: hotel_de_ville
+    - landmark: place_des_vosges
+    - landmark: centre_pompidou
+    - landmark: hotel_de_sully
+    - landmark: eglise_saint_paul_saint_louis
+    - landmark: hotel_de_sens
+    - landmark: tour_saint_jacques
+    - landmark: eglise_saint_louis_en_l_ile
+    - name: The lower quays of the Île Saint-Louis
+      kind: Quays drawn flat
+      shot: island_4
+      at: [-402.9, -1725.1]
+      walk: [-402.9, -1725.1, -131]
+      text: Down a flight of steps from the quai d'Anjou, a paved walk runs at the water's edge under the island's walls, and goes round its point by the square Barye.
+    - name: Port des Célestins
+      kind: Quays drawn flat
+      shot: quay_4
+      at: [-312, -1691]
+      walk: [-312, -1691, -120]
+      text: The Right Bank's lower quay between the pont Marie and the port de l'Arsenal, with a promenade of setts along the water and boats moored at the kerb.
+    - name: Port de l'Arsenal
+      kind: The canal
+      shot: arsenal_4
+      at: [180, -2050]
+      walk: [161.7, -2213.9, 20]
+      text: The basin where the Canal Saint-Martin comes out of its tunnel under the Bastille and goes down by a lock to the Seine, its boats moored along the quays between the 4th and the 12th.
+    - landmark: pont_marie
+    - landmark: colonne_de_juillet
+    - shop: berthillon
+  walk:
+    title: From Beaubourg to the place des Vosges by the islands
+    about: The 4th end to end, crossing to Notre-Dame and back over the Île Saint-Louis; about 3.5 km, with the lower quays as a detour.
+    stops:
+      - landmark: centre_pompidou
+      - landmark: hotel_de_ville
+      - landmark: cathedrale_notre_dame
+      - landmark: eglise_saint_louis_en_l_ile
+      - landmark: pont_marie
+      - landmark: hotel_de_sens
+      - landmark: hotel_de_sully
+      - landmark: place_des_vosges
+  shots:
+    air_4: {cam: [-906.8, -1503.8, 135.0, -32.5, 110, 60], hero: true}
+    island_4: {cam: [-402.9, -1725.1, -131, 0, 1.6, 62]}
+    quay_4: {cam: [-312, -1691, -120, 0, 1.6, 60]}
+    arsenal_4: {cam: [271.0, -1837.2, -200.0, -29.7, 70, 60]}
+
+10:
+  name: Entrepôt
+  line: Two great railway stations, the Canal Saint-Martin and its footbridges, and the city gates of Louis XIV.
+  intro: >-
+    The 10th, called Entrepôt, the warehouse, covers 2.892 km² of the Right Bank and is home to some 86,500
+    people (2025). Its quarters are Saint-Vincent-de-Paul, Porte-Saint-Denis, Porte-Saint-Martin and
+    Hôpital-Saint-Louis. Two of the city's seven great railway stations stand in it, the Gare du Nord and the Gare de
+    l'Est, both among the busiest in Europe. The Canal Saint-Martin crosses it: Napoleon ordered the canal in 1802, it
+    was finished in 1825, and its 4.6 km and nine locks run here in the open, under iron footbridges, before the canal
+    goes underground towards the Bastille. Walk there for the canal, for the Porte Saint-Denis and the Porte
+    Saint-Martin, and for the churches of Saint-Vincent-de-Paul and Saint-Laurent.
+  sources:
+    - https://en.wikipedia.org/wiki/10th_arrondissement_of_Paris
+    - https://en.wikipedia.org/wiki/Canal_Saint-Martin
+  picture: air_10
+  sites:
+    - name: The Canal Saint-Martin
+      kind: The canal
+      shot: canal_10
+      at: [18.35, 617.76]
+      walk: [23.2, 619.1, 25]
+      text: Plane trees, the quai de Valmy and the quai de Jemmapes on either side, a lock and the arch of a footbridge over it; the canal's open stretch runs the length of the arrondissement.
+    - landmark: gare_du_nord
+    - landmark: gare_de_l_est
+    - landmark: porte_saint_denis
+    - landmark: porte_saint_martin
+    - landmark: passerelle_arletty
+      text: An iron arch over the canal, climbed by stairs in line with the walk on either bank.
+    - landmark: eglise_saint_vincent_de_paul
+    - landmark: eglise_saint_laurent
+    - landmark: le_louxor
+    - landmark: marche_barbes
+      text: An open-air market on Wednesdays and Saturdays, its stalls set out along the boulevard de la Chapelle.
+    - name: Rue du Faubourg-Saint-Denis
+      kind: Streets
+      shot: faubourg_10
+      at: [-740, 410]
+      walk: [-760, 370, -21]
+      text: The street that runs north from the Porte Saint-Denis, lined with shops, cafés and brasseries, among them Julien and Chez Jeannette.
+    - shop: hotel_du_nord
+  walk:
+    title: From the city gates to the stations by the canal
+    about: The 10th from south to north, by the canal's locks and footbridges; about 3.5 km.
+    stops:
+      - landmark: porte_saint_denis
+      - landmark: porte_saint_martin
+      - landmark: passerelle_jane_birkin
+      - shop: hotel_du_nord
+      - landmark: passerelle_arletty
+      - landmark: gare_de_l_est
+      - landmark: eglise_saint_vincent_de_paul
+      - landmark: gare_du_nord
+  shots:
+    air_10: {cam: [43.6, 594.4, -345.0, -34.2, 90, 60], hero: true}
+    canal_10: {cam: [36, 578, 25, -6, 7, 62]}
+    faubourg_10: {cam: [-760, 370, -21, 2, 1.6, 62], query: life=off}
+
+11:
+  name: Popincourt
+  line: Between République, Bastille and Nation, the most crowded arrondissement, its markets, cafés and the boulevard over the canal.
+  intro: >-
+    The 11th, called Popincourt, covers 3.666 km² of the Right Bank and had 138,170 inhabitants in 2023, which makes it
+    one of the most densely populated districts of any European city. Three great squares mark its edges: the place de
+    la République, the place de la Bastille and the place de la Nation. Its quarters are Folie-Méricourt,
+    Saint-Ambroise, Roquette and Sainte-Marguerite. Down its middle runs the boulevard Richard-Lenoir, tree-lined, with
+    large markets and children's parks, over the covered stretch of the Canal Saint-Martin, and to the north the rue
+    Oberkampf is a street of bars and nightlife. Walk there for the Cirque d'Hiver, the church of Saint-Ambroise, the
+    Bataclan, the markets of the boulevard and the narrow streets round the rue de Lappe.
+  sources:
+    - https://en.wikipedia.org/wiki/11th_arrondissement_of_Paris
+    - https://en.wikipedia.org/wiki/Canal_Saint-Martin
+  picture: air_11
+  sites:
+    - landmark: eglise_saint_ambroise
+    - landmark: cirque_d_hiver
+    - landmark: le_bataclan
+    - landmark: mairie_du_11e
+    - landmark: eglise_sainte_marguerite
+    - landmark: eglise_saint_joseph_des_nations
+    - landmark: colonnes_du_trone
+    - landmark: marche_bastille
+      text: On Thursdays and Sundays the market fills the central walk of the boulevard Richard-Lenoir, from the rue Amelot to the rue Saint-Sabin.
+    - landmark: marche_popincourt
+      text: The boulevard's other market, on Tuesdays and Fridays, further north on the same central walk.
+    - name: Rue de Lappe
+      kind: Streets
+      shot: lappe_11
+      at: [575, -1498]
+      walk: [575, -1498, -127]
+      text: A narrow street between the rue de la Roquette and the rue de Charonne, a few steps from the Bastille.
+    - landmark: square_maurice_gardette
+      text: A square of plane trees behind a tall railing with three gates, with a playground and a boules ground; its statue, Le Botteleur, has been posed by hand.
+    - shop: bistrot_du_peintre
+  walk:
+    title: From the Cirque d'Hiver to the place de la Nation
+    about: Across the 11th from the boulevards to the old toll gate; about 3.3 km.
+    stops:
+      - landmark: cirque_d_hiver
+      - landmark: le_bataclan
+      - landmark: eglise_saint_ambroise
+      - landmark: mairie_du_11e
+      - landmark: eglise_sainte_marguerite
+      - landmark: colonnes_du_trone
+  shots:
+    air_11: {cam: [752.3, -736.0, -80.0, -30.5, 90, 60], hero: true}
+    lappe_11: {cam: [575, -1498, -127, 2, 1.6, 62]}

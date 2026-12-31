@@ -15,6 +15,7 @@ import { MiniMap, type MapData } from './minimap';
 import { Metro, type Net } from './metro';
 import { Markets, when, type Market } from './markets';
 import { World } from './world';
+import { guideLink } from './guide';
 
 const EYE = 1.65, WALK = 1.4, RUN = 6.0, RADIUS = 0.3;
 const params = new URLSearchParams(location.search);
@@ -154,6 +155,7 @@ async function main() {
   clock.parse(params.get('when'));   // ?when=thu-0930: the one clock, stopped at a day and an hour
   const sky = new Sky(device, camera, `${base}lamps.json${ver}`, `${base}shade.*${ver}`, params.get('sky'), !params.has('shot') && !params.has('fly'));
   sky.onCredit = (t) => { credit.textContent = sources + t; };
+  if (!params.has('shot') && !params.has('fly')) guideLink(import.meta.env.BASE_URL);   // the guides, where they stand beside the build
   // the open-air markets: their stalls come and go with the hour in Paris, or stand always when the menu says so
   const pitches: Market[] = await fetch(`${base}markets.json${ver}`).then((r) => (r.ok ? r.json() : null)).then((j) => j?.markets ?? []).catch(() => []);
   const markets = new Markets(app, base, ver, look.meshMaterial, collision, pitches, params.get('markets'), !params.has('shot') && !params.has('fly'));

@@ -96,6 +96,10 @@
       #sky .seasons svg { display: block; }
       #sky .quick #sound { margin-left: 6px; opacity: 1; }
       #sky .quick #sound.off { opacity: 0.6; text-decoration: line-through; }
+      /* the way into the guides (src/guide.ts): quiet, at the end of the seasons' row, the size of its buttons */
+      #sky .quick #guide { margin-left: 6px; display: inline-flex; align-items: center; padding: 4px 10px; min-height: 32px; box-sizing: border-box;
+        font-size: 13px; color: inherit; background: rgba(244, 239, 228, 0.9); border: 1.2px solid rgba(60, 69, 93, 0.55); border-radius: 6px; }
+      #sky .quick #guide[hidden] { display: none; }
       #sky .time { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid rgba(60, 69, 93, 0.2); }
       #sky .time input { flex: 1; min-width: 150px; accent-color: #b5482f; }
       #sky .time output { min-width: 3.2em; text-align: right; font-style: normal; font-variant-numeric: tabular-nums; }

@@ -1,4 +1,4 @@
-/* The look shared by the field guides: the landmarks (catalogue.html) and the shops (shopguide.html). */
+/* The look shared by the field guides: the landmarks (catalogue.html), the shops (shopguide.html) and the arrondissements (arrguide.html). */
 :root { color-scheme:light dark; --paper:#f8f5ed; --ink:#242f40; --quiet:#505d69; --rule:#c8c3b6; --accent:#93432e; --field:#fffcf6 }
 @media (prefers-color-scheme:dark) {
   :root { --paper:#192129; --ink:#f7f0dd; --quiet:#bec8cc; --rule:#505960; --accent:#f6ad86; --field:#222d37 }

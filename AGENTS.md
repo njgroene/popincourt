@@ -129,6 +129,10 @@ The project's map is `paris` (`config/areas/paris.yaml`): it is not built, it is
    whose ground along the new border has changed.
 4. Read the `compose` line of the report: every shared edge must be 0 cm apart and no cell left
    unmade. Then walk across each border street in the viewer, and run the checks of step 7 on `paris`.
+5. Remake the guides: `uv run python -m pipeline.catalogue`, `uv run python -m pipeline.shopguide`, then
+   `uv run python -m pipeline.arrguide` (docs/guide: the front page and a page per arrondissement, read from
+   `parts`). The new one's page is made with no code change; give it an entry in `config/arrguide.yaml` (its
+   introduction from pages you opened and name, its notable sites, a walk, and the shots for its pictures).
 
 Never build several arrondissements as one area: that was the old way, and it builds everything again
 for each one added.

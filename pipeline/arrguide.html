@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="popincourt-guide">
+<title>An arrondissement of Paris · Popincourt</title>
+<style>
+__STYLE__
+/* The guide per arrondissement (pipeline/arrguide.py): the guides' look, with a map, an index in rows and a few figures. */
+nav span a + a::before, nav span b + a::before, nav span a + b::before { content:"·"; display:inline-block; margin-right:.35em; color:var(--quiet) }
+nav .arrs { display:block; margin-top:.15rem }
+h1 small { display:block; margin-bottom:.4rem; letter-spacing:.09em }
+h2 { font-size:clamp(1.62rem,3vw,2.2rem); margin-top:.2em }
+h3 { font:650 1.02rem/1.35 system-ui,sans-serif; margin:1.6rem 0 .4rem }
+.hero { margin:1.4rem 0 0; aspect-ratio:8/5; max-height:72vh; object-fit:cover; border:1px solid var(--rule) }
+.lede { display:grid; grid-template-columns:minmax(0,66ch) minmax(0,1fr); gap:1rem 3rem; align-items:start; margin-top:1.4rem }
+.lede > p { margin:0; font-size:1.12rem; text-wrap:pretty }
+.chips { font:.88rem/1.5 system-ui,sans-serif; color:var(--quiet) }
+.chips p { margin:0 0 .3rem }
+.chips ul { display:flex; flex-wrap:wrap; gap:.4rem; margin:0 0 1rem; padding:0; list-style:none }
+.chips a { display:inline-block; padding:.35rem .7rem; border:1px solid var(--rule); border-radius:999px; background:var(--field); text-decoration:none; min-height:2.2rem }
+.chips a i { font-style:normal; color:var(--quiet) }
+.contents { margin:1.8rem 0 0; padding:.8rem 0; border-block:1px solid var(--rule); font:.9rem/1.6 system-ui,sans-serif; color:var(--quiet) }
+.contents a { margin-right:1.1rem; white-space:nowrap }
+section { margin-top:3.4rem; scroll-margin-top:1rem }
+section > p.about, .note { max-width:66ch; color:var(--quiet) }
+main.sites { margin-top:1.2rem }
+article { position:relative; scroll-margin-top:1rem }
+article .n { position:absolute; top:.55rem; left:.55rem; min-width:2rem; height:2rem; display:grid; place-items:center; border-radius:999px;
+  background:var(--accent); color:var(--paper); font:700 .95rem/1 system-ui,sans-serif; box-shadow:0 0 0 2px var(--paper) }
+article .links { display:flex; flex-wrap:wrap; gap:.2rem 1.1rem; margin-top:auto; padding-top:.35rem }
+article .links a { margin:0; padding:0 }
+.walk ol { margin:1rem 0 0; padding:0; list-style:none; counter-reset:stop; max-width:70ch }
+.walk li { counter-increment:stop; display:grid; grid-template-columns:2.2rem 1fr auto; gap:.2rem .8rem; align-items:baseline;
+  padding:.6rem 0; border-bottom:1px solid var(--rule) }
+.walk li::before { content:counter(stop, upper-alpha); display:grid; place-items:center; width:1.8rem; height:1.8rem; border-radius:3px;
+  background:var(--ink); color:var(--paper); font:700 .85rem/1 system-ui,sans-serif }
+.walk li span { font:.84rem/1.4 system-ui,sans-serif; color:var(--quiet); display:block }
+.walk li a { font:600 .88rem/1.5 system-ui,sans-serif; white-space:nowrap }
+.layers { display:flex; flex-wrap:wrap; gap:.4rem 1.2rem; margin:1rem 0 .6rem; font:.88rem/1.5 system-ui,sans-serif }
+.layers label { display:flex; align-items:center; gap:.45rem; min-height:2.2rem; cursor:pointer }
+.layers input { width:1.15rem; height:1.15rem; min-height:0; margin:0; accent-color:var(--accent) }
+.layers i { display:inline-block; width:.85rem; height:.85rem; border-radius:50% }
+.layers .site i { background:var(--accent) }
+.layers .model i { background:var(--ink); width:.55rem; height:.55rem }
+.layers .art i { background:var(--art); border-radius:0; transform:rotate(45deg); width:.6rem; height:.6rem }
+.layers .walk i { width:1.3rem; height:0; border-top:3px dashed var(--ink); border-radius:0 }
+.map { margin:0; border:1px solid var(--rule); background:var(--field) }
+.map svg { display:block; width:100%; height:auto; max-height:92vh }
+.map .water { fill:var(--water) }
+.map .green { fill:var(--green) }
+.map .rail { fill:var(--rule); opacity:.6 }
+.map .streets { fill:none; stroke:var(--quiet); stroke-width:.9; vector-effect:non-scaling-stroke; opacity:.55; stroke-linecap:round; stroke-linejoin:round }
+.map .mask { fill:var(--field); opacity:.62 }
+.map .outline { fill:none; stroke:var(--ink); stroke-width:2; vector-effect:non-scaling-stroke; opacity:.75 }
+.map .walkline { fill:none; stroke:var(--ink); stroke-width:2.4; stroke-dasharray:8 5; vector-effect:non-scaling-stroke }
+.map .stop rect { fill:var(--ink) }
+.map .stop text, .map .site text { fill:var(--paper); font-family:system-ui,sans-serif; font-weight:700; text-anchor:middle; dominant-baseline:central; pointer-events:none }
+.map .site circle { fill:var(--accent); stroke:var(--paper); vector-effect:non-scaling-stroke; stroke-width:1.5 }
+.map .model circle { fill:var(--ink); stroke:var(--field); stroke-width:.8; vector-effect:non-scaling-stroke }
+.map .art rect { fill:var(--art); stroke:var(--field); stroke-width:.6; vector-effect:non-scaling-stroke }
+.map a:hover circle, .map a:focus circle, .map a:hover rect { stroke:var(--accent); stroke-width:3 }
+.map .off { opacity:.12 }
+.map .flash circle { animation:flash 1s 3 }
+@keyframes flash { 50% { fill:var(--accent); stroke:var(--accent); stroke-width:14 } }
+svg.no-site .site, svg.no-model .model, svg.no-art .art, svg.no-walk .walk { display:none }
+figcaption { margin-top:.5rem; font:.84rem/1.5 system-ui,sans-serif; color:var(--quiet); max-width:80ch }
+#index form { grid-template-columns:2fr 1.4fr auto }
+ol.rows { margin:0; padding:0; list-style:none }
+ol.rows li { display:grid; grid-template-columns:168px minmax(0,1fr); gap:.3rem 1.2rem; padding:1rem 0; border-bottom:1px solid var(--rule); scroll-margin-top:1rem }
+ol.rows li.bare { grid-template-columns:minmax(0,1fr) }
+ol.rows li:target { background:var(--field); outline:2px solid var(--accent); outline-offset:4px }
+ol.rows img { margin:0; aspect-ratio:8/5 }
+ol.rows h3 { margin:0; font:1.2rem/1.25 Georgia,serif }
+ol.rows p { margin:.2rem 0; max-width:80ch }
+ol.rows .place, ol.rows .links { font:.86rem/1.5 system-ui,sans-serif; color:var(--quiet) }
+ol.rows .links { display:flex; flex-wrap:wrap; gap:.1rem 1.1rem; margin-top:.3rem }
+ol.rows .links a { font-weight:600 }
+ol.rows code { font:.8rem/1.4 ui-monospace,Menlo,monospace; overflow-wrap:anywhere }
+.tag { display:inline-block; margin-left:.4rem; padding:0 .4rem; border:1px solid var(--rule); border-radius:3px; font:.72rem/1.5 system-ui,sans-serif; color:var(--quiet); vertical-align:2px }
+.bars { margin:.6rem 0 0; padding:0; list-style:none; max-width:44rem; font:.88rem/1.4 system-ui,sans-serif }
+.bars li { display:grid; grid-template-columns:minmax(7rem,11rem) minmax(0,1fr) 3.5rem; gap:.7rem; align-items:center; padding:.18rem 0 }
+.bars b { display:block; height:.8rem; border-radius:0 4px 4px 0; background:var(--accent); min-width:2px }
+.bars .num { text-align:right; font-variant-numeric:tabular-nums; padding-right:.2rem }
+.cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:1rem 3rem }
+.figures { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr)); gap:1.2rem 1.6rem; margin:1rem 0 0; padding:0 }
+.figures div { border-top:1px solid var(--rule); padding-top:.45rem }
+.figures dt { font-size:clamp(1.7rem,3.4vw,2.3rem); line-height:1.1; font-variant-numeric:lining-nums }
+.figures dd { margin:.1rem 0 0; font:.86rem/1.4 system-ui,sans-serif; color:var(--quiet) }
+details { margin:.8rem 0; max-width:90ch }
+summary { cursor:pointer; font:600 .95rem/1.5 system-ui,sans-serif; padding:.35rem 0 }
+details ul { margin:.3rem 0 .6rem; padding-left:1.2rem; font:.88rem/1.55 system-ui,sans-serif }
+details li { margin:.15rem 0; overflow-wrap:anywhere }
+.works { columns:2 22rem; column-gap:2.5rem; list-style:none; padding:0 }
+.works li { break-inside:avoid; padding:.3rem 0; border-bottom:1px solid var(--rule) }
+.works span { color:var(--quiet) }
+footer { margin-top:4rem; padding-top:1rem; border-top:3px double var(--ink); font:.88rem/1.55 system-ui,sans-serif; color:var(--quiet) }
+footer ul { padding-left:1.1rem }
+:root { --water:#c9dbe3; --green:#d9e3c6; --art:#3f7f7a }
+@media (prefers-color-scheme:dark) { :root { --water:#2a4352; --green:#2e3d2c; --art:#7cc5bd } }
+@media(max-width:850px) {
+  .lede { grid-template-columns:1fr }
+  #index form { grid-template-columns:1fr }
+  ol.rows li { grid-template-columns:96px minmax(0,1fr); gap:.3rem .9rem }
+  ol.rows h3 { font-size:1.08rem }
+  .walk li { grid-template-columns:2.2rem 1fr }
+  .walk li a { grid-column:2 }
+}
+</style>
+<header>
+  <nav><small>Popincourt &nbsp; / &nbsp; A field guide</small>
+    <span><a href="../index.html">The guides</a> <a href="../../landmarks/index.html">Landmarks</a> <a href="../../shops/index.html">Shops and restaurants</a> <a href="../../quays/index.html">The quays</a> <a class="demo" href="">The map</a>
+    <span class="arrs"></span></span></nav>
+  <h1></h1>
+</header>
+<img class="hero" alt="">
+<div class="lede">
+  <p class="intro"></p>
+  <div class="chips"></div>
+</div>
+<div class="contents"></div>
+
+<section id="sites">
+  <h2>Notable sites</h2>
+  <p class="about">The places worth the walk, numbered as on the map. Each picture is the viewer’s own, on a summer morning; “Walk here” opens the map at that spot.</p>
+  <main class="sites"></main>
+</section>
+
+<section id="walk" class="walk">
+  <h2></h2>
+  <p class="about"></p>
+  <ol></ol>
+</section>
+
+<section id="map">
+  <h2>The map</h2>
+  <div class="layers">
+    <label class="site"><input type="checkbox" value="site" checked><i></i>Notable sites</label>
+    <label class="walk"><input type="checkbox" value="walk" checked><i></i>The walk</label>
+    <label class="model"><input type="checkbox" value="model" checked><i></i>Made by hand</label>
+    <label class="art"><input type="checkbox" value="art"><i></i>Street art</label>
+  </div>
+  <figure class="map">__MAP__</figure>
+  <figcaption>The arrondissement’s outline, its streets, gardens and water, drawn from the map’s own data. Each pin is a link: a number to its site, a dot to its entry in the index, a diamond to its work of street art. The walk is drawn as a straight line between its stops, not as a route. The index’s search dims the dots it leaves out.</figcaption>
+</section>
+
+<section id="index">
+  <h2>Made by hand</h2>
+  <p class="about">Everything here was written by hand, one entry in a file of the repository, rather than drawn by rule: the landmarks and bridges, the shop fronts, street doors and timber-framed houses, the quays and their stairways, the gates of a few gardens. Each row names its file.</p>
+  <form role="search">
+    <label>Search the index<input type="search" placeholder="Try hôtel, pont or rue des Rosiers" autocomplete="off"></label>
+    <label>Kind<select><option value="">All kinds</option></select></label>
+    <button type="reset">Clear</button>
+  </form>
+  <output aria-live="polite"></output>
+  <ol class="rows"></ol>
+</section>
+
+<section id="art">
+  <h2>Street art</h2>
+  <p class="about"></p>
+  <div class="cols">
+    <div><h3>By kind</h3><ul class="bars kinds"></ul></div>
+    <div><h3>Artists most often named</h3><ul class="bars artists"></ul></div>
+  </div>
+  <h3 class="named-head"></h3>
+  <ul class="works"></ul>
+</section>
+
+<section id="figures">
+  <h2>In figures</h2>
+  <p class="about">Counted from the area’s own data, inside the arrondissement’s outline.</p>
+  <dl class="figures"></dl>
+  <h3>Buildings by the period they date from</h3>
+  <ul class="bars periods"></ul>
+  <details class="where"><summary>Where each figure comes from</summary><ul></ul></details>
+</section>
+
+<section id="missing">
+  <h2>Still to do here</h2>
+  <p class="about">For anyone who would like to help: what in this arrondissement is still drawn by rule or waits for a look. AGENTS.md says how each is taken up.</p>
+  <div class="lists"></div>
+</section>
+
+<footer>
+  <p class="sources"></p>
+  <p>Pictures are the viewer’s own renders, never photographs. Map data © OpenStreetMap contributors, Ville de Paris, IGN, Apur.
+  This page is written by <a href="https://github.com/njgroene/popincourt/blob/main/pipeline/arrguide.py">pipeline/arrguide.py</a>
+  from <a href="https://github.com/njgroene/popincourt/blob/main/config/arrguide.yaml">config/arrguide.yaml</a> and the built map.</p>
+</footer>
+<script>
+const D = __DATA__;
+const NS = 'http://www.w3.org/2000/svg';
+const $ = (s, root = document) => root.querySelector(s);
+function el(parent, tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (cls) node.className = cls;
+  parent.append(node);
+  return node;
+}
+function link(parent, text, href, cls) {
+  const a = el(parent, 'a', text, cls);
+  a.href = href;
+  return a;
+}
+const walkUrl = w => D.demo + '?x=' + w[0] + '&y=' + w[1] + (w.length > 2 ? '&yaw=' + w[2] : '');
+function fold(text) {
+  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/œ/g, 'oe').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+const title = 'The ' + D.ordinal + ' arrondissement';
+document.title = title + (D.name ? ' · ' + D.name : '') + ' · Popincourt';
+$('nav .demo').href = D.demo;
+for (const o of D.others) {
+  const label = o.ordinal;
+  if (o.number === D.number) el($('nav .arrs'), 'b', label);
+  else link($('nav .arrs'), label, '../' + o.number + '/index.html');
+}
+if (D.name) el($('h1'), 'small', D.name);
+$('h1').append(title);
+const hero = $('.hero');
+if (D.hero) { hero.src = D.hero; hero.alt = 'The ' + D.ordinal + ' arrondissement from the air, in the viewer'; } else hero.remove();
+$('.intro').textContent = D.intro || 'No introduction has been written for this arrondissement yet (config/arrguide.yaml).';
+const chips = $('.chips');
+function chipList(head, items, label) {
+  if (!items.length) return;
+  el(chips, 'p', head);
+  const ul = el(chips, 'ul');
+  for (const it of items) {
+    const a = link(el(ul, 'li'), it.name, it.url);
+    if (label) el(a, 'i', ' ' + label(it));
+  }
+}
+chipList('Start a walk in one of its quarters', D.quarters);
+chipList('Or come up from the métro', D.stations, s => s.lines.join(' '));
+
+// contents
+const toc = $('.contents');
+const sections = [['sites', 'Notable sites'], ['walk', 'A walk'], ['map', 'The map'], ['index', 'Made by hand (' + D.index.length + ')'],
+  ['art', 'Street art (' + D.art.length + ')'], ['figures', 'In figures'], ['missing', 'Still to do']];
+el(toc, 'span', 'On this page: ');
+for (const [id, label] of sections) if (document.getElementById(id) && !(id === 'walk' && !D.walk.stops.length)) { link(toc, label, '#' + id); toc.append(' '); }
+
+// sites
+const main = $('main.sites');
+D.sites.forEach((s, i) => {
+  const card = el(main, 'article');
+  card.id = 'site-' + (i + 1);
+  el(card, 'span', String(i + 1), 'n');
+  if (s.picture) {
+    const img = el(card, 'img');
+    img.loading = 'lazy';
+    img.src = s.picture;
+    img.alt = s.name + ' in the viewer';
+  }
+  if (s.kind) el(card, 'small', s.kind);
+  el(card, 'h2', s.name);
+  if (s.where) el(card, 'p', s.where, 'place');
+  if (s.text) el(card, 'p', s.text);
+  const links = el(card, 'div', '', 'links');
+  link(links, 'Walk here ↗', walkUrl(s.walk));
+  if (s.ref) link(links, 'In the index', '#m-' + s.ref).dataset.ref = s.ref;
+  else if (s.guide) link(links, 'In the guide', s.guide);
+});
+
+// the walk
+if (D.walk.stops.length) {
+  $('#walk h2').textContent = 'A walk: ' + D.walk.title;
+  $('#walk .about').textContent = D.walk.about + ' The stops are lettered as on the map.';
+  const ol = $('#walk ol');
+  for (const s of D.walk.stops) {
+    const li = el(ol, 'li');
+    const name = el(li, 'div', s.name);
+    if (s.where) el(name, 'span', s.where);
+    link(li, 'Walk here ↗', walkUrl(s.walk));
+  }
+} else $('#walk').remove();
+
+// the map's pins, drawn to a size on screen: again when the map is resized
+const svg = $('.map svg');
+const pins = $('.map .pins');
+function svgEl(parent, tag, attrs) {
+  const node = document.createElementNS(NS, tag);
+  for (const [a, v] of Object.entries(attrs || {})) node.setAttribute(a, v);
+  parent.append(node);
+  return node;
+}
+function pin(layer, href, name) {
+  const a = svgEl(layer, 'a', { href });
+  svgEl(a, 'title').textContent = name;
+  return a;
+}
+const modelPins = {};
+let drawnAt = 0;
+function drawPins() {
+  const box = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+  const width = Math.min(box.width, box.height * vb.width / vb.height);      // the drawing as shown, letterboxed or not
+  if (!width || Math.abs(width - drawnAt) < 2) return;
+  drawnAt = width;
+  const k = vb.width / width * Math.max(1, 1000 / width) ** 0.15;            // metres to a pixel; pins a little larger on a phone
+  pins.replaceChildren();
+  const layers = {};
+  for (const name of ['art', 'model', 'walk', 'site']) layers[name] = svgEl(pins, 'g', { class: name });
+  for (const w of D.art) {
+    const a = pin(layers.art, w.name ? '#' + w.id : walkUrl(w.walk), (w.name || 'Untitled') + (w.artist ? ', ' + w.artist : '') + ' (' + w.kind + ')');
+    const s = 4 * k;
+    svgEl(a, 'rect', { x: w.at[0] - s / 2, y: -w.at[1] - s / 2, width: s, height: s, transform: `rotate(45 ${w.at[0]} ${-w.at[1]})` });
+  }
+  for (const e of D.index) {
+    const a = pin(layers.model, '#m-' + e.id, e.name + ' · ' + D.kinds[e.kind]);
+    a.addEventListener('click', ev => { ev.preventDefault(); reveal(e.id); });
+    svgEl(a, 'circle', { cx: e.at[0], cy: -e.at[1], r: 3.2 * k });
+    if (e.keep === false) a.classList.add('off');
+    modelPins[e.id] = a;
+  }
+  if (D.walk.stops.length > 1) {
+    svgEl(layers.walk, 'polyline', { class: 'walkline', points: D.walk.stops.map(s => s.at[0] + ',' + -s.at[1]).join(' ') });
+  }
+  D.walk.stops.forEach((s, i) => {
+    const g = pin(layers.walk, '#walk', String.fromCharCode(65 + i) + ': ' + s.name);
+    g.setAttribute('class', 'stop');
+    const r = 7 * k;
+    svgEl(g, 'rect', { x: s.at[0] + 6 * k, y: -s.at[1] - 6 * k - 2 * r, width: 2 * r, height: 2 * r, rx: 2 * k });
+    svgEl(g, 'text', { x: s.at[0] + 6 * k + r, y: -s.at[1] - 6 * k - r, 'font-size': 10 * k }).textContent = String.fromCharCode(65 + i);
+  });
+  D.sites.forEach((s, i) => {
+    const a = pin(layers.site, '#site-' + (i + 1), (i + 1) + ': ' + s.name);
+    svgEl(a, 'circle', { cx: s.at[0], cy: -s.at[1], r: 9 * k });
+    svgEl(a, 'text', { x: s.at[0], y: -s.at[1], 'font-size': 10.5 * k }).textContent = String(i + 1);
+  });
+}
+drawPins();
+new ResizeObserver(drawPins).observe(svg);
+for (const box of document.querySelectorAll('.layers input')) {
+  const apply = () => svg.classList.toggle('no-' + box.value, !box.checked);
+  box.addEventListener('change', apply);
+  apply();
+}
+
+// the index
+const form = $('#index form');
+const [search, kind] = form.elements;
+const rows = $('ol.rows');
+const count = $('#index output');
+for (const [key, label] of Object.entries(D.kinds)) kind.add(new Option(label + ' (' + D.index.filter(e => e.kind === key).length + ')', key));
+for (const e of D.index) {
+  e.terms = fold([e.name, ...(e.also || []), e.where, e.note, D.kinds[e.kind], e.kind, e.tag || '', e.file ? e.file.path : ''].join(' '));
+  const li = document.createElement('li');
+  li.id = 'm-' + e.id;
+  if (e.picture) {
+    const img = el(li, 'img');
+    img.loading = 'lazy';
+    img.src = e.picture;
+    img.alt = e.name + ' in the viewer';
+  } else li.className = 'bare';
+  const body = el(li, 'div');
+  el(body, 'small', D.kinds[e.kind]);
+  const h = el(body, 'h3', e.name);
+  if (e.tag) el(h, 'span', e.tag, 'tag');
+  if (e.where) el(body, 'p', e.where, 'place');
+  if (e.note) el(body, 'p', e.note);
+  const links = el(body, 'p', '', 'links');
+  link(links, 'Walk here ↗', walkUrl(e.walk));
+  const onMap = link(links, 'On the map', '#map');
+  onMap.addEventListener('click', () => flash(e.id));
+  if (e.guide) link(links, e.guide.label, e.guide.url);
+  if (e.file) {
+    const f = link(links, '', e.file.url);
+    el(f, 'code', e.file.path);
+  }
+  e.row = li;
+}
+function show() {
+  const words = fold(search.value).split(' ');
+  rows.replaceChildren();
+  let total = 0;
+  for (const e of D.index) {
+    const keep = (!kind.value || e.kind === kind.value) && words.every(w => e.terms.includes(w));
+    e.keep = keep;
+    modelPins[e.id]?.classList.toggle('off', !keep);
+    if (!keep) continue;
+    total++;
+    rows.append(e.row);
+  }
+  count.textContent = total ? total + ' of ' + D.index.length + ' made by hand' : 'No matches. Try a shorter word or clear the filters.';
+}
+function reveal(id) {
+  if (!document.getElementById('m-' + id)) { form.reset(); search.value = ''; kind.value = ''; show(); }
+  location.hash = 'm-' + id;
+}
+function flash(id) {
+  const a = modelPins[id];
+  if (!a) return;
+  $('.layers input[value=model]').checked = true;
+  svg.classList.remove('no-model');
+  a.classList.add('flash');
+  setTimeout(() => a.classList.remove('flash'), 3200);
+}
+form.addEventListener('input', show);
+form.addEventListener('reset', () => requestAnimationFrame(show));
+form.addEventListener('submit', ev => ev.preventDefault());
+for (const a of document.querySelectorAll('a[data-ref]')) a.addEventListener('click', ev => { ev.preventDefault(); reveal(a.dataset.ref); });
+show();
+
+// street art
+const art = $('#art');
+if (D.art.length) {
+  const named = D.art.filter(w => w.name);
+  const artists = {};
+  for (const w of D.art) for (const a of (w.artist || '').split(/\s*;\s*/)) if (a) artists[a] = (artists[a] || 0) + 1;
+  $('#art .about').textContent = 'OpenStreetMap maps ' + D.art.length + ' works of street art in the ' + D.ordinal +
+    ': mosaics, murals, sculptures and more, ' + named.length + ' of them with a name. They are mapped, not modelled: the viewer does not draw them yet. Turn on “Street art” on the map to see where they are.';
+  const byKind = {};
+  for (const w of D.art) byKind[w.kind] = (byKind[w.kind] || 0) + 1;
+  bars($('#art .kinds'), Object.entries(byKind).sort((a, b) => b[1] - a[1]).map(([key, n]) => [D.art_kinds[key] || key, n]));
+  const top = Object.entries(artists).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 10);
+  if (top.length) bars($('#art .artists'), top);
+  else $('#art .artists').parentElement.remove();
+  if (named.length) {
+    $('#art .named-head').textContent = 'The named works (' + named.length + ')';
+    const ul = $('#art .works');
+    for (const w of named) {
+      const li = el(ul, 'li');
+      li.id = w.id;
+      el(li, 'b', w.name);
+      el(li, 'span', ' · ' + [D.art_kinds[w.kind] ? D.art_kinds[w.kind].replace(/s$/, '').toLowerCase() : w.kind, w.artist, w.year].filter(Boolean).join(', ') + ' · ');
+      link(li, 'Walk here ↗', walkUrl(w.walk));
+    }
+  } else $('#art .named-head').remove();
+} else {
+  $('#art .about').textContent = 'OpenStreetMap maps no work of street art in this arrondissement yet.';
+  $('#art .cols').remove();
+}
+function bars(ul, list) {
+  const most = Math.max(...list.map(x => x[1]));
+  for (const [label, n] of list) {
+    const li = el(ul, 'li');
+    li.title = label + ': ' + n;
+    el(li, 'span', label);
+    el(el(li, 'span'), 'b').style.width = (100 * n / most) + '%';
+    el(li, 'span', n.toLocaleString('en'), 'num');
+  }
+}
+
+// figures
+const dl = $('dl.figures');
+const where = $('.where ul');
+for (const f of D.figures) {
+  const div = el(dl, 'div');
+  div.title = 'From ' + f.source;
+  el(div, 'dt', f.value);
+  el(div, 'dd', f.label);
+  el(where, 'li', f.label + ': ' + f.source);
+}
+if (D.periods.length) bars($('.bars.periods'), D.periods.map(p => [p.label, p.n]));
+
+// still to do
+const lists = $('#missing .lists');
+if (!D.missing.length) el(lists, 'p', 'Nothing the data names. Walk it and say what you find.');
+for (const m of D.missing) {
+  const d = el(lists, 'details');
+  el(d, 'summary', m.head);
+  const ul = el(d, 'ul');
+  for (const it of m.items) {
+    const li = el(ul, 'li');
+    if (it.url) link(li, it.name, it.url); else li.textContent = it.name;
+  }
+}
+
+// sources
+const src = $('.sources');
+if (D.sources.length) {
+  src.append('The introduction was read on: ');
+  D.sources.forEach((s, i) => { if (i) src.append(' · '); link(src, s.label, s.url); });
+  src.append('. The notes on the sites come from the landmark and shop guides, which name their own sources.');
+} else src.remove();
+if (location.hash.startsWith('#m-')) reveal(location.hash.slice(3));
+</script>
+</html>
