@@ -421,7 +421,7 @@ viewer's frame is metres east and north of the origin.
 | `hours` | OSM (`opening_hours` of the places the shops step keeps; nothing is downloaded) | A weekly table for each place; the export numbers each front, name and terrace with its place and writes `hours.json` (tables, places) and, in `collision.json`, which outlines are terrace tables (`timed`) | **hours mapped for about half the places; the others take the hours of another place of their kind, and are marked `assumed`**; a terrace's place: the nearest café within 15 m, by rule |
 | `streetlife` | Paris terrace permits, on-street parking register | Terraces, bicycle racks, parked cars | **permit address and size from the register, nine layouts by street geometry, eight furniture sets weighted by nearby shops, parking occupancy drawn by lot**. Closed terraces are omitted. A front of `config/shopfronts.yaml` may lay its place's terrace out by hand instead, its permits then left out ("Shop fronts by hand"). Under an arcade the ground is the houses' own and the register stops at the arches: a hand file may give its `galleries` (each the line of its arches, the gallery on the left of the line, its `depth`, its `arches` counted between the end piers), and a café or restaurant that OpenStreetMap gives `outdoor_seating=yes` and that stands behind one (12 m at most; further, it opens onto a court) has its tables under the vault, on the arches of one house: a row at the wall, a row behind the piers, the walk between them free, a row under parasols outside where the pavement has the room, cloths to the ground, a valance in each arch, bay trees in tubs, a lantern under the vault. **Which arches, and all the furniture, are by rule; only the place and its seats outside are mapped** (`config/landmarks/place_des_vosges.yaml` is the example) |
 | `statues` | Wikidata (public sculptures with a position: three small SPARQL questions per area) + Paris drinking-fountain register (Wallace fountains) + optional corrections in `config/statues.yaml` | A stand-in for each statue, bust and Wallace fountain: a pedestal and a plain figure in one of a few poses | **position and what it is: from the registers; every size, most poses and the way it faces: by rule** |
-| `artworks` | OSM, the `art` bundle (`tourism=artwork`; nothing is asked when the area does not list the bundle) + the statues of the step before | `interim/artworks.json`: one entry per work with its OpenStreetMap id, its kind (mural, graffiti, mosaic, sculpture, statue, installation, relief, other, from `artwork_type`), name, artist, year, the tags worth keeping (wikidata, Commons, material, sizes, direction), its place in Lambert-93 and in the viewer's metres, and for a wall work the nearest building wall within 6 m one can see (the footprint, the point on the wall, the way it faces); works the statues step places (and every Wallace fountain), the métro entrances and Guimard railings OpenStreetMap often tags as artworks, and works in the round inside a landmark's model are counted and left out. Also left out and counted, each with its reason: every work of Invader (by its artist, its website or its name, `PA_732` and the like: "Invader's: a project of its own"), and a painting indoors (by one of the eighteenth-century painters of the Hôtel de Soubise and the like, or a mural mapped more than 3 m inside a footprint: "a painting indoors"). `AREA=<name> uv run python -m pipeline.artworks` prints the counts by kind and artist and every wall work; `--answer <file>` reads another Overpass answer and writes nothing. **Draws nothing yet: the export does not read it** | **what and where: mapped by OpenStreetMap's contributors; the wall: by rule (the nearest one not shared with a neighbour, turned towards `direction` where it is given)** |
+| `artworks` | OSM, the `art` bundle (`tourism=artwork`; nothing is asked when the area does not list the bundle) + the statues of the step before | `interim/artworks.json`: one entry per work with its OpenStreetMap id, its kind (mural, graffiti, mosaic, sculpture, statue, installation, relief, other, from `artwork_type`), name, artist, year, the tags worth keeping (wikidata, Commons, material, sizes, direction), its place in Lambert-93 and in the viewer's metres, and for a wall work the nearest building wall within 6 m one can see (the footprint, the point on the wall, the way it faces); works the statues step places (and every Wallace fountain), the métro entrances and Guimard railings OpenStreetMap often tags as artworks, and works in the round inside a landmark's model are counted and left out. Also left out and counted, each with its reason: every work of Invader (by its artist, its website or its name, `PA_732` and the like: "Invader's: a project of its own"), and a painting indoors (by one of the eighteenth-century painters of the Hôtel de Soubise and the like, or a mural mapped more than 3 m inside a footprint: "a painting indoors"). `AREA=<name> uv run python -m pipeline.artworks` prints the counts by kind and artist and every wall work; `--answer <file>` reads another Overpass answer and writes nothing. **Draws nothing by itself: the export does not read it; the `graffiti_rule` step draws the works `config/artworks.yaml` describes on the walls it found** | **what and where: mapped by OpenStreetMap's contributors; the wall: by rule (the nearest one not shared with a neighbour, turned towards `direction` where it is given)** |
 | `graffiti` | Paris open data, "Dans Ma Rue - Anomalies signalées" (`dans-ma-rue`, ODbL): the reports of the type "Graffitis, tags, affiches et autocollants" in the area's arrondissements, the previous year and this one (only with `graffiti: true`) | `interim/graffiti.json`: `{"years": [...], "points": [{"at_m": [x, y], "wall": n, "shutter": n, "furniture": n}]}`, one entry per place in the viewer's metres, reports within 2 m added up by support; `out/graffiti_stats.json`: reports read, kept by support, left out by reason and by sub-type, the densest places with their address, counts by quarter. `AREA=<name> uv run python -m pipeline.graffiti` prints them; `--answer <csv> [--to <file>]` reads another answer in the same format and writes only to `--to` | **reported** by Parisians and the City's agents: where graffiti was found and cleaned off, on what (a wall, a shop's shutter, street furniture); by rule: which sub-types count as which support, and that posters only, paint on the ground, hateful inscriptions and works of art are left out. It says where graffiti comes back, not what is on the walls today |
 | `landmarks` | IGN BD TOPO (named places, bell towers) + OSM (which railway stations stand in the area) + LiDAR HD + hand files in `config/landmarks/` + the statues of the step before | A model for each church, town hall, museum, big venue and free-standing monument; a railway station where a hand file models it; the statues stood on the ground | which buildings: surveyed; walls and roof shape: measured; what is on the walls: by rule; a hand file overrides the fit |
 | `fronts` | Panoramax: the catalogue's metadata for the area (the weekly GeoParquet export, read remotely by bounding box), then photographs taken all round at 2048 px from the instance each is kept on | For each building it could read: red brick or not (periods 1895 to 1939), which of the period's four washes, which of its four bay widths (`fronts.json`); the share of brick among the read fronts, which the unread ones of those periods then follow | **which photographs: by rule, with no download (4 to 30 m before a front, near square, nothing built in the way, leafless months and few tree crowns first, two views a building, photographs already on disk before new ones, never more new ones than the allowance); the reading: plain image arithmetic on the front set square by the footprint and the roof profile. A front not read keeps its variant by lot. No photograph, crop or sampled colour is shipped** |
@@ -436,7 +436,7 @@ viewer's frame is metres east and north of the origin.
 | `quarters` | Paris open data (`quartier_paris`) | The quarters lying inside the area, each with an outline and a starting point | outline surveyed; start by rule (pavement nearest the métro station closest to the middle) |
 | `doors` (after the export, which has already kept the shops clear of them, cut the passages of the gates that stand open and stood the gables of the timber houses) | `config/doors.yaml` and `config/houses.yaml` (hand files), the shipped collision, OpenStreetMap (the ways of a gate that stands open) | `doors.json`: each street door the hand file lists, set into its wall: the middle of its threshold, the way the wall faces, and what it is made of in the words the drawing has (its head, its surround, its paint, its leaves, what fills the head, what goes with it). Its place is the side of a building footprint nearest the City's address plaque that faces the way the entry says, within 16 m, with the door moved along it until it stands clear of the wall's ends; a gate that stands open (`open: true`) stands where its passage's way crosses the line of the front. With them, `kind: "house"`, the timber-framed fronts and the entresol rows of `config/houses.yaml`, each on the wall facing its way, moved along it until its width fits. A door or a house whose wall is not found is left out and named in the report | the address and the way the wall faces are looked up by hand; **what the door looks like was read off photographs by whoever wrote the entry, and is drawn, not surveyed**: its place along the wall is right to a few metres, its sizes are estimates |
 | `shopfronts` (after the export, which has drawn them) | `config/shopfronts.yaml` (a hand file), `interim/shops_placed.json`, the shops | `shopfronts_stats.json`: which fronts of the hand file lie in the area, which were drawn in place of the rule's, which name a place the shops step does not have, which found no wall, and which are described but tied to no place yet (`untied`) | **what a front looks like was read off photographs by whoever wrote the entry, and is drawn, not surveyed** |
-| `graffiti_rule` (after the export, which has placed and drawn them) | `out/graffiti_placed.json`, written by the export from `config/graffiti.yaml` and `interim/graffiti.json` (the `graffiti` step: the City's reports of graffiti cleaned off) | `graffiti_stats.json`: how many tags, throw-ups, pieces, stencils and paste-ups stand on each kind of wall, their triangles, the spots and where each went; `AREA=<name> uv run python -m pipeline.graffiti_rule` prints the table | **all invented and placed by rule ("Graffiti", below); how much where: a likelihood from the City's reports, not a census** |
+| `graffiti_rule` (after the export, which lists the walls) | `out/art_walls.json` and `out/art_edges.npy` (the export), `interim/graffiti.json` (the `graffiti` step: the City's reports of graffiti cleaned off), `interim/artworks.json`, `config/graffiti.yaml`, `config/artworks.yaml` | the layer: `out/art/<cell>.glb` and `out/art/index.json`, written only where they changed, never a cell ("Graffiti", below); `out/graffiti_rule_stats.json`: how many of each kind stand on each kind of wall, their triangles, the spots and the hand works and where each went; `out/graffiti_placed.json`; `AREA=<name> uv run python -m pipeline.graffiti_rule` prints the table | **all invented and placed by rule; how much where: a likelihood from the City's reports, not a census; the hand works: drawn from photographs looked at, on the wall OpenStreetMap's point lies on** |
 | `shade` | heights, infill, roofs, landmarks, trees, ground model | `shade.png`: the height of the ground and of every roof on a 2 m grid, seen from above; `shade.json`: its place and scale, and the trees. The viewer works out the sun's shadows from it | heights as in the model; a landmark as a stack of its outlines; nothing thinner than 2.6 m |
 | `review` (last; with `audits: [reference]`) | the reference photographs, the viewer (`web/scripts/review.mjs`, which serves the source and the cells as they are on disk) | A page setting each photograph beside the viewer's picture from the same place and heading, period by period (`data/raw/.../reference/review/index.html`, never shipped); `config/areas/<name>.review.json`, the decisions | **decides nothing itself: each period waits for a person's `accepted` or `refine` with a note (`AREA=<name> python -m pipeline.review --accept 2`, `--refine 2 "..."`; asked at a terminal). The step is "to look at" until every period is accepted. A decision is kept with the stamp of the pictures it was made on: each picture's stamp is that of the rules (`look.ts`), the photograph, and what the viewer loads round the camera (every cell within its load radius, mesh and side file, and there the shade picture, the heightfield, the decks, the hand-drawn doors, the markets; the lettering). A decision lapses when one of its pictures' stamps changes, and only the pictures whose stamp changed are taken again: a change of `look.ts` opens every period, a gate moved opens only the periods with a picture near it. What moves by itself (the street life, the clock) and the viewer's other source are not in the stamp, as before** |
 
@@ -1196,25 +1196,56 @@ The look (ink and watercolour) is entirely in `web/src/look.ts` and does not dep
 
 ### Graffiti
 
-Graffiti is drawn by rule (`pipeline/graffiti_rule.py`), placed whole by the export before it makes the cells
-(`_graffiti` in `export.py`) and drawn by the cell it falls in; `made_from` holds each cell's items, so a change
-to the reports or to `config/graffiti.yaml` makes again only the cells whose graffiti changed. Nothing is read
-off a photograph and nothing is a real work: the letters are strokes of no alphabet, so no real tag, word or
-brand is written.
+What is painted **on** the walls is a layer of its own; what is **of** the city (a wall, a window, a shop's
+shutter) is the cell. The export does not draw graffiti: it lists the walls a work may stand on
+(`out/art_walls.json`: each stretch of bare wall with its foot, its free spans and its street, and
+`out/art_edges.npy`: every first-ring edge of the buildings, with what the rule's front lays out on it), and the
+`graffiti_rule` step places every work and draws it into `out/art/<cell>.glb`, one file a cell that has
+something on its walls, listed in `out/art/index.json`. The viewer loads a cell's layer after the cell and drops
+it with the cell; `?graffiti=0` does not load it. `compose` copies the layer files that changed into the map.
 
-- **The kinds**: tags (one stroke, one colour, 30 to 90 cm, some forty triangles); throw-ups (two or three
-  bubble letters, 1 to 2 m, outline and fill); pieces (2 to 5 m, three or four colours, outline, shadow,
-  highlights, sometimes a rolled ground); stencils (one colour, cut with small bridges, 20 to 70 cm, fourteen
-  motifs of our own: bird, cat, rat, hand, bicycle, heart, crown, umbrella, balloon, a face that is nobody's,
-  marching figures, fish, star, key); paste-ups and stickers (blank paper and plain prints). Each is seeded by
-  its wall and its place along it: the same at every export. Flat, 1.2 cm proud of the wall, in the hand
-  washes of `look.ts` (eight spray colours were added to them).
+- **What a change costs.** A change to how a work looks (`make_*`, `draw` in `pipeline/graffiti_rule.py`), to
+  where works stand (`fill_wall`, `fill_spot`), to `config/graffiti.yaml` or `config/artworks.yaml` runs the
+  `graffiti_rule` step alone (`AREA=<name> uv run python -m pipeline.graffiti_rule`, or `pipeline.run`, which
+  runs it when one of those is newer than its record). The step places and draws the whole layer every time
+  (some 5 s on the 4th, 8 s on the 11th, against 70 s for a full export and as long again to get it ready) and
+  replaces only the files whose bytes changed; it never makes a cell again. On the 11th, a line of drawing code
+  changed: 7.7 s, 4 of 144 layer files written, 0 of 243 cells, 0 side files, collision and hours unchanged; an
+  opacity changed: 7.8 s, all 144 layer files, 0 cells. Each rule carries a version bumped by hand
+  (`DRAW_VERSION`, `PLACE_VERSION`), written in `out/art/_made_from.json` and printed. The export's own record
+  does not hold the layer (`made_from` reads nothing of it, the export does not import `graffiti_rule`), so the
+  layer can never make a cell again; only `wallspans.py`, which both read, is the export's code.
+- **What a layer-only change still needs**: a look at the pictures (`node scripts/shot.mjs`, some 6 m from a
+  wall), `smoke.mjs` for the load, and the version check of the build; nothing touches collision, the paths, the
+  hours or the ground, so the other checks of step 7 do not need running again.
+- **Opacity** (`opacity` in `config/graffiti.yaml`): how strongly a work shows, `all` and a value per kind, a
+  spot's own over it; `aged` thins half the works, by their seed, by up to that share more. It travels in the
+  works' colours (`COLOR_0.b` = 16 + 100 x opacity), so an opacity change rewrites the layer files and nothing
+  else. In the shader a thinned work leans towards the wall's pale stone and lets the paper's blotches and grain
+  through, its ink line thinning with it; below 0.02 it is not drawn. Nothing is blended: no sorting, no extra
+  pass, the same cost on a phone. `?graffiti=0.6` scales every value live through one uniform (`uGraffiti`, set
+  on the layer's mesh instances), to try one without an export. The defaults (tags, stencils and buff 0.85,
+  throw-ups and rollers 0.9, pieces and characters 0.95, paste-ups 1, `aged` 0.2) were chosen on sheets of five
+  values at four walls by day, at dusk and at night: below 0.7 a tag goes in the night's wash.
+- **The kinds**: tags (a writer's name in one of six hands, with drips and a mark beside it sometimes);
+  throw-ups (classic, hollow, chrome or one colour, with a cloud, a shadow, drips, a shine); pieces (blocks,
+  wild, bubble or 3d letters over a ground of cloud, bubbles, bars or stars, a character beside some); rollers
+  (big flat letters high on a gable, a quay or a railway wall); characters (five figures of our own); stencils
+  (one or two layers, 34 motifs of our own and a line of script, the street's motif repeated, sometimes three in
+  a row); paste-ups (sheets, a row of prints, torn ones, cut-out figures, stickers at the door's jambs); buff
+  patches (paint rolled over a cleaned work, a shade off the wall, where the City's reports are many). A newer
+  tag sometimes stands over a buff patch, a throw-up or a piece. Each is seeded by its wall and its place along
+  it: the same at every run. Flat, a centimetre or two proud of the wall, in the hand washes of `look.ts`.
+  Nothing is read off a photograph and nothing is a real work: the letters are strokes of no alphabet.
+- **The writers**: `writers:` invents some forty for an area, each with a name, a hand, an ink, a mark, a
+  throw-up and a route; a tag, a throw-up or a roller near a route is that writer's seven times in ten, so a name
+  recurs along a walk, with a crew mate's beside it now and then.
 - **Where**: the bare ground floors of street fronts with no shop (under the sills, on the piers between
-  windows, never in the door's bay, never on glass: the export lays the bays out as `look.ts` does); the party
-  walls bare over a lower neighbour (higher up, with throw-ups and pieces); the river's quay walls seen from the
-  lower quay; the railway's retaining walls; the walls of the canal and the basins; and the known walls of
-  `spots:`, covered edge to edge in layers. Never on a building with a hand model, a hand door, house or shop
-  front, a shop's building, a school.
+  windows, never in the door's bay, never on glass: the step lays the bays out as `look.ts` does); the party
+  walls bare over a lower neighbour; the river's quay walls; the railway's retaining walls; the walls of the
+  canal and the basins; and the known walls of `spots:`, covered in layers, over a rolled `ground` where the
+  entry gives one, round the windows unless it says `cover: all`. Never on a building with a hand model, a hand
+  door, house or shop front, a shop's building (but a spot that covers all), a school.
 - **How much**: where `interim/graffiti.json` exists (the `graffiti` step, the City's "Dans ma rue" reports of
   graffiti cleaned off), the wall reports within 15 m of a place give it a likelihood, from none below 2 to the
   full rate at 30 and never above; throw-ups and pieces on fronts and gables only from 25. Those are reports of
@@ -1224,12 +1255,26 @@ brand is written.
   have a floor of their own. Without the file, a multiplier per arrondissement and per street stands in. The
   quarters of `zones:` (the islands kept clean, the canal's banks) count either way, and `volume` turns
   everything up or down.
-- **Shop shutters**: one rolled-down shutter in three carries a tag, drawn in the shader with the shutter
-  (`look.ts`), so that it goes up when the shop opens. It is by lot, not by the reports' `shutter` counts.
+- **Works drawn by hand** (`config/artworks.yaml`): a mosaic or a mural that stands in public space, drawn to
+  resemble it from photographs looked at and not shipped, as flat shapes in the viewer's washes (a mosaic laid
+  in tiles with grout between), on the wall the `artworks` step found for its OpenStreetMap point. Each entry
+  names the work, its maker and its year and ends with `# Seen:`. Two so far: Robert Combas's "La femme, lumière
+  de l'homme" (2000, rue des Haudriettes) and the mosaic panel by the Faïencerie Boulenger (rue de Paradis).
+- **Shop shutters**: a rolled-down shutter carries a tag drawn in the shader with the shutter (`look.ts`
+  `shutterTag`), so that it goes up when the shop opens; it is of the shop, not of the layer. Which shutters:
+  each place's chance from the reports' `shutter` counts within `reach_m` (`config/shutters.yaml`), read by the
+  export (`wallspans.shutter_tags`) into the place's hours row; `?graffiti=0` hides them too.
+- **The figures**: `out/graffiti_rule_stats.json` (how many of each kind on each kind of wall, their triangles,
+  the spots, the hand works, the layer files written) and `out/graffiti_placed.json` (every work); `AREA=<name>
+  uv run python -m pipeline.graffiti_rule` prints the table. Triangles: some 68,000 on the 4th, 48,000 on the
+  11th, 94,000 on the 10th, 29,000 on the 3rd, in the cells loaded round the walker a few thousand.
+- **A specimen sheet**: `GRAFFITI_SHEET="x,y,bearing"` (the viewer's metres) while the step runs adds boards of
+  every style there, for looking at the vocabulary in the viewer; never in a build that ships.
 
-What was given up: the reports' `shutter` and `furniture` counts are not used (no street cabinet and no
-hoarding is drawn yet for them to stand on); a spot on a front with windows covers them, as the real walls do;
-a tag on a shutter is one invented scrawl, not a survey.
+What was given up: the reports' `furniture` counts are not used (no street cabinet and no hoarding is drawn
+for them to stand on); a spot on a front with windows covers them only where it says so; a tag on a shutter is
+one invented scrawl, not a survey; fewer works are drawn by hand than were looked for (only those with a
+photograph on Commons that shows the whole work).
 
 ## What does not carry over, and what to check in a new area
 

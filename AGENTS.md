@@ -89,7 +89,8 @@ with your recommendation; a note about water usually means adding `osm: {bundles
 config and planning again. Street art and public artworks (murals, graffiti walls, Invader's mosaics,
 sculptures: OpenStreetMap's `tourism=artwork`) are the `art` bundle, `osm: {bundles: [water, art]}`: add
 it when the person wants them listed; it is one more line in the plan (`overpass-art`, one request, under a
-megabyte) and the `artworks` step lists and counts them, drawing nothing yet. Where graffiti is reported
+megabyte) and the `artworks` step lists and counts them; those you draw by hand ("Street art", below) stand on the walls it
+found. Where graffiti is reported
 (the City's "Dans Ma Rue" register, ODbL) comes with `graffiti: true`: one line more in the plan
 (`paris-dansmarue-graffiti`, one CSV request an arrondissement, some 3 to 7 MB each), and the `graffiti` step
 writes a density of reports by place. They are graffiti that was cleaned off: where it comes back, not a census.
@@ -385,26 +386,37 @@ appears, and the generator names it.
 
 ### Street art
 
-Graffiti is drawn by rule ([docs/PIPELINE.md](docs/PIPELINE.md), "Graffiti"): tags, throw-ups, pieces, stencils
-and paste-ups, all invented, on the bare walls the rule finds, as many as the City's reports of graffiti cleaned
-off make likely (`interim/graffiti.json`, the `graffiti` step; `graffiti: true` in the area's config). How much is
-the person's to say: `volume`, `rates`, `reports` and `zones` in `config/graffiti.yaml`. Yours:
+What is painted on the walls is a layer apart from the cells ([docs/PIPELINE.md](docs/PIPELINE.md), "Graffiti"):
+the export lists the walls, and the `graffiti_rule` step places and draws every work into `out/art/<cell>.glb`, in
+seconds, never making a cell again. Graffiti is drawn by rule: tags in a writer's hand, throw-ups, pieces, rollers,
+characters, stencils, paste-ups and buff patches, all invented, on the bare walls the rule finds, as many as the
+City's reports of graffiti cleaned off make likely (`interim/graffiti.json`, the `graffiti` step; `graffiti: true`
+in the area's config). How much and how strongly is the person's to say: `volume`, `rates`, `opacity`, `reports`,
+`zones` and `writers` in `config/graffiti.yaml`, and the shutters' tags in `config/shutters.yaml`. Yours:
 
-- `spots:` in that file, the walls known for graffiti (a free wall, a canal's bank, a lane): each gives its place
-  (`at`, the nearest building wall within 25 m takes it; `faces` to choose among them), its size and how full it is,
-  and ends with a `# Seen:` line saying where it was read about or seen. Read about it on the web, never on Google;
-  draw a wall in the styles, never a copy of a work on it;
-- after a build, look at a spot, a street the reports say is busy, a quay wall, and a street they say is clean
-  (`node scripts/shot.mjs`, some 5 m out): a tag must stand on bare wall, under a sill or on a pier, never on glass,
-  a door, a shop front or a hand model.
+- `spots:` in `config/graffiti.yaml`, the walls known for graffiti (a free wall, a canal's bank, a lane): each gives
+  its place (`at`, the nearest building wall within 25 m takes it; `faces` to choose among them), its size, its foot
+  and how full it is, whether it is painted over its windows (`cover: all`) and over a rolled `ground`, and ends
+  with a `# Seen:` line saying where it was read about or seen. Read about it on the web, never on Google; draw a
+  wall in the styles, never a copy of a work on it;
+- `config/artworks.yaml`, when the person asks for a quarter's murals and mosaics: a work that stands in public
+  space drawn by hand to resemble it, as flat shapes in the viewer's washes (a mosaic in tiles), on the wall the
+  `artworks` step found for its OpenStreetMap point (`faces` and `shift_m` to correct it). Find a photograph on
+  Wikimedia Commons, then the artist's or the City's pages, never Google; look at it, keep it in scratch, never
+  ship it; a work with no photograph that shows it whole is not drawn. The header names the work, its maker and
+  its year; the last line is `# Seen:`. Nothing by Invader (a project of its own), no portrait of a living or
+  recently dead person, no logo, no lettering (a signature is left out);
+- after a change, run the step and build, and look (`node scripts/shot.mjs`, `VIEW=390x844x2`, some 6 m out; a
+  hand work beside its photograph at 6 to 10 m): a work must stand on bare wall, under a sill or on a pier, never
+  on glass, a door, a shop front or a hand model, unless its entry says so. `?graffiti=0.6` in the viewer tries
+  another strength without a run.
 
 ```
-AREA=<name> uv run python -m pipeline.graffiti_rule     # how many of each kind on each kind of wall, the spots, the triangles
+AREA=<name> uv run python -m pipeline.graffiti_rule     # the layer: how many of each kind on each wall, the spots, the hand works, the files written
 ```
 
 No real tag, word, signature, logo or character is drawn, and no work of Invader (his works are left out of the
-`artworks` list too: a project of its own). A mural that is a portrait of a living or recently dead person keeps a
-plain panel.
+`artworks` list too). A mural that is a portrait of a living or recently dead person is not drawn.
 
 ### 6. Read the report, and pass it on
 
@@ -517,6 +529,12 @@ A new area often shows a fault in a rule. When you fix one:
   in all, not two minutes. If you know where you changed something, `AREA=<name> uv run python -m
   pipeline.export --at X,Y [--radius R]` (the viewer's metres) or `--cells 3_-2,4_-2` makes those cells
   whatever their fingerprint; the others are checked at the next export.
+- What is painted **on** the walls (graffiti, the murals and mosaics drawn by hand) is a layer; what is **of** the
+  city (a wall, a window, a shutter, a door) is the cell. A rule of the layer lives in `pipeline/graffiti_rule.py`
+  and writes `out/art/`, never a cell: the export only lists the walls (`out/art_walls.json`,
+  `out/art_edges.npy`), and must not import the layer's code. Bump `DRAW_VERSION` when you change how a work looks,
+  `PLACE_VERSION` when you change where works stand. A layer-only change needs the pictures, `smoke.mjs` and the
+  version check, not the other checks of step 7. Something new on the walls goes into the layer the same way.
 - A step that checks its own work records what it finds with `pipeline/issues.py` (`fixed=` when it
   repaired it, `todo=` when a person must act), and has a row in `pipeline/report.py`.
 - A new download needs a line in `pipeline/plan.py` with an honest estimate, and its own tag.

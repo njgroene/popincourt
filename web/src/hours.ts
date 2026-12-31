@@ -10,8 +10,8 @@ import type { Collision } from './collision';
 import { stepOut } from './markets';
 
 type Week = [number, number][][];   // seven lists of [start, end] in minutes, Monday first; an end over 1440 runs past midnight
-/** places[i] is row i + 1: [table, 1 if assumed, kind, x, y, and the way its front faces: 0, 0 when none is drawn, optional trade ID] */
-export interface HoursFile { kinds: string[]; tables: Week[]; places: ([number, number, number, number, number, number, number, number?] | null)[]; counts: Record<string, number> }
+/** places[i] is row i + 1: [table, 1 if assumed, kind, x, y, and the way its front faces: 0, 0 when none is drawn, optional trade ID, then 1 if its shutter is tagged] */
+export interface HoursFile { kinds: string[]; tables: Week[]; places: ([number, number, number, number, number, number, number, number?, number?] | null)[]; counts: Record<string, number> }
 
 export function openAt(week: Week, day: number, minutes: number): boolean {
   for (const [a, b] of week[day]) if (a <= minutes && minutes < b) return true;
@@ -59,6 +59,7 @@ export class Hours {
       this.open[i + 1] = on ? 1 : 0;
       px[(i + 1) * 4] = on ? 255 : 0;
       px[(i + 1) * 4 + 1] = p?.[7] ?? 0;
+      px[(i + 1) * 4 + 2] = p?.[8] ? 255 : 0;     // its shutter, when down, carries a tag (wallspans.shutter_tags)
       if (p) this.count[on ? 'open' : 'shut']++;
     }
     this.tex.unlock();

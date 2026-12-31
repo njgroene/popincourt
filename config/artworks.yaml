@@ -1,0 +1,153 @@
+# Works on walls drawn by hand (the layer of what is painted on the walls: pipeline/graffiti_rule.py `make_hand`).
+#
+# A public work that stands on a wall (a mosaic, a mural, street art) may be drawn to resemble it, whoever made it
+# and whenever, when the person asks for it (AGENTS.md, "Changing the pipeline"). Each entry is drawn by hand from
+# looking at photographs of it, in the drawing's own words: flat shapes in the viewer's washes (shopfronts.WASH), never
+# a photograph, a crop or a colour sampled from one. Nothing by Invader; no portrait of a living or recently dead
+# person; no brand's logo; nothing lettered (a signature is left out).
+#
+# Each entry:
+#   id        a name of our own
+#   osm       its OpenStreetMap id in interim/artworks.json: it stands on the wall the `artworks` step found for it
+#             (or `at: [lon, lat]` and `faces`, degrees clockwise from north, where OpenStreetMap has no such point)
+#   kind      mosaic or mural
+#   size      [width, height] in metres, read off the photograph against a door, a storey or a person
+#   foot_m    how high its foot stands over the pavement; `shift_m` moves it along the wall (+ to the wall's right)
+#   ground    the wash under everything
+#   shapes    in order, each over those before, in a frame from 0 to 1 each way (x to the right, y up): `rect`
+#             [x0, y0, x1, y1], `poly` [[x, y], ...], `circle` [x, y, r] (r a share of the width; `scale` stretches it
+#             upright), `line` [[x, y], ...] with a `width` (a share of the width); each with its `wash`
+#   tile      a mosaic only: the shapes are laid in square tiles this size (m), each the wash of the last shape over
+#             its centre, with a `joint` (a share of the tile) of `grout` between them
+#   opacity   1 by default (config/graffiti.yaml `opacity` does not apply to these)
+# The header of each entry names the work, its maker and its year; its last line, `# Seen:`, what was looked at.
+
+works:
+  # The panel by the entrance of the former Faïenceries de Choisy-le-Roi (Hippolyte Boulenger
+  # et Cie), 18 rue de Paradis, 10th: a mosaic of a golden statue of a woman on a pedestal in a garden by the water,
+  # under a tree and a sky of pink and violet clouds, in a border of blue leaves on gold, with a panel of red ogee
+  # leaves under it. The house's showroom building, 1889-1892; the panel is signed by its mosaicist (not drawn).
+  - id: boulenger_paradis
+    osm: node/10600528225
+    faces: 190                 # OpenStreetMap's point is on the corner of the porch: the panel is on the front, right of it
+    shift_m: 0.15
+    kind: mosaic
+    size: [1.6, 3.9]
+    foot_m: 0.35
+    tile: 0.05
+    joint: 0.14
+    grout: grey-beige
+    ground: ochre
+    shapes:
+      - {rect: [0.0, 0.0, 1.0, 1.0], wash: navy}                       # the outer line of dark tesserae
+      - {rect: [0.03, 0.012, 0.97, 0.988], wash: blue}                 # the border of blue leaves on gold
+      - {line: [[0.05, 0.02], [0.05, 0.98]], width: 0.025, wash: gilt}
+      - {line: [[0.95, 0.02], [0.95, 0.98]], width: 0.025, wash: gilt}
+      - {line: [[0.05, 0.255], [0.95, 0.255]], width: 0.025, wash: gilt}
+      - {line: [[0.05, 0.975], [0.95, 0.975]], width: 0.025, wash: gilt}
+      - {rect: [0.09, 0.03, 0.91, 0.235], wash: honey}                 # the lower panel: red ogee leaves on gold
+      - {circle: [0.17, 0.12, 0.05], scale: 3.4, wash: dark-red}
+      - {circle: [0.33, 0.12, 0.05], scale: 3.4, wash: dark-red}
+      - {circle: [0.5, 0.12, 0.05], scale: 3.4, wash: dark-red}
+      - {circle: [0.67, 0.12, 0.05], scale: 3.4, wash: dark-red}
+      - {circle: [0.83, 0.12, 0.05], scale: 3.4, wash: dark-red}
+      - {rect: [0.09, 0.19, 0.91, 0.235], wash: jade}                  # its band of blue-green leaves
+      - {rect: [0.09, 0.28, 0.91, 0.955], wash: ochre}                 # the picture: a sky of gold tesserae
+      - {poly: [[0.09, 0.6], [0.3, 0.68], [0.5, 0.63], [0.7, 0.7], [0.91, 0.66], [0.91, 0.5], [0.09, 0.5]], wash: blossom}   # pink hills
+      - {poly: [[0.09, 0.56], [0.25, 0.62], [0.45, 0.58], [0.62, 0.64], [0.91, 0.6], [0.91, 0.5], [0.09, 0.5]], wash: violet}
+      - {poly: [[0.45, 0.62], [0.6, 0.66], [0.78, 0.64], [0.91, 0.67], [0.91, 0.56], [0.5, 0.55]], wash: plum}             # violet clouds over the water
+      - {poly: [[0.42, 0.86], [0.55, 0.92], [0.75, 0.9], [0.9, 0.84], [0.85, 0.74], [0.7, 0.78], [0.55, 0.75], [0.45, 0.79]], wash: rose}   # the pink crown of cloud
+      - {poly: [[0.3, 0.9], [0.45, 0.95], [0.6, 0.93], [0.52, 0.86], [0.38, 0.85]], wash: plum}
+      - {line: [[0.2, 0.47], [0.22, 0.7], [0.24, 0.95]], width: 0.055, wash: blue}                      # the tree, blue
+      - {line: [[0.23, 0.82], [0.4, 0.9], [0.6, 0.93]], width: 0.025, wash: navy}
+      - {line: [[0.22, 0.72], [0.36, 0.76]], width: 0.02, wash: navy}
+      - {line: [[0.16, 0.47], [0.15, 0.66]], width: 0.03, wash: slate}                                  # a second trunk behind
+      - {rect: [0.12, 0.43, 0.55, 0.5], wash: pale-grey}                                                # the far balustrade and urn
+      - {rect: [0.36, 0.5, 0.4, 0.55], wash: pale-grey}
+      - {rect: [0.09, 0.3, 0.91, 0.44], wash: turquoise}                                                # the water, in bands
+      - {rect: [0.09, 0.36, 0.91, 0.39], wash: sky}
+      - {rect: [0.09, 0.405, 0.91, 0.43], wash: jade}
+      - {poly: [[0.09, 0.44], [0.3, 0.47], [0.45, 0.44], [0.3, 0.42], [0.09, 0.42]], wash: spray-green}  # the near bank
+      - {rect: [0.62, 0.3, 0.8, 0.53], wash: honey}                                                     # the pedestal
+      - {rect: [0.6, 0.52, 0.82, 0.55], wash: gilt}
+      - {poly: [[0.66, 0.55], [0.75, 0.55], [0.76, 0.66], [0.74, 0.74], [0.72, 0.79], [0.69, 0.8], [0.66, 0.76], [0.65, 0.66]], wash: pale-yellow}   # the golden figure
+      - {line: [[0.69, 0.79], [0.66, 0.84], [0.7, 0.86]], width: 0.025, wash: pale-yellow}              # her raised arm
+      - {circle: [0.705, 0.835, 0.03], wash: gilt}                                                       # her head
+      - {poly: [[0.55, 0.3], [0.65, 0.42], [0.72, 0.5], [0.8, 0.45], [0.9, 0.48], [0.91, 0.3]], wash: caramel}       # the orange leaves of the flower bed
+      - {poly: [[0.6, 0.3], [0.7, 0.4], [0.78, 0.38], [0.84, 0.44], [0.91, 0.4], [0.91, 0.3]], wash: bottle}
+      - {circle: [0.7, 0.36, 0.04], wash: red}
+      - {circle: [0.86, 0.38, 0.04], wash: red}
+      - {circle: [0.52, 0.33, 0.035], wash: red}
+      - {poly: [[0.45, 0.3], [0.52, 0.38], [0.58, 0.3]], wash: bottle}
+    # Seen: Wikimedia Commons, "Faïencerie Boulenger - décor d'entrée.JPG" (the panel beside the portal, close) and
+    # "Faïencerie Boulenger.JPG" (the whole front, the panel at the right of the portal, its height against the door).
+
+  # "La femme, lumière de l'homme", Robert Combas, 2000: the painted gable at the corner of rue des Haudriettes and rue
+  # des Archives, 3rd: in his thick black line over flat colours, from the top down, a sky of clouds, orange crosses
+  # and a band of leaves, a man at his desk among books and a lamp, and on a ground of dark blue scattered with white
+  # flowers, an old man seated in green reading and a tall standing woman, pale yellow, crowned with leaves.
+  - id: combas_haudriettes
+    osm: node/11180883723
+    kind: mural
+    size: [5.2, 13.0]
+    foot_m: 4.6
+    ground: sky
+    shapes:
+      - {rect: [0.0, 0.0, 1.0, 0.42], wash: blue}                       # the lower ground, dark blue, white flowers
+      - {line: [[0.0, 0.1], [1.0, 0.3]], width: 0.012, wash: navy}
+      - {line: [[0.0, 0.3], [1.0, 0.1]], width: 0.012, wash: navy}
+      - {line: [[0.0, 0.2], [1.0, 0.4]], width: 0.012, wash: navy}
+      - {circle: [0.08, 0.38, 0.035], wash: white}
+      - {circle: [0.25, 0.34, 0.03], wash: white}
+      - {circle: [0.42, 0.39, 0.03], wash: white}
+      - {circle: [0.88, 0.36, 0.035], wash: white}
+      - {circle: [0.9, 0.2, 0.03], wash: white}
+      - {circle: [0.1, 0.05, 0.03], wash: white}
+      - {circle: [0.45, 0.08, 0.03], wash: white}
+      - {circle: [0.86, 0.06, 0.03], wash: white}
+      - {poly: [[0.08, 0.06], [0.36, 0.06], [0.4, 0.2], [0.34, 0.3], [0.22, 0.32], [0.12, 0.26], [0.1, 0.16]], wash: black}   # the seated man's outline
+      - {poly: [[0.1, 0.07], [0.35, 0.07], [0.38, 0.2], [0.33, 0.29], [0.22, 0.31], [0.13, 0.25], [0.11, 0.16]], wash: bottle}
+      - {circle: [0.24, 0.31, 0.06], wash: black}
+      - {circle: [0.24, 0.31, 0.05], wash: pale-grey}                                                   # his head, grey hair
+      - {rect: [0.28, 0.17, 0.4, 0.22], wash: white}                                                    # the open book
+      - {poly: [[0.6, 0.03], [0.68, 0.03], [0.7, 0.15], [0.74, 0.03], [0.82, 0.03], [0.78, 0.2], [0.8, 0.3], [0.77, 0.36], [0.71, 0.37], [0.65, 0.36], [0.62, 0.29], [0.64, 0.2]], wash: black}   # the woman's outline
+      - {poly: [[0.615, 0.04], [0.67, 0.04], [0.7, 0.17], [0.745, 0.04], [0.805, 0.04], [0.77, 0.2], [0.79, 0.3], [0.765, 0.355], [0.71, 0.362], [0.655, 0.355], [0.632, 0.29], [0.65, 0.2]], wash: pale-yellow}
+      - {circle: [0.71, 0.395, 0.045], wash: black}
+      - {circle: [0.71, 0.395, 0.037], wash: pale-yellow}                                               # her head
+      - {poly: [[0.64, 0.41], [0.68, 0.44], [0.71, 0.415], [0.74, 0.445], [0.78, 0.41], [0.71, 0.43]], wash: spray-green}   # her crown of leaves
+      - {rect: [0.0, 0.42, 1.0, 0.435], wash: black}                                                    # a black line between the scenes
+      - {rect: [0.05, 0.435, 0.95, 0.62], wash: pale-yellow}                                            # the room
+      - {rect: [0.05, 0.6, 0.95, 0.62], wash: black}
+      - {rect: [0.08, 0.45, 0.3, 0.6], wash: caramel}                                                   # the bookcase
+      - {line: [[0.08, 0.5], [0.3, 0.5]], width: 0.01, wash: black}
+      - {line: [[0.08, 0.55], [0.3, 0.55]], width: 0.01, wash: black}
+      - {poly: [[0.42, 0.44], [0.62, 0.44], [0.64, 0.5], [0.55, 0.57], [0.47, 0.57], [0.4, 0.5]], wash: black}   # the man at his desk
+      - {poly: [[0.43, 0.445], [0.61, 0.445], [0.63, 0.5], [0.55, 0.565], [0.47, 0.565], [0.41, 0.5]], wash: orange}
+      - {circle: [0.52, 0.58, 0.035], wash: black}
+      - {circle: [0.52, 0.58, 0.028], wash: white}
+      - {rect: [0.62, 0.44, 0.9, 0.47], wash: oak}                                                      # the desk
+      - {line: [[0.8, 0.47], [0.8, 0.56], [0.86, 0.58]], width: 0.012, wash: black}                     # the lamp
+      - {circle: [0.86, 0.575, 0.025], wash: yellow}
+      - {rect: [0.0, 0.62, 1.0, 0.7], wash: spray-green}                                                # a band of leaves
+      - {circle: [0.15, 0.66, 0.06], wash: green}
+      - {circle: [0.45, 0.67, 0.06], wash: green}
+      - {circle: [0.78, 0.66, 0.06], wash: green}
+      - {line: [[0.0, 0.7], [1.0, 0.7]], width: 0.01, wash: black}
+      - {line: [[0.2, 0.72], [0.2, 0.8]], width: 0.05, wash: black}                                     # the orange crosses, in black line
+      - {line: [[0.16, 0.775], [0.24, 0.775]], width: 0.05, wash: black}
+      - {line: [[0.2, 0.725], [0.2, 0.795]], width: 0.035, wash: orange}
+      - {line: [[0.165, 0.775], [0.235, 0.775]], width: 0.035, wash: orange}
+      - {line: [[0.55, 0.73], [0.55, 0.81]], width: 0.05, wash: black}
+      - {line: [[0.51, 0.785], [0.59, 0.785]], width: 0.05, wash: black}
+      - {line: [[0.55, 0.735], [0.55, 0.805]], width: 0.035, wash: orange}
+      - {line: [[0.515, 0.785], [0.585, 0.785]], width: 0.035, wash: orange}
+      - {circle: [0.25, 0.9, 0.1], wash: black}                                                         # the clouds, white in black
+      - {circle: [0.25, 0.9, 0.09], wash: white}
+      - {circle: [0.42, 0.93, 0.08], wash: black}
+      - {circle: [0.42, 0.93, 0.07], wash: white}
+      - {circle: [0.72, 0.88, 0.11], wash: black}
+      - {circle: [0.72, 0.88, 0.1], wash: white}
+      - {circle: [0.88, 0.95, 0.07], wash: black}
+      - {circle: [0.88, 0.95, 0.06], wash: white}
+    # Seen: Wikimedia Commons, "Rue des Haudriettes (41).jpg" (the gable from rue des Haudriettes, whole, above the
+    # café's ground floor and the neighbour's roof; its width against the windows of the front beside it).

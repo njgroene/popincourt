@@ -71,6 +71,7 @@ uniform sampler2D uPaper;
 uniform sampler2D uGlyphs;
 uniform float uLook;
 uniform float uDebug;
+uniform float uGraffiti;     // how strongly graffiti shows (?graffiti=, 1 by default): scales each work's own opacity
 uniform float uFar;
 // the hour, the weather and the season (sky.ts): by default a clear summer day, which changes nothing
 uniform vec3 uAmbient;      // the wash every unlit surface takes: white by day, deep blue at night
@@ -1243,8 +1244,9 @@ void main(void) {
     float place = floor(vShop + 0.5);
     bool timed = place > 0.5 && uHoursRows > 0.5;
     // Scripted pictures retain the green trade byte but keep the older untimed lighting rule.
-    vec2 hours = place>0.5 && abs(uHoursRows)>0.5
-        ? texelFetch(uHours,ivec2(mod(place,256.0),floor(place/256.0)),0).rg : vec2(1.0,0.0);
+    vec3 hours = place>0.5 && abs(uHoursRows)>0.5
+        ? texelFetch(uHours,ivec2(mod(place,256.0),floor(place/256.0)),0).rgb : vec3(1.0,0.0,0.0);
+    gShutterTag = hours.b;
     bool shut = hours.r < 0.5;
     bool prop = tree && vColor.a > 0.08 && !crown;        // street furniture; alpha is its material
     // lettering on a shop fascia: a quad per letter, cut out of a distance field. It thins with distance
@@ -1260,6 +1262,11 @@ void main(void) {
             if (uDoorS[di].x > 0.0 && abs(dot(rel, dAt.zw)) < 1.5 && abs(dot(rel, vec2(-dAt.w, dAt.z))) < uDoorS[di].x + 0.5) discard;
         }
     }
+    // graffiti and the hand works on walls (graffiti_rule.py): COLOR_0.b 16 + 100 x its opacity. Thinned, the paint
+    // leans towards the pale stone of a wall and lets the paper's blotches through; at 0 it is not drawn.
+    bool graffiti = prop && vColor.a > 0.64 && vColor.a < 0.652 && h2 > 15.5;
+    float gOp = graffiti ? clamp((h2 - 16.0) / 100.0, 0.0, 1.0) * uGraffiti : 1.0;
+    if (graffiti && gOp < 0.02) discard;
     // winter: a crown is its branches and twigs. Near, only they are drawn and the street shows through between them;
     // further off the gaps fill, patch by patch, with the pale haze a bare crown makes at a distance, so that a tree
     // far down a quay is a soft grey mass and never a bare pole with nothing on it.
@@ -1297,7 +1304,7 @@ void main(void) {
     // pass treats as fine detail
     // the parts of a shop front drawn by hand take an id for each wash, so that an ink line falls where one meets another
     bool handPart = prop && vColor.a > 0.64 && vColor.a < 0.665;
-    float id = letter ? 16.0 + 2.0 * mod(h1 + h2 * 7.0, 119.0) : handPart ? 16.0 + 2.0 * mod(h1 * 5.0 + h2 * 3.0 + (vColor.a > 0.652 ? 61.0 : 17.0), 119.0) : prop ? 6.0 + mod(h1, 2.0) : building || tree ? 16.0 + 2.0 * mod(h1 + h2 * 7.0 + (crown ? 3.0 : 0.0), 119.0)
+    float id = letter ? 16.0 + 2.0 * mod(h1 + h2 * 7.0, 119.0) : graffiti ? 254.0 : handPart ? 16.0 + 2.0 * mod(h1 * 5.0 + h2 * 3.0 + (vColor.a > 0.652 ? 61.0 : 17.0), 119.0) : prop ? 6.0 + mod(h1, 2.0) : building || tree ? 16.0 + 2.0 * mod(h1 + h2 * 7.0 + (crown ? 3.0 : 0.0), 119.0)
              : cover > 0.5 ? 7.0 + cover : cls;
     vec3 col;
 
@@ -2138,6 +2145,7 @@ void main(void) {
                              : vColor.a > 0.8765 ? vec3(0.220, 0.470, 0.320)
                              : vColor.a > 0.8725 ? vec3(0.680, 0.180, 0.160)
                              : vColor.a > 0.86 ? vec3(0.300, 0.310, 0.400) : vec3(vColor.a > 0.84 ? vec3(0.900, 0.740, 0.380) : vec3(0.975, 0.960, 0.915)))   // dark, gilt or pale
+                 : graffiti ? handPaint(h1, 0.0, vUv0, hpx)
                  : handPart ? (vColor.a > 0.652 ? handGlass(h1, vUv0, hpx) : handPaint(h1, h2, vUv0, hpx))   // a shop front drawn by hand
                  : vColor.a < 0.135 ? vec3(0.330, 0.340, 0.400)   // tyres, saddles: ink blue-grey
                  : vColor.a < 0.18 ? vec3(0.470, 0.560, 0.520)    // painted metal: grey-green
@@ -2155,6 +2163,12 @@ void main(void) {
                  : vColor.a < 0.775 ? clothPaint(h1)              // a walker's coat: one of twelve
                  : vec3(0.930, 0.830, 0.450);                     // yellow enamel of a sign
             wuv = vWorld.xz * 3.0 + vWorld.y;
+            if (graffiti && gOp < 0.999) {
+                // thinned paint: where the paper's grain and blotches rise, less of it took
+                vec2 gq = vec2(vWorld.x + vWorld.z, vWorld.y);
+                float take = gOp * (1.0 + 0.55 * (texture2D(uPaper, gq * 0.35).g - 0.5) + 0.45 * (texture2D(uPaper, gq * 1.9 + 0.3).b - 0.5));
+                base = mix(vec3(0.935, 0.915, 0.865), base, clamp(take, 0.0, 1.0));
+            }
         } else {
             base = vec3(0.740, 0.690, 0.640);                 // trunk: warm grey-brown
             wuv = vWorld.xy * 2.0 + vec2(h1, h2);
@@ -2282,6 +2296,7 @@ uniform vec2 uProj;       // tan(half fov) horizontally and vertically
 uniform float uFar;
 uniform float uLook;
 uniform float uLine;      // ink line half-width in pixels
+uniform float uGraffiti;
 uniform float uFadeEnd;
 uniform vec3 uSkyLow;     // the sky's wash near the horizon and overhead: white (bare paper) on a clear day
 uniform vec3 uSkyHigh;
@@ -2354,8 +2369,10 @@ void main(void) {
             // a window or door against its own wall: ids one apart, the lower one even
             float lo = floor(min(ci.a, c0.a) * 255.0 + 0.5), hi = floor(max(ci.a, c0.a) * 255.0 + 0.5);
             bool openingEdge = lo > 15.5 && hi - lo < 1.5 && mod(lo, 2.0) < 0.5;
+            // graffiti (id 254) has no ink of its own between its colours, and a line round it as faint as it is
+            float gEdge = hi > 253.5 ? (lo > 253.5 ? 0.0 : 0.6 * min(uGraffiti, 1.0)) : 1.0;
             eId = max(eId, fine ? 1.0 - smoothstep(25.0, 70.0, min(di, d0))
-                         : openingEdge ? 0.55 * (1.0 - smoothstep(14.0, 50.0, min(di, d0))) : 1.0);
+                         : openingEdge ? 0.55 * (1.0 - smoothstep(14.0, 50.0, min(di, d0))) : gEdge);
         }
     }
     // 1/depth is linear across a plane in screen space, so its second difference is zero on any
@@ -2687,6 +2704,9 @@ export class Look {
     this.enabled = on;
     this.app.graphicsDevice.scope.resolve('uLook').setValue(on ? 1 : 0);
     this.app.graphicsDevice.scope.resolve('uDebug').setValue(new URLSearchParams(location.search).has('debug') ? 1 : 0);
+    // ?graffiti=0.6 thins every work of graffiti to 0.6 of its own opacity, 0 hides them all (config/graffiti.yaml sets each's)
+    const g = new URLSearchParams(location.search).get('graffiti');
+    this.app.graphicsDevice.scope.resolve('uGraffiti').setValue(g === null || isNaN(parseFloat(g)) ? 1 : Math.max(0, Math.min(1.5, parseFloat(g))));
   }
 
   /** (Re)create the two colour targets at the current back-buffer size. */

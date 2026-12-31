@@ -447,7 +447,7 @@ def steps() -> list[dict]:
                 + (f": {', '.join(s['drawn'])}" if len(s["drawn"]) <= 12 else "")), LOOK if note else OK, note
 
     def graffiti_rule():
-        s = _json(OUT / "graffiti_stats.json")
+        s = _json(OUT / "graffiti_rule_stats.json")
         k = s["kinds"]
         made = (f"{sum(k.values())} graffiti by rule ({', '.join(f'{v} {n}' for n, v in k.items())}), "
                 f"{sum(s['triangles'].values())} triangles; density from {s['density']}, volume {s['volume']}")
@@ -473,7 +473,7 @@ def steps() -> list[dict]:
                "compose": (compose, INTERIM / "compose.json"),
                "pathcheck": (pathcheck, OUT / "pathcheck.json"), "viewpoints": (viewpoints, OUT / "viewpoints.json"),
                "minimap": (minimap, OUT / "minimap.json"), "transit": (transit, OUT / "metro.json"),
-               "markets": (markets, OUT / "markets.json"), "busyness": (busyness, OUT / "busyness_stats.json"), "life": (life, OUT / "life" / "stats.json"), "quarters": (quarters, OUT / "quarters.json"), "doors": (doors, OUT / "doors.json"), "shopfronts": (shopfronts, OUT / "shopfronts_stats.json"), "graffiti_rule": (graffiti_rule, OUT / "graffiti_stats.json"), "shade": (shade, OUT / "shade.json"),
+               "markets": (markets, OUT / "markets.json"), "busyness": (busyness, OUT / "busyness_stats.json"), "life": (life, OUT / "life" / "stats.json"), "quarters": (quarters, OUT / "quarters.json"), "doors": (doors, OUT / "doors.json"), "shopfronts": (shopfronts, OUT / "shopfronts_stats.json"), "graffiti_rule": (graffiti_rule, OUT / "graffiti_rule_stats.json"), "shade": (shade, OUT / "shade.json"),
                "review": (review, area.RAW_AREA / "reference" / "review" / "sheet.json")}
     for mod, _, what, audit in STEPS:
         if not mine(mod):                                 # a map of parts has the rows of its own steps; each part has its own report
