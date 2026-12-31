@@ -126,7 +126,7 @@ models and whether to push or deploy.
 covers every step and config option. The [illustrated walkthrough](docs/TOUR.md#how-it-is-built)
 shows how the map takes shape. Browse the [landmark catalogue](docs/LANDMARKS.md), or [search it online](https://njgroene.github.io/popincourt/landmarks/).
 The cafés, brasseries and old shopfronts drawn by hand have a [guide of their own](docs/SHOPS.md), [also online](https://njgroene.github.io/popincourt/shops/).
-How the river's quays were drawn, and what failed along the way, is told in [a short report](docs/QUAYS.md).
+How the river's quays were drawn, and what failed along the way, is told in [a short report](https://njgroene.github.io/popincourt/quays/) ([its page in this repository](docs/quays/index.html)).
 
 ### Build commands
 

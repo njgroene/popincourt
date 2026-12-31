@@ -20,6 +20,8 @@ try {
   if (existsSync(join(guide, 'index.html'))) cpSync(guide, join(tmp, 'landmarks'), { recursive: true });
   const shops = resolve(web, '../docs/shops');         // the guide to the shops and restaurants, served at /shops/
   if (existsSync(join(shops, 'index.html'))) cpSync(shops, join(tmp, 'shops'), { recursive: true });
+  const quays = resolve(web, '../docs/quays');         // the report on how the quays were drawn, served at /quays/
+  if (existsSync(join(quays, 'index.html'))) cpSync(quays, join(tmp, 'quays'), { recursive: true });
   writeFileSync(join(tmp, '.nojekyll'), '');          // serve the files as they are
   git(tmp, 'init', '-q', '-b', 'gh-pages');
   git(tmp, 'add', '-A');
