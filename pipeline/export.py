@@ -3535,7 +3535,9 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
                          "o": [round(pc["o"][0] - ox, 2), round(pc["o"][1] - oy, 2)], "u": [round(v, 5) for v in pc["u"]], "profile": pc["profile"]}
                         | ({"from": [round(float(stair_shapes[st["row"]["id"]]["at"][0]) - ox, 2), round(float(stair_shapes[st["row"]["id"]]["at"][1]) - oy, 2)]} if pc is st["pieces"][0] else {})
                         for st in stair_at.get(key, []) for pc in st["pieces"]],
-            "counts": {k: {kk: int(v[kk]) - int(was[0][k].get(kk, 0)) for kk in v} for k, v in TALLY.items()},
+            # a tally keyed by what was drawn (the hand fronts, by entry) holds in a worker every key an earlier cell of the
+            # same worker drew: its zeros are left out, or a cell's side file would change with the cells made before it
+            "counts": {k: {kk: d for kk in v if (d := int(v[kk]) - int(was[0][k].get(kk, 0))) or k != "hand"} for k, v in TALLY.items()},
             "at": {"blind": [[round(x - ox, 1), round(y - oy, 1), round(nx, 2), round(ny, 2), k, kind, row] for x, y, nx, ny, k, kind, row in since("blind")],
                    "plaque": [[round(x - ox, 1), round(y - oy, 1), round(nx, 2), round(ny, 2), name_] for x, y, nx, ny, name_ in since("plaque")],
                    "steep": [[d, round(x - ox, 1), round(y - oy, 1), yaw, f, st] for d, x, y, yaw, f, st in since("steep")],
