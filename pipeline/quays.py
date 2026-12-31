@@ -61,6 +61,7 @@ TAPER = 5.0        # m inside a region's edge over which its street sheet runs o
 INSET = 1.0        # m in from a piece's border: the returns it is measured on
 OFF = 0.3          # m: a return this far from its piece's level is one the rule gives up
 FACE = 2.0         # m round the quays whose returns are the wall's face, not the street's
+OVER_WATER = 1.5   # m over the water's level under which a return in a region is the water's edge, not the street's
 SHEET_REACH = 11.0 # m round a piece over which the quays' sheet is the nearest piece's level: a square's diagonal and more
 JOIN_REACH = 8.0   # m round a join over which the street's sheet is the join's level: every corner of the ground's squares it touches
 
@@ -281,7 +282,8 @@ def apply(d: dict, street0: dict, street: dict, lowd, low, figures: dict, return
         return street, lowd, low, figures
     from . import terrain, water
     R = float(d["res"])
-    big = shapely.union_all([water.shape(o) for o in water.load() if o["area_m2"] >= terrain.BIG_WATER] or [Polygon()])
+    bigs = [(water.shape(o), float(o["level"])) for o in water.load() if o["area_m2"] >= terrain.BIG_WATER]
+    big = shapely.union_all([g_ for g_, _ in bigs] or [Polygon()])
     for e in es:
         region, zone = e["region"], e["zone"]
         low = _swap(low, region, zone)
@@ -319,7 +321,8 @@ def apply(d: dict, street0: dict, street: dict, lowd, low, figures: dict, return
             sub = z[r0:r1 + 1, c0:c1 + 1]
             sub[inside] = val[inside]
             lowd = {**lowd, "z": z}
-        street = _street(d, street0, street, region, low, big, returns, R)
+        near_ = [lv for g_, lv in bigs if g_.intersects(region.buffer(50.0))]
+        street = _street(d, street0, street, region, low, big, returns, R, min(near_) + OVER_WATER if near_ else None)
         for j in e["joins"]:                              # a join: the street's sheet at the quays' level round it
             win, gx, gy = terrain._window(d, j["poly"].buffer(JOIN_REACH))
             m = shapely.contains_xy(j["poly"].buffer(JOIN_REACH), gx, gy)
@@ -343,11 +346,13 @@ def _swap(low, region, zone):
     return shapely.MultiPolygon(out) if len(out) != 1 else out[0]
 
 
-def _street(d, street0, street, region, low, big, returns, R):
+def _street(d, street0, street, region, low, big, returns, R, floor=None):
     """The street sheet inside `region` drawn again from the returns that are on no quay and not in the water (the bank
     rule's way, terrain.banks), blended into the bank rule's own over TAPER inside the region's edge. A block takes
     the upper quartile of its returns, not their mean, and none within FACE of a quay, so that the face of a quay wall
-    does not pull the street down."""
+    does not pull the street down; nor any under `floor` (OVER_WATER over the water): where OpenStreetMap's water stops
+    short of the wall the returns of the water's edge were taken for the street's, and in a region with no pieces (the
+    Cité's south face) the street sank to the river beside the pont de l'Archevêché and the pont au Double."""
     from . import terrain
     win, gx, gy = terrain._window(d, region.buffer(terrain.BANK_FIX + 8.0))
     nr, nc = gx.shape
@@ -369,6 +374,9 @@ def _street(d, street0, street, region, low, big, returns, R):
     wet = terrain._raster(big, fx0, fy0, res, nx, ny)
     # not the returns on a quay or in the water, nor those within FACE of a quay: the face of its wall, the top of its slope
     high = np.isfinite(H) & ~ndimage.binary_dilation(lowm, iterations=max(1, int(round(FACE / res)))) & ~wet
+    if floor is not None:
+        with np.errstate(invalid="ignore"):
+            high &= H > floor
     blk = lambda a: a.reshape(nr, k, nc, k).transpose(0, 2, 1, 3).reshape(nr, nc, k * k)
     with np.errstate(all="ignore"):
         import warnings

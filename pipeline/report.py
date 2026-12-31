@@ -144,9 +144,22 @@ def steps() -> list[dict]:
                      + (f", of which {q['shore_m']} m where the street stands straight over the water" if q.get("shore_m") else "")
                      + (f"; the walker goes down by the ramps and by {q['stairways']} stairway(s)" if "stairways" in q else "")
                      + (f"; {q['bookstalls']} booksellers' boxes on the parapets, {q['bookstalls_open']} of them open" if q.get("bookstalls") else ""))
-            flat = q.get("stairways_level") or {}
-            return made, OK, (f"{len(flat)} stairway(s) not drawn, the ground at their two ends being drawn at one level: " + ", ".join(f"way {w}" for w in list(flat)[:8]) if flat else "")
-        return made, OK, ""
+            if q.get("gaps_walled"):
+                made += f"; {q['gaps_walled']} gap(s) in the quay wall walled ({q['gaps_walled_m']} m)"
+        e = _json(OUT / "edges.json") if (OUT / "edges.json").exists() else {}
+        found = e.get("found") or []
+        if e:
+            f_ = e["figures"]
+            made += (f"; edges (edges.py): {f_['deck_walls_m']} m of deck walls, {f_['quay_walls_m']} m of quay walls, "
+                     f"{f_.get('deck_parapets_drawn_m', 0)} m of parapet drawn on decks by rule, {f_.get('quay_parapets_added_m', 0)} m on quay walls")
+        flat = q.get("stairways_level") or {}
+        faults = []
+        if flat:
+            faults.append(f"{len(flat)} stairway(s) not drawn, the ground at their two ends being drawn at one level: " + ", ".join(f"way {w}" for w in list(flat)[:8]))
+        if found:
+            faults.append(f"{len(found)} stretch(es) where what stops the walker and what is drawn part: "
+                          + "; ".join(f"{x['bridge'] or 'a quay street'}, {x['what']}, at {x['at'][0]}, {x['at'][1]}" for x in found[:6]))
+        return made, (LOOK if found else OK), "; ".join(faults)
 
     def railway():
         s = _json(INTERIM / "railway_stats.json")
