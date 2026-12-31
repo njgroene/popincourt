@@ -1053,7 +1053,22 @@ route in the built viewer and prints the height the walker stood at on each leg.
   of a line is now sampled from its own two ends (`_where_each`), and the walls are cut line by line. **Given up
   here:** the ramps are narrower than the ground's 7.5 m squares, so their surface dips by up to 0.6 m where a square's
   corner falls on the quay beside them; the road's tunnels are not drawn; the bicycle stands at the head of the pont
-  Louis-Philippe are walked round.
+  Louis-Philippe are walked round. Reading level across a ramp's width wants either a sheet finer than 7.5 m under
+  the quays, or a ramp drawn and walked as a deck of its own over the sheet, as a stairway is.
+  **The islands** (the Île Saint-Louis all round, the Cité's east end in the 4th). The quai de Bourbon's lower quay
+  (from the pont Saint-Louis round the west point to the pont Marie: 29.5 m, rising to 29.8 and to 30.2 on the west
+  face), the quai d'Anjou's (from the pont Marie to the head of the steps on the east face: 29.7 to 29.9) and the
+  square Barye's at the east point (28.4 m, between the pont de Sully's arms) are drawn flat: old narrow quays of
+  setts 3.5 to 10 m wide at the foot of the quai's wall, with a coping at the water over a sloping stone face (drawn as
+  the coping's straight face), the quai d'Anjou's with its row of trees on the quay; each with its stairways from the
+  street (`walks:` from one bridge to the next, and round the square Barye's point). The quai de Béthune and the
+  Cité's south face (the quai de l'Archevêché, the square Jean-XXIII) have no lower quay: the wall stands in the water,
+  and entries with a region and no pieces take away the slivers the bank rule drew where OpenStreetMap's water stops
+  short of the wall. **Given up on the islands:** the quai d'Orléans's lower quay, a strip 2 to 3 m wide falling into
+  the water, is left to the bank rule (see above: narrower than the ground's squares), its two stairways from the
+  street drafts; the ledges a metre over the water by the pont Saint-Louis's abutments and under the pont de Sully are
+  not drawn, and the steps down to them are left out; the quai de Bourbon's point is one level where the returns give a
+  strip 0.6 m higher under its trees.
 - **More buildings by hand.** Three in the 11th are done the way the Mairie is, each file's header
   saying what is measured, what a photograph gave and what is a guess. (A court that a model's wings close in,
   a hole of more than 30 m² in the ground its solids stand on, is open ground: drawn, and walked on where a

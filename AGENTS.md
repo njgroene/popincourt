@@ -249,8 +249,8 @@ gap in the parapet; `top: street`, with `head: N`, for one whose first metres ar
 `leave:` in that file, with the reason, is for a stairway that is not one of the quays' (steps down into a
 monument, into the water).
 
-A stretch of water named in `config/quays.yaml` (so far the Bassin de l'Arsenal, and the Seine's right bank in the 4th
-from the Voie Mazas to the pont au Change) has its lower quays drawn flat, by
+A stretch of water named in `config/quays.yaml` (so far the Bassin de l'Arsenal, the Seine's right bank in the 4th
+from the Voie Mazas to the pont au Change, and the Île Saint-Louis's quais de Bourbon and d'Anjou and square Barye) has its lower quays drawn flat, by
 hand (`pipeline/quays.py`, [docs/PIPELINE.md](docs/PIPELINE.md), "Quays drawn flat"). For each you write its
 `region` and, for each flat surface in it, a `ring` with straight borders (a wall on the returns or on what
 OpenStreetMap maps; the ring may run out into the water, whose own outline is the edge), its `level` (the middle of
@@ -264,7 +264,17 @@ AREA=<name> uv run python -m pipeline.quays plan     # the pieces drawn on the r
 
 Then check that every stairway's top lies on the street and its foot on a piece (`pipeline.stairs`, the report's
 `water` line), and look at it as for any quay. A quay file changes the export only through the `stairs` step, which
-keeps a copy of it: run `pipeline.run --area <name> stairs export`, not `export` alone.
+keeps a copy of it: run `pipeline.run --area <name> stairs export`, not `export` alone, and `life` after it (the
+street life's lanes are read off the export's quays: run before, they stand people in the air over a new quay).
+
+What the islands taught. A ring runs out into the river on the water's side only (a buffer of the water line both
+ways reached over the wall onto the street), 12 m out where OpenStreetMap's water stops short of the coping, so that
+the kerb's strip of water goes to it. Two stretches that meet under a bridge are cut on the same line, each ring
+running on past it before the cut. A walk on a quay planted with trees goes on the water's side of the trunks: the
+path check's raster is flat and does not see a quay under a street, so lay the walk on `collision.json` (trunks,
+posts, the stairways' decks) and let `quays.mjs` judge it. Where no lower quay lies under the wall but the bank rule
+drew slivers of one, an entry with a `region` and no pieces runs the street to the water; a lower quay narrower than
+the ground's 7.5 m squares (the quai d'Orléans) is left to the bank rule, with the reason as a comment in the file.
 
 Each piece also says, read off photographs and drawn by rule: `paving` (setts, flags, asphalt, concrete or gravel),
 `kerb` (the water's edge as straight lines with the land on their left, drawn on the mapped edge where it is straight;

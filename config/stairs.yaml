@@ -344,12 +344,6 @@ way 678652854:             # measured: 17.5 m long, from 35.8 down to 27.7 m
   sides: [parapet, wall]
   draft: true
 
-way 681134329:             # NOT MEASURED: no flight shows in the returns along the mapped line (1.0 m, step_count 3); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
-  line: [[652547.3, 6861577.67], [652547.78, 6861576.75]]
-  width: 2.0
-  sides: [parapet, parapet]
-  draft: true
-
 way 681870389:             # measured: 10.5 m long, from 35.9 down to 31.0 m
   line: [[652120.41, 6861971.06], [652111.0, 6861975.73]]
   width: 1.8
@@ -497,24 +491,6 @@ way 1204300859:            # NOT MEASURED: no flight shows in the returns along 
   sides: [parapet, parapet]
   draft: true
 
-way 1204300860:            # measured: 4.0 m long, from 30.7 down to 28.5 m (OpenStreetMap: step_count 14)
-  line: [[652544.43, 6861592.9], [652544.84, 6861588.92]]
-  width: 1.4
-  sides: [wall, parapet]
-  draft: true
-
-way 1204300862:            # measured: 4.5 m long, from 30.0 down to 26.9 m
-  line: [[652580.91, 6861499.03], [652576.96, 6861496.88]]
-  width: 3.2
-  sides: [parapet, parapet]
-  draft: true
-
-way 1204300864:            # measured: 4.0 m long, from 29.9 down to 27.0 m
-  line: [[652618.25, 6861468.46], [652616.63, 6861464.8]]
-  width: 4.2
-  sides: [parapet, parapet]
-  draft: true
-
 way 1204300867:            # measured: 3.0 m long, from 31.5 down to 30.0 m (OpenStreetMap: step_count 8)
   line: [[652576.12, 6861513.05], [652577.42, 6861510.35]]
   width: 1.6
@@ -585,3 +561,7 @@ leave:
   way 1204230159: "eleven steps at the island's west point from the quay (29.4 m) down to the water (26.9 m): no quay lies at their foot"
   way 55284569: "Île Saint-Louis, east face: thirty-seven steps from the pont de Sully's island end (34.6 m) down to the ledge a metre over the water under the bridge (27.8 m): the ledge, 1.5 m wide, is not drawn, so no quay lies at their foot"
   way 1194673659: "Île Saint-Louis, east face: a few steps from the east end of the quai d'Anjou's lower quay down to that same ledge under the pont de Sully (no flight shows in the returns): the ledge is not drawn"
+  way 1204300860: "Île Saint-Louis, quai d'Orléans by the pont Saint-Louis: the lower flight under way 55407765, from its landing (30.7 m) down to a ledge at the water (28.5 m) by the bridge's abutment: no quay lies at its foot, as way 681134338 across the bridge"
+  way 681134329: "Île Saint-Louis, quai d'Orléans: three steps on the ledge south of the pont Saint-Louis that the returns do not show (1 m mapped)"
+  way 1204300862: "Île Saint-Louis, quai d'Orléans: steps from the lower quay (30.0 m) down into the water (26.9 m): no quay lies at their foot"
+  way 1204300864: "Île Saint-Louis, quai d'Orléans: steps from the lower quay (29.9 m) down into the water (27.0 m): no quay lies at their foot"

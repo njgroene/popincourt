@@ -963,3 +963,39 @@ Square Barye:
             [653042.80, 6861326.10], [653042.53, 6861331.40]]
       surface: "setts, a stone coping at the water (Commons photographs: 'F5078 Paris IV quai du square Barye', 'Paris Square Barye and Pont de Sully upstream RG'); plane trees leaning over the water, stone benches"
       edges: "the square's stone wall; the coping straight over the water, a metre and a half above it"
+
+# The quai d'Orléans (the Île Saint-Louis's south-west face, from the pont Saint-Louis to the pont de la Tournelle) is
+# left to the bank rule: its lower quay is a strip 2 to 3 m wide at the wall's foot, at 29.5 to 30 m, falling on into the
+# water on its sloping stone face, with a ramp down along the wall from the street by the pont de la Tournelle and a
+# ledge by the pont Saint-Louis's abutment (the returns; Commons photographs of the quai from the pont de la Tournelle,
+# looked at and not kept). A flat piece narrower than the ground's 7.5 m squares is drawn as a slope across a square,
+# not as a quay with a coping: drawing it wants a finer sheet under it. Its two stairways from the street (55407765 to
+# the ledge, 1204300867 beside the ramp's foot) stay drafts; the flights down into the water are left out.
+
+Quai de Béthune:
+  # The Île Saint-Louis's south face from the pont de la Tournelle to the pont de Sully: no lower quay. The quai's wall
+  # stands straight in the water with the street's parapet on top (the returns: the street at 34 to 35 m up to the wall,
+  # nothing between it and the water). The bank rule drew a sliver of quay a few metres wide along the wall where
+  # OpenStreetMap's water stops short of it; in this region there are no pieces, so the street runs to the water's edge
+  # with the parapet on it.
+  water: La Seine
+  region: [[652748.77, 6861416.61], [652749.32, 6861417.52], [652763.76, 6861408.39], [652953.53, 6861311.73],
+          [652948.07, 6861301.04], [652767.46, 6861393.20], [652766.65, 6861392.10], [652752.95, 6861400.01],
+          [652753.28, 6861400.82], [652752.77, 6861399.97], [652722.57, 6861418.81], [652728.92, 6861428.99]]
+  pieces:
+
+Quai de l'Archevêché:
+  # The Île de la Cité's south face in the 4th, from the pont au Double past the square Jean-XXIII and under the pont de
+  # l'Archevêché to the Mémorial des Martyrs de la Déportation: no lower quay. The quai's stone wall stands straight in the
+  # water, the garden's and the street's parapet on top (the returns: 34 to 35.5 m to the wall, water beyond; the Commons
+  # photograph 'P9220124 Paris IV Quai de l'archevêché', looked at and not kept). The bank rule drew slivers of quay a few
+  # metres wide along the wall here, where OpenStreetMap's water stops short of it, and its wall stepped round them; in
+  # this region there are no pieces, so the street runs to the water's edge with the parapet on it. The Mémorial at the
+  # point, whose sunken court and steps (676767707, 676767710) stay left out, is outside the region.
+  water: La Seine
+  region: [[652279.46, 6861567.83], [652298.73, 6861558.03], [652363.70, 6861532.31], [652427.37, 6861509.00],
+          [652439.29, 6861504.16], [652440.22, 6861503.02], [652464.80, 6861495.54], [652464.80, 6861482.99],
+          [652433.26, 6861492.60], [652431.95, 6861494.18], [652423.05, 6861497.80], [652359.42, 6861521.09],
+          [652293.79, 6861547.07], [652273.72, 6861557.29], [652204.55, 6861597.45], [652186.44, 6861608.82],
+          [652192.82, 6861618.98], [652210.75, 6861607.73]]
+  pieces:
