@@ -969,9 +969,14 @@ pictures).
   The parapet stands wherever the street is more than WALL_FROM (0.6 m) over the quay, as the wall that stops the
   walker does (from 1 m, 300 m of wall stopped the walker with nothing drawn on it). **The net**: the quays'
   outline for the walker (`low` in `collision.json`) is walked every half metre, and wherever the street beside
-  it stands more than WALL_FROM over the quay with no wall, stairway, ramp, deck or building there, a wall and its
+  it stands more than a metre over the quay (a fall, as `bridges.mjs` counts one; from WALL_FROM it walled the
+  way over the head of the pont Louis-Philippe) with no wall, stairway, ramp, deck or building there, a wall and its
   parapet are stood on that gap (`gaps_walled` in the report): before, a walker who found a crack between a
-  bridge's abutment, a stairway's head and the quay wall dropped a storey. The water under a deck is cut out of the
+  bridge's abutment, a stairway's head and the quay wall dropped a storey. What a bridge's model stands on a lower quay from the
+  quay up past the walker's head (a wing wall, an abutment, a pier) is a wall to who walks the quay (`hand_walls_on_quays_m`):
+  the Voie Mazas's shore wing stood across the end of the port Henri IV and was walked through. Nothing of the street
+  plan stands on the way onto a stairway (a bench across the quai de Bourbon's flight), and what the aerial photograph
+  took for grass or gravel is not drawn on a quay piece of `config/quays.yaml`, which says what it is paved with. The water under a deck is cut out of the
   walker's way by the deck itself (its walk), not by a band 0.3 m round it: the band left a strip beside a walled
   deck to slip down. The street sheet inside a region of `config/quays.yaml` never sinks to within 1.5 m of the
   water (`quays.OVER_WATER`), and the banks rule takes the upper quartile of each block, leaving out the returns

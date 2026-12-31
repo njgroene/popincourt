@@ -2900,13 +2900,20 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
     plain_decks = shapely.union_all([Polygon(x["ring"]) for x in bridges.load()
                                      if (x["outline"] or x["over"]) and not any(lm["id"] == f"bridge:{x['id']}" for lm in spans)] or [Polygon()])
     bridge_decks = shapely.union_all([bridge_decks, modelled])
+    # a quay piece of config/quays.yaml says what it is paved with, read off photographs: what the aerial photograph took
+    # for grass or planting there (the crowns over it, a bridge's planters above) is not drawn on it
+    hard_quays = shapely.union_all([p_["poly"] for e_ in quays_hand.entries() for p_ in e_["pieces"] + e_["joins"]
+                                    if p_["spec"].get("paving") and not p_["poly"].is_empty] or [Polygon()])
     for name in groundcover.ORDER:
         sel = gc[gc.cover == name]
         if not len(sel):
             continue
         geom = shapely.union_all(list(sel.geometry.values))
+        if name != "water" and not hard_quays.is_empty and (sel.source == "ortho").any():
+            geom = shapely.union_all(list(sel[sel.source != "ortho"].geometry.values)
+                                     + [shapely.union_all(list(sel[sel.source == "ortho"].geometry.values)).difference(hard_quays)])
         if name == "gravel":
-            photo = shapely.union_all(list(sel[sel.source == "ortho"].geometry.values) or [Polygon()])
+            photo = shapely.union_all(list(sel[sel.source == "ortho"].geometry.values) or [Polygon()]).difference(hard_quays)
             geom = shapely.union_all(list(sel[sel.source != "ortho"].geometry.values) + [photo.intersection(public)])
         geom = geom.intersection(open_ground).difference(taken)
         if name == "water":                               # a plain deck is ground, not water; a modelled bridge has water under it (bridges.py)
@@ -3099,10 +3106,13 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         # stairway's top, a bridge: where the two part, or the drawn street dips beside a corner of the quay, the walker
         # crossed the outline from the street with no wall there and stood a storey down (at a stairway's top beside its
         # flight, where the river's outline runs over the quay along its wall, past a bridgehead's end). So wherever that
-        # outline is crossed from the street more than WALL_FROM down and nothing else stops the walker (the water, the
+        # outline is crossed from the street more than a metre down and nothing else stops the walker (the water, the
         # railway's land, a deck, a building, a flight's own sides, the way onto a stairway's top, a join), a wall stands,
         # and the quay's face and parapet are drawn on it
+        # (from a drop of a metre, which is a fall, `bridges.mjs`: from WALL_FROM it walled the way over the head of the pont
+        # Louis-Philippe, where the street comes down to the quay's sheet by 0.7 m on the ground's squares)
         low_walk = _low_walk(quays, joins_, heads_, flights, top_ends)
+        NET_FROM = 1.0
         stop_ = shapely.union_all([covers.get("water", Polygon()).difference(walked), rail_closed, walked, standing.buffer(0.3)])
         skip_ = shapely.union_all([build_edge, flights.buffer(0.3), joins_.buffer(quays_hand.JOIN_REACH) if not joins_.is_empty else Polygon()]
                                   + [stair_shapes[i]["top"].buffer(0.6, cap_style="flat") for i in stair_z])
@@ -3116,7 +3126,7 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
             nx, ny = np.where(inside, -nx, nx), np.where(inside, -ny, ny)
             sx_, sy_, lx_, ly_ = x + nx * 0.35, y + ny * 0.35, x - nx * 0.35, y - ny * 0.35   # standing on the street, landing on the quay
             ok = shapely.contains_xy(built_, x, y) & ~shapely.contains_xy(stop_, sx_, sy_) & ~shapely.contains_xy(skip_, x, y) & ~shapely.contains_xy(walled_, x, y)
-            return ok & (np.asarray(zstreet(sx_, sy_)) - np.asarray(zlow(lx_, ly_)) > WALL_FROM)
+            return ok & (np.asarray(zstreet(sx_, sy_)) - np.asarray(zlow(lx_, ly_)) > NET_FROM)
         # (simplified: the outline's round ends at a stairway's top come in steps of 5 cm, which the viewer's walls leave out)
         gaps_ = [shapely.normalize(ln.simplify(0.03)) for ln in _each_line(_where_each(low_walk.boundary, gap_, step=0.5, normals=True)) if ln.length > 0.1]
         gaps_ = shapely.MultiLineString(sorted(gaps_, key=lambda ln: ln.coords[0])) if gaps_ else LineString()
@@ -3126,6 +3136,28 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
             bank_faces = shapely.MultiLineString(_each_line(bank_faces) + _each_line(gaps_))
         BANKS["gaps_walled"] = len(_each_line(gaps_))
         BANKS["gaps_walled_m"] = round(gaps_.length, 1)
+        # what a bridge's model stands on a lower quay, from the quay up past the walker's head (a wing wall, an
+        # abutment, a pier on the quay), is a wall to who walks the quay: the Voie Mazas's shore wing stood across the end
+        # of the port Henri IV and the walker went through it into the hollow under the road's approach. Not under a
+        # walked piece (the steps of a bridge), and not low enough to step over
+        hand_g, hand_lo, hand_hi, _ = edges._solids(spans, z0)
+        low_in = low_walk.buffer(0.3)
+        shapely.prepare(low_in)
+        walked_near = walked.buffer(0.3)
+        hand_walls = []
+        for g_, a_, b_ in zip(hand_g, hand_lo, hand_hi):
+            if g_.geom_type != "Polygon" or not low_in.intersects(g_) or g_.within(walked_near):
+                continue
+            q_ = g_.representative_point()
+            zq_ = float(zlow(np.array([q_.x]), np.array([q_.y]))[0])
+            if a_ <= zq_ + 0.3 and b_ >= zq_ + 1.5:
+                hand_walls.append(g_.boundary.intersection(low_in).difference(walked_near))
+        hand_walls = shapely.union_all([h_ for h_ in hand_walls if not h_.is_empty] or [LineString()])
+        hand_walls = shapely.MultiLineString(sorted((shapely.normalize(ln.simplify(0.03)) for ln in _each_line(shapely.line_merge(hand_walls)) if ln.length > 0.2),
+                                                    key=lambda ln: ln.coords[0])) if not hand_walls.is_empty else LineString()
+        if not hand_walls.is_empty:
+            bank_under = shapely.union_all([bank_under, hand_walls])
+        BANKS["hand_walls_on_quays_m"] = round(hand_walls.length, 1)
         bank_near = quays.buffer(6.0, quad_segs=2)
         hs_ = np.concatenate([fall(*shapely.get_coordinates(shapely.line_interpolate_point(ln, np.arange(0.0, ln.length, 2.0))).T)
                               for ln in _each_line(bank_parapets)] or [np.zeros(1)])
@@ -3141,6 +3173,13 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
             pass
     # the street plan draws the railings of the same entrances; keep one set
     fu = fu[~fu.intersects(wells.buffer(0.6))] if not wells.is_empty else fu
+    # nor does anything stand on the way onto a stairway of the quays: a bench of the street plan stood across the
+    # head of the quai de Bourbon's flight (way 55463173), and left the walker half a metre to squeeze by
+    if drawn_stairs:
+        heads_way = shapely.union_all([sh["head"].buffer(0.6) for sh in drawn_stairs] + [sh["top"].buffer(1.0, cap_style="flat") for sh in drawn_stairs])
+        on_head = (fu.kind != "railing").values & fu.intersects(heads_way).values
+        FURNITURE_ON_ROAD["taken_off_stairway_heads"] = int(on_head.sum())
+        fu = fu[~on_head].copy()
     # a bridge that is still a plain deck (bridges.py): the plan's railings there follow the stairs and the arch the
     # deck does not have, and close the flat deck off; they go, and the water either side keeps the walker on it
     if not bridge_decks.is_empty:
