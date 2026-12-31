@@ -96,7 +96,9 @@ it must bring to the person (the download plan, the decision gates, hand models,
    with a slider for the hour and Day, Dusk and Night. Under it, always on screen: **Now**, the one
    way back to Paris as it is (the real hour, the weather there, the season of the month; its dot is
    full while the map follows all three); the weather (clear, rain, snow); the sound; and, on a row of
-   their own, the season (summer, autumn, winter: the trees in leaf, turning, bare).
+   their own, the season (summer, autumn, winter: the trees in leaf, turning, bare). A bare crown is drawn as
+   branches that climb it and fork, the street seen between them; from some 30 m off its gaps fill, patch by
+   patch, with a pale grey haze, so that a row of bare trees down a quay reads as trees and not as poles.
 
    Near a station's stairs a button (or the key E) offers the métro: the line first, where there is
    more than one, then the stop, tapped on the overview, which shows that line across the paled
