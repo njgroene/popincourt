@@ -1267,7 +1267,7 @@ void main(void) {
         vec4 nz = texture2D(uPaper, q.xz * 0.045 + q.y * 0.03);
         // branches: strokes that climb each lump of the crown from below, round it by its own normal, wavering and
         // leaning as they go; twice as many in its middle and four times in its upper part, each of them forking
-        // off one below it, and none over the top of the lump, where they would meet as on a lampshade
+        // off one below it, and none over the top of the lump or under its very bottom, where they would meet in a star
         float az = atan(n.z, n.x) * 0.15915;
         float lvl = clamp(floor((n.y + 0.55) * 2.2), 0.0, 2.0);
         float b = (az * (7.0 + mod(h2, 4.0)) + (nz.g - 0.5) * 0.9 + 0.06 * q.y) * exp2(lvl);
@@ -1276,7 +1276,7 @@ void main(void) {
         // crown's, carried in the second texture coordinates)
         float gap = 6.283 * 0.7 * vUv1.x * sqrt(max(1.0 - n.y * n.y, 0.04)) / ((7.0 + mod(h2, 4.0)) * exp2(lvl));
         float wb = max((0.03 - 0.006 * lvl) / max(gap, 0.05), 0.7 * fb);
-        float branch = (1.0 - smoothstep(wb, wb + fb, abs(fract(b + 0.5) - 0.5))) * (1.0 - smoothstep(0.55, 0.85, n.y));
+        float branch = (1.0 - smoothstep(wb, wb + fb, abs(fract(b + 0.5) - 0.5))) * (1.0 - smoothstep(0.55, 0.85, n.y)) * smoothstep(-0.97, -0.82, n.y);
         // twigs: a finer, broken crossing set on the crown's upper and outer part
         vec3 qq = q + (nz.gba - 0.5) * 2.2;
         float t = (qq.x - 0.45 * qq.y + 0.7 * qq.z) * 0.9;
