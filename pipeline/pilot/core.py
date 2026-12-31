@@ -49,6 +49,8 @@ def digest(v) -> str:
     """The digest of a value, as memo.Digest gives it (shapes, arrays, tables exact to the bit), or of bytes."""
     if isinstance(v, (bytes, bytearray)):
         return h(bytes(v))
+    if hasattr(v, "pilot_digest"):                         # a value read by its cut (parts.Read): the cut is what is recorded
+        return v.pilot_digest
     from .. import memo
     return memo.Digest()(v).hex(32)
 
@@ -224,8 +226,8 @@ class Build:
         last = (self.store.traces(rule, key, variant) or [None])[0]
         if hit is not None:
             out = hit["out"]
-            (self.fresh if hit is last else self.back).append((rule, _kname(key)))
-            if hit is not last:                           # the trace that holds becomes the newest
+            (self.fresh if hit == last else self.back).append((rule, _kname(key)))
+            if hit != last:                               # the trace that holds becomes the newest
                 self.store.keep(rule, key, variant, hit)
         else:
             t = time.time()

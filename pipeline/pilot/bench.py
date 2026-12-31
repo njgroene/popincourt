@@ -42,7 +42,7 @@ def changed(a: dict, b: dict) -> list[str]:
 
 def timed(cmd, env=None, cwd=ROOT, log=None):
     t = time.time()
-    r = subprocess.run(cmd, cwd=cwd, env={**os.environ, **(env or {})}, capture_output=True, text=True)
+    r = subprocess.run(cmd, cwd=cwd, env={**os.environ, **(env or {})}, capture_output=True, text=True, stdin=subprocess.DEVNULL)
     s = round(time.time() - t, 1)
     if log:
         log.write_text(r.stdout + "\n--- stderr ---\n" + r.stderr)

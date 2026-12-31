@@ -1,0 +1,64 @@
+"""The present export's preparation, run up to the cells and stopped there: what `one` reads, by name.
+
+`export.run` gets the area ready in one function and then hands each cell to `_each`. Here `_each` is replaced, for
+the length of one call, by a function that takes the closure of `one` (every value the preparation left for the cells,
+by the name `one` reads it under) and stops the run. Nothing in export.py is changed. The record of what the cells were
+made from (`out/sides/_made_from.json`) is not touched: the run is pointed at a scratch copy of it.
+
+What the preparation writes on the way (it is not a pure function): interim/issues.json (the export's faults),
+interim/streetlife_placed.json, interim/streetlife_objects.json, out/lettering.json, the graffiti step's placed file
+and, by a river, banks.gpkg. Each is written with the same content as by the present export.
+"""
+from __future__ import annotations
+
+import time
+from pathlib import Path
+
+
+class _Got(Exception):
+    pass
+
+
+def prepare(profile: bool = False) -> dict:
+    """{name: value} of everything `one` reads, plus `__one` and `__made_from` (the present functions, for comparison),
+    and `__seconds`."""
+    from .. import export
+    state: dict = {}
+
+    def grab(cell, keys):
+        fv = dict(zip(cell.__code__.co_freevars, [c.cell_contents for c in cell.__closure__]))
+        one, mf = fv["one"], fv["made_from"]
+        state.update(dict(zip(one.__code__.co_freevars, [c.cell_contents for c in one.__closure__])))
+        state["__one"], state["__made_from"], state["__keys"] = one, mf, keys
+        raise _Got
+
+    keep_each, keep_mf = export._each, export.MADE_FROM
+    export._each = grab
+    export.MADE_FROM = Path(export.SIDES) / "_made_from.pilot-scratch.json"
+    t = time.time()
+    prof = None
+    if profile:
+        import cProfile
+        prof = cProfile.Profile()
+        prof.enable()
+    try:
+        export.run(check=True)
+    except _Got:
+        pass
+    finally:
+        if prof:
+            prof.disable()
+        export._each, export.MADE_FROM = keep_each, keep_mf
+        Path(export.SIDES, "_made_from.pilot-scratch.json").unlink(missing_ok=True)
+    state["__seconds"] = time.time() - t
+    state["__profile"] = prof
+    return state
+
+
+if __name__ == "__main__":
+    import pstats
+    import sys
+    s = prepare(profile=True)
+    print(f"preparation: {s['__seconds']:.1f} s; {len([k for k in s if not k.startswith('__')])} values")
+    st = pstats.Stats(s["__profile"])
+    st.sort_stats("cumulative").print_stats(int(sys.argv[1]) if len(sys.argv) > 1 else 60)
