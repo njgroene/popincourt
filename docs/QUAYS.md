@@ -2,10 +2,10 @@
 
 In our first model of Paris’s 4th arrondissement, the street beside the Seine slid down to the water.
 
-Popincourt’s Python pipeline turns open data into map cells that PlayCanvas and WebGL2 draw in ink
-and watercolour as you walk through Paris in a browser. IGN’s LiDAR HD laser survey supplies ground
-heights, OpenStreetMap supplies water outlines, and both OpenStreetMap and the City of Paris supply
-street plans. Photographs serve only as references.
+Popincourt’s Python pipeline turns open data into map cells. As you walk through Paris in a browser,
+PlayCanvas draws them in ink and watercolour using WebGL2. IGN’s LiDAR HD laser survey supplies
+ground heights. OpenStreetMap supplies water outlines and, with the City of Paris, street plans.
+Photographs serve only as references.
 
 ## Where the walls went
 
@@ -14,23 +14,20 @@ the walkway beside the water. A second wall drops another three metres or so to 
 survey’s ground model spread each drop over about ten metres. We stretched triangles across that
 surface, two to each 7.5 m square, and softened the drops further.
 
-On 29 December 2026 we went back to the individual survey points, called **returns**. We sorted
-those classified as ground onto a 1 m grid. Around bodies of water of at least two hectares, we
-looked for connected ground that reached the water, lay at least 1.2 m below the surrounding streets
-and rose no more than three quarters of the way from water to street. Where that ground met the
-street we drew a wall topped by a low stone barrier, the parapet. You could look down onto the quay.
-You couldn’t go down there yet.
+On 29 December 2026 we sorted the individual survey points, called **returns**, onto a 1 m grid.
+We looked for ground touching the water, at least 1.2 m below nearby streets and no more than
+three quarters of the way up from water to street. We drew a wall with a low stone barrier, the
+parapet, along the street. You could look down onto the quay. You couldn’t go down there yet.
 
 ## Getting down to the water
 
 We gave the viewer two height grids, or **sheets**, one for the street and one for the quay.
 Your route determined which supported you. You could cross a bridge or walk underneath it.
 
-Ramps belonged to the ground itself. Each stairway needed a [separate entry](../config/stairs.yaml),
-first drafted from the returns. Many flights run along the wall, so you enter sideways through a gap
-in the parapet. We took the heights at both ends from the drawn ground. Even then, sampling the
-quay on a separate 5 m grid could leave your feet half a metre in the air. Reading the very triangles
-you could see fixed that.
+We built ramps into the ground and [drafted each stairway](../config/stairs.yaml) from the returns.
+Many flights run along the wall, entered sideways through the parapet. We took both end heights
+from the drawn ground. Sampling the quay on a separate 5 m grid left feet half a metre in the air.
+Reading the visible triangles fixed that.
 
 The quay itself still had metre-high humps and hollows where the survey picked up stairs, the foot
 of the wall and the slope into the water. We smoothed it by taking the median height up to 4 m
@@ -39,8 +36,8 @@ awaited inspection. Some walls followed the grid in little steps.
 
 ## One height for 520 metres
 
-Was the survey too uneven to use directly? On 30 December we tested how much detail we would
-lose by giving the whole west quay of the port de l’Arsenal, a basin off the Seine, one height.
+How much detail would we lose by giving the west quay of the port de l’Arsenal, a basin off
+the Seine, one height?
 
 Very little. Over 520 m, half the 20,308 returns lay within 5 cm of the median elevation of 30.46 m.
 The quay was only 5 to 6 m wide. Our smoothing window reached far enough to take in the top of
@@ -57,41 +54,95 @@ towards the water. The district’s path check went from 35 stairways out of 36 
 
 ## Who else uses the ground?
 
-Pedestrians were still walking in mid-air. We had carried the street sheet level across the basin,
-and simulated pedestrians and cars still used it everywhere. We split their routes at the quay outline,
+Pedestrians were walking in mid-air. We had carried the street sheet level across the basin,
+and simulated pedestrians and cars used it everywhere. We split their routes at the quay outline,
 assigned each stretch its own sheet and reconnected the ends only where the heights met. At a wall,
-pedestrians turn back. They still can’t use stairs. The final check found all 37 simulated travellers
-it sampled over the quays within 30 cm of a supporting surface.
+pedestrians turn back. They still can’t use stairs.
 
 ![Pedestrians across the basin at the top of the wall and then beside the boats.](quays/people.png)
 
 *Pedestrians float at street height (left) until their routes follow the quay (right).*
 
-At first our notes from photographs had no effect on the drawing. We added rules for paving joints
-and gave the water and its stone edging the same straight line. Along the west quay we placed
-mooring bollards every 12 m and water and power posts every 24 m.
+Photographs guided the paving joints. We gave the water and its stone edging one straight line,
+with mooring bollards every 12 m and service posts every 24 m along the west quay.
 
 ![Large paving slabs on the west quay and rows of small stone blocks on the east promenade.](quays/paving.png)
 
 *Broad slabs line the west quay (left) and small granite blocks cover the east promenade (right).*
 
-We opened a passage through the west support of Pont Morland, followed a ramp beside the lock
-and continued under the Voie Mazas to the Seine. The [viewer check](../web/scripts/quays.mjs)
-walks the route both ways. It also walks onto the footbridge we modelled by hand over the lock.
+We opened a passage through Pont Morland’s west support, down a ramp beside the lock and under
+the Voie Mazas to the Seine. We also modelled the footbridge over the lock by hand.
 
 ![Pont Morland before and after the pedestrian passage opened beside the lock.](quays/passage.png)
 
 *In the second view, the middle arch beside the two pedestrians leads through the bridge.*
 
+## From one basin to a river
+
+We took the method to the Seine in three rounds on 30 and 31 December 2026. First we followed
+the right bank from the Voie Mazas through the ports Henri IV and des Célestins to Pont Marie.
+At the Célestins the promenade of granite blocks and the asphalt road share one gentle incline,
+with mooring bollards every 15 m along the kerb.
+A ramp climbing beside the road needed a different treatment. If the two surfaces
+touched, the ground sloped sideways between them. Leaving a strip 0.8 m wide on the street sheet
+gave us a retaining wall and parapet instead.
+
+Next we continued to Pont au Change. The promenade needed a short connecting piece under Pont
+Marie. It passed under the arches of Pont Louis-Philippe, Pont d’Arcole and Pont Notre-Dame at its
+own level, then ended at a tunnel mouth. At the port de l’Hôtel de Ville our bridge rule had
+dismissed a footbridge because it crossed dry land. Once we drew the road beneath it, the railings
+stood across the road. We [modelled the span and its solid ramp](../config/landmarks/bridge_45173100.yaml)
+by hand.
+
+![The Hôtel de Ville footbridge seen from opposite ends of the road beneath it.](quays/footbridge.png)
+
+*You can walk beneath the span, but the ramp is solid down to the road.*
+
+The path check reported 1,109 m² of inaccessible street at the quai de Gesvres. Its single grid
+cut the lower road at every bridge. In the viewer we could walk straight through. We changed the
+check to report such stretches separately from blocked streets.
+
+Finally we drew the narrow quays below the quai de Bourbon, the quai d’Anjou and Square Barye
+on the Île Saint-Louis. At Anjou we routed the walk between the trees and the water.
+At Barye half the returns fell within 3 cm of 28.42 m. Along the island,
+the mapped water sometimes stopped 3 to 4 m short of the stone edging, leaving paving beyond it.
+We extended the outlines 12 m into the river and brought the water up to the edging.
+
+At the quai de Béthune and on the south face of the Île de la Cité in the 4th, the same gap
+had invented a lower quay. The returns showed the street continuing to the wall. A photograph
+confirmed the arrangement on the Cité. We marked both stretches as having no lower quay.
+
+![A straight waterline below a jagged wall top on the Île de la Cité.](quays/cite.png)
+
+*On the Cité the wall now meets the river directly, but its top still climbs in steps.*
+
 ## What we would do again
 
-Measure the spread of heights on one known surface before smoothing it. Keep samples from across
-a wall out of the calculation. Budget time to inspect every outline and stair landing, and test
-everyone who uses the ground. Compare file hashes for distant map sections too. Changing one bank
-could reverse the order in which we sampled a distant wall and shift its parapet. We now start each
-line at a consistent end and process groups of quays separately.
+Measure one known surface before smoothing it. Work a stretch at a time between bridges.
+Decide how the walk passes each bridge first, then cut both adjoining outlines on the same line beneath it.
+Where a hand-drawn stretch meets an automatically drawn one, leave a metre between them and
+bridge it with a short walking surface.
 
-Two sheets still leave the Arsenal garden one level short. A step between terraces becomes a slope
-across a 7.5 m square. The district boundary also stops the walk halfway across the lock, within sight
-of the garden in the 12th arrondissement. The Seine’s own quays still use the smoothing rule.
-They are next, and we’ll extend this report when they’re done.
+Compare file hashes across the whole map after a local edit. At the Arsenal, sampling a wall
+from the opposite end could shift its parapet. Merging all the river’s lines at once
+moved parapets and booksellers’ boxes up to a kilometre away. Working line by line helped, until
+we sampled a kilometre-long outline every 2 m from one end. An edit then shifted wall ends by
+up to 2 m, 400 m away. We now sample each segment from its own ends. Even a shopfront count
+carried over from the previous cell made unchanged work look different.
+
+Check the route on foot as well as on a grid. In the 4th, the path check reached 83% of the lower
+quay area. Its 0.5 m grid missed a stairway 1.6 m wide on the quai de Bourbon.
+The [viewer](../web/scripts/quays.mjs) passed all 15 checks, walking all 31 drawn stairways
+down and up and all ten routes both ways.
+
+## What is still unsolved
+
+The number of stairway drafts fell from 85 to 50. We recorded reasons for leaving out 33 entries,
+including steps into the water, into a monument and down to a ledge 1.5 m wide that we omitted under Pont de Sully.
+
+Narrow ramps dip by up to 0.6 m across their width. They need a finer grid or separate decks.
+The quay below the quai d’Orléans is only 2 to 3 m wide, too narrow for our 7.5 m grid,
+so it still uses the old rule. The wall at Béthune steps like the one on the Cité.
+We omitted the road tunnels. Two sheets leave the Arsenal garden a level short,
+and the district boundary stops the walk halfway across the lock. The left bank and the
+rest of the Seine await the same work. We have no record of a walk on a real phone since these changes.
