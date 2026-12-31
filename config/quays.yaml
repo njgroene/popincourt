@@ -48,8 +48,8 @@ Bassin de l'Arsenal:
            [653463.19, 6860975.42], [653475.81, 6860986.11], [653466.32, 6860996.15], [653460.29, 6860997.98],
            [653620.21, 6861524.53], [653710.15, 6861497.22], [653549.33, 6860967.7], [653542.16, 6860969.88],
            [653499.43, 6860957.88], [653492.7, 6860966.71], [653481.27, 6860979.99], [653468.56, 6860969.23],
-           [653474.05, 6860962.91], [653451.07, 6860938.65], [653442.79, 6860957.58], [653427.53, 6860945.26],
-           [653426.52, 6860946.42], [653417.13, 6860940.41], [653409.77, 6860945.77]]
+           [653474.05, 6860962.91], [653451.07, 6860938.65], [653434.27, 6860936.9], [653424.27, 6860935.4],
+           [653421.47, 6860938.69], [653418.94, 6860941.57], [653417.13, 6860940.41], [653409.77, 6860945.77]]
   walks:
     # from the Arsenal's west quay through the pont Morland and under the Voie Mazas to the port Henri IV, the Seine's
     # lower quay; and from the south quay onto the lock's footbridge as far as the 4th goes: the boundary with the
@@ -194,6 +194,19 @@ Bassin de l'Arsenal:
       paving: setts
       surface: "granite setts, a concrete walk along the lock (OpenStreetMap surface=sett; photographs Écluse Arsenal Paris 1 and 2)"
       edges: "the lock's coping with a pale-green railing and bollards, the métro bridge's lattice girders overhead, the retaining wall under the quai Henri IV and the foot of its stairway"
+    the lock's tail:
+      # Between the lock side and the water below the lock's lower gates, under the Voie Mazas, to the abutment the
+      # Voie Mazas's model stands beside the passage. The returns give a platform at 31.5 on the lock's head (a few, under
+      # the decks) and none beyond; the bank rule read the rest off nothing and drew a slope sliding from the lock side
+      # down into the water. Drawn as the lock side's floor run on to the water, on the lock side's incline (level at
+      # 30.35 over all of it): a plain floor with the quay wall at the water. Given up: the lock head's platform a metre up.
+      ring: [[653427.82, 6860949.49], [653430.97, 6860952.25], [653445.59, 6860963.53], [653445.0, 6860960.0],
+             [653452.0, 6860944.0], [653451.07, 6860938.65], [653434.27, 6860936.9], [653427.07, 6860946.6]]
+      ramp: [[653458.0, 6860972.0], [653428.0, 6860953.0]]
+      levels: [30.95, 30.35]
+      paving: setts
+      surface: "granite setts, as the lock side (not seen: under the decks)"
+      edges: "the lock's walls and the water below the lower gates; the Voie Mazas's abutment; the lock side"
     under the Voie Mazas:
       # The passage under the road bridge, beside its abutment, to the port Henri IV (cut off by the region where the
       # port's own region begins). The returns give 30.30 to 30.46 along it; the port lies at 30.61.
@@ -311,8 +324,9 @@ Port des Célestins:
   # old riverside road (Parc Rives de Seine) under the quai des Célestins, with the two ramps of setts along its wall,
   # the pair of stairways between them and the road's ramp at the rue Saint-Paul. Levels the middle of the LiDAR
   # returns; walls on OpenStreetMap's retaining walls, straightened. The region meets the port Henri IV's under the
-  # pont de Sully, and stops short of the port de l'Hôtel de Ville at the pont Marie, whose tunnel under the bridge is
-  # not drawn.
+  # pont de Sully, and meets the port de l'Hôtel de Ville's under the pont Marie, whose road tunnel under the bridge's
+  # head is not drawn: the region runs on under the first arch to the abutment, which is the wall there (left out, the
+  # street's sheet lay at the quai's level under the arch, and one saw it from below, white, through a hole beside it).
   water: La Seine
   region: [[652946.45, 6861616.01], [652977.16, 6861599.53], [652980.03, 6861599.76], [652990.87, 6861594.45],
            [653051.77, 6861560.33], [653054.67, 6861555.84], [653070.87, 6861546.92], [653076.92, 6861545.42],
@@ -320,7 +334,8 @@ Port des Célestins:
            [653133.52, 6861395.81], [653131.4, 6861391.28], [653131.23, 6861373.4], [653084.22, 6861373.4],
            [653084.4, 6861408.11], [653071.54, 6861412.18], [653075.53, 6861456.49], [653074.93, 6861465.97],
            [653070.85, 6861476.17], [653057.69, 6861498.78], [653049.27, 6861504.68], [653049.27, 6861494.43],
-           [652898.43, 6861579.7], [652861.74, 6861639.32], [652867.62, 6861649.65], [652890.38, 6861650.66],
+           [652898.43, 6861579.7], [652861.74, 6861639.32], [652867.62, 6861649.65], [652863.74, 6861655.44],
+           [652861.58, 6861660.0], [652862.07, 6861660.9], [652881.27, 6861649.9], [652890.38, 6861650.66],
            [652943.91, 6861620.42]]
   walks:
     # the whole right bank's lower quay, from the pont Marie under the pont de Sully to the port Henri IV and on to
@@ -727,16 +742,16 @@ Quai de Bourbon:
   # photographs looked at and not kept. The region stops at the pont Saint-Louis, which the quay does not pass (steps
   # go down to a ledge by its abutment, not drawn), and at the pont Marie's axis, where the quai d'Anjou's begins.
   water: La Seine
-  region: [[652616.88, 6861675.64], [652545.20, 6861705.72], [652537.56, 6861709.14], [652534.61, 6861706.55],
-          [652532.83, 6861700.78], [652533.79, 6861694.10], [652540.91, 6861639.40], [652521.08, 6861639.40],
-          [652515.19, 6861679.65], [652512.43, 6861693.88], [652510.97, 6861699.63], [652510.83, 6861700.90],
-          [652510.22, 6861710.38], [652510.21, 6861711.73], [652510.33, 6861713.11], [652510.60, 6861714.47],
-          [652511.00, 6861715.80], [652511.54, 6861717.07], [652512.21, 6861718.29], [652515.02, 6861722.06],
-          [652529.47, 6861733.59], [652530.69, 6861734.02], [652531.98, 6861734.34], [652533.29, 6861734.54],
-          [652534.61, 6861734.60], [652535.94, 6861734.54], [652537.21, 6861734.35], [652543.78, 6861733.03],
-          [652544.87, 6861732.76], [652546.99, 6861731.95], [652555.25, 6861727.92], [652617.90, 6861699.54],
-          [652804.94, 6861604.45], [652823.23, 6861573.30], [652803.32, 6861583.16], [652802.66, 6861581.78],
-          [652785.95, 6861589.77], [652786.73, 6861591.39]]
+  region: [[652545.20, 6861705.72], [652537.56, 6861709.14], [652534.61, 6861706.55], [652532.83, 6861700.78],
+          [652533.79, 6861694.10], [652540.91, 6861639.40], [652521.08, 6861639.40], [652515.19, 6861679.65],
+          [652512.43, 6861693.88], [652510.97, 6861699.63], [652510.83, 6861700.90], [652510.22, 6861710.38],
+          [652510.21, 6861711.73], [652510.33, 6861713.11], [652510.60, 6861714.47], [652511.00, 6861715.80],
+          [652511.54, 6861717.07], [652512.21, 6861718.29], [652515.02, 6861722.06], [652529.47, 6861733.59],
+          [652530.69, 6861734.02], [652531.98, 6861734.34], [652533.29, 6861734.54], [652534.61, 6861734.60],
+          [652535.94, 6861734.54], [652537.21, 6861734.35], [652543.78, 6861733.03], [652544.87, 6861732.76],
+          [652546.99, 6861731.95], [652555.25, 6861727.92], [652617.90, 6861699.54], [652804.94, 6861604.45],
+          [652824.43, 6861571.26], [652812.43, 6861578.27], [652812.60, 6861578.56], [652803.32, 6861583.16],
+          [652802.66, 6861581.78], [652785.95, 6861589.77], [652786.73, 6861591.39], [652616.88, 6861675.64]]
   walks:
     # the whole lower quay, from the foot of the stairway by the pont Saint-Louis round the point (west of its bench) and
     # under the pont Louis-Philippe to the pont Marie, laid on the path check's raster clear of the trees and the stairways
@@ -797,10 +812,11 @@ Quai de Bourbon:
     Quai de Bourbon, to the pont Marie:
       # The north quay from there to the pont Marie, under whose arch it runs on into the quai d'Anjou's: 5 m wide, rising
       # gently, 29.5 to 29.8. Stairway 55463173 comes down along the wall, and 1175878065 in a slot behind its line, which
-      # the piece takes in.
-      ring: [[652821.84, 6861575.66], [652802.62, 6861585.18], [652801.95, 6861583.78], [652787.95, 6861590.48],
-            [652788.65, 6861591.92], [652798.16, 6861587.39], [652683.46, 6861644.28], [652671.36, 6861670.68],
-            [652806.35, 6861602.05]]
+      # the piece takes in. Under the bridge it runs back to the island abutment's face (config/landmarks/pont_marie.yaml),
+      # as the quai d'Anjou's does: no strip of the street's sheet is left between the quay and the abutment.
+      ring: [[652802.62, 6861585.18], [652801.95, 6861583.78], [652787.95, 6861590.48], [652788.65, 6861591.92],
+            [652798.16, 6861587.39], [652683.46, 6861644.28], [652671.36, 6861670.68], [652806.35, 6861602.05],
+            [652824.43, 6861571.26], [652812.43, 6861578.27]]
       ramp: [[652682.80, 6861645.90], [652817.80, 6861581.90]]
       levels: [29.52, 29.83]
       paving: setts
@@ -816,13 +832,13 @@ Quai d'Anjou:
   # poplars on it. Read off the LiDAR returns (levels; the wall's foot and the coping placed on them, straightened) and
   # Commons photographs looked at and not kept. The region meets the quai de Bourbon's at the pont Marie's axis.
   water: La Seine
-  region: [[653035.61, 6861470.71], [653049.15, 6861449.15], [653049.79, 6861448.01], [653057.59, 6861432.21],
-          [653062.47, 6861423.89], [653063.10, 6861422.67], [653063.61, 6861421.35], [653063.99, 6861419.99],
-          [653064.21, 6861418.63], [653065.13, 6861410.40], [653046.96, 6861410.40], [653046.83, 6861411.93],
-          [653017.86, 6861460.68], [652984.35, 6861486.16], [652932.88, 6861517.38], [652825.32, 6861569.73],
-          [652810.45, 6861595.06], [652813.17, 6861600.42], [652925.58, 6861543.40], [652939.00, 6861536.49],
-          [652948.19, 6861531.17], [652961.09, 6861523.45], [652995.33, 6861502.73], [652996.48, 6861501.94],
-          [653026.12, 6861479.21], [653032.63, 6861474.05], [653033.73, 6861473.06], [653034.75, 6861471.92]]
+  region: [[653049.15, 6861449.15], [653049.79, 6861448.01], [653057.59, 6861432.21], [653062.47, 6861423.89],
+          [653063.10, 6861422.67], [653063.61, 6861421.35], [653063.99, 6861419.99], [653064.21, 6861418.63],
+          [653065.13, 6861410.40], [653046.96, 6861410.40], [653046.83, 6861411.93], [653017.86, 6861460.68],
+          [652984.35, 6861486.16], [652932.88, 6861517.38], [652825.32, 6861569.73], [652810.45, 6861595.06],
+          [652813.17, 6861600.42], [652925.58, 6861543.40], [652939.00, 6861536.49], [652948.19, 6861531.17],
+          [652961.09, 6861523.45], [652995.33, 6861502.73], [652996.48, 6861501.94], [653026.12, 6861479.21],
+          [653032.63, 6861474.05], [653033.73, 6861473.06], [653034.75, 6861471.92], [653035.61, 6861470.71]]
   walks:
     # from the quai de Bourbon under the pont Marie's arch and along the whole lower quay, on the water's side of its trees,
     # past the foot of stairway 595912260 where it narrows, round the bend to the top of the steps on the east face
@@ -862,8 +878,8 @@ Quai d'Anjou:
     Quai d'Anjou, from the pont Marie:
       # The north quay from the pont Marie's arch, where the quai de Bourbon's ends, to stairway 595912260: 5 to 6 m
       # wide at 29.85 (half the returns within 6 cm). Stairway 124052614 comes down along the wall by the bridge.
-      ring: [[652813.83, 6861598.40], [652915.41, 6861546.88], [652922.73, 6861523.99], [652823.95, 6861572.07],
-            [652811.35, 6861593.52]]
+      ring: [[652915.41, 6861546.88], [652922.73, 6861523.99], [652842.77, 6861562.95], [652832.57, 6861566.50],
+            [652824.43, 6861571.26], [652811.35, 6861593.52], [652813.83, 6861598.40]]
       level: 29.84
       paving: setts
       kerb: [[652921.18, 6861530.48], [652919.40, 6861531.40], [652821.80, 6861580.90], [652816.65, 6861583.51]]

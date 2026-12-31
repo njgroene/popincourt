@@ -2142,6 +2142,34 @@ def _local(g, step_min=1.5):
     return shapely.MultiLineString(lines) if lines else LineString()
 
 
+FOOTING = 2.5         # m under its lowest deck level: a bridge model's solid that reaches this far down stands on the ground below
+
+
+def _footings(lm, zground=None, z0=0.0) -> list:
+    """The plan of what a bridge's hand model stands on the ground below its deck with (Lambert-93): its abutments, piers
+    and wing walls, every box, and every stretch of a ribbon, whose foot reaches FOOTING under the lowest level of its deck
+    (its ground's level when it has no deck to walk). Not the whole plan of an arch: under its crown the quay runs on, and
+    the quay's face there is the only wall between it and the street's sheet."""
+    deck = min((z_ for pc in (lm.get("walk") or {}).get("pieces", []) for _, z_ in pc["profile"]), default=0.0)
+    out = []
+    for h in lm.get("hand", []):
+        if h["type"] == "box" and h["z"][0] <= deck - FOOTING:
+            out.append(Polygon(h["ring"]).buffer(0))
+        elif h["type"] == "ribbon":                       # only its stretches that are that low and stand on the ground
+            L, R = h["left"], h["right"]                  # (`zground`, the drawn ground's level): an arch stands on it at
+            for k in range(len(L) - 1):                   # its springings, and is open under the rest of its curve
+                foot = min(L[k][2], L[k + 1][2], R[k][2], R[k + 1][2]) + h["dz"][0]
+                if foot > deck - FOOTING:
+                    continue
+                q = Polygon([L[k][:2], L[k + 1][:2], R[k + 1][:2], R[k][:2]]).buffer(0)
+                if zground is not None and not q.is_empty:
+                    c = q.centroid
+                    if foot + lm["ground"] - z0 > float(zground(c.x, c.y)) + 0.5:
+                        continue
+                out.append(q)
+    return [g_ for g_ in out if not g_.is_empty]
+
+
 def _facet_cuts(a, b, x0, y0):
     """Where the segment a-b crosses the edges of the ground triangles (a grid anchored at x0, y0): fractions of its length."""
     ts = [0.0, 1.0]
@@ -2213,6 +2241,43 @@ def add_quay(m: Mesh, geom, box, level, zfun, water_all):
                           (-out[0], -out[1], 0), col, np.zeros((4, 2)), (0, 0), [0, 1, 2, 0, 2, 3])
 
 
+SHEET_JUMP = 0.5      # m: within one ground triangle, more than this between a segment's ends is a step from one sheet to another
+
+
+def _sheet_cuts(a, b, ts, zfun):
+    """The spans between `ts` (cuts of the segment a-b on the ground's triangles), each cut again where the drawn ground
+    steps from one sheet to another (a lower quay's to the street's, the track bed's to the street's). Inside one
+    triangle a sheet is flat, so a span whose two ends differ by more than SHEET_JUMP holds such a step: it is found
+    by halving. Drawn across it, a kerb rose from the quay to the street in a long pale ribbon, up the wall's face."""
+    out = []
+    for t0, t1 in zip(ts[:-1], ts[1:]):
+        za, zb = (float(zfun(*(a + (b - a) * t))) for t in (t0, t1))
+        if abs(za - zb) <= SHEET_JUMP or (t1 - t0) * float(np.hypot(*(b - a))) < 0.02:
+            out.append((t0, t1))
+            continue
+        lo, hi = t0, t1
+        for _ in range(30):                               # to a millimetre on any segment
+            mid = (lo + hi) / 2
+            if abs(float(zfun(*(a + (b - a) * mid))) - za) <= SHEET_JUMP:
+                lo = mid
+            else:
+                hi = mid
+        out += [(t0, lo), (hi, t1)] if lo - t0 > 1e-6 and t1 - hi > 1e-6 else [(t0, t1)]
+    return out
+
+
+def _on_side(zfun, a, b, t0, t1):
+    """The ground at the two ends of a span of a-b, each read a hair inside the span: a span that ends at a step between
+    two sheets keeps its own sheet's height at that end."""
+    eps = min(1e-4, (t1 - t0) / 4)
+    c, e = a + (b - a) * (t0 + eps), a + (b - a) * (t1 - eps)
+    d0, d1 = a + (b - a) * t0, a + (b - a) * t1
+    zc, ze = float(zfun(*c)), float(zfun(*e))
+    # the sheet is flat inside a triangle: carry each read back to the very end of the span
+    zm0, zm1 = float(zfun(*d0)), float(zfun(*d1))
+    return (zm0 if abs(zm0 - zc) <= SHEET_JUMP else zc), (zm1 if abs(zm1 - ze) <= SHEET_JUMP else ze)
+
+
 def add_kerbs(m: Mesh, roadway, box, zfun):
     """Vertical kerb faces along the roadway outline, facing the roadway."""
     part = roadway.intersection(box)
@@ -2228,9 +2293,9 @@ def add_kerbs(m: Mesh, roadway, box, zfun):
                     continue  # the cell border is a cut, not a kerb
                 nx, ny = -(b[1] - a[1]) / L, (b[0] - a[0]) / L  # left of travel = into the roadway
                 ts = _facet_cuts(a, b, x0, y0)                  # the kerb bends where the ground does
-                for t0, t1 in zip(ts[:-1], ts[1:]):
+                for t0, t1 in _sheet_cuts(a, b, ts, zfun):
                     c, e = a + (b - a) * t0, a + (b - a) * t1
-                    zc, ze = float(zfun(c[0], c[1])), float(zfun(e[0], e[1]))
+                    zc, ze = _on_side(zfun, a, b, t0, t1)
                     pos = [(e[0], e[1], ze), (c[0], c[1], zc), (c[0], c[1], zc + KERB), (e[0], e[1], ze + KERB)]
                     m.add(pos, (nx, ny, 0), (CLASS_KERB, 0, 0, 255), [(L * (1 - t1), 0), (L * (1 - t0), 0), (L * (1 - t0), KERB), (L * (1 - t1), KERB)], (L, KERB),
                           [0, 1, 2, 0, 2, 3])
@@ -2776,7 +2841,10 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         edge = shapely.normalize(_lines_each(quays.boundary, lambda ln: ln.difference(build_edge).difference(wet_b)))
         bank_faces = _where_each(edge, lambda x, y: fall(x, y) > FACE_FROM)
         if not regions_.is_empty:                         # a bridge's hand model is its own abutment there: no face before it
-            cut_ = modelled.buffer(1.2).intersection(regions_.buffer(2.0))
+            # (before its abutments, not under the whole of its deck: under a deck with no abutment of its own drawn across a
+            # quay's edge, the Voie Mazas over the Arsenal's passage, the face is the only wall between the quay and the
+            # street's sheet, and without it one saw from the passage through under the street into the paper)
+            cut_ = shapely.union_all([g_ for lm in spans for g_ in _footings(lm, zlow, z0)] or [Polygon()]).buffer(1.2).intersection(regions_.buffer(2.0))
             bank_faces = _lines_each(bank_faces, lambda ln: ln.difference(cut_))
         # merged, and the bits shorter than a stride left out, as the parapets are: the union of every face on the river
         # leaves or takes such a bit at a stairway's top by a hair of rounding, depending on faces a kilometre away
