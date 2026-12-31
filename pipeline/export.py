@@ -2142,6 +2142,34 @@ def _local(g, step_min=1.5):
     return shapely.MultiLineString(lines) if lines else LineString()
 
 
+FOOTING = 2.5         # m under its lowest deck level: a bridge model's solid that reaches this far down stands on the ground below
+
+
+def _footings(lm, zground=None, z0=0.0) -> list:
+    """The plan of what a bridge's hand model stands on the ground below its deck with (Lambert-93): its abutments, piers
+    and wing walls, every box, and every stretch of a ribbon, whose foot reaches FOOTING under the lowest level of its deck
+    (its ground's level when it has no deck to walk). Not the whole plan of an arch: under its crown the quay runs on, and
+    the quay's face there is the only wall between it and the street's sheet."""
+    deck = min((z_ for pc in (lm.get("walk") or {}).get("pieces", []) for _, z_ in pc["profile"]), default=0.0)
+    out = []
+    for h in lm.get("hand", []):
+        if h["type"] == "box" and h["z"][0] <= deck - FOOTING:
+            out.append(Polygon(h["ring"]).buffer(0))
+        elif h["type"] == "ribbon":                       # only its stretches that are that low and stand on the ground
+            L, R = h["left"], h["right"]                  # (`zground`, the drawn ground's level): an arch stands on it at
+            for k in range(len(L) - 1):                   # its springings, and is open under the rest of its curve
+                foot = min(L[k][2], L[k + 1][2], R[k][2], R[k + 1][2]) + h["dz"][0]
+                if foot > deck - FOOTING:
+                    continue
+                q = Polygon([L[k][:2], L[k + 1][:2], R[k + 1][:2], R[k][:2]]).buffer(0)
+                if zground is not None and not q.is_empty:
+                    c = q.centroid
+                    if foot + lm["ground"] - z0 > float(zground(c.x, c.y)) + 0.5:
+                        continue
+                out.append(q)
+    return [g_ for g_ in out if not g_.is_empty]
+
+
 def _facet_cuts(a, b, x0, y0):
     """Where the segment a-b crosses the edges of the ground triangles (a grid anchored at x0, y0): fractions of its length."""
     ts = [0.0, 1.0]
@@ -2813,7 +2841,10 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         edge = shapely.normalize(_lines_each(quays.boundary, lambda ln: ln.difference(build_edge).difference(wet_b)))
         bank_faces = _where_each(edge, lambda x, y: fall(x, y) > FACE_FROM)
         if not regions_.is_empty:                         # a bridge's hand model is its own abutment there: no face before it
-            cut_ = modelled.buffer(1.2).intersection(regions_.buffer(2.0))
+            # (before its abutments, not under the whole of its deck: under a deck with no abutment of its own drawn across a
+            # quay's edge, the Voie Mazas over the Arsenal's passage, the face is the only wall between the quay and the
+            # street's sheet, and without it one saw from the passage through under the street into the paper)
+            cut_ = shapely.union_all([g_ for lm in spans for g_ in _footings(lm, zlow, z0)] or [Polygon()]).buffer(1.2).intersection(regions_.buffer(2.0))
             bank_faces = _lines_each(bank_faces, lambda ln: ln.difference(cut_))
         # merged, and the bits shorter than a stride left out, as the parapets are: the union of every face on the river
         # leaves or takes such a bit at a stairway's top by a hair of rounding, depending on faces a kilometre away
