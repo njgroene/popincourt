@@ -67,6 +67,16 @@ it must bring to the person (the download plan, the decision gates, hand models,
    address and kind, and the run names it. How the fronts are drawn is said once at the top of the page; the
    notes are about the places, from sources named under each.
 
+   The [guides' front page](guide/index.html) and a guide per arrondissement come after both:
+   `uv run python -m pipeline.arrguide` writes `docs/guide/index.html` and `docs/guide/<N>/index.html` for each of
+   the map's `parts`, with an introduction, notable sites and a walk from `config/arrguide.yaml`, a map drawn from
+   the minimap's street lines, an index of everything written by hand there (the landmark files, shop fronts,
+   doors and houses, quays, quay stairways, garden gates, booksellers' quays, posed statues, the skate ground),
+   the street art OpenStreetMap maps, figures from the part's own steps and what is still open. It reads the other
+   two guides' JSON, so run it after them; `--page-only` writes the pages alone, `--retake [key ...]` takes its
+   own pictures again (`--dist`, `--port` as for the shop guide). An arrondissement added to `parts` gets its
+   page with no code change; one with no entry in `config/arrguide.yaml` is listed with its hand models as sites.
+
    `config/active_area` names the default for both the pipeline and the viewer: it is the map, `paris`
    (so far the 3rd, 10th and 11th), which is what a plain `npm run build` holds and `npm run deploy`
    publishes, and no other. The map is not built: it is put together from its parts, the arrondissements,

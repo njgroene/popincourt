@@ -22,6 +22,8 @@ try {
   if (existsSync(join(shops, 'index.html'))) cpSync(shops, join(tmp, 'shops'), { recursive: true });
   const quays = resolve(web, '../docs/quays');         // the report on how the quays were drawn, served at /quays/
   if (existsSync(join(quays, 'index.html'))) cpSync(quays, join(tmp, 'quays'), { recursive: true });
+  const guides = resolve(web, '../docs/guide');        // the guides' front page and one guide per arrondissement, at /guide/
+  if (existsSync(join(guides, 'index.html'))) cpSync(guides, join(tmp, 'guide'), { recursive: true });
   writeFileSync(join(tmp, '.nojekyll'), '');          // serve the files as they are
   git(tmp, 'init', '-q', '-b', 'gh-pages');
   git(tmp, 'add', '-A');
