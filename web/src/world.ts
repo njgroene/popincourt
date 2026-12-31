@@ -22,7 +22,14 @@ export const UNLOAD_RADIUS = 450;
 const DECK_TOL = 0.04;   // m past a deck's outline that is still the deck (decksAt)
 const MAX_CONCURRENT = 3;
 
-type State = { entry: CellEntry; status: 'idle' | 'loading' | 'ready'; asset?: pc.Asset; entity?: pc.Entity; instances?: pc.MeshInstance[] };
+type State = { entry: CellEntry; status: 'idle' | 'loading' | 'ready'; asset?: pc.Asset; entity?: pc.Entity; instances?: pc.MeshInstance[];
+  art?: pc.Asset; artEntity?: pc.Entity };
+
+/** How strongly the layer of what is painted on the walls shows (?graffiti=, 1 by default, 0: the layer is not loaded). */
+export function graffitiOpacity(): number {
+  const g = new URLSearchParams(location.search).get('graffiti');
+  return g === null || isNaN(parseFloat(g)) ? 1 : Math.max(0, Math.min(1.5, parseFloat(g)));
+}
 
 export class World {
   index!: Index;
@@ -32,6 +39,11 @@ export class World {
   private low: Int16Array | null = null;             // a river's lower quays: their level, at the corners of the squares they are drawn on
   private quays: { box: [number, number, number, number]; rings: [number, number][][] }[] = [];
   private loading = 0;
+  /** The layer of what is painted on the walls (graffiti_rule.py: art/<cell>.glb), by cell name: loaded and dropped
+   *  with its cell, drawn by the cells' material with its own opacity (uGraffiti on its mesh instances). */
+  private art: Record<string, { file: string; triangles: number }> = {};
+  private artOpacity = graffitiOpacity();
+  artTriangles = 0;
 
   constructor(private app: pc.AppBase, private base: string, private material: pc.Material, private ver = '') {}
 
@@ -45,6 +57,33 @@ export class World {
       d.box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
     }
     this.cells = this.index.cells.map((entry) => ({ entry, status: 'idle' as const }));
+    if (this.artOpacity > 0) {
+      try {
+        const r = await fetch(`${this.base}art/index.json${this.ver}`);
+        if (r.ok) this.art = (await r.json()).cells ?? {};
+      } catch { this.art = {}; }
+    }
+  }
+
+  /** A cell's layer, once the cell is in: it goes with the cell (unload), and is left alone if the cell went first. */
+  private loadArt(c: State) {
+    const a = this.art[c.entry.name];
+    if (!a) return;
+    const asset = new pc.Asset(`${c.entry.name}.art`, 'container', { url: `${this.base}art/${a.file}${this.ver}` });
+    c.art = asset;
+    asset.once('load', () => {
+      if (c.art !== asset || c.status !== 'ready') { this.app.assets.remove(asset); asset.unload(); return; }
+      const entity = (asset.resource as pc.ContainerResource).instantiateRenderEntity({ castShadows: false, receiveShadows: false });
+      for (const r of entity.findComponents('render') as pc.RenderComponent[]) {
+        for (const mi of r.meshInstances) { mi.material = this.material; mi.setParameter('uRow0', 0); mi.setParameter('uGraffiti', this.artOpacity); }
+      }
+      this.app.root.addChild(entity);
+      c.artEntity = entity;
+      this.artTriangles += a.triangles;
+    });
+    asset.once('error', (err: unknown) => console.error('layer failed to load', c.entry.name, err));
+    this.app.assets.add(asset);
+    this.app.assets.load(asset);
   }
 
   private static inRing(ring: [number, number][], x: number, y: number): boolean {
@@ -208,6 +247,7 @@ export class World {
       this.app.root.addChild(entity);
       c.asset = asset; c.entity = entity; c.status = 'ready';
       this.loadedTriangles += c.entry.triangles;
+      this.loadArt(c);
     });
     asset.once('error', (err: unknown) => {
       this.loading--;
@@ -223,5 +263,8 @@ export class World {
     if (c.asset) { this.app.assets.remove(c.asset); c.asset.unload(); }
     c.entity = undefined; c.asset = undefined; c.status = 'idle';
     this.loadedTriangles -= c.entry.triangles;
+    if (c.artEntity) { c.artEntity.destroy(); this.artTriangles -= this.art[c.entry.name]?.triangles ?? 0; }
+    if (c.art) { this.app.assets.remove(c.art); c.art.unload(); }
+    c.artEntity = undefined; c.art = undefined;
   }
 }

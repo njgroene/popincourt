@@ -127,11 +127,11 @@ def _made_from(step: str):
         # the steps' files, and the hand files the export reads itself. Its index then goes, and the export makes again
         # only the cells whose fingerprint changed (export.py, "what each cell is made from")
         made = [f for f in I.iterdir() if f.is_file() and f.name not in BOOKKEEPING and not f.name.startswith("plan")] if I.exists() else []
-        hand = [area.FILE] + [area.ROOT / "config" / f for f in ("bridges.yaml", "bookstalls.yaml", "doors.yaml", "houses.yaml", "shopfronts.yaml", "stairs.yaml", "skate.yaml", "graffiti.yaml")]
+        hand = [area.FILE] + [area.ROOT / "config" / f for f in ("bridges.yaml", "bookstalls.yaml", "doors.yaml", "houses.yaml", "shopfronts.yaml", "stairs.yaml", "skate.yaml", "shutters.yaml")]
         return made + hand + sorted((area.ROOT / "config" / "landmarks").glob("*.yaml")), [index]
     return {"pathcheck": ([collision], [walked]), "viewpoints": ([index, walked], [O / "viewpoints.json"]),
             "minimap": ([collision, walked], [O / "minimap.json"]), "transit": ([collision, walked], [O / "metro.json"]),
-            "markets": ([collision, index], [O / "markets.json"]), "doors": ([collision, area.ROOT / "config" / "doors.yaml", area.ROOT / "config" / "houses.yaml"], [O / "doors.json"]), "shopfronts": ([I / "shops_placed.json", area.ROOT / "config" / "shopfronts.yaml"], [O / "shopfronts_stats.json"]), "graffiti_rule": ([O / "graffiti_placed.json"], [O / "graffiti_stats.json"]), "shade": ([index], [O / "shade.png", O / "shade.json"])}.get(step, ([], []))
+            "markets": ([collision, index], [O / "markets.json"]), "doors": ([collision, area.ROOT / "config" / "doors.yaml", area.ROOT / "config" / "houses.yaml"], [O / "doors.json"]), "shopfronts": ([I / "shops_placed.json", area.ROOT / "config" / "shopfronts.yaml"], [O / "shopfronts_stats.json"]), "graffiti_rule": ([O / "art_walls.json", O / "art_edges.npy", I / "graffiti.json", I / "artworks.json", area.ROOT / "config" / "graffiti.yaml", area.ROOT / "config" / "artworks.yaml", area.ROOT / "pipeline" / "graffiti_rule.py", area.ROOT / "pipeline" / "wallspans.py"], [O / "art" / "_made_from.json"]), "shade": ([index], [O / "shade.png", O / "shade.json"])}.get(step, ([], []))
 
 
 def refresh(step: str) -> None:

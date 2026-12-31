@@ -86,6 +86,8 @@ class Part:
             raise SystemExit(f"{area.FILE}: the part {name} was not built on the city's origin ({area.FRAME.name}): build it again")
         self.outline, self.ground = shapely.from_wkt(self.top["outline"]), shapely.from_wkt(self.top["built_on"])
         self.sides = {f.stem: f for f in (self.out / "sides").glob("cell_*.json")}
+        ai = self.out / "art" / "index.json"
+        self.art = json.loads(ai.read_text()).get("cells", {}) if ai.exists() else {}
         g = self.top["ground"]
         self.field = np.frombuffer((self.out / "cells" / g["file"]).read_bytes(), "<i2").reshape(g["ny"], g["nx"])
         self.gx0, self.gy0, self.res = g["x0"], g["y0"], g["res"]
@@ -324,6 +326,22 @@ def run() -> dict:
     for f in (OUT / "cells").glob("*.glb"):
         if f.name not in kept:
             f.unlink()
+    # the layer of what is painted on the walls (graffiti_rule.py), each cell's from the part that owns the cell, as
+    # the cells are: linked, so that only a file that changed is copied
+    art_index, art_new = {}, 0
+    for (ix, iy), k in sorted(own.items()):
+        p, name = parts[k], gather_name(ix, iy)
+        ai = p.art.get(name)
+        if ai:
+            art_new += _link(p.out / "art" / ai["file"], OUT / "art" / ai["file"])
+            art_index[name] = {**ai, "from": p.name}
+    for f in (OUT / "art").glob("*.glb") if (OUT / "art").exists() else []:
+        if f.stem not in art_index:
+            f.unlink()
+    if art_index or (OUT / "art").exists():
+        (OUT / "art").mkdir(parents=True, exist_ok=True)
+        (OUT / "art" / "index.json").write_text(json.dumps({"about": "the layer of what is painted on the walls, each cell's from the part that owns it",
+                                                            "cells": art_index}, indent=1, sort_keys=True))
 
     field, ground, seams, lower = _heights(parts, own, ox, oy)
     (OUT / "cells" / "ground.bin").write_bytes(field.astype("<i2").tobytes())
@@ -397,7 +415,7 @@ def run() -> dict:
                      f"(most in {h['cell']}, of {h['part']})", n=len(holes), where=(h["at"][0] + ox, h["at"][1] + oy), step="compose")
     record = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "seconds": round(time.time() - t0, 1), "parts": {p.name: {"cells_made": len(p.sides), "cells_taken": built[p.name]} for p in parts},
               "cells": len(index["cells"]), "new_or_changed": fresh, "triangles": sum(c["triangles"] for c in index["cells"]), "bytes": sum(c["bytes"] for c in index["cells"]),
-              "exported_again": again, "markets": markets, "seams": {"edges": len(seams), "over_5cm": len(wide), "max_m": max((s["max_m"] for s in seams), default=0.0),
+              "exported_again": again, "markets": markets, "art": {"cells": len(art_index), "copied": art_new, "triangles": sum(c["triangles"] for c in art_index.values())}, "seams": {"edges": len(seams), "over_5cm": len(wide), "max_m": max((s["max_m"] for s in seams), default=0.0),
                                             "mean_m": round(float(np.mean([s["mean_m"] for s in seams])), 3) if seams else 0.0, "widest": wide[:20]},
               "holes": holes, "digests": digests, "side_digests": side_digests}
     RECORD.write_text(json.dumps(record, indent=1))

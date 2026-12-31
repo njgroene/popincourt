@@ -1,4 +1,11 @@
-# Graffiti drawn by rule (pipeline/graffiti_rule.py; the export places it, docs/PIPELINE.md "Graffiti").
+# Graffiti drawn by rule (pipeline/graffiti_rule.py, the `graffiti_rule` step; docs/PIPELINE.md "Graffiti").
+#
+# What is painted on the walls is a layer of its own, not part of the cells: the export only lists the walls
+# (out/art_walls.json, out/art_edges.npy), and the `graffiti_rule` step places and draws every work into
+# out/art/<cell>.glb, which the viewer loads with the cell. A change to this file (or to config/artworks.yaml, or to
+# the drawing code) runs that step alone, in seconds, and makes no cell again:
+#   AREA=<name> uv run python -m pipeline.graffiti_rule      (or pipeline.run, which runs it after the export)
+# then build the viewer; `compose` copies the layer files that changed into the map.
 #
 # Every work is invented: letters made of strokes no alphabet has, so that no real tag, word or brand is
 # written; stencils of our own motifs; paste-ups that are blank paper and plain prints. Each is seeded by its
@@ -6,12 +13,20 @@
 # off a photograph.
 #
 # The kinds:
-#   tag       one colour, a single stroke 30 to 90 cm wide, a few dozen triangles
-#   throwup   two or three bubble letters, 1 to 2 m, an outline and a fill, sometimes a second outline
-#   piece     2 to 5 m, three or four colours, outline, shadow and highlights, sometimes over a rolled ground
-#   stencil   one colour, cut clean with small bridges, 20 to 70 cm (bird, cat, rat, hand, bicycle, heart,
-#             crown, umbrella, balloon, a face that is nobody's, marching figures, fish, star, key)
-#   pasteup   paper sheets and stickers
+#   tag       a writer's name in one of six hands (fast, tall, round, angular, chunky, hollow), one colour, 30 to
+#             90 cm, sometimes drips and a mark beside it (an arrow, a star, a halo, quotes, an underline, a crown)
+#   throwup   two or three bubble letters, 1 to 2 m: classic, hollow (outline only), chrome or one colour, with a
+#             cloud, a shadow, drips and a shine
+#   piece     2 to 5 m, in blocks, wild, bubble or 3d letters, over a ground (a cloud, bubbles, bars, stars),
+#             sometimes with a character beside it
+#   roller    big flat letters rolled high on a gable, a quay or a railway wall
+#   character a figure of our own (a blob, a ghost, a bean, a robot, a cat), nobody's likeness
+#   stencil   one or two layers, cut clean with small bridges, 20 to 70 cm, 34 motifs of our own and a line of
+#             script; a street repeats its motif, sometimes three in a row
+#   pasteup   paper sheets, a row of prints, torn ones, cut-out figures, stickers at the door's jambs
+#   buff      a patch of paint rolled over a cleaned work, a shade off the wall (where the City's reports are many),
+#             sometimes tagged over again
+# A newer tag sometimes stands over a buff patch, a throw-up or a piece.
 #
 # The walls:
 #   front     the bare ground floor of a street front with no shop: the band under the windows' sills, the
@@ -25,13 +40,49 @@
 
 volume: 1.0          # turns everything up or down at once (0 draws nothing but the spots)
 
+# How strongly a work shows on its wall, 1 full paint down to 0, not drawn. Thinned, the paint leans towards the pale
+# stone of a wall and lets the paper's blotches and grain through, as watered paint would; the ink line round it thins
+# with it. `all` for every kind, a kind's own over it; `aged` thins half the works, by their seed, by up to that much
+# more (older paint washed out). A spot's `opacity` stands for all its works. In the viewer ?graffiti=0.6 scales
+# every value live (0 hides them all), to try one on a phone without an export.
+# A change here runs the `graffiti_rule` step alone: every layer file carrying the kind is written again (the
+# opacity is in its colours), no cell is made again; then build the viewer.
+# Chosen on the sheets of 1, 0.85, 0.7, 0.55 and 0.4 at four walls, by day, at dusk and at night: marker and spray
+# soak into stone, so a tag, a stencil and a buff patch at 0.85 read as paint in the wall and not a sticker on it,
+# and are still sharp at 6 m; a throw-up and a roller at 0.9; a piece and a character, painted thick in many coats,
+# at 0.95; paper is opaque, 1. Below 0.7 the night's wash eats a tag; `aged` 0.2 thins half the works, down to
+# four fifths of their kind's value, so that old and new stand side by side. A spot that is a painted wall (the M.U.R.) says 1.
+opacity:
+  all: 1.0
+  tag: 0.85
+  stencil: 0.85
+  buff: 0.85
+  throwup: 0.9
+  roller: 0.9
+  piece: 0.95
+  character: 0.95
+  pasteup: 1.0
+  aged: 0.2
+
 # How many works of each kind stand on 100 m of free wall where the likelihood is 1 (the busiest places).
 rates:
-  front:   {tag: 4.0, stencil: 1.2, pasteup: 0.8, throwup: 0.6}
-  gable:   {throwup: 3.0, piece: 2.0, tag: 2.0}
-  quay:    {tag: 4.0, throwup: 2.0, piece: 1.2, stencil: 1.0}
-  railway: {tag: 5.0, throwup: 3.0, piece: 2.0}
-  canal:   {tag: 4.0, throwup: 2.0, piece: 1.5}
+  front:   {tag: 4.0, stencil: 1.2, pasteup: 0.8, throwup: 0.6, buff: 2.0}
+  gable:   {throwup: 3.0, piece: 2.0, tag: 2.0, roller: 1.0, character: 0.3}
+  quay:    {tag: 4.0, throwup: 2.0, piece: 1.2, stencil: 1.0, roller: 0.8, character: 0.3, buff: 0.8}
+  railway: {tag: 5.0, throwup: 3.0, piece: 2.0, roller: 1.5}
+  canal:   {tag: 4.0, throwup: 2.0, piece: 1.5, roller: 0.8, character: 0.4}
+
+# The writers of each area, invented (nobody's real name or tag): `count` of them, each with a name (letters of no
+# alphabet, the same on every wall), a hand (fast, tall, round, angular, chunky, hollow), an ink, a marker's width,
+# a size, a mark beside the name (an arrow, a star, a halo, quote marks, an underline, a crown, a number), a throw-up
+# of their own, and a route the length of the area. A tag, a throw-up or a roller within `near_m` of a writer's
+# route is theirs seven times in ten; elsewhere it is one of three writers at home in its `block_m` square. A tag
+# has a crew mate's beside it `crew` of the time.
+writers:
+  count: 40
+  near_m: 40
+  block_m: 150
+  crew: 0.25
 
 # The City's reports of graffiti cleaned off (interim/graffiti.json, the `graffiti` step, "Dans ma rue").
 # They are reports of what was cleaned, not a census of what is on the walls: a relative likelihood. For a
@@ -80,14 +131,20 @@ zones:
 # Known walls, covered edge to edge with layered pieces, throw-ups, stencils, paste-ups and tags, in their
 # styles and copying none of their works. `at` is the place, [lon, lat]; the nearest wall of a building within
 # 25 m takes it (`faces`, degrees clockwise from north, turns the search to walls that look that way);
-# `length_m` and `height_m` its size, `foot_m` how far up it starts, `fill` how full it is (0 to 1).
+# `length_m` its length, `height_m` how high its top stands over the pavement, `foot_m` how far up it starts, `fill` how full it is (0 to 1). The works keep
+# to the wall: off the rule's street door and off its windows, each moved along a little or left out; `cover: all`
+# lets them over the windows (a wall painted over, its openings with it), and `ground:` a wash rolls the whole spot
+# first, cut round what stays clear, as a wall painted over and over. `opacity` stands for all of a spot's works.
 spots:
   - name: Le M.U.R. Oberkampf
     at: [2.3773308, 48.8656609]
     length_m: 8.0
-    height_m: 3.0
-    foot_m: 0.5
+    height_m: 6.9           # its top: a 3 by 8 m panel over the ground floor, whose shop keeps clean
+    foot_m: 3.9
     fill: 1.0
+    cover: all              # a billboard frame on a blind wall: nothing of the rule's front shows through
+    ground: navy
+    opacity: 1.0            # a fresh painted panel, its ground solid
     # Seen: the association's billboard frame at rue Oberkampf and rue Saint-Maur (107 rue Oberkampf), a 3 by
     # 8 m panel repainted by a guest artist every fortnight since 2003 (Wikipedia "Le M.U.R.", Paris je t'aime);
     # drawn as a full layered wall, not as any one of its paintings.
@@ -97,6 +154,8 @@ spots:
     height_m: 3.5
     foot_m: 0.3
     fill: 0.9
+    cover: all              # its canal walls are painted over windows and all
+    ground: slate
     # Seen: the former building materials depot at 200 quai de Valmy, its walls on the canal side painted over
     # and over (Paris je t'aime, Visit Paris Region, street art guides); drawn as pieces and throw-ups layered.
   - name: Rue de Venise
