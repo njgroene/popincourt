@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How local can a map edit be? · Popincourt</title>
+<meta name="description" content="A pilot between Oberkampf and Bastille measured what had to be rebuilt after a change to a Paris street, building or drawing rule.">
+<style>
+:root { color-scheme:light dark; --paper:#f8f5ed; --ink:#242f40; --quiet:#505d69; --rule:#c8c3b6; --accent:#93432e; --field:#fffcf6 }
+@media (prefers-color-scheme:dark) {
+  :root { --paper:#192129; --ink:#f7f0dd; --quiet:#bec8cc; --rule:#505960; --accent:#f6ad86; --field:#222d37 }
+}
+* { box-sizing:border-box }
+body { margin:auto; padding:2.4rem clamp(1rem,4vw,4rem) 4rem; max-width:1100px; background:var(--paper); color:var(--ink); font:1.08rem/1.6 Georgia,serif }
+header { border-top:3px double var(--ink); padding-top:1rem }
+.byline, nav, figcaption, aside, footer { font:.88rem/1.5 system-ui,sans-serif; color:var(--quiet) }
+.byline, nav { display:flex; flex-wrap:wrap; gap:.3rem 1.4rem; align-items:baseline }
+.byline { justify-content:space-between }
+small, h3 { color:var(--accent); font:650 .75rem/1.5 system-ui,sans-serif; letter-spacing:.09em; text-transform:uppercase }
+h1,h2 { margin:.3em 0; font-weight:normal; line-height:1.08; text-wrap:balance }
+h1 { font-size:clamp(2.4rem,6vw,4.6rem); letter-spacing:-.04em; max-width:16ch }
+h2 { margin-top:2.6rem; font-size:1.62rem }
+h3 { margin:1.8rem 0 .45rem }
+p, nav, aside, figcaption, footer, ul { max-width:66ch }
+p { margin:.75em 0; text-wrap:pretty }
+header p { font-size:1.22rem; line-height:1.45 }
+a { color:var(--accent); text-underline-offset:.2em }
+:focus-visible { outline:3px solid var(--accent); outline-offset:3px }
+nav { margin:1.6rem 0 0; padding:.9rem 0; border-block:1px solid var(--rule) }
+code { font:.92em ui-monospace,Menlo,monospace; overflow-wrap:anywhere }
+figure { margin:1.5rem 0 }
+figcaption { margin-top:.55rem }
+aside { margin:1.5rem 0; padding:.9rem 1.1rem; border-left:3px solid var(--accent); background:var(--field); color:var(--ink) }
+ul { padding-left:1.2em }
+li { margin:.5em 0 }
+table, dl { font:.91rem/1.48 system-ui,sans-serif; font-variant-numeric:tabular-nums }
+table { width:100%; border-collapse:collapse; text-align:right }
+th, td { padding:.64rem .8rem; vertical-align:baseline; border-bottom:1px solid var(--rule) }
+th { font-weight:600 }
+thead { color:var(--quiet); font-size:.84rem; background:var(--paper); border-block:1px solid var(--ink) }
+th:first-child { text-align:left; padding-left:0 }
+.exam td:nth-last-child(-n+2), .exam th:nth-last-child(-n+2) { background:var(--field) }
+.exam tr > :nth-child(4), .exam tr > :nth-child(5) { color:var(--accent); font-weight:600 }
+.exam span { display:block; font-size:.84rem; font-weight:400; color:var(--quiet) }
+.exam b, dt { color:var(--accent); font-weight:650 }
+.exam b { display:inline-block; min-width:2.5em }
+.exam .missing { color:var(--quiet); font-style:italic }
+.compare { max-width:46rem }
+.compare td:last-child, .compare th:last-child { padding-right:0 }
+dl { max-width:52rem; margin:0 }
+dl div { display:grid; grid-template-columns:3.3rem 1fr; border-top:1px solid var(--rule); padding:.75rem 0 }
+dd { margin:0 }
+footer { margin-top:3.5rem; padding-top:1rem; border-top:1px solid var(--rule) }
+@media(max-width:850px) {
+  body { padding-top:1.3rem; font-size:1rem }
+  th, td { padding:.6rem .45rem }
+}
+@media(max-width:690px) {
+  .exam, .exam thead, .exam tbody { display:block }
+  .exam tr { display:grid; grid-template-columns:32% 16% 36% 16% }
+  .exam thead { position:sticky; top:0 }
+  .exam th:first-child { grid-column:1/-1; border:0 }
+  .exam thead th:first-child { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  .exam tbody th { padding:.7rem 0 .25rem }
+  .exam .missing { grid-column:span 2 }
+  .exam td, .exam thead th { padding:.4rem .3rem; text-align:center }
+  .exam thead th { border:0 }
+  .exam tr > :nth-child(4) { padding-inline:.1rem }
+  .exam span, thead { font-size:.79rem }
+  .compare { font-size:.86rem }
+  .compare th, .compare td { padding-inline:.24rem }
+  dl div { grid-template-columns:2.6rem 1fr }
+}
+</style>
+</head>
+<body>
+<header id="top">
+  <div class="byline"><small>Popincourt &nbsp; / &nbsp; A report</small><span>Oberkampf to Bastille · Paris 11<sup>e</sup></span></div>
+  <h1>How local can a map edit be?</h1>
+  <p>The pilot kept a street edit local. Changing dormers on rue Oberkampf remade just 4 cells, the squares of the map that the browser loads. Today’s build remade all 242 cells of the 11th arrondissement for the same edit.</p>
+  <p>The pilot covered 47 of those cells. There are still exceptions. Every build spends about <strong>12 to 13&nbsp;seconds</strong> preparing the whole area, even when nothing changes. The pilot left Paris map assembly, picture review and most checks as area-wide jobs.</p>
+</header>
+<nav aria-label="In this report">
+  <a href="#method">How it works</a><a href="#exam">The edits</a><a href="#checks">Checks</a>
+  <a href="#remodels">Remodels</a><a href="#core">Build tools</a><a href="#exceptions">Exceptions</a>
+  <a href="#limits">Gaps in the test</a><a href="#choice">The choice</a>
+</nav>
+<main>
+<h2 id="method">What makes a cell change?</h2>
+<p>A building can change without disturbing the trees beside it. The pilot assembles each cell from <strong>parts</strong>, such as a single building or the cell’s trees. A <strong>rule</strong> is the code that makes a part. For each input, the build saves what the rule asked for and a fingerprint of the answer. This is a <strong>recorded read</strong>.</p>
+<p>For a given rule version, the build remakes a part only if a recorded read has changed. If the result is identical, the change goes no further. The <strong>store</strong> keeps past results and their recorded reads. An undo can reuse them all. A <strong>variant</strong> is a named selection of results in the store, so switching back to a previous design rebuilds nothing.</p>
+
+<h2 id="exam">What each edit remade</h2>
+<p>Today’s build remade every cell for a change of title. Each came out identical. In the pilot no part read the title. Updating the title and flyover alone took 0.68&nbsp;s.</p>
+<p><strong>Today</strong> covers the whole arrondissement up to the point when the export writes the cells. Times in brackets include the rest of the arrondissement run, the Paris map and the viewer build. <strong>The pilot</strong> covers the test region and includes gathering the viewer’s files. Neither timing includes the checks. The counts show cells remade, even if they came out identical.</p>
+<figure>
+<table class="exam" aria-label="Time in seconds and cells remade for each edit">
+<thead>
+<tr><th scope="col">Edit</th><th scope="col">Today · s<span>(chain · s)</span></th><th scope="col">Cells</th><th scope="col">Pilot · s</th><th scope="col">Cells</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row"><b>1</b>Change a door</th><td>46.0 <span>(175.4)</span></td><td>1</td><td>15.7 <span>excluding <code>doors</code></span></td><td>0</td></tr>
+<tr><th scope="row"><b>2</b>Raise a building by 6 m</th><td>47.6 <span>(98.7)</span></td><td>1</td><td>25.7</td><td>1</td></tr>
+<tr><th scope="row"><b>3</b>Change tree crowns</th><td>112.8 <span>(583.4)</span></td><td>242</td><td>55.6</td><td>46</td></tr>
+<tr><th scope="row"><b>4a</b>Change dormers on rue Oberkampf</th><td>94.5 <span>(279.1)</span></td><td>242</td><td>43.6</td><td>4</td></tr>
+<tr><th scope="row"><b>4b</b>Apply the dormer change everywhere</th><td>91.8 <span>(550.6)</span></td><td>242</td><td>63.2</td><td>45</td></tr>
+<tr><th scope="row"><b>5a</b>Edit a code comment</th><td>97.7 <span>(144.1)</span></td><td>242</td><td>59.5</td><td>0</td></tr>
+<tr><th scope="row"><b>5b</b>Change métro posts</th><td>97.8 <span>(561.8)</span></td><td>242</td><td>46.7</td><td>12</td></tr>
+<tr><th scope="row"><b>6</b>Change the title</th><td>72.9 <span>(119.8)</span></td><td>242</td><td>0.68 <span>17.4 for a build</span></td><td>0</td></tr>
+<tr><th scope="row"><b>7</b>Edit a 12 m × 12 m patch of ground</th><td>53.6 <span>(234.1)</span></td><td>4</td><td>37.6</td><td>4</td></tr>
+<tr><th scope="row"><b>8</b>Change only the tree rule’s version</th><td colspan="2" class="missing">Not run</td><td>21.3 <span>region</span></td><td>0</td></tr>
+<tr><th scope="row"><b>9</b>Build twice with empty stores</th><td colspan="2" class="missing">Not run</td><td>65.0 &amp; 68.6</td><td>47 <span>each</span></td></tr>
+<tr><th scope="row"><b>10a</b>Remodel the Cirque d’Hiver</th><td>51.4 <span>(93.8)</span></td><td>1</td><td>10.2 + 16.3 <span><code>landmarks</code> first</span></td><td>1</td></tr>
+<tr><th scope="row"><b>10b</b>Switch variants</th><td colspan="2" class="missing">No separate run<span>Full run as in 10a</span></td><td>0.64 to 0.78</td><td>0</td></tr>
+<tr><th scope="row"><b>10c</b>Substitute an outside model</th><td colspan="2" class="missing">No interface</td><td>19.1 <span>first use</span></td><td>1</td></tr>
+</tbody>
+</table>
+<figcaption>The two tests and other jobs ran on the same machine at the same time, and repeated stages agreed within about 10%.</figcaption>
+</figure>
+<p>The table gives the original times for code edits. The pilot then fixed the cache that saves the results of ground classification (<a href="#E3">E3</a>). Repeat runs took 16.5&nbsp;s for trees, 15.4&nbsp;s and 22.4&nbsp;s for dormers and 16.2&nbsp;s for métro posts. These runs reused stored cell files. The comment took 43.9&nbsp;s because the new cache had to fill once.</p>
+<p>In test 8, finding which parts needed checking took 14.3&nbsp;s. The viewer kept showing the old cells. Building one cell took 14.2&nbsp;s, then the regional build checked the remaining 46. Every tree part came out identical.</p>
+<aside><strong>Did the files match?</strong> All 47 cell models matched today’s export byte for byte. All 47 accompanying data files, called side files, matched after omitting zero counts. The two empty-store builds matched each other byte for byte, and every undo restored every file tested.</aside>
+
+<h2 id="checks">Checks took 92% of an unchanged run</h2>
+<p>With nothing edited, today’s build reached export in 25.8&nbsp;s. The full run took 730.3&nbsp;s, including <strong>673.0&nbsp;s of checks</strong>. The general viewer check alone took 156.3&nbsp;s, street life took 153.2&nbsp;s and parks took 126.4&nbsp;s.</p>
+<p>The pilot planned checks from the fields that changed in side files. The ground edit moved seats in one cell, calling for a street life check there and pictures of three other cells. A height change altered only the model, so the planner missed the need for a picture.</p>
+<p>Only the parks check ran with a narrower scope. Walking the gates of Jardin May Picqueray took <strong>48.3&nbsp;s</strong> against 126.4&nbsp;s for all parks. Both passed 12 of 12 checks. Starting the browser, loading the area and counting every park at night still took time. The pilot did not measure a complete run with local checks.</p>
+
+<h2 id="remodels">One building, two designs</h2>
+<p>Raising the Cirque d’Hiver’s lantern and cone by 4 to 6&nbsp;m remade one building part and one cell’s model and side file. The footprint stayed the same, so the neighbours’ party walls, the doors and the collision boundaries stayed in place. The existing <code>landmarks</code> step took 10.2&nbsp;s before the pilot’s 16.3&nbsp;s build. Shadows still came from the old model.</p>
+<p>The original stayed on view while the pilot prepared the <code>remodel</code> variant in 16.7&nbsp;s, reusing the work from test 10a. Four switches in both directions took <strong>0.64 to 0.78&nbsp;s</strong> each. Each switch rewrote the two files for one cell and kept the other 92 files.</p>
+<h3>A model from another maker</h3>
+<p>A simple glTF drum and cone stood in for the Cirque in the existing viewer. The pilot notes give 19.1&nbsp;s for first use. The saved run records 15.47&nbsp;s for the replacement and 15.49&nbsp;s for undo. The importer and the building record shared the work of fitting the mesh into the map.</p>
+<ul>
+<li>The mesh used metres, with Y pointing up and the origin at its foot. The building record supplied the centre of the footprint and the ground height.</li>
+<li>The importer classified walls and roofs by slope. Each vertex needed <code>TEXCOORD_1</code> and <code>COLOR_0</code>, with the class in red, the building’s identifying bytes in green and blue, and the material code in alpha.</li>
+<li>The building record retained its footprint and collision boundaries. The mesh added no entries to the viewer’s lists. Doors, shops, lit outlines and graffiti remained tied to the building record.</li>
+</ul>
+<h3>If the footprint moves</h3>
+<p>Neither remodel tested this. A different footprint would affect ground classification across the area, the limits on neighbouring buildings within 14&nbsp;m, graffiti within 60&nbsp;m, shop and door placement, collision boundaries, shade and nearby review pictures. Near the arrondissement boundary it would also affect how the Paris map is assembled.</p>
+
+<h2 id="core">Why write the build core?</h2>
+<p>Of the tools tested, only the pilot recorded what a rule read as it ran and could report what needed rebuilding without starting a build. The comparison covered just the tree rule and the cells that used it, across the same 47 cells.</p>
+<table class="compare" aria-label="Tree rule comparison, in seconds">
+<thead><tr><th scope="col">Build core</th><th scope="col">Empty store</th><th scope="col">No edit</th><th scope="col">One height changed</th></tr></thead>
+<tbody>
+<tr><th scope="row">Pilot</th><td>0.85&nbsp;s</td><td>0.26&nbsp;s</td><td>0.59&nbsp;s</td></tr>
+<tr><th scope="row">redun</th><td>2.18&nbsp;s</td><td>0.89&nbsp;s</td><td>1.44&nbsp;s</td></tr>
+<tr><th scope="row">dagster</th><td>13.7&nbsp;s</td><td>5.35&nbsp;s</td><td>8.25&nbsp;s</td></tr>
+</tbody>
+</table>
+<p>With redun, each file or table read has to be passed in as an argument. Like the pilot, redun reused all parts on undo. Dagster needs dependencies declared in advance and remade two parts on undo. The project would have to maintain its own core of about 300 lines. It has no graphical interface, scheduler or facility to share work across machines.</p>
+
+<h2 id="exceptions">Which exceptions remain?</h2>
+<p>The largest fixed cost in the pilot comes before the first part runs. Other exceptions depend on how much data a rule reads, how the existing pipeline identifies objects and which steps still process the whole map.</p>
+<h3>Preparation, assembly and checks</h3>
+<dl>
+<div id="E1"><dt>E1</dt><dd><strong>Preparation takes about 12 to 13&nbsp;s.</strong> The existing export combines streets, calculates buffers, groups roofs and places doors across the area. Each operation could reuse results based on its recorded reads, or read from layers indexed by cell.</dd></div>
+<div id="E2"><dt>E2</dt><dd><strong>A ground edit remakes the whole height grid.</strong> The pilot kept <code>terrain.ground</code> as one calculation, which took 10.9&nbsp;s. It could work by terrain tile or by cell with a margin around it.</dd></div>
+<div id="E6"><dt>E6</dt><dd><strong>Viewer files take 0.3 to 0.4&nbsp;s to gather.</strong> <code>gather.write</code> reads all side files together. It could update each field separately.</dd></div>
+<div id="E7"><dt>E7</dt><dd><strong>Paris still assembles as a whole.</strong> The pilot stopped at the arrondissement. The ground edit made <code>compose</code> export neighbouring border cells again, taking 91.6&nbsp;s. The map would need its own parts and records of which results it serves.</dd></div>
+<div id="E8"><dt>E8</dt><dd><strong>Review pictures share a dependency on <code>look.ts</code>.</strong> The review also checks cells near each camera. After the tree edit it took 165.2&nbsp;s for the arrondissement and 255.8&nbsp;s for Paris. Each picture could be a part that records the cells in view.</dd></div>
+<div id="E9"><dt>E9</dt><dd><strong>Checks walk samples across the whole build.</strong> Most scripts assume the entire area and fixed browser ports. They would need to accept the places selected from changed fields, handle model-only changes and take ports from the environment.</dd></div>
+<div id="E10"><dt>E10</dt><dd><strong>Shade, markets and doors still cover the area.</strong> The pilot left these steps outside the export. Shade reads <code>landmarks.json</code>, so an imported mesh casts the old shadow. These steps would need parts that read the relevant inputs, including the replacement geometry for shade.</dd></div>
+<div id="E14"><dt>E14</dt><dd><strong>Bank and graffiti data still cross cell boundaries.</strong> <code>side_of</code> fingerprints all of <code>bank_low</code>. The graffiti rules read the entire report file and configuration. Each needs a way to request just its cell’s data.</dd></div>
+</dl>
+<h3>Behaviour inherited from today’s pipeline</h3>
+<dl>
+<div id="E3"><dt>E3</dt><dd><strong>Unrelated code edits cost 30&nbsp;s in ground classification.</strong> Today’s cache uses all of <code>export.py</code> to identify its single result, so even undo repeats the work. The pilot kept a result for each combination of the four functions and five constants actually used.</dd></div>
+<div id="E11"><dt>E11</dt><dd><strong>List order determines identity.</strong> Parks, métro entrances, gates and pitches use their positions in lists. Stable OpenStreetMap identifiers or fingerprints of geometry would survive reordering.</dd></div>
+<div id="E12"><dt>E12</dt><dd><strong>Preparation writes a graffiti file.</strong> Existing code writes <code>PLACED</code> while preparing the area. The pilot redirected that output to a temporary file.</dd></div>
+<div id="E13"><dt>E13</dt><dd><strong>Zero counts vary with work order.</strong> Which zeros appear in a side file’s <code>hand</code> counts depends on the cells a worker previously made. The pilot omitted zeros for comparison. Consistent output would require a common convention for zeros.</dd></div>
+<div id="E16"><dt>E16</dt><dd><strong>One invalid door stops the run.</strong> Validation covers the entire file. Checking entries individually would allow the build to omit and report a bad entry.</dd></div>
+<div id="E18"><dt>E18</dt><dd><strong>Saint-Ambroise has no editable model file.</strong> Its design lives in <code>church.py</code>. A remodel there would require a code change. The pilot used the Cirque d’Hiver’s existing model file instead.</dd></div>
+</dl>
+<h3>Limits of recorded reads and the pilot implementation</h3>
+<dl>
+<div id="E4"><dt>E4</dt><dd><strong>A helper can change unnoticed.</strong> The pilot checks only the rule’s own code. It would need to check the helpers the rule calls, or rely on manual version changes and an occasional <code>--audit</code> to remake and compare every part.</dd></div>
+<div id="E5"><dt>E5</dt><dd><strong>A rule depends on everything it asks for.</strong> Reading all of <code>foreign.json</code> in every cell made 92 parts run again with identical results. Requesting only the cell’s entries fixed this. Each rule needs the same scrutiny.</dd></div>
+<div id="E15"><dt>E15</dt><dd><strong>Data held in memory can hide a file read.</strong> A loader may return a previous answer without opening the file. The pilot cleared these caches before running the relevant calculations.</dd></div>
+<div id="E17"><dt>E17</dt><dd><strong>Parts run one at a time.</strong> The pilot has no pool of workers. Independent parts could run in separate processes.</dd></div>
+<div id="E19"><dt>E19</dt><dd><strong>An empty store can still reuse ground classes.</strong> The pipeline keeps them separately in <code>memo.CACHE</code>. They would need to move into the store for an empty store to exclude that earlier work.</dd></div>
+</dl>
+
+<h2 id="limits">What failed and what went untested</h2>
+<p>The first door edit stopped both of today’s map runs because <code>doors.yaml</code> had an invalid entry. The checks then ran on unchanged files. The corrected edit succeeded. A two-hour limit interrupted the undo of the wider dormer edit, which was restarted separately.</p>
+<p>Other jobs occupied the ports needed by the sound check on the corrected door edit and the street life check on the height edit. Both checks failed at start-up and neither was repeated. Only the early runs through the tree edit have check timings. The arrondissement has no lower quay, so the quay check was omitted.</p>
+<p>The pilot ran the local and full parks checks and took pictures of the outside model. The remaining checks were plans only. It did not test a footprint change, run parts in parallel or build all 242 cells. Across the whole arrondissement it only asked which cells needed work.</p>
+
+<h2 id="choice">What moving the pipeline would involve</h2>
+<p><strong>The ground-classes cache fix (<a href="#E3">E3</a>) is worth taking into today’s export on its own.</strong> It removes the repeated 30&nbsp;s calculation for unrelated edits and their undos without changing the viewer or adopting the rest of the pilot.</p>
+<p>Keeping the pilot at the cell level would allow local remodels like the Cirque’s while retaining the fixed preparation cost and the existing checks. Extending it would mean indexing streets, roof groups, buildings, door positions and graffiti reports, then splitting preparation, viewer file gathering, Paris assembly, picture review, shade, markets and doors into parts. The check scripts would also have to run where the outputs changed.</p>
+<p>How long a complete Paris build with all checks would take under that design remains unknown.</p>
+</main>
+<footer>Open Popincourt &nbsp; / &nbsp; Oberkampf to Bastille &nbsp; · &nbsp; <a href="#top">Back to the top</a></footer>
+</body>
+</html>
