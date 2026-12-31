@@ -125,7 +125,7 @@ class _Street:
         col = json.loads((OUT / "collision.json").read_text())
         here = lambda ring: Polygon([(x + ox, y + oy) for x, y in ring])
         things = [here(b["rings"][0]) for b in col["buildings"] if len(b["rings"][0]) >= 3]
-        things += [Point(x + ox, y + oy).buffer(max(r, 0.15) + 0.25, quad_segs=2) for x, y, r, _ in col.get("trees", [])]
+        things += [Point(x + ox, y + oy).buffer(max(r, 0.15) + 0.25, quad_segs=2) for x, y, r, *_ in col.get("trees", [])]
         things += [Point(x + ox, y + oy).buffer(r + 0.15, quad_segs=2) for x, y, r in col.get("posts", [])]
         things += [here(s).buffer(0.1) for s in col.get("solids", []) if len(s) >= 3]
         things += [here(rings[0]) for rings in col.get("water", []) if len(rings[0]) >= 3]

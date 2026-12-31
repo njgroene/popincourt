@@ -130,12 +130,18 @@ def run() -> dict:
     step = max(MIN_STEP, float(np.ceil((top.max() - lo) / 255 * 20) / 20))
     Image.fromarray(np.clip(np.rint((top - lo) / step), 0, 255).astype(np.uint8), "L").save(PICTURE, optimize=True)
 
-    t = trees.load()
     dm = lambda v: [int(round(float(q) * 10)) for q in v]
+    # the trees as the export drew them (collision.json: x, y, trunk and crown radius, crown base, top), so that no shadow
+    # falls from a tree it left out or from a crown it fitted over a quay wall (export._fit_trees); the register's else
+    drawn = json.loads((OUT / "collision.json").read_text()).get("trees", []) if (OUT / "collision.json").exists() else []
+    if drawn and all(len(t_) >= 6 for t_ in drawn):
+        rows = [(x_, y_, cr_, (cb_ + h_) / 2, (h_ - cb_) / 2) for x_, y_, _, cr_, cb_, h_, *_ in drawn]
+    else:
+        rows = [(r.geometry.x - ox, r.geometry.y - oy, r.crown_r, (r.crown_base + r.height) / 2, (r.height - r.crown_base) / 2) for r in trees.load().itertuples()]
     facts = {
         "x0": round(x0 - ox, 2), "y1": round(y1 - oy, 2), "res": RES, "nx": nx, "ny": ny, "z0": lo, "step": step,
         "note": "shade.png: north up, one grey level per `step` metres above z0 (metres above the ground at the origin). trees: x, y, crown radius, height of the crown's middle above its ground, crown half-height, in decimetres",
-        "trees": [dm((r.geometry.x - ox, r.geometry.y - oy, r.crown_r, (r.crown_base + r.height) / 2, (r.height - r.crown_base) / 2)) for r in t.itertuples()],
+        "trees": [dm(r) for r in rows],
     }
     FACTS.write_text(json.dumps(facts, separators=(",", ":")))
     return facts

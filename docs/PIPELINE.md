@@ -1070,6 +1070,17 @@ route in the built viewer and prints the height the walker stood at on each leg.
   street drafts; the ledges a metre over the water by the pont Saint-Louis's abutments and under the pont de Sully are
   not drawn, and the steps down to them are left out; the quai de Bourbon's point is one level where the returns give a
   strip 0.6 m higher under its trees.
+- **Trees on two levels.** A tree stands on the sheet its trunk is on (the lower quay's inside its zone, the street's
+  elsewhere), its height and crown as the survey measured them over its own ground. The trees of a lower quay grow
+  against the quay wall, and their crowns reach over it: drawn as measured, the part of a crown under the street's
+  level lay inside the wall and the street, and from the quai a row of crowns stood cut off flat on the pavement (131
+  of them in the 4th: the quais d'Anjou and de Bourbon, the port des Célestins, round the square Barye). The export
+  (`_fit_trees`) starts such a crown 1.3 m over the street's level, over the parapet, keeping the top the survey gave
+  it; a tree too short for that keeps its crown on the quay, narrowed to stop short of the wall. **Given up:** the
+  crown's underside is higher than the real one on the quay's side of the trunk. A tree that cannot stand where the
+  register puts it is left out, and the export says how many: in open water, on a stairway, on a bridge deck the rule
+  holds for, or with its trunk against a quay wall (12 in the 4th). The sun's shadows of the crowns (`shade`) are
+  those of the trees the export drew, as it drew them (`collision.json`).
 - **More buildings by hand.** Three in the 11th are done the way the Mairie is, each file's header
   saying what is measured, what a photograph gave and what is a guess. (A court that a model's wings close in,
   a hole of more than 30 m² in the ground its solids stand on, is open ground: drawn, and walked on where a

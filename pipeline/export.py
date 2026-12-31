@@ -1366,6 +1366,69 @@ def _icosphere():
 ICO_V, ICO_F = _icosphere()
 
 
+# ---- Trees on two levels. Beside a river the ground is two sheets, the streets' and the lower quays' (terrain.banks,
+# quays.py), with a wall between them. A tree whose trunk stands on the lower quay and whose crown reaches over the
+# wall had the part of its crown under the street's level buried in the quay wall: from the street the crown was cut
+# off flat at the pavement, all along the quai d'Anjou, the quai de Bourbon, the port des Célestins and round the
+# square Barye. Its crown now begins over the parapet; a tree too short for that keeps its crown on the quay, narrowed
+# to stop short of the wall. A tree that cannot stand where the register puts it (in open water, on a stairway, on a
+# bridge deck, astride a quay wall) is left out.
+TREE_PARAPET = 1.3        # m over the street's level that a crown reaching over the wall from the quay below begins at
+TREE_MIN_CROWN = 3.0      # m: a crown shorter than this over the parapet stays on the quay, narrowed
+TREE_TALLY: dict = {}
+
+
+def _fit_trees(tr, quays, zstreet, zfun, wet, decks, over_quay, flights):
+    """The trees as the cells draw them (see above). Returns the rows kept, with `crown_base` and `crown_r` fitted.
+    `decks`: the rule's bridge decks, which no trunk stands on; `over_quay`: what stands over a lower quay at the
+    streets' level besides the street itself (the decks and the bridges' hand models)."""
+    TREE_TALLY.clear()
+    if not len(tr):
+        return tr
+    x, y = tr.geometry.x.values, tr.geometry.y.values
+    gone = np.zeros(len(tr), bool)
+    why = {"water": wet, "stairway": flights, "deck": decks}
+    for k, g_ in why.items():
+        if g_ is not None and not g_.is_empty:
+            shapely.prepare(g_)
+            hit = shapely.contains_xy(g_, x, y) & ~gone
+            TREE_TALLY[k] = int(hit.sum())
+            gone |= hit
+    tr = tr.copy()
+    if quays is not None and not quays.is_empty:
+        wall = quays.boundary.difference(wet.buffer(1.5)) if not wet.is_empty else quays.boundary
+        on_low = shapely.contains_xy(quays, x, y)
+        near = shapely.dwithin(wall, shapely.points(x, y), tr.crown_r.values + 0.5)
+        astride = shapely.dwithin(wall, shapely.points(x, y), tr.trunk_r.values + 0.15) & ~gone
+        TREE_TALLY["wall"] = int(astride.sum())
+        gone |= astride
+        # what lies over the wall from the quay: the streets' ground, and a bridge's deck
+        up = over_quay if over_quay is not None else Polygon()
+        cb, cr = tr.crown_base.values.astype(float).copy(), tr.crown_r.values.astype(float).copy()
+        raised = narrowed = 0
+        for i in np.flatnonzero(on_low & near & ~gone):
+            p = shapely.Point(x[i], y[i])
+            disk = p.buffer(cr[i], 12)
+            over = disk.difference(quays).difference(wet).union(disk.intersection(up))
+            if over.area < 0.02 * disk.area:
+                continue
+            c = np.asarray(over.buffer(0).exterior.coords if over.geom_type == "Polygon" else
+                           [q for g_ in _polys(over) for q in g_.exterior.coords])
+            g = float(zfun(np.array([x[i]]), np.array([y[i]]))[0])
+            level = float(np.max(zstreet(c[:, 0], c[:, 1]))) + TREE_PARAPET - g
+            if cb[i] >= level:
+                continue
+            if tr.height.values[i] - level >= TREE_MIN_CROWN:
+                cb[i] = level
+                raised += 1
+            else:
+                cr[i] = max(0.8, float(over.distance(p)) - 0.2)
+                narrowed += 1
+        tr["crown_base"], tr["crown_r"] = cb, cr
+        TREE_TALLY.update(raised=raised, narrowed=narrowed)
+    return tr[~gone].copy()
+
+
 def add_tree(m: Mesh, x, y, ground, height, crown_r, crown_base, trunk_r, hsh):
     """A tapering trunk and a crown of overlapping blobs. COLOR_0 alpha tells them apart: 255 crown, 0 trunk.
     The lumps are a fixed function of the tree's hash, so a tree keeps its shape between runs."""
@@ -2554,6 +2617,10 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
     # nor is a mast of thirty metres with no crown to speak of a tree: a crane on a building site, a flagpole
     if len(tr):
         tr = tr[~((tr.source == "lidar-only").values & (tr.height > 30.0).values & (tr.crown_r < 3.0).values)].copy()
+    # on two levels by a river: the crown over the wall, and what cannot stand where it is mapped (_fit_trees)
+    tr = _fit_trees(tr, quays, zstreet, zfun, shapely.union_all([quays_hand.kerbed(water.shape(o)) for o in water.load()] or [Polygon()]),
+                    bridges.decks(), shapely.union_all([bridges.decks(), *[landmarks.footprint(lm) for lm in spans]]),
+                    shapely.union_all([sh["whole"] for sh in stair_shapes.values()] or [Polygon()]))
     tr["ix"] = np.floor((tr.geometry.x - ox) / CELL).astype(int)
     tr["iy"] = np.floor((tr.geometry.y - oy) / CELL).astype(int)
     fu = furniture.load()
@@ -2960,6 +3027,15 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
                      f"{PARK_TREES.get('in_gateways', 0)} objects in a gateway, and {PARK_TREES.get('hatchings', 0)} hatchings were filed as railings",
                      n=PARK_TREES.get("streets_own", 0) + PARK_TREES.get("in_gateways", 0) + PARK_TREES.get("hatchings", 0),
                      fixed="taken out: the plan is older than the garden, or the object would shut its gate", step="export")
+    t_ = TREE_TALLY
+    if t_.get("raised") or t_.get("narrowed"):
+        issues.found("tree_crowns_over_quay_walls", f"{t_.get('raised', 0) + t_.get('narrowed', 0)} trees of a lower quay reached over its wall with a crown under the street's level",
+                     n=t_.get("raised", 0) + t_.get("narrowed", 0), step="export",
+                     fixed=f"{t_.get('raised', 0)} crowns begin over the parapet, {t_.get('narrowed', 0)} trees too short for that keep their crown on the quay, narrowed")
+    if left_ := sum(t_.get(k, 0) for k in ("water", "stairway", "deck", "wall")):
+        issues.found("trees_that_cannot_stand", f"{left_} trees stood where nothing grows: " + ", ".join(f"{t_[k]} {w}" for k, w in
+                     (("water", "in open water"), ("stairway", "on a stairway"), ("deck", "on a bridge deck"), ("wall", "astride a quay wall")) if t_.get(k)),
+                     n=left_, fixed="left out", step="export")
     if PARK_TREES.get("symbols"):
         issues.found("garden_symbols_were_borders", f"{PARK_TREES['symbols']} small round symbols of the street plan stood in rows round the lawns of gardens", n=PARK_TREES["symbols"],
                      fixed=f"drawn as the lawns' low borders ({PARK_TREES.get('border_m', 0)} m), not as litter bins", step="export")
@@ -3519,7 +3595,9 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
             "cell": [ix, iy], "entry": entry,
             "buildings": [{"id": r.bid, "rings": rings(p.simplify(0.05))} for r in sel.itertuples()
                           for p in (_polys(r.geometry.difference(cut)) if r.geometry.intersects(cut) else [r.geometry])],
-            "trees": [[round(r.geometry.x - ox, 2), round(r.geometry.y - oy, 2), round(r.trunk_r, 2), round(r.crown_r, 1)] for r in tsel.itertuples()],
+            # x, y, trunk and crown radius; then the crown's base and the tree's top over its ground, for the sun's shadows (shade.py)
+            "trees": [[round(r.geometry.x - ox, 2), round(r.geometry.y - oy, 2), round(r.trunk_r, 2), round(r.crown_r, 1), round(r.crown_base, 1), round(r.height, 1)]
+                      for r in tsel.itertuples()],
             "seats": seats,
             "posts": c_posts,
             "solids": [rings(p)[0] for p in c_solids],
