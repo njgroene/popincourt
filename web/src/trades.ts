@@ -296,19 +296,23 @@ export function tradeTable(device: pc.GraphicsDevice) {
 export const tradeShader = /* glsl */ `
 uniform highp sampler2D uStock;
 
-// A tag on a rolled-down shutter, one shutter in three (graffiti_rule.py draws the walls'; this one goes up with
-// the shutter): an invented scrawl of two waves and a loop, in one spray colour by lot. x from the bay's middle.
+// A tag on a rolled-down shutter: the shops the City's reports say have their shutters tagged (wallspans.py
+// shutter_tags; the hours texture's blue, set into gShutterTag for the place being drawn), so that it goes up with
+// the shutter. An invented scrawl of two waves and a loop, in one spray colour by lot. x from the bay's middle.
+float gShutterTag = 0.0;
 vec3 shutterTag(vec3 col, float x, float v, float width, float seed) {
-    float gs = mod(seed, 9.0);
-    if (gs >= 3.0) return col;
+    if (gShutterTag < 0.5) return col;
+    float gs = mod(seed, 3.0);
     float tx = x - (gs - 1.0) * 0.18, ty = v - 1.05 - 0.10 * gs;
-    float tagL = min(0.62, width * 0.5 - 0.30);
-    float yc = 0.11 * sin(tx * (9.0 + gs * 2.3) + seed) + 0.05 * sin(tx * 23.0 + gs * 5.0);
-    float d = min(abs(ty - yc - 0.06 * tx), abs(length(vec2(tx + tagL * 0.7, ty - 0.14)) - 0.10));
+    float tagL = min(0.85, width * 0.5 - 0.25);
+    // a word of loops at speed: a wave whose crests make the letters, a slanted stem through it, a ring at its head
+    float yc = 0.17 * sin(tx * (8.0 + gs * 2.3) + seed) + 0.07 * sin(tx * 21.0 + gs * 5.0);
+    float d = min(abs(ty - yc - 0.08 * tx), abs(length(vec2(tx + tagL * 0.75, ty - 0.18)) - 0.13));
+    d = min(d, abs(ty + 0.30 + 0.04 * sin(tx * 3.0 + seed)) + step(tagL * 0.8, abs(tx + 0.1)));   // the flourish under it
     float aa = max(fwidth(tx), 0.004);
-    float ink = (1.0 - smoothstep(0.030 - aa, 0.030 + aa, d)) * step(abs(tx), tagL);
+    float ink = (1.0 - smoothstep(0.042 - aa, 0.042 + aa, d)) * step(abs(tx), tagL);
     vec3 spray = gs < 1.0 ? vec3(0.130, 0.130, 0.150) : gs < 2.0 ? vec3(0.850, 0.230, 0.580) : vec3(0.380, 0.660, 0.920);
-    return mix(col, spray, ink * 0.92);
+    return mix(col, spray, ink * 0.92 * min(uGraffiti, 1.0));
 }
 
 vec3 exhibit(int row, vec2 p, float seed, vec3 room, float run) {
