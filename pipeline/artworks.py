@@ -59,6 +59,14 @@ TURN_COST = 4.0       # m added to the distance of such a wall
 SAME = 4.0            # m: a work in the round this close to a statue the statues step places is that statue
 GUIMARD = "Q3579100"   # Wikidata's "Édicule Guimard", which OpenStreetMap puts on the entrances' railings and walls
 HIDDEN = 0.7          # m out from a wall where the ground must be open for the wall to be seen
+DEEP = 3.0            # m: a painting mapped this far inside a building is its indoor decoration, not a wall one sees
+# Invader's mosaics are a project of their own (the owner, 31 December 2026): his name in any spelling, his Wikidata
+# id, his site, or one of his codes as the name (PA_732, "Space Invader PA0769")
+INVADER = re.compile(r"invader", re.I)
+INVADER_CODE = re.compile(r"^\s*(space\s*invaders?\s*)?PA[\s_-]?\d{1,4}\b", re.I)
+# painters of the 17th and 18th centuries whose canvases and ceilings OpenStreetMap maps inside the Hôtel de Soubise and
+# Notre-Dame-des-Blancs-Manteaux as murals: decoration of a room, not street art
+INDOOR = re.compile(r"natoire|boucher|restout|van\s*loo|tr[ée]moli[èe]re|ferdinand elle|sandrart|audran|jobb[ée]-duval|rigaud|schann|eudes de gui", re.I)
 
 # artwork_type -> kind. Anything else (architecture, fountain, a typo) is `other`; no type at all is `other`
 # unless artwork_subject says street art.
@@ -185,6 +193,18 @@ class Walls:
         return None if best is None else best[1]
 
 
+_FOOT = []
+
+
+def _deep_inside(p: Point) -> bool:
+    """Whether a point lies more than DEEP inside a building's footprint."""
+    if not _FOOT:
+        w = Walls()
+        _FOOT.extend([w.tree, w.geoms])
+    tree, geoms = _FOOT
+    return any(geoms[i].contains(p) and geoms[i].boundary.distance(p) > DEEP for i in tree.query(p))
+
+
 def _statues() -> tuple[list[dict], bool]:
     """What the statues step places (its own file: this step never asks Wikidata), and whether it has run."""
     f = INTERIM / "statues.json"
@@ -238,6 +258,14 @@ def build(answer: dict | None) -> dict:
             continue
         if t.get("fountain") == "wallace" or "wallace" in f"{name} {t.get('description', '')}".lower():
             dropped.append({"osm": oid, "name": name, "why": "a Wallace fountain", "detail": "the statues step's, from the City's register"})
+            continue
+        if (INVADER.search(" ".join(str(t.get(k, "")) for k in ("artist_name", "artist:name", "artist", "website")))
+                or t.get("artist:wikidata") == "Q1671666" or INVADER_CODE.search(name) or "space invader" in name.lower()):
+            dropped.append({"osm": oid, "name": name, "why": "Invader's: a project of its own"})
+            continue
+        if wall and kind == "mural" and (INDOOR.search(" ".join(str(t.get(k, "")) for k in ("artist_name", "artist:name", "artist")))
+                                         or _deep_inside(p)):
+            dropped.append({"osm": oid, "name": name, "why": "a painting indoors (a room's decoration, not street art)"})
             continue
         qid = str(t.get("wikidata", "")).strip()
         twin = by_qid.get(qid) if qid else None

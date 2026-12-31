@@ -296,6 +296,21 @@ export function tradeTable(device: pc.GraphicsDevice) {
 export const tradeShader = /* glsl */ `
 uniform highp sampler2D uStock;
 
+// A tag on a rolled-down shutter, one shutter in three (graffiti_rule.py draws the walls'; this one goes up with
+// the shutter): an invented scrawl of two waves and a loop, in one spray colour by lot. x from the bay's middle.
+vec3 shutterTag(vec3 col, float x, float v, float width, float seed) {
+    float gs = mod(seed, 9.0);
+    if (gs >= 3.0) return col;
+    float tx = x - (gs - 1.0) * 0.18, ty = v - 1.05 - 0.10 * gs;
+    float tagL = min(0.62, width * 0.5 - 0.30);
+    float yc = 0.11 * sin(tx * (9.0 + gs * 2.3) + seed) + 0.05 * sin(tx * 23.0 + gs * 5.0);
+    float d = min(abs(ty - yc - 0.06 * tx), abs(length(vec2(tx + tagL * 0.7, ty - 0.14)) - 0.10));
+    float aa = max(fwidth(tx), 0.004);
+    float ink = (1.0 - smoothstep(0.030 - aa, 0.030 + aa, d)) * step(abs(tx), tagL);
+    vec3 spray = gs < 1.0 ? vec3(0.130, 0.130, 0.150) : gs < 2.0 ? vec3(0.850, 0.230, 0.580) : vec3(0.380, 0.660, 0.920);
+    return mix(col, spray, ink * 0.92);
+}
+
 vec3 exhibit(int row, vec2 p, float seed, vec3 room, float run) {
     // A continuous shelf runs behind the jambs. Else centre as many complete
     // groups as fit, down to a single piece in the narrowest bay.
@@ -374,7 +389,7 @@ vec3 tradeFront(int id, float era, float sh, float x, float width, float v, floa
     }
     if (shut && spec.z==1.0) {
         vec3 steel = mix(PAINT[11],body,0.32);
-        return steel*(0.80+0.15*smoothstep(0.0,0.26,fract(v*9.0)));
+        return shutterTag(steel*(0.80+0.15*smoothstep(0.0,0.26,fract(v*9.0))), x-width*0.5, v, width, sh*7.0+float(id)*3.0);
     }
     pane = true;
     if (style==0 && v>2.49) {

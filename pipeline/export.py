@@ -35,6 +35,7 @@ from shapely.geometry.polygon import orient
 from . import area as area_cfg, boats, bookstalls, bridges, doors as door_list, gather, houses, memo, playgrounds, shopfronts, stairs, church, district, eras, fronts, hours, issues, water, furniture, kerbs, grid, landmarks, groundcover, heights, parks as parks_step, infill, lettering, lidar, metro, osm, railway, roofs, shops, streetlife, terrain, test_area, trees, trades
 from .common import CELL, OUT, ROOT, ground_altitude, load_origin
 from . import quays as quays_hand
+from . import graffiti_rule as graffiti_step
 
 CELLS_DIR = OUT / "cells"
 SIDES = OUT / "sides"       # beside each cell's mesh, what else the viewer is told of that cell (gather.py)
@@ -2516,6 +2517,188 @@ def _keep_bytes(f, data: bytes) -> None:
         f.write_bytes(data)
 
 
+def _graffiti(b, shape, skip, era_of, read_fronts, brick_share, levels, profiles, zfun, zstreet, zlow, zbed, quays, zone,
+              bank_faces, rail_faces, stretches, home, ox, oy, z0):
+    """The graffiti drawn by rule (graffiti_rule.py), as {cell: [item]}, and what was placed, for the step's table. The walls
+    where it goes: the bare ground floors of street fronts (between the rule's windows and its door bay, as look.ts lays
+    them out), the party walls bare over a lower neighbour, the quay walls, the railway's retaining walls, the walls of
+    the water, and the known spots of config/graffiti.yaml. `skip` holds the buildings that keep clean (a shop, a door,
+    a front or a house drawn by hand, a school). An item is placed whole here; the cell only draws it."""
+    from . import graffiti_rule as gr
+    cfg = gr.config()
+    dens = gr.Density(cfg, ox, oy, area_cfg.ARRONDISSEMENTS)
+    rate = gr.rates(cfg)
+    counts = {w: {} for w in gr.WALLS}
+    out, walls = {}, []
+    rings_of = lambda g_: [orient(p, 1.0) for p in _polys(g_.simplify(0.05))]
+    eave = lambda r: float(profiles[r.bid][0]) if r.bid in profiles else float(r.height)
+    near_eave = {}
+    for i_, r in enumerate(b.itertuples()):
+        if not r.bid.startswith("landmark:"):
+            near_eave[i_] = eave(r)
+    for i_, r in enumerate(b.itertuples()):
+        if r.bid.startswith("landmark:") or (CHURCH and r.bid == church.BID) or r.ix == NOWHERE:
+            continue
+        cell_ = (int(r.ix), int(r.iy))
+        g = r.ground_z - z0
+        E = near_eave[i_]
+        hsh = zlib.crc32(r.bid.encode())
+        era, second, first = era_of.get(r.bid, 0), (hsh >> 8) & 255, hsh & 255
+        if era:
+            pr = profiles.get(r.bid)
+            st = _storeys(levels.get(r.bid), pr[0] if pr else r.height, pr[2] - pr[0] if pr else 0.0)
+            second = (second & 15) | (st << 4)
+        if era and r.bid in read_fronts:
+            first = fronts.first_byte(first, era, read_fronts[r.bid])
+        elif era in brick_share:
+            first = fronts.first_byte(first, era, fronts.by_share(first, second, brick_share[era]))
+        hs = (first, second, era)
+        ol = _lines(shapely.clip_by_rect(shape[2], *(np.array(r.geometry.bounds) + [-1, -1, 1, 1])))
+        stl = _lines(shapely.clip_by_rect(shape[3], *(np.array(r.geometry.bounds) + [-1, -1, 1, 1])))
+        for ri, poly in enumerate(rings_of(r.geometry)[:1]):
+            v = np.asarray(poly.exterior.coords)[:-1]
+            if len(v) < 3:
+                continue
+            L, off, tot, rid = _runs(v)
+            H = float(np.floor(E * 8) / 8)
+            gf = 3.7 if H >= 7.0 else min(H, 3.0)
+            for i in range(len(v)):
+                if L[i] < 1.0:
+                    continue
+                a_, b_ = v[i], v[(i + 1) % len(v)]
+                t_ = (b_ - a_) / L[i]
+                n_ = np.array([t_[1], -t_[0]])
+                mid = Point(*((a_ + b_) / 2))
+                front = not ol.is_empty and mid.distance(ol) < 0.35
+                street = front and not stl.is_empty and mid.distance(stl) < 0.35
+                foot = (lambda a_, t_, n_: lambda s0, s1: float(max(zfun(*(a_ + t_ * s0 + n_ * 1.0)), zfun(*(a_ + t_ * s1 + n_ * 1.0)))) + KERB)(a_, t_, n_)
+                wid = f"{r.bid}:{ri}:{i}"
+                if street and r.bid not in skip:
+                    nb, w = _bays(float(tot[i]), H, hs, 3.2)
+                    spans = []
+                    for s0, s1, za, zb, which in gr.free_spans(float(tot[i]), nb, w, era, int(second % nb) if nb else -1, gf):
+                        p0, p1 = max(s0, off[i]) - off[i], min(s1, off[i] + L[i]) - off[i]
+                        if p1 - p0 > 0.3 and zb - za > 0.3:
+                            spans.append((p0, p1, za, zb, which))
+                    if spans:
+                        walls.append(({"id": wid, "kind": "front", "a": a_, "t": t_, "n": n_, "spans": spans, "foot": foot,
+                                       "street": _street_of(np.array([mid.x, mid.y]), n_, t_)}, cell_))
+                elif not front and L[i] >= 3.0 and E > 7.0:
+                    # a party wall: bare where it stands over a lower neighbour
+                    q = Point(mid.x + n_[0] * 0.6, mid.y + n_[1] * 0.6)
+                    nbr = [int(k) for k in b.sindex.query(q.buffer(0.4)) if int(k) != i_]
+                    if not nbr or any(k not in near_eave for k in nbr):
+                        continue
+                    ne = max(near_eave[k] for k in nbr) + float(max(b.ground_z.iloc[k] for k in nbr) - r.ground_z)
+                    if E - ne >= 3.5 and ne <= 12.0:
+                        walls.append(({"id": wid, "kind": "gable", "a": a_, "t": t_, "n": n_, "foot": lambda s0, s1, g=g: g,
+                                       "spans": [(0.4, L[i] - 0.4, ne + 0.4, min(E - 0.5, ne + 5.5), ("throwup", "piece", "tag"))]}, cell_))
+
+    def faces(lines, zlo, zhi, side, kind, which, tag):
+        for ln in _each_line(lines):
+            c = np.asarray(ln.coords)[:, :2]
+            for a_, b_ in zip(c[:-1], c[1:]):
+                Ls = float(np.hypot(*(b_ - a_)))
+                if Ls < 2.5:
+                    continue
+                t_ = (b_ - a_) / Ls
+                n_ = np.array([t_[1], -t_[0]])
+                m_ = (a_ + b_) / 2
+                if not side.contains(Point(*(m_ + n_ * 0.8))):
+                    if not side.contains(Point(*(m_ - n_ * 0.8))):
+                        continue
+                    a_, b_, t_, n_ = b_, a_, -t_, -n_
+                lo_ = float(zlo(*(m_ + n_ * 0.8))) + KERB
+                tall = float(zhi(*(m_ - n_ * 0.8))) + KERB - lo_
+                if tall < 1.3:
+                    continue
+                k_ = home(int(np.floor((m_[0] - ox) / CELL)), int(np.floor((m_[1] - oy) / CELL)))
+                if k_:
+                    walls.append(({"id": f"{tag}:{a_[0]:.1f}:{a_[1]:.1f}", "kind": kind, "a": a_, "t": t_, "n": n_,
+                                   "foot": lambda s0, s1, lo_=lo_: lo_, "spans": [(0.3, Ls - 0.3, 0.3, min(tall - 0.3, 4.5), which)]}, k_))
+    if not quays.is_empty:
+        faces(bank_faces, zlow, zstreet, quays, "quay", ("tag", "throwup", "piece", "stencil"), "q")
+    if not zone.is_empty:
+        faces(rail_faces, zbed, zstreet, zone, "railway", ("tag", "throwup", "piece"), "r")
+    # the walls of the water, seen from it: from its level up to the ground (the canal, the basins, the river where the
+    # street stands straight over it); where a lower quay lies between, the drop is small and the quay's face takes it
+    # (a fountain's basin or a chamber is no wall of the water; the river's walls are quay walls and keep their rates)
+    river_ = shapely.union_all([water.shape(o) for o in water.load() if "seine" in str(o.get("name", "")).lower()] or [Polygon()]).buffer(30.0)
+    for gw, lvl, wk in [(water.shape(o).simplify(0.4), float(o["level"]) - z0, "quay" if "seine" in str(o.get("name", "")).lower() else "canal")
+                        for o in water.load() if o["area_m2"] >= 2000.0] + [(g_, l_, "quay" if river_.intersects(g_) else "canal") for g_, l_, _ in stretches]:
+        for p in _polys(gw):
+            ring = np.asarray(orient(p, 1.0).exterior.coords)
+            for a_, b_ in zip(ring[:-1], ring[1:]):
+                Ls = float(np.hypot(*(b_ - a_)))
+                if Ls < 3.0:
+                    continue
+                t_ = (a_ - b_) / Ls                       # walked with the water on the right: the wall faces it
+                n_ = np.array([t_[1], -t_[0]])
+                m_ = (a_ + b_) / 2
+                top = float(zfun(*(m_ - n_ * 0.6))) + KERB
+                if top - lvl < 1.1:
+                    continue
+                k_ = home(int(np.floor((m_[0] - ox) / CELL)), int(np.floor((m_[1] - oy) / CELL)))
+                if k_:
+                    walls.append(({"id": f"c:{b_[0]:.1f}:{b_[1]:.1f}", "kind": wk, "a": b_, "t": t_, "n": n_, "foot": lambda s0, s1, l_=lvl: l_ + 0.0,
+                                   "spans": [(0.3, Ls - 0.3, 0.25, min(top - lvl - 0.15, 3.5), ("tag", "throwup", "piece"))]}, k_))
+    for w_, k_ in walls:
+        for it in gr.fill_wall(w_, dens, rate, counts):
+            out.setdefault(k_, []).append(it)
+    # the known spots: the nearest open wall of a building to the place, turned as the entry says
+    from .common import TO_L93
+    spots = []
+    for sp in cfg.get("spots") or []:
+        X, Y = TO_L93.transform(*sp["at"][:2])
+        p = Point(X, Y)
+        best = None
+        for k in b.sindex.query(p.buffer(25.0)):
+            r = b.iloc[int(k)]
+            if str(r.bid).startswith("landmark:"):
+                continue
+            for poly in rings_of(r.geometry):
+                c = np.asarray(poly.exterior.coords)
+                for a_, b_ in zip(c[:-1], c[1:]):
+                    Ls = float(np.hypot(*(b_ - a_)))
+                    if Ls < min(float(sp.get("length_m", 8.0)), 4.0):   # a wall long enough for it, not a cut corner
+                        continue
+                    t_ = (b_ - a_) / Ls
+                    n_ = np.array([t_[1], -t_[0]])
+                    if "faces" in sp and abs((np.degrees(np.arctan2(n_[0], n_[1])) - float(sp["faces"]) + 180) % 360 - 180) > 50:
+                        continue
+                    s_ = float(np.clip((np.array([X, Y]) - a_) @ t_, 0, Ls))
+                    d_ = float(np.hypot(*(a_ + t_ * s_ - (X, Y))))
+                    if best is None or d_ < best[0]:
+                        best = (d_, a_, t_, n_, s_, int(k), Ls)
+        if best is None or b.iloc[best[5]].ix == NOWHERE:   # another area's
+            continue
+        _, a_, t_, n_, s_, k, Lw = best
+        rk = b.iloc[k]
+        k_ = (int(rk.ix), int(rk.iy)) if rk.ix != NOWHERE else None
+        foot = (lambda a_, t_, n_: lambda s0, s1: float(max(zfun(*(a_ + t_ * s0 + n_ * 1.0)), zfun(*(a_ + t_ * s1 + n_ * 1.0)))) + KERB)(a_, t_, n_)
+        w_ = {"a": [round(float(a_[0]), 3), round(float(a_[1]), 3)], "t": [round(float(t_[0]), 5), round(float(t_[1]), 5)],
+              "n": [round(float(n_[0]), 5), round(float(n_[1]), 5)], "s": s_, "len": Lw, "foot": foot}
+        its = gr.fill_spot(sp, w_, counts) if k_ else []
+        if k_:
+            out.setdefault(k_, []).extend(its)
+        spots.append({"name": sp["name"], "placed": bool(k_), "items": len(its), "at_m": [round(float(a_[0] + t_[0] * s_ - ox), 1), round(float(a_[1] + t_[1] * s_ - oy), 1)],
+                      "faces": round(float(np.degrees(np.arctan2(n_[0], n_[1])) % 360), 0)})
+
+    class _Count:
+        def add(self, pos, nrm, col, uv0, uv1, tri):
+            pass
+    tris = {w: 0 for w in gr.WALLS}
+    for k_, its in out.items():
+        for it in its:
+            tris[it["wall"]] += gr.draw(_Count(), it)
+    stats = {"density": "the City's reports (interim/graffiti.json)" if dens.reports is not None else "the table of config/graffiti.yaml",
+             "volume": dens.volume, "walls": {w: sum(1 for x, _ in walls if x["kind"] == w) for w in gr.WALLS},
+             "counts": counts, "triangles": tris, "items": sum(len(v) for v in out.values()), "spots": spots,
+             "where": sorted([it["wall"], it["kind"], round(it["a"][0] + it["t"][0] * it["s"] - ox, 1), round(it["a"][1] + it["t"][1] * it["s"] - oy, 1),
+                              round(float(np.degrees(np.arctan2(it["n"][0], it["n"][1])) % 360))] for its in out.values() for it in its)}
+    return out, stats
+
+
 # ---------------------------------------------------------------- what each cell is made from
 #
 # A cell is made from what the steps before the export left, through the preparation in `run`. Its fingerprint
@@ -2540,7 +2723,7 @@ MADE_FROM = SIDES / "_made_from.json"
 # here means the fingerprint does not know of it, and every cell is made again until it does)
 COVERED = {"alone", "arc", "arc_at", "arc_pois", "area", "b", "bands", "bank_faces", "bank_low", "bank_near", "bank_parapets", "bank_shore",
            "bank_under", "bank_walls", "boat_rows", "book_rows", "brick_share", "cells", "covers", "cut", "deck_at", "entrances", "era_of", "fu",
-           "gables", "gates", "ground", "hand_doors", "hand_fronts", "levelled", "levels", "life", "lit_at", "marks", "ox", "oy", "park_at", "park_rows", "pavement",
+           "gables", "gates", "graffiti_at", "ground", "hand_doors", "hand_fronts", "levelled", "levels", "life", "lit_at", "marks", "ox", "oy", "park_at", "park_rows", "pavement",
            "passage_clear", "pitches", "plain_road", "play_rows", "pois", "profiles", "quay_marks", "quays", "rail_faces", "rail_fences", "rail_mouths", "rail_near",
            "rail_parapets", "rail_piers", "rail_platforms", "rail_tracks", "rail_walls", "read_fronts", "roadway", "rows", "sh", "shape",
            "span_wet", "spans", "spread", "spread_low", "stair_at", "stair_shapes", "stair_z", "stock", "stood", "stretches", "tables", "tr",
@@ -3407,6 +3590,15 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
                 for r in [p.exterior, *p.interiors]]
 
     shops_top = {"places": len(sh), "no_building": len(sh) - len(near[0])}
+    # the graffiti by rule (graffiti_rule.py): what stands on each wall, placed whole here, by the cell that draws it
+    clean_ = set(pois) | set(hand_doors) | set(hand_fronts) | set(gables)
+    schools_ = osm.ways(lambda t: t.get("amenity") in ("school", "kindergarten", "college"))
+    schools_ = shapely.union_all([Polygon(g_.coords).buffer(1.0) for g_ in schools_.geometry.values if g_.is_closed and len(g_.coords) > 3] or [Polygon()])
+    if not schools_.is_empty:
+        clean_ |= set(b.bid[b.geometry.representative_point().within(schools_).values])
+    graffiti_at, graffiti_stats = _graffiti(b, shape, clean_, era_of, read_fronts, brick_share, levels, profiles, zfun, zstreet, zlow, zbed, quays, zone,
+                                            bank_faces, rail_faces, stretches, home, ox, oy, z0)
+    _keep(graffiti_step.PLACED, json.dumps(graffiti_stats, indent=1))
 
     def one(key):
         """One cell, whole without its neighbours: its mesh, written and packed, and what its side file holds (gather.py)."""
@@ -3684,6 +3876,8 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
                 zp = float(zfun(c[0, 0], c[0, 1])) + KERB
                 for a2, b2 in zip(c[:-1], c[1:]):
                     add_slab(m, LineString([a2, b2]).buffer(0.06, cap_style="square"), zp - 0.05, zp + 0.12, (CLASS_TREE, k, 77, WOOD))
+        for it_ in graffiti_at.get(key, ()):              # the graffiti on this cell's walls (graffiti_rule.py)
+            graffiti_step.draw(m, it_)
         add_kerbs(m, roadway if span_here.is_empty else roadway.intersection(box.buffer(1.0)).difference(span_here.buffer(0.3)), box, zfun if not low_here.is_empty else zstreet)
         name = grid.cell_name(ix, iy)
         entry = None
@@ -3859,6 +4053,7 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         d("locks", [(k, leaf, lo, hi) for k, (leaf, lo, hi) in enumerate(gates) if box.contains(leaf.representative_point())])
         d("spans", [lm for lm in spans if box.contains(shapely.Point(lm["at"]))])
         d("pitches", [(k, p) for k, p in enumerate(pitches) if box.contains(p.representative_point())])
+        d("graffiti", graffiti_at.get(key, []))
         for p in pitches:
             if box.contains(p.representative_point()):
                 px0, py0, px1, py1 = p.bounds

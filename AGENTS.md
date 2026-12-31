@@ -383,6 +383,29 @@ of Culture's POP base, paris.fr, the place's own site), in your own words; where
 front is and no more. Nothing about how the model is made: the page says that once. A front with no note still
 appears, and the generator names it.
 
+### Street art
+
+Graffiti is drawn by rule ([docs/PIPELINE.md](docs/PIPELINE.md), "Graffiti"): tags, throw-ups, pieces, stencils
+and paste-ups, all invented, on the bare walls the rule finds, as many as the City's reports of graffiti cleaned
+off make likely (`interim/graffiti.json`, the `graffiti` step; `graffiti: true` in the area's config). How much is
+the person's to say: `volume`, `rates`, `reports` and `zones` in `config/graffiti.yaml`. Yours:
+
+- `spots:` in that file, the walls known for graffiti (a free wall, a canal's bank, a lane): each gives its place
+  (`at`, the nearest building wall within 25 m takes it; `faces` to choose among them), its size and how full it is,
+  and ends with a `# Seen:` line saying where it was read about or seen. Read about it on the web, never on Google;
+  draw a wall in the styles, never a copy of a work on it;
+- after a build, look at a spot, a street the reports say is busy, a quay wall, and a street they say is clean
+  (`node scripts/shot.mjs`, some 5 m out): a tag must stand on bare wall, under a sill or on a pier, never on glass,
+  a door, a shop front or a hand model.
+
+```
+AREA=<name> uv run python -m pipeline.graffiti_rule     # how many of each kind on each kind of wall, the spots, the triangles
+```
+
+No real tag, word, signature, logo or character is drawn, and no work of Invader (his works are left out of the
+`artworks` list too: a project of its own). A mural that is a portrait of a living or recently dead person keeps a
+plain panel.
+
 ### 6. Read the report, and pass it on
 
 ```
