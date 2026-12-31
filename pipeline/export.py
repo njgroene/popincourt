@@ -2134,6 +2134,68 @@ def _lines_each(g, op):
     return shapely.MultiLineString(out) if out else LineString()
 
 
+def _deck_walls(walk: dict, ground: float, z0: float, closed, zfun) -> dict:
+    """A bridge's walk (landmarks._walk) with its sides shut wherever the drawn ground beside them falls away. The
+    landmarks step opens an edge where the survey's ground model beside it comes within WALK_OPEN of the deck, and that
+    model runs across a river at about the height of its bridges: so the sides of a span over the water, or over a lower
+    quay, were left open, and so was a deck that stands higher than the drawn street beside it (a bridgehead, a landing
+    beside its steps), and the walker who pushed at one stood a storey down, in the river or on the quay. Here an edge
+    is shut too where what lies 0.6 m beyond it is `closed` (the water, the railway's land) or drawn more than WALL_FROM
+    under the deck (`zfun`: the drawn ground, the lower quays' sheet over them), each such stretch run on half a metre
+    either way along its edge; an edge the landmarks step shut stays shut, and nothing is opened."""
+    pieces = walk["pieces"]
+    shapes = [Polygon(p["ring"]) for p in pieces]
+    whole = shapely.union_all([g.buffer(0.02, join_style="mitre") for g in shapes]).buffer(-0.02, join_style="mitre").simplify(0.01)
+    old = shapely.union_all([LineString(w) for w in walk["walls"]] or [LineString()]).buffer(0.05)
+    shapely.prepare(old)
+    shapely.prepare(closed)
+
+    def height(x, y):
+        for p, g in zip(pieces, shapes):
+            if g.buffer(0.15).contains(Point(x, y)):
+                pr = np.array(p["profile"])
+                return float(np.interp((x - p["o"][0]) * p["u"][0] + (y - p["o"][1]) * p["u"][1], pr[:, 0], pr[:, 1]))
+        return None
+
+    walls = []
+    for poly in getattr(whole, "geoms", [whole]):
+        for ring in [poly.exterior, *poly.interiors]:
+            c = np.asarray(ring.coords)
+            for p0, p1 in zip(c[:-1], c[1:]):
+                d = p1 - p0
+                ln = float(np.hypot(*d))
+                if ln < 1e-6:
+                    continue
+                nrm = np.array([d[1], -d[0]]) / ln
+                if whole.contains(Point(*(p0 + d / 2 + nrm * 0.1))):
+                    nrm = -nrm
+                k = max(1, int(np.ceil(ln / 0.5)))
+                mids = [p0 + d * (i + 0.5) / k for i in range(k)]
+                was = [old.contains(Point(*m)) for m in mids]
+                falls = []
+                for m in mids:
+                    zs, out = height(*(m - nrm * 0.05)), m + nrm * 0.6
+                    falls.append(shapely.contains_xy(closed, *out) or
+                                 (zs is not None and zs + ground - z0 - float(zfun(np.array([out[0]]), np.array([out[1]]))[0]) > WALL_FROM))
+                shut = [was[i] or any(falls[max(0, i - 1):i + 2]) for i in range(k)]
+                i = 0
+                while i < k:                               # runs of shut bits, each one wall line
+                    if not shut[i]:
+                        i += 1
+                        continue
+                    j = i
+                    while j < k and shut[j]:
+                        j += 1
+                    walls.append([[float(v) for v in p0 + d * i / k], [float(v) for v in p0 + d * j / k]])
+                    i = j
+    out = {**walk, "walls": walls}
+    solid = [g for p, g in zip(pieces, shapes) if p.get("solid")]
+    if solid:                                             # as landmarks._walk: the sides of a filled ramp are walls on both levels
+        S = shapely.union_all([g.buffer(0.02, join_style="mitre") for g in solid]).buffer(-0.02, join_style="mitre")
+        out["walls_both"] = [k for k, w_ in enumerate(walls) if S.buffer(0.3).contains(LineString(w_).centroid)]
+    return out
+
+
 def _local(g, step_min=1.5):
     """Lines joined where they meet end to end, the bits shorter than `step_min` left out, each turned its own way
     round (normalized) and the lot in a fixed order: a line drawn from it depends on that line alone."""
@@ -2756,7 +2818,7 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
     bank_faces, bank_parapets, bank_walls, bank_under, bank_low, bank_near = LineString(), LineString(), LineString(), LineString(), Polygon(), Polygon()
     bank_shore = LineString()
     stair_z, stair_at, stair_why, book_rows = {}, {}, {}, []
-    flights = Polygon()
+    flights = top_ends = Polygon()
     zbank = zstreet
     BANKS.clear()
     if not quays.is_empty:
@@ -2765,7 +2827,9 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         build_edge = grid.build_area().boundary.buffer(1.5)
         zbank = lambda x, y: np.maximum(zstreet(x, y), zlow(x, y))
         fall = lambda x, y: zstreet(x, y) - zlow(x, y)
-        standing_b, modelled_b = standing.buffer(0.8), modelled.buffer(1.2)
+        # (the parapet stops half a metre from a bridge's deck, where the bridge's own parapet stands: the wall the walker
+        # meets runs on to it, and is drawn)
+        standing_b, modelled_b = standing.buffer(0.8), modelled.buffer(0.2)
         shapely.prepare(standing_b); shapely.prepare(modelled_b)
         clear = lambda g_: g_.difference(standing_b).difference(modelled_b)
         # (inside a region of config/quays.yaml, the water under a modelled bridge is water too: a piece's rim runs out
@@ -2792,6 +2856,9 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
                 stair_z[r["id"]] = (zt, zf)
         drawn = [stair_shapes[i] for i in stair_z]
         tops = shapely.union_all([sh["top"].buffer(0.5, cap_style="flat") for sh in drawn] or [Polygon()])
+        # the two ends of each top: the parapet stops there and the flight's sides begin, and the quays' outline slipped
+        # between them; the walker who passed the head along the parapet stepped into it and stood on the quay
+        top_ends = shapely.union_all([shapely.Point(c_).buffer(0.5) for sh in drawn for c_ in (sh["top"].coords[0], sh["top"].coords[-1])] or [Polygon()])
         flights = shapely.union_all([sh["whole"] for sh in drawn] or [Polygon()])
         # (each line by itself, never the union of all: see _lines_each)
         keep_ = lambda g_: _lines_each(g_, lambda ln: clear(ln).difference(tops))
@@ -2814,7 +2881,9 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         # (each line by itself, read segment by segment: see _where_each and _lines_each)
         flights_b = flights.buffer(0.15)
         walls_ = _lines_each(_where_each(edge, lambda x, y: fall(x, y) > WALL_FROM), lambda ln: ln.difference(tops).difference(flights_b))
-        over_ = modelled.buffer(0.4)
+        # (the wall stands on to a hand's breadth from the deck, for both levels: stopped 0.4 m further off, as it was, it
+        # left a gap of 0.7 m beside each bridgehead, and the walker went through it onto the quay)
+        over_ = modelled.buffer(-0.2)
         bank_walls = _lines_each(walls_, lambda ln: ln.difference(over_).simplify(0.15))
         # under a bridge: the wall, and the water's edge (the bridge is cut out of the water, which is closed)
         bank_under = shapely.union_all([_lines_each(walls_, lambda ln: ln.intersection(over_)), wet_.intersection(modelled).boundary.intersection(quays.buffer(1.0))]).simplify(0.15)
@@ -3172,10 +3241,12 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         if k:
             pieces_, walls_s = stairs.decks(r, *stair_z[r["id"]])
             stair_at.setdefault(k, []).append({"row": r, "pieces": pieces_, "walls": walls_s})
-    for lm in spans:                                      # so is a bridge that is walked on: its deck and its two sides
+    # so is a bridge that is walked on: its deck and its two sides, shut wherever the drawn ground beside them falls away
+    shut_beside = shapely.union_all([covers.get("water", Polygon()), rail_closed])
+    for lm in spans:
         k = cell_at(*lm["at"]) if lm.get("walk") else None
         if k:
-            deck_at.setdefault(k, []).append(lm)
+            deck_at.setdefault(k, []).append({**lm, "walk": _deck_walls(lm["walk"], lm["ground"], z0, shut_beside, zfun)})
 
     def wall_bits(g_):
         """Lines as walls for the viewer: each straight stretch by itself, two points in the area's frame."""
@@ -3763,11 +3834,14 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         # a deck or a stairway
         # (and the joins of config/quays.yaml: drawn on the street's sheet at a quay's level, between two quays that are kept apart)
         "quays": [rings(p) for p in _polys(shapely.union_all([bank_low, joins_]) if not joins_.is_empty else bank_low) if p.area > 4.0],
-        # where the ground has that second level: the quays with their rim in the water, a hand's breadth past the wall
+        # where the ground has that second level: the quays with their rim in the water, 5 cm past the wall, drawn to
+        # 5 cm: the walker who leans on the wall from the street stands 0.3 m off it (collision.ts), and the wall is
+        # drawn to 0.15 m of the quay's edge; 0.2 m past it, drawn to 0.15 m, the outline took in the walker against the
+        # parapet, who stood on the quay a storey down for as long as they leaned there
         # (nor beside a flight: its sides are walls of its own, and the hand's breadth past them would let the walker
         # who brushes one from the street drop onto the quay)
-        "low": [rings(p) for p in _polys(shapely.union_all([quays, joins_]).buffer(0.2, join_style="mitre").simplify(0.15).difference(heads_)
-                                         .difference(flights.buffer(0.6, join_style="mitre").difference(shapely.union_all([quays, joins_])))) if p.area > 4.0],   # not before the top of a stairway: one steps from the street straight onto its treads
+        "low": [rings(p) for p in _polys(shapely.union_all([quays, joins_]).buffer(0.05, join_style="mitre").simplify(0.05).difference(heads_)
+                                         .difference(flights.buffer(0.6, join_style="mitre").difference(shapely.union_all([quays, joins_]))).difference(top_ends.difference(flights))) if p.area > 4.0],   # not before the top of a stairway: one steps from the street straight onto its treads
         # for a map that takes cells from this area (compose.py): its outline and the ground it was built on
         "outline": shapely.to_wkt(area, rounding_precision=2), "built_on": shapely.to_wkt(grid.build_area(), rounding_precision=2),
         # whose ground this area drew in its margin, and which state of it (see _one_ground)
