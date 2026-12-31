@@ -1,0 +1,50 @@
+[
+ {
+  "key": "1_r_publique",
+  "title": "At République, looking along Place de la République",
+  "x": -17.98,
+  "y": -19.16,
+  "yaw": -133.2,
+  "pitch": 4
+ },
+ {
+  "key": "2_temple",
+  "title": "At Temple, looking along Passage Sainte-Élisabeth",
+  "x": -244.95,
+  "y": -129.27,
+  "yaw": -138.2,
+  "pitch": 4
+ },
+ {
+  "key": "3_rue_saint_maur",
+  "title": "Midway along Rue Saint-Maur",
+  "x": 969.23,
+  "y": -175.17,
+  "yaw": 29.6,
+  "pitch": 4
+ },
+ {
+  "key": "4_quai_de_valmy",
+  "title": "Midway along Quai de Valmy",
+  "x": 3.8,
+  "y": 893.39,
+  "yaw": 149.6,
+  "pitch": 4
+ },
+ {
+  "key": "5_avenue_de_la_r_publique",
+  "title": "Midway along Avenue de la République",
+  "x": 914.83,
+  "y": -305.19,
+  "yaw": -106.6,
+  "pitch": 4
+ },
+ {
+  "key": "6_rue_la_fayette",
+  "title": "Midway along Rue La Fayette",
+  "x": -304.28,
+  "y": 1369.24,
+  "yaw": -68.9,
+  "pitch": 4
+ }
+]

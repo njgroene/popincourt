@@ -1,0 +1,602 @@
+{
+ "cyclist": {
+  "file": "life/cyclist.glb",
+  "triangles": 440,
+  "length": 1.65,
+  "height": 1.65
+ },
+ "cyclist_b": {
+  "file": "life/cyclist_b.glb",
+  "triangles": 440,
+  "length": 1.65,
+  "height": 1.65
+ },
+ "car_a": {
+  "file": "life/car_a.glb",
+  "triangles": 328,
+  "length": 3.86,
+  "height": 1.36
+ },
+ "car_b": {
+  "file": "life/car_b.glb",
+  "triangles": 324,
+  "length": 3.64,
+  "height": 1.42
+ },
+ "car_c": {
+  "file": "life/car_c.glb",
+  "triangles": 324,
+  "length": 3.35,
+  "height": 1.42
+ },
+ "car_d": {
+  "file": "life/car_d.glb",
+  "triangles": 328,
+  "length": 4.09,
+  "height": 1.36
+ },
+ "car_e": {
+  "file": "life/car_e.glb",
+  "triangles": 328,
+  "length": 3.86,
+  "height": 1.36
+ },
+ "car_f": {
+  "file": "life/car_f.glb",
+  "triangles": 324,
+  "length": 3.5,
+  "height": 1.42
+ },
+ "car_g": {
+  "file": "life/car_g.glb",
+  "triangles": 328,
+  "length": 3.86,
+  "height": 1.36
+ },
+ "van": {
+  "file": "life/van.glb",
+  "triangles": 292,
+  "length": 4.61,
+  "height": 1.94
+ },
+ "van_b": {
+  "file": "life/van_b.glb",
+  "triangles": 292,
+  "length": 4.61,
+  "height": 1.94
+ },
+ "bus": {
+  "file": "life/bus.glb",
+  "triangles": 548,
+  "length": 12.05,
+  "height": 3.1
+ },
+ "coach": {
+  "file": "life/coach.glb",
+  "triangles": 556,
+  "length": 21.7,
+  "height": 3.86
+ },
+ "coach_cab": {
+  "file": "life/coach_cab.glb",
+  "triangles": 564,
+  "length": 21.7,
+  "height": 3.86
+ },
+ "seated0": {
+  "file": "life/seated0.glb",
+  "triangles": 504,
+  "length": 0.7,
+  "height": 0.86
+ },
+ "seated1": {
+  "file": "life/seated1.glb",
+  "triangles": 548,
+  "length": 0.82,
+  "height": 0.82
+ },
+ "seated2": {
+  "file": "life/seated2.glb",
+  "triangles": 504,
+  "length": 0.75,
+  "height": 0.92
+ },
+ "seated3": {
+  "file": "life/seated3.glb",
+  "triangles": 504,
+  "length": 0.76,
+  "height": 0.84
+ },
+ "seated4": {
+  "file": "life/seated4.glb",
+  "triangles": 520,
+  "length": 0.83,
+  "height": 0.92
+ },
+ "seated5": {
+  "file": "life/seated5.glb",
+  "triangles": 576,
+  "length": 0.71,
+  "height": 0.8
+ },
+ "seated6": {
+  "file": "life/seated6.glb",
+  "triangles": 504,
+  "length": 0.75,
+  "height": 0.88
+ },
+ "seated7": {
+  "file": "life/seated7.glb",
+  "triangles": 504,
+  "length": 0.73,
+  "height": 0.84
+ },
+ "seated8": {
+  "file": "life/seated8.glb",
+  "triangles": 568,
+  "length": 0.72,
+  "height": 0.86
+ },
+ "seated9": {
+  "file": "life/seated9.glb",
+  "triangles": 612,
+  "length": 0.83,
+  "height": 0.82
+ },
+ "seated10": {
+  "file": "life/seated10.glb",
+  "triangles": 568,
+  "length": 0.77,
+  "height": 0.92
+ },
+ "seated11": {
+  "file": "life/seated11.glb",
+  "triangles": 568,
+  "length": 0.77,
+  "height": 0.84
+ },
+ "seated12": {
+  "file": "life/seated12.glb",
+  "triangles": 584,
+  "length": 0.84,
+  "height": 0.92
+ },
+ "seated13": {
+  "file": "life/seated13.glb",
+  "triangles": 640,
+  "length": 0.73,
+  "height": 0.8
+ },
+ "seated14": {
+  "file": "life/seated14.glb",
+  "triangles": 568,
+  "length": 0.76,
+  "height": 0.88
+ },
+ "seated15": {
+  "file": "life/seated15.glb",
+  "triangles": 568,
+  "length": 0.74,
+  "height": 0.84
+ },
+ "walker_a1": {
+  "file": "life/walker_a1.glb",
+  "triangles": 468,
+  "length": 0.91,
+  "height": 1.74
+ },
+ "walker_ap": {
+  "file": "life/walker_ap.glb",
+  "triangles": 468,
+  "length": 0.69,
+  "height": 1.74
+ },
+ "walker_a2": {
+  "file": "life/walker_a2.glb",
+  "triangles": 468,
+  "length": 0.91,
+  "height": 1.74
+ },
+ "walker_aq": {
+  "file": "life/walker_aq.glb",
+  "triangles": 468,
+  "length": 0.69,
+  "height": 1.74
+ },
+ "walker_a0": {
+  "file": "life/walker_a0.glb",
+  "triangles": 468,
+  "length": 0.63,
+  "height": 1.74
+ },
+ "walker_b1": {
+  "file": "life/walker_b1.glb",
+  "triangles": 524,
+  "length": 0.85,
+  "height": 1.64
+ },
+ "walker_bp": {
+  "file": "life/walker_bp.glb",
+  "triangles": 524,
+  "length": 0.52,
+  "height": 1.64
+ },
+ "walker_b2": {
+  "file": "life/walker_b2.glb",
+  "triangles": 524,
+  "length": 0.85,
+  "height": 1.64
+ },
+ "walker_bq": {
+  "file": "life/walker_bq.glb",
+  "triangles": 524,
+  "length": 0.52,
+  "height": 1.64
+ },
+ "walker_b0": {
+  "file": "life/walker_b0.glb",
+  "triangles": 524,
+  "length": 0.49,
+  "height": 1.64
+ },
+ "walker_c1": {
+  "file": "life/walker_c1.glb",
+  "triangles": 472,
+  "length": 0.97,
+  "height": 1.89
+ },
+ "walker_cp": {
+  "file": "life/walker_cp.glb",
+  "triangles": 472,
+  "length": 0.63,
+  "height": 1.89
+ },
+ "walker_c2": {
+  "file": "life/walker_c2.glb",
+  "triangles": 472,
+  "length": 0.97,
+  "height": 1.89
+ },
+ "walker_cq": {
+  "file": "life/walker_cq.glb",
+  "triangles": 472,
+  "length": 0.63,
+  "height": 1.89
+ },
+ "walker_c0": {
+  "file": "life/walker_c0.glb",
+  "triangles": 472,
+  "length": 0.63,
+  "height": 1.89
+ },
+ "walker_d1": {
+  "file": "life/walker_d1.glb",
+  "triangles": 480,
+  "length": 0.88,
+  "height": 1.7
+ },
+ "walker_dp": {
+  "file": "life/walker_dp.glb",
+  "triangles": 480,
+  "length": 0.52,
+  "height": 1.7
+ },
+ "walker_d2": {
+  "file": "life/walker_d2.glb",
+  "triangles": 480,
+  "length": 0.88,
+  "height": 1.7
+ },
+ "walker_dq": {
+  "file": "life/walker_dq.glb",
+  "triangles": 480,
+  "length": 0.52,
+  "height": 1.7
+ },
+ "walker_d0": {
+  "file": "life/walker_d0.glb",
+  "triangles": 480,
+  "length": 0.47,
+  "height": 1.7
+ },
+ "walker_e1": {
+  "file": "life/walker_e1.glb",
+  "triangles": 456,
+  "length": 0.93,
+  "height": 1.77
+ },
+ "walker_ep": {
+  "file": "life/walker_ep.glb",
+  "triangles": 456,
+  "length": 0.58,
+  "height": 1.77
+ },
+ "walker_e2": {
+  "file": "life/walker_e2.glb",
+  "triangles": 456,
+  "length": 0.93,
+  "height": 1.77
+ },
+ "walker_eq": {
+  "file": "life/walker_eq.glb",
+  "triangles": 456,
+  "length": 0.58,
+  "height": 1.77
+ },
+ "walker_e0": {
+  "file": "life/walker_e0.glb",
+  "triangles": 456,
+  "length": 0.56,
+  "height": 1.77
+ },
+ "walker_f1": {
+  "file": "life/walker_f1.glb",
+  "triangles": 524,
+  "length": 0.87,
+  "height": 1.68
+ },
+ "walker_fp": {
+  "file": "life/walker_fp.glb",
+  "triangles": 524,
+  "length": 0.63,
+  "height": 1.68
+ },
+ "walker_f2": {
+  "file": "life/walker_f2.glb",
+  "triangles": 524,
+  "length": 0.87,
+  "height": 1.68
+ },
+ "walker_fq": {
+  "file": "life/walker_fq.glb",
+  "triangles": 524,
+  "length": 0.63,
+  "height": 1.68
+ },
+ "walker_f0": {
+  "file": "life/walker_f0.glb",
+  "triangles": 524,
+  "length": 0.63,
+  "height": 1.68
+ },
+ "walker_g1": {
+  "file": "life/walker_g1.glb",
+  "triangles": 456,
+  "length": 0.94,
+  "height": 1.8
+ },
+ "walker_gp": {
+  "file": "life/walker_gp.glb",
+  "triangles": 456,
+  "length": 0.56,
+  "height": 1.8
+ },
+ "walker_g2": {
+  "file": "life/walker_g2.glb",
+  "triangles": 456,
+  "length": 0.94,
+  "height": 1.8
+ },
+ "walker_gq": {
+  "file": "life/walker_gq.glb",
+  "triangles": 456,
+  "length": 0.56,
+  "height": 1.8
+ },
+ "walker_g0": {
+  "file": "life/walker_g0.glb",
+  "triangles": 456,
+  "length": 0.51,
+  "height": 1.8
+ },
+ "walker_h1": {
+  "file": "life/walker_h1.glb",
+  "triangles": 480,
+  "length": 0.84,
+  "height": 1.62
+ },
+ "walker_hp": {
+  "file": "life/walker_hp.glb",
+  "triangles": 480,
+  "length": 0.62,
+  "height": 1.62
+ },
+ "walker_h2": {
+  "file": "life/walker_h2.glb",
+  "triangles": 480,
+  "length": 0.84,
+  "height": 1.62
+ },
+ "walker_hq": {
+  "file": "life/walker_hq.glb",
+  "triangles": 480,
+  "length": 0.62,
+  "height": 1.62
+ },
+ "walker_h0": {
+  "file": "life/walker_h0.glb",
+  "triangles": 480,
+  "length": 0.62,
+  "height": 1.62
+ },
+ "walker_i1": {
+  "file": "life/walker_i1.glb",
+  "triangles": 468,
+  "length": 0.92,
+  "height": 1.76
+ },
+ "walker_ip": {
+  "file": "life/walker_ip.glb",
+  "triangles": 468,
+  "length": 0.69,
+  "height": 1.76
+ },
+ "walker_i2": {
+  "file": "life/walker_i2.glb",
+  "triangles": 468,
+  "length": 0.92,
+  "height": 1.76
+ },
+ "walker_iq": {
+  "file": "life/walker_iq.glb",
+  "triangles": 468,
+  "length": 0.69,
+  "height": 1.76
+ },
+ "walker_i0": {
+  "file": "life/walker_i0.glb",
+  "triangles": 468,
+  "length": 0.68,
+  "height": 1.76
+ },
+ "walker_j1": {
+  "file": "life/walker_j1.glb",
+  "triangles": 456,
+  "length": 0.89,
+  "height": 1.71
+ },
+ "walker_jp": {
+  "file": "life/walker_jp.glb",
+  "triangles": 456,
+  "length": 0.56,
+  "height": 1.71
+ },
+ "walker_j2": {
+  "file": "life/walker_j2.glb",
+  "triangles": 456,
+  "length": 0.89,
+  "height": 1.71
+ },
+ "walker_jq": {
+  "file": "life/walker_jq.glb",
+  "triangles": 456,
+  "length": 0.56,
+  "height": 1.71
+ },
+ "walker_j0": {
+  "file": "life/walker_j0.glb",
+  "triangles": 456,
+  "length": 0.55,
+  "height": 1.71
+ },
+ "child1": {
+  "file": "life/child1.glb",
+  "triangles": 468,
+  "length": 0.65,
+  "height": 1.19
+ },
+ "childp": {
+  "file": "life/childp.glb",
+  "triangles": 468,
+  "length": 0.54,
+  "height": 1.19
+ },
+ "child2": {
+  "file": "life/child2.glb",
+  "triangles": 468,
+  "length": 0.65,
+  "height": 1.19
+ },
+ "childq": {
+  "file": "life/childq.glb",
+  "triangles": 468,
+  "length": 0.54,
+  "height": 1.19
+ },
+ "child0": {
+  "file": "life/child0.glb",
+  "triangles": 468,
+  "length": 0.51,
+  "height": 1.19
+ },
+ "child_b1": {
+  "file": "life/child_b1.glb",
+  "triangles": 500,
+  "length": 0.55,
+  "height": 1.06
+ },
+ "child_bp": {
+  "file": "life/child_bp.glb",
+  "triangles": 500,
+  "length": 0.47,
+  "height": 1.06
+ },
+ "child_b2": {
+  "file": "life/child_b2.glb",
+  "triangles": 500,
+  "length": 0.55,
+  "height": 1.06
+ },
+ "child_bq": {
+  "file": "life/child_bq.glb",
+  "triangles": 500,
+  "length": 0.47,
+  "height": 1.06
+ },
+ "child_b0": {
+  "file": "life/child_b0.glb",
+  "triangles": 500,
+  "length": 0.47,
+  "height": 1.06
+ },
+ "umbrella1": {
+  "file": "life/umbrella1.glb",
+  "triangles": 506,
+  "length": 1.17,
+  "height": 1.99
+ },
+ "umbrellap": {
+  "file": "life/umbrellap.glb",
+  "triangles": 506,
+  "length": 1.15,
+  "height": 1.99
+ },
+ "umbrella2": {
+  "file": "life/umbrella2.glb",
+  "triangles": 506,
+  "length": 1.17,
+  "height": 1.99
+ },
+ "umbrellaq": {
+  "file": "life/umbrellaq.glb",
+  "triangles": 506,
+  "length": 1.15,
+  "height": 1.99
+ },
+ "umbrella0": {
+  "file": "life/umbrella0.glb",
+  "triangles": 506,
+  "length": 1.15,
+  "height": 1.99
+ },
+ "umbrella_b1": {
+  "file": "life/umbrella_b1.glb",
+  "triangles": 550,
+  "length": 1.15,
+  "height": 1.92
+ },
+ "umbrella_bp": {
+  "file": "life/umbrella_bp.glb",
+  "triangles": 550,
+  "length": 1.15,
+  "height": 1.92
+ },
+ "umbrella_b2": {
+  "file": "life/umbrella_b2.glb",
+  "triangles": 550,
+  "length": 1.15,
+  "height": 1.92
+ },
+ "umbrella_bq": {
+  "file": "life/umbrella_bq.glb",
+  "triangles": 550,
+  "length": 1.15,
+  "height": 1.92
+ },
+ "umbrella_b0": {
+  "file": "life/umbrella_b0.glb",
+  "triangles": 550,
+  "length": 1.15,
+  "height": 1.92
+ }
+}
