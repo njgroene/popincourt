@@ -219,6 +219,24 @@ async function main() {
   (window as never as Record<string, unknown>).__place = (x: number, y: number) => { [px, py] = [x, y]; vx = vy = 0; standZ = null; };
   // for the check scripts: what the ground is at a place, on each of its levels, for one who stands at `from`
   (window as never as Record<string, unknown>).__levels = (x: number, y: number, from: number | null) => ({ low: world.lowAt(x, y), ground: world.groundAt(x, y), stand: world.standAt(x, y, from) });
+  // for the bridges check: the walker set down at (x, y) and walked `metres` in the heading (ux, uy), moved as the loop
+  // below moves them (the walls of their level, the level they stand on), without a frame drawn; [x, y, z, the level
+  // under them] each step
+  (window as never as Record<string, unknown>).__probe = (x: number, y: number, ux: number, uy: number, metres: number) => {
+    const dt = 0.05;
+    let [qx, qy] = collision.move(x, y, 0, 0, RADIUS), z = world.standAt(qx, qy, null);
+    const track: [number, number, number, number][] = [[qx, qy, z, z]];
+    for (let i = 0; i < Math.ceil(metres / (WALK * dt)); i++) {
+      const low = world.lowAt(qx, qy);
+      [qx, qy] = collision.move(qx, qy, ux * WALK * dt, uy * WALK * dt, RADIUS, low !== null && z - low < 1.5);
+      const under = world.standAt(qx, qy, z);
+      z = Math.abs(under - z) > 2.5 ? under : z + (under - z) * Math.min(1, dt * 10);
+      track.push([qx, qy, z, under]);
+    }
+    for (let i = 0; i < 20; i++) { const under = world.standAt(qx, qy, z); z = Math.abs(under - z) > 2.5 ? under : z + (under - z) * 0.5; }
+    track.push([qx, qy, z, world.standAt(qx, qy, z)]);
+    return track;
+  };
   let flyLast: number | null = null;
   app.on('update', (dt: number) => {
     dt = Math.min(dt, 0.1);

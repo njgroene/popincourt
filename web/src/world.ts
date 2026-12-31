@@ -19,6 +19,7 @@ interface Deck { ring: [number, number][]; o: [number, number]; u: [number, numb
 
 export const LOAD_RADIUS = 300;
 export const UNLOAD_RADIUS = 450;
+const DECK_TOL = 0.04;   // m past a deck's outline that is still the deck (decksAt)
 const MAX_CONCURRENT = 3;
 
 type State = { entry: CellEntry; status: 'idle' | 'loading' | 'ready'; asset?: pc.Asset; entity?: pc.Entity; instances?: pc.MeshInstance[] };
@@ -55,12 +56,25 @@ export class World {
     return inside;
   }
 
-  /** Heights of the decks under (x, y): a bridge's, a stairway's; none where no deck is. */
+  /** Within `tol` of a ring's edge. */
+  private static nearRing(ring: [number, number][], x: number, y: number, tol: number): boolean {
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [ax, ay] = ring[j], [bx, by] = ring[i], ex = bx - ax, ey = by - ay, l2 = ex * ex + ey * ey;
+      const t = l2 > 0 ? Math.min(1, Math.max(0, ((x - ax) * ex + (y - ay) * ey) / l2)) : 0;
+      if (Math.hypot(x - ax - ex * t, y - ay - ey * t) < tol) return true;
+    }
+    return false;
+  }
+
+  /** Heights of the decks under (x, y): a bridge's, a stairway's; none where no deck is. A deck is taken a few
+   *  centimetres past its outline: two pieces of one bridge meet edge to edge, each outline rounded to the centimetre
+   *  by itself, and in the crack between them the walker stood on nothing and dropped to the quay or the river. */
   private decksAt(x: number, y: number, first = false): number[] {
     const out: number[] = [];
     for (const d of this.index.decks ?? []) {
       const b = d.box!;
-      if (x < b[0] || x > b[2] || y < b[1] || y > b[3] || !World.inRing(d.ring, x, y)) continue;
+      if (x < b[0] - DECK_TOL || x > b[2] + DECK_TOL || y < b[1] - DECK_TOL || y > b[3] + DECK_TOL) continue;
+      if (!World.inRing(d.ring, x, y) && !World.nearRing(d.ring, x, y, DECK_TOL)) continue;
       const s = (x - d.o[0]) * d.u[0] + (y - d.o[1]) * d.u[1], p = d.profile;
       let h = p[p.length - 1][1];
       if (s <= p[0][0]) h = p[0][1];

@@ -155,7 +155,8 @@ run goes on. It is not finished: after the build, look at each bridge in the vie
 from beside it (`node scripts/shot.mjs`), correct the file (a girder that is really a screen, a
 parapet the survey missed, a viaduct or a gantry the draft says stands over the deck and did not
 draw, steps that must come down to the drawn ground), write in its first lines what the bridge is and
-what was measured, take `draft: true` out, and run again. The path check must cross every one. The
+what was measured, take `draft: true` out, and run again. The path check must cross every one, and `node scripts/bridges.mjs`
+must find no hole in its sides or at its heads. The
 files already in that folder are the examples: footbridges with steps, a swing bridge, road bridges
 over a canal, girder bridges over railway tracks, a boulevard bridge with a métro viaduct over it.
 
@@ -412,6 +413,7 @@ node scripts/markets.mjs <outdir> <name>           # open-air markets (skip if i
 node scripts/life.mjs <outdir> <name>              # the street life: cars, buses, cyclists, walkers
 node scripts/parks.mjs <outdir> <name>             # the parks: their fences, their gates open by day and shut at night
 node scripts/quays.mjs <outdir> <name>             # a river's lower quays: every stairway walked down and up (skip if it has none)
+node scripts/bridges.mjs <outdir> <name>           # the edges of every bridge and quay street: nowhere does the walker drop off (skip if it has none)
 node scripts/sound.mjs <outdir> <name>             # the sound: steps, traffic, rain, birds, the button
 node scripts/clock.mjs <outdir> <name>             # the one clock
 node scripts/hours.mjs <outdir> <name>             # opening hours

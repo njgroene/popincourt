@@ -32,6 +32,7 @@ it must bring to the person (the download plan, the decision gates, hand models,
    node scripts/markets.mjs <outdir> <name>         # the open-air markets: by the hour, always, a stall in the way, the map
    node scripts/life.mjs <outdir> <name>            # the street life: there at midday and moving, clear of walls and of each other, a car stops for the walker, terrace and garden seats follow opening hours
    node scripts/parks.mjs <outdir> <name>           # the parks: gates open by day and shut at night, the fence and a shut gate stop the walker, nobody in a shut park
+   node scripts/bridges.mjs <outdir> <name>         # the edges of every bridge and quay street: pushed outwards everywhere, the walker never drops off a deck or the street, nor stands over the water
    node scripts/sound.mjs <outdir> <name>           # the sound: silent before the first tap, steps, the traffic near, rain, birds under trees, bells on the hour and half hour, the button
    node scripts/clock.mjs <outdir> <name>           # the one clock: the real time in Paris, a set hour, light and markets following
    node scripts/hours.mjs <outdir> <name>           # opening hours: who is open at three hours, a front lit and dark, a terrace out and in
@@ -546,6 +547,28 @@ the boulevard de la Chapelle with the métro viaduct's bowed spans over them
 (`boulevard_de_la_chapelle_*.yaml`). Their heights were read off the LiDAR returns.
 To check one on foot: `cd web && npm run build && node scripts/walk.mjs <area> x:y x:y ...` walks a
 route in the built viewer and prints the height the walker stood at on each leg.
+
+**No way off a deck but its ends.** The landmarks step opens a deck's edge where the survey's ground model beside
+it comes within 0.45 m of the deck, and that model runs across a river at about the height of its bridges: the
+sides of a span over the water or over a lower quay, and a deck standing higher than the drawn street beside it,
+were left open, and the walker who pushed at one stood a storey down. The export shuts them again
+(`export._deck_walls`): an edge is a wall too where what lies 0.6 m beyond it is the water or the railway's land, or
+drawn more than 0.6 m under the deck (the lower quays' sheet over them), each such stretch run on half a metre
+either way; nothing the landmarks step shut is opened. At a bridgehead the quay wall now runs on to 0.1 m of the
+deck for both levels (it stopped 0.7 m short, and the walker passed through the gap onto the quay), its parapet to
+0.5 m, where the bridge's own begins. The quays' second level (`low` in `collision.json`) reaches 5 cm past the
+quay wall, drawn to 5 cm (it reached 0.2 m, drawn to 0.15, and took in the walker leaning on the parapet from the
+street, who stood on the quay a storey down for as long as they leaned), and it stops half a metre short of each
+end of a stairway's top, where the parapet ends and the flight's sides begin. In the viewer a deck is taken 4 cm
+past its outline (`World.decksAt`): two pieces of one bridge meet edge to edge, each rounded to the centimetre by
+itself, and in the crack between them the walker stood on nothing. `node scripts/bridges.mjs <outdir> <area>` is
+the check: on every bridge it sets the walker down a metre inside each outer edge of its walked pieces, every metre,
+and on every street a metre outside each edge of the lower quays, and walks them outwards (straight and at 35
+degrees either way) with the viewer's own rules (`__probe`); a hole is where the level under them gives way by more
+than half a metre in a step and they end more than a metre down, or where they stand over the water or the tracks
+with no deck under them. A stairway's treads and a ramp are ways down, not holes. Each hole is printed with its
+place, its bridge and its side, written to `holes.json` and pictured as from a phone held upright (`SHOTS=0`: no
+pictures).
 
 ### What the export draws, and from what
 
