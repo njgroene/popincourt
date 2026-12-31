@@ -71,6 +71,7 @@ STEPS = [
     ("quarters", "run", "the City's quarters and a place to start in each", None),
     ("doors", "run", "the street doors drawn by hand (config/doors.yaml), each set into its wall", None),
     ("shopfronts", "run", "the shop fronts drawn by hand (config/shopfronts.yaml): which were drawn, and which found no shop or no wall", None),
+    ("graffiti_rule", "run", "the graffiti drawn by rule: how many of each kind on each kind of wall, and their triangles", None),
     ("shade", "run", "roof heights and trees from above, for the sun's shadows", None),
     ("review", "run", "the fronts as drawn beside the reference photographs, and a decision on each period", "reference"),
 ]

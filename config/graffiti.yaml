@@ -1,0 +1,109 @@
+# Graffiti drawn by rule (pipeline/graffiti_rule.py; the export places it, docs/PIPELINE.md "Graffiti").
+#
+# Every work is invented: letters made of strokes no alphabet has, so that no real tag, word or brand is
+# written; stencils of our own motifs; paste-ups that are blank paper and plain prints. Each is seeded by its
+# wall and its place along it, so the same wall carries the same works at every export. Nothing here is read
+# off a photograph.
+#
+# The kinds:
+#   tag       one colour, a single stroke 30 to 90 cm wide, a few dozen triangles
+#   throwup   two or three bubble letters, 1 to 2 m, an outline and a fill, sometimes a second outline
+#   piece     2 to 5 m, three or four colours, outline, shadow and highlights, sometimes over a rolled ground
+#   stencil   one colour, cut clean with small bridges, 20 to 70 cm (bird, cat, rat, hand, bicycle, heart,
+#             crown, umbrella, balloon, a face that is nobody's, marching figures, fish, star, key)
+#   pasteup   paper sheets and stickers
+#
+# The walls:
+#   front     the bare ground floor of a street front with no shop: the band under the windows' sills, the
+#             piers between windows (0.9 to 1.95 m), never the door's bay, never glass
+#   gable     a party wall bare over a lower neighbour, from 0.4 m above the neighbour's eave, 5.5 m at most
+#   quay      the river's walls: from a lower quay, or straight over the water where no quay lies between
+#   railway   the railway's retaining walls, seen from the track bed
+#   canal     the walls of the canal Saint-Martin and of the basins, seen from the water
+#   spot      the known walls under `spots:`, covered edge to edge
+# Never on: a building with a hand model, a hand door, house or shop front, a shop's building, a school.
+
+volume: 1.0          # turns everything up or down at once (0 draws nothing but the spots)
+
+# How many works of each kind stand on 100 m of free wall where the likelihood is 1 (the busiest places).
+rates:
+  front:   {tag: 4.0, stencil: 1.2, pasteup: 0.8, throwup: 0.6}
+  gable:   {throwup: 3.0, piece: 2.0, tag: 2.0}
+  quay:    {tag: 4.0, throwup: 2.0, piece: 1.2, stencil: 1.0}
+  railway: {tag: 5.0, throwup: 3.0, piece: 2.0}
+  canal:   {tag: 4.0, throwup: 2.0, piece: 1.5}
+
+# The City's reports of graffiti cleaned off (interim/graffiti.json, the `graffiti` step, "Dans ma rue").
+# They are reports of what was cleaned, not a census of what is on the walls: a relative likelihood. For a
+# place, the `wall` reports within `reach_m` over the file's years are summed (r), and the likelihood is
+#   0 below none_below, rising to 1 at full_at, never above: ((r - none_below) / (full_at - none_below)) ** curve
+# Throw-ups and pieces stand on fronts and gables only where r >= big_at (on quays, railway walls and the
+# canal they stand wherever the rate allows). Measured at 3000 building points: r has median 2, 75th centile
+# 6 to 8, 90th 13 to 16, 97th 23 to 27, 99th 32 to 43 (paris4, paris11). So: nothing on the half of the
+# walls with two reports or fewer, a tag every few doors at the top tenth, throw-ups at the top few in a hundred.
+reports:
+  reach_m: 15
+  none_below: 2
+  full_at: 30
+  curve: 1.0
+  big_at: 25
+
+# The least likelihood of walls the reports do not see (the cleaners do not go down to the water or the tracks).
+floor:
+  quay: 0.35
+  canal: 0.8
+  railway: 0.6
+
+# Used only where there is no interim/graffiti.json: a multiplier per arrondissement and per street (its name as
+# OpenStreetMap writes it), on top of volume.
+arrondissements: {1: 0.3, 2: 0.5, 3: 0.6, 4: 0.4, 10: 1.0, 11: 1.0}
+streets:
+  rue Oberkampf: 1.6
+  rue Jean-Pierre Timbaud: 1.4
+  rue du Faubourg du Temple: 1.6
+  rue de Lappe: 1.4
+  rue Saint-Maur: 1.3
+
+# Used always, with the reports or without: a multiplier per quarter (a circle round [lon, lat]). Below 1 it also
+# keeps throw-ups and pieces off its fronts and gables.
+zones:
+  - {name: Île Saint-Louis west, at: [2.3535, 48.8523], radius_m: 120, factor: 0.05}
+  - {name: Île Saint-Louis middle, at: [2.3567, 48.8515], radius_m: 120, factor: 0.05}
+  - {name: Île Saint-Louis east, at: [2.3600, 48.8507], radius_m: 120, factor: 0.05}
+  - {name: Île de la Cité west, at: [2.3440, 48.8560], radius_m: 150, factor: 0.05}
+  - {name: Île de la Cité middle, at: [2.3475, 48.8550], radius_m: 150, factor: 0.05}
+  - {name: Île de la Cité east, at: [2.3505, 48.8535], radius_m: 150, factor: 0.05}
+  - {name: Canal Saint-Martin, at: [2.3655, 48.8720], radius_m: 400, factor: 1.6}
+  - {name: Port de l'Arsenal north, at: [2.3687, 48.8515], radius_m: 200, factor: 0.4}
+  - {name: Port de l'Arsenal south, at: [2.3668, 48.8475], radius_m: 200, factor: 0.4}
+
+# Known walls, covered edge to edge with layered pieces, throw-ups, stencils, paste-ups and tags, in their
+# styles and copying none of their works. `at` is the place, [lon, lat]; the nearest wall of a building within
+# 25 m takes it (`faces`, degrees clockwise from north, turns the search to walls that look that way);
+# `length_m` and `height_m` its size, `foot_m` how far up it starts, `fill` how full it is (0 to 1).
+spots:
+  - name: Le M.U.R. Oberkampf
+    at: [2.3773308, 48.8656609]
+    length_m: 8.0
+    height_m: 3.0
+    foot_m: 0.5
+    fill: 1.0
+    # Seen: the association's billboard frame at rue Oberkampf and rue Saint-Maur (107 rue Oberkampf), a 3 by
+    # 8 m panel repainted by a guest artist every fortnight since 2003 (Wikipedia "Le M.U.R.", Paris je t'aime);
+    # drawn as a full layered wall, not as any one of its paintings.
+  - name: Point Éphémère
+    at: [2.3684839, 48.8814118]
+    length_m: 14.0
+    height_m: 3.5
+    foot_m: 0.3
+    fill: 0.9
+    # Seen: the former building materials depot at 200 quai de Valmy, its walls on the canal side painted over
+    # and over (Paris je t'aime, Visit Paris Region, street art guides); drawn as pieces and throw-ups layered.
+  - name: Rue de Venise
+    at: [2.3509864, 48.8611368]
+    length_m: 9.0
+    height_m: 1.05          # under the ground floor's sills: the lane's fronts have windows
+    foot_m: 0.1
+    fill: 0.9
+    # Seen: the narrow medieval lane by the Centre Pompidou whose walls carry tags, paste-ups and stencils
+    # (street art guides of the Beaubourg quarter); drawn as a dense band of small works under the windows.

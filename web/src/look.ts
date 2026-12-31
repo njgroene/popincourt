@@ -223,7 +223,7 @@ float hash1(float a, float b) { return fract(sin(a * 12.9898 + b * 78.233) * 437
 // A shop front drawn by hand (config/shopfronts.yaml, pipeline/shopfronts.py): its washes, named there and
 // chosen by eye, in the order of shopfronts.WASH. COLOR_0.a 165 picks one by COLOR_0.g; COLOR_0.b is what the
 // wash is laid on: 0 paint, 1 mosaic, 2 veined marble, 3 slats.
-const vec3 HAND[41] = vec3[41](
+const vec3 HAND[49] = vec3[49](
     vec3(0.800, 0.600, 0.340), vec3(0.640, 0.450, 0.270), vec3(0.470, 0.215, 0.160), vec3(0.330, 0.225, 0.165),   // 0 honey, oak, mahogany, walnut
     vec3(0.175, 0.165, 0.175), vec3(0.150, 0.320, 0.235), vec3(0.420, 0.160, 0.135), vec3(0.820, 0.620, 0.600),   // 4 black, bottle, oxblood, rose
     vec3(0.945, 0.905, 0.790), vec3(0.700, 0.130, 0.150), vec3(0.780, 0.360, 0.440), vec3(0.440, 0.110, 0.170),   // 8 cream, crimson, raspberry, wine
@@ -234,10 +234,12 @@ const vec3 HAND[41] = vec3[41](
     vec3(0.890, 0.640, 0.560), vec3(0.390, 0.410, 0.450), vec3(0.640, 0.280, 0.230), vec3(0.430, 0.230, 0.190),   // 28 salmon, slate, red marble, maroon brown
     vec3(0.720, 0.830, 0.720), vec3(0.540, 0.130, 0.130), vec3(0.950, 0.680, 0.760), vec3(0.300, 0.370, 0.560),   // 32 pale green, dark red, blossom, blue
     vec3(0.880, 0.880, 0.860), vec3(0.560, 0.420, 0.300), vec3(0.260, 0.300, 0.330), vec3(0.900, 0.820, 0.660),   // 36 pale grey, brown, anthracite, sand
-    vec3(0.600, 0.780, 0.250));                                                                                    // 40 lime
+    vec3(0.600, 0.780, 0.250),                                                                                     // 40 lime
+    vec3(0.760, 0.780, 0.800), vec3(0.980, 0.840, 0.180), vec3(0.850, 0.230, 0.580), vec3(0.180, 0.700, 0.720),   // 41 spray paint: silver, yellow, magenta, turquoise
+    vec3(0.950, 0.520, 0.150), vec3(0.500, 0.320, 0.720), vec3(0.380, 0.660, 0.920), vec3(0.250, 0.700, 0.320));  // 45 orange, violet, sky, spray green
 
 vec3 handPaint(float k, float laid, vec2 p, float px) {
-    vec3 c = HAND[int(clamp(k, 0.0, 40.0))];
+    vec3 c = HAND[int(clamp(k, 0.0, 48.0))];
     float fine = 1.0 - smoothstep(0.015, 0.05, px);
     if (laid > 0.5 && laid < 1.5) {
         vec2 q = floor(p / 0.045);
@@ -1781,6 +1783,7 @@ void main(void) {
                             // shut for the night or the day: the rolling shutter, with a little of the shop's paint
                             float slat = step(fract(v / 0.11), 0.16) * (1.0 - smoothstep(0.02, 0.06, fwidth(v)));
                             openCol = mix(vec3(0.780, 0.780, 0.770), timber, 0.22) * (1.0 - 0.10 * slat); lean = 0.60; unlit = true;
+                            openCol = shutterTag(openCol, fu, v, w, sh * 7.0 + bi * 13.0 + kind * 3.0);   // one in three tagged
                         } else if (entry) {
                             if (du < 0.80 && v < 2.56) door = du > 0.70 || v > 2.46 || v < 0.26 || du < 0.032;       // glazed door leaves, drawn firmly
                             else if (du >= 0.80 && v < rz) frame = true;                                    // riser beside the door
@@ -1853,7 +1856,7 @@ void main(void) {
                         } else if (st > 3.5) {
                             // a closed shop: the rolling shutter is down
                             float slat = step(fract(v / 0.11), 0.16) * (1.0 - smoothstep(0.02, 0.06, fwidth(v)));
-                            openCol = vec3(0.780, 0.780, 0.770) * (1.0 - 0.10 * slat); lean = 0.60;
+                            openCol = shutterTag(vec3(0.780, 0.780, 0.770) * (1.0 - 0.10 * slat), fu, v, w, sh * 7.0 + bi * 13.0 + 1.0); lean = 0.60;
                         }
                         if (!down && entry && du < 0.73 && v < 2.49) openCol *= vec3(0.82, 0.83, 0.87);         // the doorway is a little deeper
                         if (!down && !jp && st > 1.5 && st < 2.5 && entry && du < 0.70) {

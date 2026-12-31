@@ -420,6 +420,7 @@ viewer's frame is metres east and north of the origin.
 | `quarters` | Paris open data (`quartier_paris`) | The quarters lying inside the area, each with an outline and a starting point | outline surveyed; start by rule (pavement nearest the métro station closest to the middle) |
 | `doors` (after the export, which has already kept the shops clear of them, cut the passages of the gates that stand open and stood the gables of the timber houses) | `config/doors.yaml` and `config/houses.yaml` (hand files), the shipped collision, OpenStreetMap (the ways of a gate that stands open) | `doors.json`: each street door the hand file lists, set into its wall: the middle of its threshold, the way the wall faces, and what it is made of in the words the drawing has (its head, its surround, its paint, its leaves, what fills the head, what goes with it). Its place is the side of a building footprint nearest the City's address plaque that faces the way the entry says, within 16 m, with the door moved along it until it stands clear of the wall's ends; a gate that stands open (`open: true`) stands where its passage's way crosses the line of the front. With them, `kind: "house"`, the timber-framed fronts and the entresol rows of `config/houses.yaml`, each on the wall facing its way, moved along it until its width fits. A door or a house whose wall is not found is left out and named in the report | the address and the way the wall faces are looked up by hand; **what the door looks like was read off photographs by whoever wrote the entry, and is drawn, not surveyed**: its place along the wall is right to a few metres, its sizes are estimates |
 | `shopfronts` (after the export, which has drawn them) | `config/shopfronts.yaml` (a hand file), `interim/shops_placed.json`, the shops | `shopfronts_stats.json`: which fronts of the hand file lie in the area, which were drawn in place of the rule's, which name a place the shops step does not have, which found no wall, and which are described but tied to no place yet (`untied`) | **what a front looks like was read off photographs by whoever wrote the entry, and is drawn, not surveyed** |
+| `graffiti_rule` (after the export, which has placed and drawn them) | `out/graffiti_placed.json`, written by the export from `config/graffiti.yaml` and `interim/graffiti.json` (the `graffiti` step: the City's reports of graffiti cleaned off) | `graffiti_stats.json`: how many tags, throw-ups, pieces, stencils and paste-ups stand on each kind of wall, their triangles, the spots and where each went; `AREA=<name> uv run python -m pipeline.graffiti_rule` prints the table | **all invented and placed by rule ("Graffiti", below); how much where: a likelihood from the City's reports, not a census** |
 | `shade` | heights, infill, roofs, landmarks, trees, ground model | `shade.png`: the height of the ground and of every roof on a 2 m grid, seen from above; `shade.json`: its place and scale, and the trees. The viewer works out the sun's shadows from it | heights as in the model; a landmark as a stack of its outlines; nothing thinner than 2.6 m |
 | `review` (last; with `audits: [reference]`) | the reference photographs, the viewer (`web/scripts/review.mjs`, which serves the source and the cells as they are on disk) | A page setting each photograph beside the viewer's picture from the same place and heading, period by period (`data/raw/.../reference/review/index.html`, never shipped); `config/areas/<name>.review.json`, the decisions | **decides nothing itself: each period waits for a person's `accepted` or `refine` with a note (`AREA=<name> python -m pipeline.review --accept 2`, `--refine 2 "..."`; asked at a terminal). The step is "to look at" until every period is accepted. A decision is kept with the stamp of the pictures it was made on: each picture's stamp is that of the rules (`look.ts`), the photograph, and what the viewer loads round the camera (every cell within its load radius, mesh and side file, and there the shade picture, the heightfield, the decks, the hand-drawn doors, the markets; the lettering). A decision lapses when one of its pictures' stamps changes, and only the pictures whose stamp changed are taken again: a change of `look.ts` opens every period, a gate moved opens only the periods with a picture near it. What moves by itself (the street life, the clock) and the viewer's other source are not in the stamp, as before** |
 
@@ -1176,6 +1177,43 @@ pictures).
   keeps the older hour so that an evening walk, and the Night button at eleven, still find them lit.
 
 The look (ink and watercolour) is entirely in `web/src/look.ts` and does not depend on the area.
+
+### Graffiti
+
+Graffiti is drawn by rule (`pipeline/graffiti_rule.py`), placed whole by the export before it makes the cells
+(`_graffiti` in `export.py`) and drawn by the cell it falls in; `made_from` holds each cell's items, so a change
+to the reports or to `config/graffiti.yaml` makes again only the cells whose graffiti changed. Nothing is read
+off a photograph and nothing is a real work: the letters are strokes of no alphabet, so no real tag, word or
+brand is written.
+
+- **The kinds**: tags (one stroke, one colour, 30 to 90 cm, some forty triangles); throw-ups (two or three
+  bubble letters, 1 to 2 m, outline and fill); pieces (2 to 5 m, three or four colours, outline, shadow,
+  highlights, sometimes a rolled ground); stencils (one colour, cut with small bridges, 20 to 70 cm, fourteen
+  motifs of our own: bird, cat, rat, hand, bicycle, heart, crown, umbrella, balloon, a face that is nobody's,
+  marching figures, fish, star, key); paste-ups and stickers (blank paper and plain prints). Each is seeded by
+  its wall and its place along it: the same at every export. Flat, 1.2 cm proud of the wall, in the hand
+  washes of `look.ts` (eight spray colours were added to them).
+- **Where**: the bare ground floors of street fronts with no shop (under the sills, on the piers between
+  windows, never in the door's bay, never on glass: the export lays the bays out as `look.ts` does); the party
+  walls bare over a lower neighbour (higher up, with throw-ups and pieces); the river's quay walls seen from the
+  lower quay; the railway's retaining walls; the walls of the canal and the basins; and the known walls of
+  `spots:`, covered edge to edge in layers. Never on a building with a hand model, a hand door, house or shop
+  front, a shop's building, a school.
+- **How much**: where `interim/graffiti.json` exists (the `graffiti` step, the City's "Dans ma rue" reports of
+  graffiti cleaned off), the wall reports within 15 m of a place give it a likelihood, from none below 2 to the
+  full rate at 30 and never above; throw-ups and pieces on fronts and gables only from 25. Those are reports of
+  what the City's cleaners were sent to, not a census of the walls: a street that is cleaned often and one that
+  is never reported both read low, and the map takes the counts as a relative likelihood only, with a firm
+  ceiling, never one work per report. The cleaners do not go down to the water or the tracks, so those walls
+  have a floor of their own. Without the file, a multiplier per arrondissement and per street stands in. The
+  quarters of `zones:` (the islands kept clean, the canal's banks) count either way, and `volume` turns
+  everything up or down.
+- **Shop shutters**: one rolled-down shutter in three carries a tag, drawn in the shader with the shutter
+  (`look.ts`), so that it goes up when the shop opens. It is by lot, not by the reports' `shutter` counts.
+
+What was given up: the reports' `shutter` and `furniture` counts are not used (no street cabinet and no
+hoarding is drawn yet for them to stand on); a spot on a front with windows covers them, as the real walls do;
+a tag on a shutter is one invented scrawl, not a survey.
 
 ## What does not carry over, and what to check in a new area
 
