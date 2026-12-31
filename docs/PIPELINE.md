@@ -1011,7 +1011,12 @@ route in the built viewer and prints the height the walker stood at on each leg.
   would meet in a slope), a landing open onto the street, a flight along the wall with `enter`. A kerb's strip of
   water goes only to the water it borders (else a basin a lock away took the river's strips, at its own level, and
   stood them a metre over the river as a brown band along every flat quay), and the polygon a kerb cuts is written
-  back as it was, from the same vertex. Round each piece, as far as a square's diagonal, the quays' sheet takes the
+  back as it was, from the same vertex. Inside its ring, all that lies within 12 m right of a kerb is water
+  (`WET_OUT`): round the Île Saint-Louis OpenStreetMap's water stops 3 to 4 m short of the coping, and a strip of 3 m
+  left a paved ledge beyond the coping all round the island. There a piece's ring runs 12 m out into the river, so
+  that the kerb's strip is mostly water and goes to it. A kerb that ends on its ring's border (a cut across the quay
+  where two pieces meet) is run on straight past that end, so the corner between it and an oblique cut is no sliver
+  of quay standing in the river. Round each piece, as far as a square's diagonal, the quays' sheet takes the
   nearest piece's level wherever no other quay lies: past a region's edge the bank rule's sheet pulled a landing's
   border down and stood a wall along it. `railing: true` stands an iron railing on a kerb's coping (the Parc Rives de
   Seine, where no boats lie). **Every change on a river stays where it is made:** the export cuts the bank's walls,

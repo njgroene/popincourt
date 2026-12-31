@@ -131,6 +131,7 @@ PAVING = {"setts": 1, "flags": 2, "asphalt": 3, "concrete": 4, "gravel": 5}   # 
 COPING = 0.45      # m: the width of the stone coping along a kerb line
 BOLLARD_IN = 0.35  # m in from the kerb line: where a mooring bollard stands
 RAIL_IN = 0.2      # m in from the kerb line: where a railing stands on the coping
+WET_OUT = 12.0     # m: inside its piece's ring, what lies this far right of a kerb line is water (the mapped water may stop short)
 
 
 def _kerbs(e: dict):
@@ -144,15 +145,30 @@ def _kerbs(e: dict):
     return out
 
 
+def _run_on(ln: LineString, ring, by: float = 40.0, near: float = 0.5) -> LineString:
+    """`ln` run on straight by `by` metres past each of its ends that lies on `ring`'s border."""
+    c = [np.asarray(p, float) for p in ln.coords]
+    for i, j in ((0, 1), (-1, -2)):
+        if ring.exterior.distance(shapely.Point(c[i])) < near:
+            u = c[i] - c[j]
+            c[i] = c[i] + u / max(float(np.hypot(*u)), 1e-9) * by
+    return LineString(c)
+
+
 def kerbed(geom, e: dict | None = None, clip=None):
     """Water with its edge on the kerb lines: inside a piece's ring, what lies left of its kerb line is land and what
-    lies within 3 m right of it is water, so that the water's edge runs straight along the coping instead of on the
-    mapped outline. `e`: one stretch's config entry; all of them if None. `clip`: applied to what was cut, alone."""
+    lies within WET_OUT right of it is water, so that the water's edge runs straight along the coping instead of on the
+    mapped outline, even where the mapped water stops a few metres short of the coping (the Île Saint-Louis). `e`: one
+    stretch's config entry; all of them if None. `clip`: applied to what was cut, alone."""
     ks = [k for e_ in ([e] if e is not None else config().values()) for k in _kerbs(e_)]
     if not ks or geom.is_empty:
         return geom
+    # a kerb line that ends on its ring's border (where two pieces meet, on a cut across the quay) is run on straight past
+    # that end: the buffers' ends are square to the line, and the corner of the ring between such an end and an oblique
+    # border would be neither land nor water, but a sliver of quay standing out into the river
+    ks = [(_run_on(ln, ring), ring, spec) for ln, ring, spec in ks]
     land = shapely.union_all([ring.intersection(ln.buffer(40.0, single_sided=True)) for ln, ring, _ in ks])
-    wets = [ring.intersection(ln.buffer(-3.0, single_sided=True)).difference(land) for ln, ring, _ in ks]
+    wets = [ring.intersection(ln.buffer(-WET_OUT, single_sided=True)).difference(land) for ln, ring, _ in ks]
     wet = shapely.union_all(wets)
     # only the polygons the kerbs reach are cut, and in their place: the others are handed back as they came, so that
     # nothing of the water elsewhere (the river, a fountain) moves by a micrometre
@@ -166,7 +182,7 @@ def kerbed(geom, e: dict | None = None, clip=None):
     # it, inside its piece's ring) must be mostly this water's. Else a basin a lock away, cut by its own kerbs, takes
     # the river's strips as well, at its own level, and stands them a metre over the river along every flat quay.
     mine = [w for (ln, ring, _), w in zip(ks, wets)
-            if (pr := ring.intersection(ln.buffer(-12.0, single_sided=True))).area > 0 and pr.intersection(out).area > 0.5 * pr.area]
+            if (pr := ring.intersection(ln.buffer(-WET_OUT, single_sided=True))).area > 0 and pr.intersection(out).area > 0.5 * pr.area]
     if mine and out.intersects(shapely.union_all(mine).buffer(0.5)):
         # `clip` on what is added alone: the water it is added to was clipped already, and clipped again the whole
         # of a river would come back noded a hair differently far from any kerb

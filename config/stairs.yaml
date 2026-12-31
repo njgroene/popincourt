@@ -17,11 +17,12 @@ way 23838730:              # measured: 12.5 m long, from 33.9 down to 28.8 m (Op
   sides: [parapet, parapet]
   draft: true
 
-way 51391953:              # measured: 10.0 m long, from 35.4 down to 30.3 m (OpenStreetMap: step_count 30)
+way 51391953:              # Île Saint-Louis, quai de Bourbon, at the pont Saint-Louis: from the pavement at 35.4 m straight down north along
+                           # the quai's west wall to the foot of its lower quay at 30.3 m (OpenStreetMap: step_count 30; the returns show the
+                           # whole 9.7 m flight). The wall on its right going down; on its left a parapet over the ledge by the bridge.
   line: [[652539.65, 6861634.34], [652537.93, 6861644.19]]
   width: 1.8
   sides: [parapet, wall]
-  draft: true
 
 way 53574156:              # measured: 12.0 m long, from 34.8 down to 29.3 m (OpenStreetMap: step_count 43)
   line: [[651908.76, 6861792.72], [651898.66, 6861799.2]]
@@ -53,11 +54,12 @@ way 55407765:              # measured: 8.5 m long, from 35.3 down to 30.7 m (Ope
   sides: [wall, parapet]
   draft: true
 
-way 55463173:              # measured: 13.0 m long, from 36.1 down to 29.5 m (OpenStreetMap: step_count 35)
+way 55463173:              # Île Saint-Louis, quai de Bourbon, between the pont Louis-Philippe and the pont Marie: from the pavement at
+                           # 35.4 m down west along the quai's wall to the lower quay at 29.6 m (OpenStreetMap: step_count 35; the returns show
+                           # the whole 11.2 m flight). The wall on its left going down, a parapet on its side over the quay.
   line: [[652696.25, 6861639.24], [652684.71, 6861645.21]]
   width: 1.8
   sides: [wall, parapet]
-  draft: true
 
 way 55463176:              # Île Saint-Louis, quai d'Orléans. By hand, on the plan of the returns: a narrow flight along the quay wall, the
                            # street on its right going down, entered from the street at its east end. The returns show its head (35.8 m)
@@ -353,12 +355,6 @@ way 681134329:             # NOT MEASURED: no flight shows in the returns along 
   sides: [parapet, parapet]
   draft: true
 
-way 681134338:             # measured: 3.5 m long, from 30.2 down to 28.6 m (OpenStreetMap: step_count 9)
-  line: [[652536.18, 6861643.07], [652536.77, 6861639.62]]
-  width: 1.2
-  sides: [wall, parapet]
-  draft: true
-
 way 681870389:             # measured: 10.5 m long, from 35.9 down to 31.0 m
   line: [[652120.41, 6861971.06], [652111.0, 6861975.73]]
   width: 1.8
@@ -428,11 +424,12 @@ way 982266193:             # NOT MEASURED: no flight shows in the returns along 
   sides: [parapet, parapet]
   draft: true
 
-way 1175878065:            # measured: 12.0 m long, from 36.0 down to 29.9 m (OpenStreetMap: step_count 37)
+way 1175878065:            # Île Saint-Louis, quai de Bourbon, by the pont Marie: from the pavement at 36.0 m down east along the quai's
+                           # wall to the lower quay at 29.9 m (OpenStreetMap: step_count 37; a 11.2 m flight in the returns). The wall on
+                           # its right going down, a parapet on its side over the quay.
   line: [[652788.34, 6861591.23], [652799.15, 6861586.02]]
   width: 1.2
   sides: [parapet, wall]
-  draft: true
 
 way 1194673659:            # NOT MEASURED: no flight shows in the returns along the mapped line (2.4 m, step_count 11); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
   line: [[653049.09, 6861410.9], [653049.08, 6861408.54]]
@@ -460,8 +457,6 @@ way 1202625803:            # Port Henri IV, under the esplanade: the south-east 
   sides: [wall, parapet]
   enter: left
 
-
-
 way 1202625810:            # Port Henri IV, by the pont de Sully: a flight along the old quay wall, from the street at 33.9 m
                            # down to the old riverside road (Parc Rives de Seine) at 30.4 m, one landing (OpenStreetMap: step_count
                            # 24). On the plan of the returns: set 1.5 m off the wall line of config/quays.yaml onto the road; the
@@ -488,22 +483,16 @@ way 1202625815:            # measured: 15.5 m long, from 35.3 down to 28.6 m (Op
   sides: [parapet, wall]
   draft: true
 
-way 1204230156:            # Quai de l'Hôtel de Ville, below Pont Louis-Philippe. By hand, on the plan of the returns: one stairway in two
-                           # flights, which OpenStreetMap maps as two ways (way 55463174, its upper flight, and this one): from the
-                           # pavement at 35.4 m along the quay wall to a landing at 33 m, and on to the quay at 29.8 m. The quay wall
-                           # on its left going down.
+way 1204230156:            # Île Saint-Louis, quai de Bourbon, below the pont Louis-Philippe's island end. By hand, on the plan of the
+                           # returns: one stairway in two flights, which OpenStreetMap maps as two ways (way 55463174, its upper flight,
+                           # and this one): from the pavement at 35.4 m along the quay wall to a landing at 33 m, and on to the quay at
+                           # 29.8 m. The quay wall on its left going down.
   line: [[652585.97, 6861692.30], [652573.50, 6861698.43]]
   width: 3.2
   landings: [[3.6, 6.6]]
   sides: [wall, parapet]
   top: street
   head: 3
-
-way 1204230159:            # measured: 3.5 m long, from 29.4 down to 26.9 m (OpenStreetMap: step_count 11)
-  line: [[652543.12, 6861717.78], [652544.68, 6861720.91]]
-  width: 4.0
-  sides: [parapet, parapet]
-  draft: true
 
 way 1204300856:            # NOT MEASURED: no flight shows in the returns along the mapped line (2.6 m); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
   line: [[652497.13, 6861421.21], [652499.56, 6861420.16]]
@@ -601,3 +590,5 @@ leave:
   way 676767707: "the steps down into the Mémorial des Martyrs de la Déportation: inside the monument"
   way 676767710: "the steps down into the Mémorial des Martyrs de la Déportation: inside the monument"
   way 55463174: "the upper flight of way 1204230156, drawn with it"
+  way 681134338: "nine steps at the south end of the quai de Bourbon's west quay, from the quay (30.2 m) down to a ledge at 28.6 m by the pont Saint-Louis's abutment, at the water: no quay is drawn at their foot"
+  way 1204230159: "eleven steps at the island's west point from the quay (29.4 m) down to the water (26.9 m): no quay lies at their foot"

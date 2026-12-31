@@ -717,3 +717,93 @@ Quai de Gesvres:
       railing: true
       surface: "asphalt (OpenStreetMap 1575127055, 1469306736: surface=asphalt)"
       edges: "an iron railing along the water's edge (Commons photograph Paris Plages 2009, 16 Août (6)); the quai's retaining wall"
+
+Quai de Bourbon:
+  # The Île Saint-Louis's lower quay under the quai de Bourbon, from the pont Saint-Louis round the island's west point and
+  # under the pont Louis-Philippe to the pont Marie. An old narrow quay of setts 5 to 6 m wide (10 at the point) at the foot
+  # of the quai's stone wall, with a stone coping at the water's edge over a sloping revetment 2 to 3 m deep (the returns
+  # fall from 29.5 to 27 m beyond the coping): drawn as the coping's straight face. No boats moor here; iron rings in the
+  # wall. Read off the LiDAR returns (levels, the wall's foot and the coping placed on them, straightened) and Commons
+  # photographs looked at and not kept. The region stops at the pont Saint-Louis, which the quay does not pass (steps
+  # go down to a ledge by its abutment, not drawn), and at the pont Marie's axis, where the quai d'Anjou's begins.
+  water: La Seine
+  region: [[652581.36, 6861686.46], [652562.30, 6861697.46], [652554.47, 6861698.63], [652543.92, 6861703.41],
+          [652537.89, 6861706.34], [652537.56, 6861706.06], [652537.69, 6861703.98], [652538.85, 6861699.49],
+          [652541.86, 6861683.85], [652547.86, 6861642.82], [652548.11, 6861639.40], [652521.08, 6861639.40],
+          [652515.19, 6861679.65], [652512.43, 6861693.88], [652510.97, 6861699.63], [652510.83, 6861700.90],
+          [652510.22, 6861710.38], [652510.21, 6861711.73], [652510.33, 6861713.11], [652510.60, 6861714.47],
+          [652511.00, 6861715.80], [652511.54, 6861717.07], [652512.21, 6861718.29], [652515.02, 6861722.06],
+          [652529.47, 6861733.59], [652530.69, 6861734.02], [652531.98, 6861734.34], [652533.29, 6861734.54],
+          [652534.61, 6861734.60], [652535.94, 6861734.54], [652537.21, 6861734.35], [652543.78, 6861733.03],
+          [652544.87, 6861732.76], [652546.99, 6861731.95], [652555.25, 6861727.92], [652617.90, 6861699.54],
+          [652804.94, 6861604.45], [652824.04, 6861571.92], [652821.02, 6861565.99], [652605.95, 6861675.33]]
+  walks:
+    # the whole lower quay, from the foot of the stairway by the pont Saint-Louis round the point (west of its bench) and
+    # under the pont Louis-Philippe to the pont Marie, laid on the path check's raster clear of the trees and the stairways
+    along the quai de Bourbon: [[652536.5, 6861645.9], [652534.0, 6861648.4], [652533.5, 6861655.2], [652533.0, 6861661.9],
+      [652531.5, 6861666.4], [652531.5, 6861669.4], [652532.5, 6861670.4], [652530.0, 6861675.4],
+      [652529.0, 6861681.9], [652528.0, 6861688.4], [652530.0, 6861692.4], [652529.3, 6861697.9],
+      [652528.5, 6861703.4], [652528.5, 6861709.9], [652527.5, 6861710.9], [652528.5, 6861713.9],
+      [652533.0, 6861716.9], [652538.0, 6861716.2], [652543.0, 6861715.4], [652549.7, 6861712.6],
+      [652556.4, 6861709.7], [652563.0, 6861706.9], [652569.7, 6861703.7], [652576.4, 6861700.6],
+      [652583.0, 6861697.4], [652589.7, 6861694.2], [652596.4, 6861691.1], [652603.0, 6861687.9],
+      [652609.7, 6861684.9], [652616.4, 6861681.9], [652623.0, 6861678.9], [652629.7, 6861675.9],
+      [652636.4, 6861672.9], [652643.0, 6861669.9], [652649.7, 6861666.5], [652656.4, 6861663.1],
+      [652663.0, 6861659.7], [652669.7, 6861656.2], [652676.4, 6861652.8], [652683.0, 6861649.4],
+      [652689.6, 6861646.1], [652696.2, 6861642.7], [652702.8, 6861639.4], [652709.4, 6861636.1],
+      [652716.0, 6861632.7], [652722.5, 6861629.4], [652729.1, 6861626.1], [652735.7, 6861622.7],
+      [652742.3, 6861619.4], [652748.9, 6861616.1], [652755.5, 6861612.7], [652762.0, 6861609.4],
+      [652768.3, 6861606.3], [652774.6, 6861603.1], [652780.9, 6861600.0], [652787.2, 6861596.8],
+      [652793.5, 6861593.7], [652799.8, 6861590.6], [652806.0, 6861587.4]]
+  pieces:
+    Quai de Bourbon, west face:
+      # The lower quay under the quai de Bourbon's west face, from the foot of stairway 51391953 by the pont Saint-Louis
+      # to the island's point: 6 m wide, falling gently north, 30.2 to 29.6 in the returns.
+      ring: [[652522.37, 6861640.90], [652516.66, 6861679.90], [652513.90, 6861694.22], [652512.46, 6861699.87],
+            [652512.07, 6861704.97], [652536.52, 6861702.53], [652537.38, 6861699.18], [652540.38, 6861683.62],
+            [652546.37, 6861642.65], [652546.50, 6861640.90]]
+      ramp: [[652537.30, 6861641.90], [652532.30, 6861700.90]]
+      levels: [30.20, 29.52]
+      paving: setts
+      kerb: [[652524.14, 6861704.27], [652524.30, 6861701.80], [652525.60, 6861696.90], [652528.50, 6861681.90],
+            [652531.40, 6861661.90], [652534.50, 6861640.90], [652534.50, 6861640.40]]
+      surface: "setts, a stone coping at the water (Commons photographs: 'Pont Louis Philippe and Quai de Bourbon, Paris 2015', 'Paris quai des bourbons tip ile st louis')"
+      edges: "the quai's stone wall; the coping over a sloping stone revetment down to the water"
+    Quai de Bourbon, the point:
+      # The island's west point, 7 to 10 m wide under its trees. The returns give 29.4 to 29.5 on the open quay and
+      # 30.1 on a strip some 4 m wide along the wall under the trees: drawn at one level, the strip's low step not drawn.
+      ring: [[652511.72, 6861710.44], [652511.71, 6861711.67], [652511.82, 6861712.90], [652512.06, 6861714.11],
+            [652512.42, 6861715.29], [652512.90, 6861716.42], [652513.49, 6861717.50], [652516.10, 6861721.00],
+            [652530.21, 6861732.26], [652531.12, 6861732.59], [652532.27, 6861732.87], [652533.43, 6861733.04],
+            [652534.61, 6861733.10], [652535.79, 6861733.04], [652543.45, 6861731.57], [652545.42, 6861730.99],
+            [652551.04, 6861728.30], [652562.80, 6861698.90], [652554.90, 6861700.09], [652544.55, 6861704.77],
+            [652537.69, 6861708.11], [652536.01, 6861706.74], [652536.20, 6861703.74], [652536.52, 6861702.53],
+            [652512.07, 6861704.97]]
+      level: 29.52
+      paving: setts
+      kerb: [[652558.19, 6861711.77], [652549.50, 6861715.70], [652541.10, 6861719.80], [652534.60, 6861721.10],
+            [652525.70, 6861713.80], [652523.70, 6861711.20], [652524.21, 6861703.26]]
+      surface: "setts, a stone coping at the water (Commons photographs: 'Pont Louis Philippe and Quai de Bourbon, Paris 2015', 'Paris quai des bourbons tip ile st louis'); plane trees and poplars along the wall"
+      edges: "the quai's stone wall; the coping over the revetment, where people sit at the water"
+    Quai de Bourbon, under the pont Louis-Philippe:
+      # The north quay from the point under the pont Louis-Philippe's arch on the island: 5 to 6 m wide, level at 29.5
+      # (half the returns within 5 cm). Stairway 1204230156 comes down along the wall before the bridge.
+      ring: [[652554.61, 6861726.56], [652616.75, 6861698.43], [652671.36, 6861670.68], [652687.45, 6861635.58],
+            [652606.60, 6861676.68], [652582.05, 6861687.79], [652562.80, 6861698.90], [652551.04, 6861728.30]]
+      level: 29.52
+      paving: setts
+      kerb: [[652680.12, 6861652.77], [652611.80, 6861687.50], [652556.88, 6861712.36]]
+      surface: "setts, a stone coping at the water (Commons photographs: 'Pont Louis Philippe and Quai de Bourbon, Paris 2015', 'Paris quai des bourbons tip ile st louis')"
+      edges: "the quai's stone wall, the bridge's abutment; the coping over the revetment"
+    Quai de Bourbon, to the pont Marie:
+      # The north quay from there to the pont Marie, under whose arch it runs on into the quai d'Anjou's: 5 m wide, rising
+      # gently, 29.5 to 29.8. Stairway 55463173 comes down along the wall, and 1175878065 in a slot behind its line, which
+      # the piece takes in.
+      ring: [[652823.13, 6861573.46], [652820.36, 6861568.00], [652687.45, 6861635.58], [652671.36, 6861670.68],
+            [652806.35, 6861602.05]]
+      ramp: [[652682.80, 6861645.90], [652817.80, 6861581.90]]
+      levels: [29.52, 29.83]
+      paving: setts
+      kerb: [[652818.44, 6861582.44], [652678.69, 6861653.49]]
+      surface: "setts, a stone coping at the water (Commons photographs: 'Pont Louis Philippe and Quai de Bourbon, Paris 2015', 'Paris quai des bourbons tip ile st louis')"
+      edges: "the quai's stone wall with its mooring rings; the coping over the revetment"
