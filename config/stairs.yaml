@@ -42,12 +42,6 @@ way 53610262:              # measured: 13.0 m long, from 36.0 down to 30.0 m (Op
   sides: [wall, parapet]
   draft: true
 
-way 55284569:              # measured: 12.0 m long, from 34.6 down to 27.8 m (OpenStreetMap: step_count 37)
-  line: [[653045.05, 6861374.29], [653046.64, 6861386.18]]
-  width: 1.6
-  sides: [wall, parapet]
-  draft: true
-
 way 55407765:              # measured: 8.5 m long, from 35.3 down to 30.7 m (OpenStreetMap: step_count 27)
   line: [[652543.89, 6861602.77], [652544.78, 6861594.32]]
   width: 2.4
@@ -280,11 +274,12 @@ way 579526746:             # measured: 3.5 m long, from 31.2 down to 29.9 m (Ope
   sides: [parapet, parapet]
   draft: true
 
-way 595912260:             # measured: 9.0 m long, from 34.5 down to 30.0 m (OpenStreetMap: step_count 27)
+way 595912260:             # Île Saint-Louis, quai d'Anjou, half-way along: from the pavement at 34.5 m straight down west along the
+                           # quai's wall to its lower quay at 30.0 m (OpenStreetMap: step_count 27; the returns show the whole 9 m flight).
+                           # The wall on its left going down; on its right a parapet over the quay, which narrows to 3.5 m at its foot.
   line: [[652932.26, 6861518.96], [652924.41, 6861523.37]]
   width: 2.4
   sides: [wall, parapet]
-  draft: true
 
 way 627264259:             # from the garden's shelf down to the Arsenal's east quay (the 12th): 6.0 m, 33.4 down to 31.2 m (step_count 17)
   # Measured: a wide flight, 7.2 m, up the bank from the quay. Looked at from the quay and from above: it stands
@@ -430,12 +425,6 @@ way 1175878065:            # Île Saint-Louis, quai de Bourbon, by the pont Mari
   line: [[652788.34, 6861591.23], [652799.15, 6861586.02]]
   width: 1.2
   sides: [parapet, wall]
-
-way 1194673659:            # NOT MEASURED: no flight shows in the returns along the mapped line (2.4 m, step_count 11); the line is OpenStreetMap's, its top by the `incline` tag, the width by rule
-  line: [[653049.09, 6861410.9], [653049.08, 6861408.54]]
-  width: 2.0
-  sides: [parapet, parapet]
-  draft: true
 
 way 1198064397:            # measured: 7.5 m long, from 30.9 down to 27.1 m
   line: [[652106.86, 6861977.78], [652100.14, 6861981.12]]
@@ -592,3 +581,5 @@ leave:
   way 55463174: "the upper flight of way 1204230156, drawn with it"
   way 681134338: "nine steps at the south end of the quai de Bourbon's west quay, from the quay (30.2 m) down to a ledge at 28.6 m by the pont Saint-Louis's abutment, at the water: no quay is drawn at their foot"
   way 1204230159: "eleven steps at the island's west point from the quay (29.4 m) down to the water (26.9 m): no quay lies at their foot"
+  way 55284569: "Île Saint-Louis, east face: thirty-seven steps from the pont de Sully's island end (34.6 m) down to the ledge a metre over the water under the bridge (27.8 m): the ledge, 1.5 m wide, is not drawn, so no quay lies at their foot"
+  way 1194673659: "Île Saint-Louis, east face: a few steps from the east end of the quai d'Anjou's lower quay down to that same ledge under the pont de Sully (no flight shows in the returns): the ledge is not drawn"
