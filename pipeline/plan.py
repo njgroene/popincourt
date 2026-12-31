@@ -252,6 +252,11 @@ def build() -> dict:
                 item(tag, "City of Paris open data: " + {"paris-traffic-arcs": "road sensors, the counted stretches", "paris-traffic-counts": "road sensors, hourly counts",
                                                            "paris-bike-counts": "bicycle counters, hourly counts"}[tag], "paris", what,
                      0 if f.exists() else n, 0 if f.exists() else (rate * box_km2 + fixed) * MB, f.stat().st_size if f.exists() else 0)
+        from . import graffiti
+        if graffiti.wanted():                         # the City's reports of graffiti (`graffiti: true`): one CSV export per arrondissement
+            n, size, have = graffiti.estimate()
+            item(graffiti.TAG, "City of Paris open data: Dans Ma Rue, the reports of graffiti, tags and stickers of the area's arrondissement(s)", "paris",
+                 "where graffiti comes back, on walls, shutters and street furniture: a density for drawing it", n, size, have)
         from . import fronts
         if "panoramax" in area.AUDITS or fronts.wanted():
             have = _size(RAW_AREA / "panoramax")
