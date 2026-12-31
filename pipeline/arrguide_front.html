@@ -3,25 +3,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="popincourt-guide">
-<title>The guides to Paris · Popincourt</title>
-<meta name="description" content="Guides to an open-data model of Paris to walk through in the browser: the arrondissements built so far, their landmarks, shops, quays and everything made by hand.">
+<title>Paris on foot · Popincourt</title>
+<meta name="description" content="Walk through the Marais, along the Seine and up the canal Saint-Martin. Find a route, a market or a métro stop in each arrondissement.">
 <style>
 __STYLE__
 /* The front page of the guides (pipeline/arrguide.py). */
 nav span a + a::before, nav span b + a::before { content:"·"; display:inline-block; margin-right:.35em; color:var(--quiet) }
-header p.how { color:var(--quiet); font-size:1rem }
 h2 { font-size:clamp(1.62rem,3vw,2.2rem) }
 section { margin-top:3.2rem }
 main { margin-top:1.4rem }
 article h2 a { color:inherit; text-decoration:none }
 article .counts { font:.86rem/1.5 system-ui,sans-serif; color:var(--quiet); margin:.1rem 0 .3rem }
 article img { border:1px solid var(--rule) }
-.more { font:.95rem/1.6 Georgia,serif; color:var(--quiet); max-width:66ch }
 .doors { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:1rem 1.6rem; margin-top:1rem }
 .doors a { display:block; padding:1rem 1.1rem; border:1px solid var(--rule); border-radius:4px; background:var(--field); text-decoration:none; color:var(--ink) }
 .doors b { display:block; font:1.3rem/1.2 Georgia,serif; color:var(--accent); margin-bottom:.3rem }
 .doors span { font:.88rem/1.5 system-ui,sans-serif; color:var(--quiet) }
 #find form { grid-template-columns:2fr 1.4fr 1fr auto }
+@media(max-width:850px) { #find form { grid-template-columns:1fr } }
 #find ol { margin:0; padding:0; list-style:none; columns:2 24rem; column-gap:2.5rem }
 #find li { break-inside:avoid; padding:.4rem 0; border-bottom:1px solid var(--rule); font:.95rem/1.4 Georgia,serif }
 #find li span { display:block; font:.8rem/1.4 system-ui,sans-serif; color:var(--quiet) }
@@ -30,37 +29,31 @@ footer { margin-top:4rem; padding-top:1rem; border-top:3px double var(--ink); fo
 <header>
   <nav><small>Popincourt &nbsp; / &nbsp; A field guide</small>
     <span><b>The guides</b> <a href="../landmarks/index.html">Landmarks</a> <a href="../shops/index.html">Shops and restaurants</a> <a href="../quays/index.html">The quays</a> <a class="demo" href="">The map</a></span></nav>
-  <h1>Paris, arrondissement by arrondissement</h1>
-  <p>A guide to each part of the city built so far: what it is, the places worth the walk, a walk to take, a map, and
-  everything in it that was made by hand. Every “Walk here” link opens the map at that spot, in your browser.</p>
-  <p class="how">Popincourt is a model of Paris to walk through, drawn in ink and watercolour from open data: IGN’s
-  LiDAR survey for the ground and the heights of the buildings, the City of Paris’s registers and OpenStreetMap for the
-  streets, trees, shops, gardens and markets. Most of it is drawn by rule, a front of its period for each building;
-  the landmarks, the bridges, some shop fronts, street doors and quays are written by hand, one entry each, and these
-  guides list them. Every picture is the viewer’s own render, never a photograph.</p>
+  <h1>Paris on foot</h1>
+  <p>Follow the Seine round the Île Saint-Louis, cross the canal Saint-Martin by footbridge or come to Bastille on market morning.</p>
+  <p><a class="demo" href="">Open Popincourt</a>, a model of Paris you can walk through.</p>
 </header>
 
 <section id="arrondissements">
-  <h2>The arrondissements</h2>
+  <h2>Choose an arrondissement</h2>
   <main></main>
-  <p class="more"></p>
 </section>
 
 <section id="guides">
-  <h2>The other guides</h2>
+  <h2>More walks and places</h2>
   <div class="doors">
-    <a href="../landmarks/index.html"><b>Landmarks of Paris</b><span>Every church, monument, bridge, garden and market of the map, with a picture and a step into the street.</span></a>
-    <a href="../shops/index.html"><b>Shops and restaurants</b><span>The brasseries, cafés and old shopfronts whose fronts are drawn by hand, and their stories.</span></a>
-    <a href="../quays/index.html"><b>Drawing a river bank</b><span>How the lower quays of the Seine and the port de l’Arsenal were made walkable, and what is still unsolved.</span></a>
-    <a class="demo" href=""><b>Walk the map</b><span>The model itself, in the browser, on a desk or a phone.</span></a>
+    <a href="../landmarks/index.html"><b>Landmarks of Paris</b><span>Find a church by its spire or a bridge by its arches, then start a walk there.</span></a>
+    <a href="../shops/index.html"><b>Shops and restaurants</b><span>The stories behind the café terraces and shopfronts of Paris.</span></a>
+    <a href="../quays/index.html"><b>Along the Seine</b><span>A note on how the banks of the Seine and the port de l’Arsenal were drawn.</span></a>
+    <a class="demo" href=""><b>Start walking</b><span>Step into the street at the current time of day in Paris.</span></a>
   </div>
 </section>
 
 <section id="find">
-  <h2>Find anything made by hand</h2>
+  <h2>Find a place in Paris</h2>
   <form role="search">
-    <label>Search every arrondissement<input type="search" placeholder="Try pont, porte or Rosiers" autocomplete="off"></label>
-    <label>Kind<select id="kind"><option value="">All kinds</option></select></label>
+    <label>Name or street<input type="search" placeholder="Try pont, porte or Rosiers" autocomplete="off"></label>
+    <label>Category<select id="kind"><option value="">All categories</option></select></label>
     <label>Arrondissement<select id="district"><option value="">All</option></select></label>
     <button type="reset">Clear</button>
   </form>
@@ -69,9 +62,7 @@ footer { margin-top:4rem; padding-top:1rem; border-top:3px double var(--ink); fo
 </section>
 
 <footer>
-  <p>Map data © OpenStreetMap contributors, Ville de Paris, IGN, Apur. Written by
-  <a href="https://github.com/njgroene/popincourt/blob/main/pipeline/arrguide.py">pipeline/arrguide.py</a>; the project’s code and notes are on
-  <a href="https://github.com/njgroene/popincourt">GitHub</a>.</p>
+  <p>Map data © OpenStreetMap contributors, Ville de Paris, IGN, Apur.</p>
 </footer>
 <script>
 const cards = __CARDS__;
@@ -95,7 +86,7 @@ for (const c of cards) {
   if (c.picture) {
     const img = el(card, 'img');
     img.src = c.picture;
-    img.alt = 'The ' + c.ordinal + ' arrondissement from the air, in the viewer';
+    img.alt = 'The ' + c.ordinal + ' arrondissement from the air';
     img.loading = 'lazy';
   }
   el(card, 'small', 'The ' + c.ordinal + ' arrondissement');
@@ -103,14 +94,10 @@ for (const c of cards) {
   const a = el(h, 'a', c.name || 'The ' + c.ordinal);
   a.href = c.number + '/index.html';
   if (c.line) el(card, 'p', c.line);
-  el(card, 'p', [c.hand + ' made by hand', c.sites + ' notable sites', c.art + ' works of street art mapped', c.buildings + ' buildings'].join(' · '), 'counts');
+  el(card, 'p', [c.sites + ' sights', c.stations + ' métro stations', c.terraces + ' café terraces'].join(' · '), 'counts');
   const go = el(card, 'a', 'Open the guide →');
   go.href = c.number + '/index.html';
 }
-const names = cards.map(c => c.ordinal);
-document.querySelector('.more').textContent = 'Built so far: the ' + (names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) : names[0]) +
-  '. The project goes on arrondissement by arrondissement; each new one gets its guide here.';
-
 const form = document.querySelector('#find form');
 const [search, kind, district] = form.elements;
 const list = document.querySelector('#find ol');
@@ -130,8 +117,8 @@ function show() {
     a.href = e.arr + '/index.html#m-' + e.id;
     el(li, 'span', [kinds[e.kind], ordinal[e.arr], e.where].filter(Boolean).join(' · '));
   }
-  count.textContent = hits.length ? hits.length + ' of ' + index.length + ' made by hand' + (hits.length > 120 ? ' · the first 120 shown' : '')
-    : 'No matches. Try a shorter word or clear the filters.';
+  count.textContent = hits.length ? hits.length + ' of ' + index.length + ' places' + (hits.length > 120 ? ' · showing the first 120' : '')
+    : 'No places found. Try a street name or clear the filters.';
 }
 form.addEventListener('input', show);
 form.addEventListener('reset', () => requestAnimationFrame(show));
