@@ -1016,7 +1016,10 @@ route in the built viewer and prints the height the walker stood at on each leg.
   left a paved ledge beyond the coping all round the island. There a piece's ring runs 12 m out into the river, so
   that the kerb's strip is mostly water and goes to it. A kerb that ends on its ring's border (a cut across the quay
   where two pieces meet) is run on straight past that end, so the corner between it and an oblique cut is no sliver
-  of quay standing in the river. Round each piece, as far as a square's diagonal, the quays' sheet takes the
+  of quay standing in the river. A garden on a quay wall's top (the square Barye, the square de l'Île-de-France) has
+  its railing, in plan, on the wall's foot, where the lower quay's sheet begins: each part of a railing over the quays
+  whose garden ground beside it is mostly not quay stands on the street's sheet, so it runs along the wall's top and
+  not along the quay below it. Round each piece, as far as a square's diagonal, the quays' sheet takes the
   nearest piece's level wherever no other quay lies: past a region's edge the bank rule's sheet pulled a landing's
   border down and stood a wall along it. `railing: true` stands an iron railing on a kerb's coping (the Parc Rives de
   Seine, where no boats lie). **Every change on a river stays where it is made:** the export cuts the bank's walls,

@@ -3316,9 +3316,23 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
             ph = zlib.crc32(f"park{k_}".encode())
             ph = (ph & 255, (ph >> 8) & 255)
             for f in p_["fence"]:
-                for ln in _each_line(LineString(f).intersection(box)):
+                # a garden on a quay wall's top (the square Barye) has its railing over the wall's foot, in plan where the
+                # lower quay's sheet begins: it stands on the street's sheet unless the garden's own ground beside it is quay
+                # (decided part by part, each part of the railing over the quays as a whole, whatever cells it crosses: a
+                # railing that only touches the quays keeps the ground it stands on)
+                fl_ = LineString(f)
+                parts_ = [(ln_, zfun) for ln_ in _each_line(fl_.intersection(box))]
+                if not quays.is_empty and fl_.intersects(quays):
+                    ring_ = Polygon(p_["ring"]).buffer(0)
+                    up_ = [q_ for q_ in _each_line(fl_.intersection(quays))
+                           if (in_ := q_.buffer(1.5).intersection(ring_)).area > 0 and in_.intersection(quays).area < 0.5 * in_.area]
+                    if up_:
+                        up_ = shapely.union_all(up_)
+                        parts_ = [(q_, zfun) for q_ in _each_line(fl_.difference(up_).intersection(box))] \
+                                 + [(q_, zstreet) for q_ in _each_line(up_.intersection(box))]
+                for ln, zf_ in parts_:
                     if ln.length > 0.2:
-                        add_park_fence(m, ln, zfun, ph, low=p_.get("low", False))
+                        add_park_fence(m, ln, zf_, ph, low=p_.get("low", False))
             for j_, h in enumerate(p_["hedge"]):
                 hp = Polygon(h).buffer(0)
                 c_ = hp.representative_point()

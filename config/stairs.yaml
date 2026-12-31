@@ -167,7 +167,7 @@ way 231640618:             # measured: 5.0 m long, from 32.7 down to 30.9 m (Ope
   sides: [parapet, parapet]
   draft: true
 
-way 231653664:             # Île Saint-Louis, the east point (square Barye). By hand, on the plan of the returns: one stairway in two
+way 231653664:             # Port Henri IV, by the pont de Sully's northern arm. By hand, on the plan of the returns: one stairway in two
                            # flights, which OpenStreetMap maps as two ways (this one and way 1188551577, its upper flight): from the
                            # street at 35.2 m along the wall to a landing at 32.4 m, and on to the quay at 29.9 m. The street on its
                            # left going down; entered from it at the north end.
@@ -465,12 +465,14 @@ way 1202625813:            # Port Henri IV, under the esplanade: the north-west 
   sides: [parapet, wall]
   enter: right
 
-way 1202625815:            # measured: 15.5 m long, from 35.3 down to 28.6 m (OpenStreetMap: step_count 37)
+way 1202625815:            # Île Saint-Louis, the east point: from the square Barye's gate on the pont de Sully's southern arm at 35.3 m
+                           # down north-west along the square's wall in three flights, with two landings, to the quay at 28.6 m
+                           # (OpenStreetMap: step_count 37; the returns show the whole 15.5 m). The wall on its right going down; on its left
+                           # a parapet over the quay.
   line: [[653018.73, 6861272.28], [653005.7, 6861280.67]]
   width: 1.4
   landings: [[4.2, 5.8], [11.2, 13.2]]
   sides: [parapet, wall]
-  draft: true
 
 way 1204230156:            # Île Saint-Louis, quai de Bourbon, below the pont Louis-Philippe's island end. By hand, on the plan of the
                            # returns: one stairway in two flights, which OpenStreetMap maps as two ways (way 55463174, its upper flight,
