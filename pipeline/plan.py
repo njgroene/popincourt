@@ -33,7 +33,11 @@ import yaml
 
 MB = 1024 ** 2
 # what the 11th cost: megabytes per km2 (of the bounding box for sources asked by box, of the query's polygon for OpenStreetMap)
-RATES = {"paris": 42.0, "bdtopo": 4.0, "wikidata": 0.5, "osm-base": 2.9, "osm-shops": 0.3, "osm-water": 0.3, "osm-extra": 0.5}
+RATES = {"paris": 42.0, "bdtopo": 4.0, "wikidata": 0.5, "osm-base": 2.9, "osm-shops": 0.3, "osm-water": 0.3, "osm-extra": 0.5,
+         # artworks: none had been asked for when this was written. Overpass's JSON with geometry runs about 1 kB a work
+         # (the 22 the base bundle of the 10th caught by chance: 14.5 kB compact, way outlines included); the densest
+         # quarters (the Marais, Invader's mosaics) are put at 150 works a km2 of the query's polygon
+         "osm-art": 0.15}
 ORTHO_TILE, LIDAR_TILE = 18.5 * MB, 130 * MB    # one 500 m aerial image; a LiDAR tile whose size the server would not give
 # the files each step leaves under data/raw/areas/<name> (the registers' names are assemble.PARIS): what is missing from these is
 # what is left to fetch. A step that fetches something not listed here is stopped by the gate, and the next plan shows it as a line of its own.
@@ -179,7 +183,8 @@ def build() -> dict:
     for b in osm.needed():
         f, _ = osm.where(b)
         what = {"base": "streets, squares, green, barriers, stations", "shops": "shops, galleries, restaurants and their names",
-                "water": "canals and basins mapped as relations, locks", "extra": "extra tags: " + ", ".join(area.get("osm.extra") or [])}[b]
+                "water": "canals and basins mapped as relations, locks",
+                "art": "public artworks: murals, graffiti walls, mosaics, sculptures (tourism=artwork); listed, not yet drawn", "extra": "extra tags: " + ", ".join(area.get("osm.extra") or [])}[b]
         est = RATES[f"osm-{b}"] * poly.area / 1e6 * MB
         item(osm._selectors(b)[2], f"OpenStreetMap, {b} bundle ({'the neighbourhood' if scope == 'area' else 'the whole arrondissement'})",
              "osm", what, 0 if f.exists() else 1, 0 if f.exists() else est, f.stat().st_size if f.exists() else 0)

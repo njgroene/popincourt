@@ -86,7 +86,10 @@ uv run python -m pipeline.run --area <name> --plan
 Give the person the table it prints: each source, its requests, its size, its licence, the total
 and the free disk space. If the plan carries notes (water in the area, a town hall), pass them on
 with your recommendation; a note about water usually means adding `osm: {bundles: [water]}` to the
-config and planning again. When they agree:
+config and planning again. Street art and public artworks (murals, graffiti walls, Invader's mosaics,
+sculptures: OpenStreetMap's `tourism=artwork`) are the `art` bundle, `osm: {bundles: [water, art]}`: add
+it when the person wants them listed; it is one more line in the plan (`overpass-art`, one request, under a
+megabyte) and the `artworks` step lists and counts them, drawing nothing yet. When they agree:
 
 ```
 uv run python -m pipeline.plan --area <name> --approve
