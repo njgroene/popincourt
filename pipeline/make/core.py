@@ -160,14 +160,17 @@ VOLATILE = {"pipeline.issues.CURRENT", "pipeline.export.PARTS_TAIL", "pipeline.e
             "pipeline.common._last_panoramax", "pipeline.common._consecutive_429"}
 
 
-def reach(fn) -> str:
+def reach(fn, through_caches: bool = False) -> str:
     """The fingerprint of the code a rule is made by (E4): its own source, that of every function and class of the
     pipeline it loads by name, as a global of its own module or as an attribute of a pipeline module it loads
     (`E.add_tree`), and those reach in turn, and the values of the plain constants loaded the same way (numbers,
     strings, tuples: not a dict or a list, which a module may fill as it runs). A class reached brings all its methods.
     A module or a function imported in the body (`from .. import grid`) is followed as a global is. Not seen: a function
     reached through a value (passed in, held in a dict, a method of an object of another class), and a module not yet
-    imported when the fingerprint is taken. A comment outside a function changes nothing."""
+    imported when the fingerprint is taken. A comment outside a function changes nothing.
+
+    `through_caches`: a function of the pipeline behind an lru_cache (`osm.bundle`) is followed too (the nodes of the
+    preparation ask for it; the rules do not, so that their fingerprints stay what they were)."""
     import types
     seen: dict = {}
     consts: dict = {}
@@ -214,6 +217,9 @@ def reach(fn) -> str:
                     prev = v if isinstance(v, types.ModuleType) and v.__name__.startswith("pipeline") else None
                     if isinstance(v, (types.FunctionType, type)) and getattr(v, "__module__", "").startswith("pipeline"):
                         todo.append(v)
+                    elif (through_caches and hasattr(v, "cache_info") and isinstance(getattr(v, "__wrapped__", None), types.FunctionType)
+                          and v.__wrapped__.__module__.startswith("pipeline")):
+                        todo.append(v.__wrapped__)
                     elif v is not None and isinstance(v, CONST) and f"{where}.{ins.argval}" not in VOLATILE:
                         consts[f"{where}.{ins.argval}"] = repr(v)
     return h(json.dumps([sorted(seen.items()), sorted(consts.items())]).encode())

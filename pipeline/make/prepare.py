@@ -94,21 +94,27 @@ class NodeError(RuntimeError):
 
 
 def _node(name: str, fn, key_of, reads: bool = True):
-    """`fn` kept in the store: under the digest of its arguments (`key_of`) and of every file it opened when it was made
-    (recorded, not declared). A call whose arguments and files are those of a trace on record gives back its output.
+    """`fn` kept in the store: under the digest of its arguments (`key_of`), of its code (core.reach: its source and that
+    of every function of the pipeline it reaches, with the plain constants they read), of the area's config, and of
+    every file it opened when it was made (recorded, not declared). A call whose key and files are those of a trace on
+    record gives back its output.
 
     `reads`: the work reads files (the ground, the zebras). Made, it must have opened at least one: a node that reads files
     and records none found its value in memory, and its trace would hold for ever (`all([])`): that is an error, not a
     trace. Before it is made, every loader of the pipeline that keeps what it read is emptied (caches.KNOWN); while a
     cache nobody has classed holds something (caches.held), the value is made but no trace is kept."""
     from .. import caches
+    inner = fn
+    while getattr(inner, "__wrapped__", None) is not None and not hasattr(inner, "__code__"):
+        inner = inner.__wrapped__
+    code = core.reach(inner, through_caches=True)     # the code it runs, and what that reaches by name (as a rule's)
 
     @functools.wraps(fn)
     def wrapped(*a, **kw):
         st = store.of()
         t = time.time()
         try:
-            ka = core.digest([name, key_of(*a, **kw)])
+            ka = core.digest([name, key_of(*a, **kw), code, _config()])
         except Exception as e:                            # what it is made from has no digest: made, and said so
             NODE_LOG[name] = {"made": True, "why": f"no key: {type(e).__name__}: {e}"[:200], "s": 0.0}
             return fn(*a, **kw)
@@ -144,6 +150,12 @@ def _node(name: str, fn, key_of, reads: bool = True):
         NODE_LOG[name] = {"made": True, "files": sorted(Path(f).name for f in op.files), "s": round(time.time() - t, 2)}
         return v
     return wrapped
+
+
+def _config() -> str:
+    """The area's config file, as a node reads its settings through `area` (which read it when it was imported)."""
+    from .. import area
+    return core.h(Path(area.FILE).read_bytes()) if Path(area.FILE).exists() else "-"
 
 
 def core_root():
