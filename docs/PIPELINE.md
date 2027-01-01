@@ -1251,8 +1251,10 @@ it with the cell; `?graffiti=0` does not load it. `compose` copies the layer fil
   works' colours (`COLOR_0.b` = 16 + 100 x opacity), so an opacity change rewrites the layer files and nothing
   else. In the shader a thinned work leans towards the wall's pale stone and lets the paper's blotches and grain
   through, its ink line thinning with it; below 0.02 it is not drawn. Nothing is blended: no sorting, no extra
-  pass, the same cost on a phone. `?graffiti=0.6` scales every value live through one uniform (`uGraffiti`, set
-  on the layer's mesh instances), to try one without an export. The defaults (tags, stencils and buff 0.85,
+  pass, the same cost on a phone. One uniform (`uGraffiti`, set
+  on the layer's mesh instances) scales every value live: the viewer shows each work at 0.6 of its own opacity
+  (`GRAFFITI_DEFAULT` in `web/src/world.ts`, the person's choice on a phone), and `?graffiti=1` or any other value
+  tries another without an export. The defaults (tags, stencils and buff 0.85,
   throw-ups and rollers 0.9, pieces and characters 0.95, paste-ups 1, `aged` 0.2) were chosen on sheets of five
   values at four walls by day, at dusk and at night: below 0.7 a tag goes in the night's wash.
 - **The kinds**: tags (a writer's name in one of six hands, with drips and a mark beside it sometimes);

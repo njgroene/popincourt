@@ -408,8 +408,9 @@ in the area's config). How much and how strongly is the person's to say: `volume
   recently dead person, no logo, no lettering (a signature is left out);
 - after a change, run the step and build, and look (`node scripts/shot.mjs`, `VIEW=390x844x2`, some 6 m out; a
   hand work beside its photograph at 6 to 10 m): a work must stand on bare wall, under a sill or on a pier, never
-  on glass, a door, a shop front or a hand model, unless its entry says so. `?graffiti=0.6` in the viewer tries
-  another strength without a run.
+  on glass, a door, a shop front or a hand model, unless its entry says so. The viewer shows each work at
+  0.6 of its own opacity (the person's choice); `?graffiti=1` or another value in the address tries another
+  strength without a run.
 
 ```
 AREA=<name> uv run python -m pipeline.graffiti_rule     # the layer: how many of each kind on each wall, the spots, the hand works, the files written
