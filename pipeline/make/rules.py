@@ -44,6 +44,9 @@ VERSION = {"bldg": 1, "arcades": 1, "spread": 1, "trees": 1, "furniture": 1, "li
 import os as _os
 for _kv in filter(None, _os.environ.get("MAKE_BUMP", "").split(",")):
     VERSION[_kv.split(":")[0]] = int(_kv.split(":")[1])
+# the digest of export.run_whole's `one` (what a cell draws in the whole-cell path) that these rules were last set against
+# and proved equal to (cells.one_print): a change to `one` since then makes the build say so, until it is made here too
+ONE_SEEN = "c8d243b45f672447ad29"
 CELL_PARTS = ["arcades", "spread", "trees", "furniture", "life", "metro", "play", "boats", "stairs", "parks", "rail", "quaymarks", "bank",
               "deckrails", "ground", "spans", "pitches", "kerbs"]
 

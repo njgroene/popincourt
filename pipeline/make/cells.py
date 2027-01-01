@@ -20,7 +20,7 @@ same variant served, and the cells' and side files' names, sizes and times as th
 removes the index when a file the export reads is newer than it (rebuild.py), so an edit in interim/ or a hand file
 is always checked; a file of out/cells or out/sides touched by anything else (the switch's path) is checked too.
 Otherwise it runs the export's preparation (prepare.py), checks every part of every cell against its traces in the
-store, makes those whose reads or code changed, in a pool of processes (`MAKE_WORKERS`, default cores - 2), writes a
+store, makes those whose reads or code changed, in a pool of processes (`EXPORT_WORKERS`, as the whole-cell path: default cores - 2), writes a
 cell's mesh and side file only where its bytes changed, and lets the export write the area's own files (capture.py).
 """
 from __future__ import annotations
@@ -136,6 +136,21 @@ def out_stamp(out: Path | None = None) -> str:
 
 
 GATE = lambda: S.home() / "gate.json"
+
+
+def one_print() -> str:
+    """The digest of what a cell draws in the whole-cell path: the body of `one` inside export.run_whole, as the parser
+    reads it (comments and spacing do not count). rules.ONE_SEEN holds the digest the rules were last set against: when
+    they differ, `one` was changed and the parts may not draw what it now draws (the build says so)."""
+    import ast
+    from .. import memo
+    t = ast.parse((ROOT / "pipeline" / "export.py").read_text())
+    for n in ast.walk(t):
+        if isinstance(n, ast.FunctionDef) and n.name == "run_whole":
+            for m in ast.walk(n):
+                if isinstance(m, ast.FunctionDef) and m.name == "one":
+                    return memo.digest(ast.unparse(m))
+    return ""
 
 
 def gate_holds() -> tuple[bool, str]:
@@ -278,6 +293,19 @@ def main(argv) -> dict:
         rep["total_s"] = round(time.time() - T0, 2)
         return rep
     tail = into == area.OUT and "--status" not in argv and "--audit" not in argv
+    from . import rules as rules_
+    from .. import issues
+    if tail:
+        issues.clear("export", "one_changed")
+    if one_print() != rules_.ONE_SEEN:                    # the whole-cell path's `one` changed since the rules were set against it
+        msg = ("export.run_whole's `one` (what a cell draws) is not the one rules.py was last set against: a change made there "
+               "is not drawn by the parts until it is made in rules.py too")
+        print(f"export: {msg}", flush=True)
+        rep["one_changed"] = True
+        if tail:
+            issues.found("one_changed", msg, step="export",
+                         todo="make the same change in pipeline/make/rules.py (a source for what it reads, the rule that draws it), prove it with "
+                              "OLD_EXPORT=1 against the default path (the same files), then set rules.ONE_SEEN to cells.one_print()")
     done: dict = {}
     t_prep = time.time()
 
@@ -310,7 +338,7 @@ def main(argv) -> dict:
             done["early"] = True
             return
         t = time.time()
-        n = int(os.environ.get("MAKE_WORKERS", 0)) or max(1, min(len(scope), (os.cpu_count() or 2) - 2))
+        n = int(os.environ.get("EXPORT_WORKERS", 0)) or max(1, min(len(scope), (os.cpu_count() or 2) - 2))
         if n <= 1 or len(scope) < 2:
             for k in scope:
                 b.make("glb", k)
