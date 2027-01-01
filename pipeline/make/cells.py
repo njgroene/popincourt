@@ -32,6 +32,7 @@ import sys
 import time
 from pathlib import Path
 
+from ..gather import whole
 from . import core, store as S
 
 T0 = time.time()
@@ -67,7 +68,7 @@ def publish(st: core.Store, keys, into: Path, variant: str = "main") -> dict:
             if f.exists() and f.read_bytes() == data:
                 kept += 1
                 continue
-            f.write_bytes(data)
+            whole(f, data)                                # beside it and moved into place: the map holds the mesh as a hard link
             written.append(f.name)
     return {"written": written, "kept": kept}
 
@@ -192,7 +193,7 @@ def _forget_whole_record(written: list[str]) -> int:
     if gone:
         for n in gone:
             del rec["cells"][n]
-        f.write_text(json.dumps(rec, indent=0))
+        whole(f, json.dumps(rec, indent=0))
     return len(gone)
 
 
@@ -242,9 +243,9 @@ def _write_last(rep: dict, keep_counts: bool = False) -> None:
     if keep_counts and f.exists():                        # a run with nothing to do keeps the last build's counts beside it
         last = json.loads(f.read_text())
         last["last_run"] = rep
-        f.write_text(json.dumps(last, indent=1, default=str))
+        whole(f, json.dumps(last, indent=1, default=str))
         return
-    f.write_text(json.dumps({**rep, "last_run": {"nothing_to_do": False, "at": time.strftime("%Y-%m-%dT%H:%M:%S")}}, indent=1, default=str))
+    whole(f, json.dumps({**rep, "last_run": {"nothing_to_do": False, "at": time.strftime("%Y-%m-%dT%H:%M:%S")}}, indent=1, default=str))
 
 
 # ---------------------------------------------------------------- the build
@@ -287,7 +288,7 @@ def main(argv) -> dict:
         new = {**top, "title": area.TITLE, "flyover": area.CFG.get("flyover") or []}
         rep["top_changed"] = new != top
         if new != top:
-            f.write_text(json.dumps(new, separators=(",", ":")))
+            whole(f, json.dumps(new, separators=(",", ":")))
             gather_area()
         stage("the area's top: title and flyover into _area.json, the viewer's files gathered if it changed", t)
         rep["total_s"] = round(time.time() - T0, 2)
@@ -384,7 +385,7 @@ def main(argv) -> dict:
     if tail and not done.get("early"):                    # what out/ now is: the gate of the next export, and the whole-cell
         t = time.time()                                   # path's record cleared of the cells written here
         rep["whole_record_lines_dropped"] = _forget_whole_record(rep.get("published", {}).get("written", []))
-        GATE().write_text(json.dumps({"code": code_print(), "settings": settings_print(), "variant": served(), "out": out_stamp(),
+        whole(GATE(), json.dumps({"code": code_print(), "settings": settings_print(), "variant": served(), "out": out_stamp(),
                                       "unchecked": len(scope) != len(grid.cells()) or variant != served(),
                                       "at": time.strftime("%Y-%m-%dT%H:%M:%S")}))
         stage("the gate of the next export (gate.json)", t)
@@ -424,6 +425,7 @@ def gather_area() -> None:
 
 
 if __name__ == "__main__":
+    S.arrondissement()
     r = main(sys.argv[1:])
     for name, s in r["stages"]:
         print(f"{s:8.2f} s  {name}")

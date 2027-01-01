@@ -30,6 +30,7 @@ from pathlib import Path
 
 from .. import area
 
+from ..gather import whole
 from . import store as _st
 
 HOME = _st.home()
@@ -199,9 +200,9 @@ def serve(name: str) -> dict:
     B.gather_area()
     pic = st.refs("shade", name).get("picture") or st.refs("shade", "main").get("picture")
     if pic and shade.PICTURE.read_bytes() != st.get(pic):
-        shade.PICTURE.write_bytes(st.get(pic))
+        whole(shade.PICTURE, st.get(pic))
         pub["written"].append("shade.png")
-    SERVED.write_text(json.dumps({"served": name, "at": time.strftime("%Y-%m-%dT%H:%M:%S")}))
+    whole(SERVED, json.dumps({"served": name, "at": time.strftime("%Y-%m-%dT%H:%M:%S")}))
     return {"s": round(time.time() - t, 2), "written": pub["written"]}
 
 
@@ -240,6 +241,7 @@ if __name__ == "__main__":
     if not a or a[0] not in ("new", "build", "list", "serve", "drop"):
         print(__doc__)
         sys.exit(2)
+    _st.arrondissement()                                  # a variant is an arrondissement's: never the default area, never a map
     r = {"new": lambda: new(a[1], a[2:]), "build": lambda: build(a[1]), "list": listing, "serve": lambda: serve(a[1]), "drop": lambda: drop(a[1])}[a[0]]()
     print(json.dumps(r, indent=1, default=str)[:3000])
     print(f"{a[0]}: {time.time() - t:.2f} s")

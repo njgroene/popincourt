@@ -87,6 +87,9 @@ def drum(sides=20, r=21.0, wall=16.0, top=30.0):
 
 if __name__ == "__main__":
     if sys.argv[1] == "make":
+        dest = Path(sys.argv[2]).resolve()               # it reads no area: it writes the one file named, never into an area's folders
+        if any(part in ("areas", "store") and dest.parts[k - 1] == "data" for k, part in enumerate(dest.parts) if k):
+            raise SystemExit(f"{dest}: a stand-in is written outside data/areas and data/store (variants.py new --mesh copies it in)")
         p, i = drum()
         write_plain_glb(Path(sys.argv[2]), p, i)
         print(f"wrote {sys.argv[2]}: {len(p)} vertices, {len(i) // 3} triangles")

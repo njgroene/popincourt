@@ -21,8 +21,10 @@ making of a part whose output is new (an edit, and its undoing, each leave their
 dropped variant, of a map piece made again); every object a trace still names stays, so a build after a sweep makes
 nothing it would not have made before.
 
-The guards of the build are here too: an area is always named (`named`), a map is never built as an area
-(cells.py), and nothing is written into another area's folders (`own`).
+The guards of the build are here too: an area is always named (`named`), a command of one arrondissement refuses a
+map (`arrondissement`), the map's step refuses an arrondissement (`a_map`), and nothing is written into another area's
+folders (`own`). Every `python -m pipeline.make...` command calls one of them before it reads or writes anything of an
+area, or reads none (`checks`, `foreign make`, the exams' drivers, which name the area of each command they run).
 """
 from __future__ import annotations
 
@@ -45,6 +47,27 @@ def named() -> str:
         raise SystemExit(f"say which area: AREA=<name> (or pipeline.run --area <name>); the build does not take the default "
                          f"area ({area.NAME}). Areas: {sorted(p.stem for p in area.AREAS.glob('*.yaml'))}")
     return area.NAME
+
+
+def arrondissement() -> str:
+    """`named`, and not a map: for a command that builds, serves or edits one arrondissement (the cells, a variant, the
+    preparation, an exam edit). A map of parts is put together, never built, and has no variants."""
+    from .. import area
+    name = named()
+    if area.PARTS:
+        raise SystemExit(f"{name} is a map of parts ({', '.join(area.PARTS)}): this command works on one arrondissement; "
+                         f"set AREA to one of them")
+    return name
+
+
+def a_map() -> str:
+    """`named`, and a map of parts: for the map's own step (map.py)."""
+    from .. import area
+    name = named()
+    if not area.PARTS:
+        raise SystemExit(f"{name} names no parts: it is an arrondissement, built by pipeline.run --area {name}; the map "
+                         f"is put together with AREA=<a map>")
+    return name
 
 
 def home(name: str | None = None) -> Path:

@@ -103,7 +103,7 @@ class Store:
         f = self._rec_file(rule, key, variant)
         f.parent.mkdir(parents=True, exist_ok=True)
         old = [t for t in self.traces(rule, key, variant) if t != rec]
-        f.write_text(json.dumps([rec] + old[: self.TRACES - 1], separators=(",", ":")))
+        _whole(f, json.dumps([rec] + old[: self.TRACES - 1], separators=(",", ":")))
 
     # --- refs: what is served
     def refs(self, rule: str, variant: str = "main") -> dict:
@@ -125,7 +125,15 @@ class Store:
 
     def flush(self) -> None:
         for n, r in self._refs.items():
-            (self.root / "refs" / f"{n}.json").write_text(json.dumps(r, indent=0, sort_keys=True))
+            _whole(self.root / "refs" / f"{n}.json", json.dumps(r, indent=0, sort_keys=True))
+
+
+def _whole(f: Path, text: str) -> None:
+    """A record or a ref written beside itself and moved into place: a map (map.py) reads a part's store while that part
+    may be building, and must find the old file or the new one, never half of one."""
+    tmp = f.with_name(f".{f.name}.{os.getpid()}.tmp")
+    tmp.write_text(text)
+    os.replace(tmp, f)
 
 
 def _kname(key) -> str:

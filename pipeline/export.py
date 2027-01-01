@@ -2562,12 +2562,12 @@ def _each(one, keys: list) -> list:
 def _keep(f, text: str) -> None:
     """Write a file only when what it holds has changed: what is made from it then stands."""
     if not f.exists() or f.read_text() != text:
-        f.write_text(text)
+        gather.whole(f, text)                            # moved into place: never a half-written file, never through a map's link
 
 
 def _keep_bytes(f, data: bytes) -> None:
     if not f.exists() or f.read_bytes() != data:
-        f.write_bytes(data)
+        gather.whole(f, data)
 
 
 def _art_walls(b, shape, skip, era_of, read_fronts, brick_share, levels, profiles, zfun, zstreet, zlow, zbed, quays, zone,
