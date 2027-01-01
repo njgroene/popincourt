@@ -159,6 +159,14 @@ def tap(mod, name: str) -> None:
     setattr(mod, name, w)
 
 
+def saw(paths) -> None:
+    """Files a piece of work depends on though it did not open them (a node of the build found in the store, make/
+    prepare.py): put to every step being watched."""
+    got = {r for r in (_ours(p) for p in paths) if r}
+    for ww in Watch.stack:
+        ww.read |= got
+
+
 def install() -> None:
     """The loaders of the pipeline that keep what they made for the process (named in the docstring of each)."""
     from . import export, grid, osm, shared, terrain
@@ -253,13 +261,19 @@ def _save(rec: dict) -> None:
     os.replace(tmp, FILE)
 
 
-def holds(step: str) -> tuple[bool, str]:
-    """(whether the step may be left as it is, why not)."""
+def holds(step: str, whole: bool = False) -> tuple[bool, str]:
+    """(whether the step may be left as it is, why not). `whole`: only on the record of a run that did the step's work
+    (it wrote its files): asked before the runner's rule by time (rebuild.refresh), which takes a step's output away when
+    a file newer than it is listed among its sources, whether the step reads that file or not (the steps after the export
+    list the cells' index, which moves with every cell). A record of a run that found its output standing and gave it back
+    (it read that output and wrote nothing) says nothing about what the work reads, and is asked only after the rule."""
     if OFF or step not in KEPT:
         return False, "not kept"
     r = _load().get(step)
     if not r:
         return False, "no record"
+    if whole and not r.get("whole"):
+        return False, "no record of its work"
     if r.get("code") != code_print(step):
         return False, "its code changed"
     if r.get("names") != names_print():
@@ -285,7 +299,11 @@ def remember(step: str, w: Watch) -> None:
         return
     read = {rel: _state(rel) for rel in sorted((w.read | w.listed) - w.wrote)}
     wrote = {rel: _state(rel) for rel in sorted(w.wrote)}
+    wrote = {k: v for k, v in wrote.items() if v != ABSENT}
     rec = _load()
+    old = rec.get(step)
+    if not wrote and old and old.get("whole") and holds(step, whole=True)[0]:
+        return                                            # it gave back the output of the work on record, which still holds
     rec[step] = {"code": code_print(step), "names": names_print(), "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
-                 "read": read, "wrote": {k: v for k, v in wrote.items() if v != ABSENT}, "removed": sorted(w.gone)}
+                 "read": read, "wrote": wrote, "removed": sorted(w.gone), "whole": bool(wrote)}
     _save(rec)

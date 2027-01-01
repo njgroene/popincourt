@@ -123,6 +123,8 @@ if __name__ == "__main__":
     issues.new_run()
     if not kept.OFF:
         kept.install()                                # what the loaders' caches were filled from (kept.py, tap)
+        from .make import prepare
+        prepare.ground_for_the_run()                  # the drawn ground from the store for every step (make/prepare.py)
     rebuild.check(force=again)                        # an outline that changed since the area was built: its derived files go
     plan.ensure(yes)
     only = set(args)
@@ -143,8 +145,10 @@ if __name__ == "__main__":
             continue
         t = time.time()
         issues.CURRENT = mod
-        rebuild.refresh(mod)                              # made from files that changed since: made again
-        ok_, why_ = kept.holds(mod)                       # nothing it read, wrote or runs by changed: left as it is (kept.py)
+        ok_, why_ = kept.holds(mod, whole=True)           # nothing its work read, wrote or runs by changed: left as it is (kept.py)
+        if not ok_:
+            rebuild.refresh(mod)                          # made from files that changed since: made again
+            ok_, why_ = kept.holds(mod)
         if ok_:
             note(mod, t, "ok", kept_=True)
             print(f"{mod:10s} {time.time() - t:7.1f} s  kept: {why_}", flush=True)

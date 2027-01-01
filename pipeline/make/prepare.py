@@ -124,6 +124,8 @@ def _node(name: str, fn, key_of, reads: bool = True):
             if (tr.get("version") == VERSION and tr["args"] == ka and tr.get("rel") and (tr["files"] or not reads)
                     and all(_fhash(here(f)) == h for f, h in tr["files"]) and st.has(tr["out"])):
                 v = pickle.loads(st.get(tr["out"]))
+                from .. import kept                       # a step the runner watches reads those files, though it opens none
+                kept.saw([here(f) for f, _ in tr["files"]])
                 NODE_LOG[name] = {"made": False, "files": len(tr["files"]), "s": round(time.time() - t, 2)}
                 return v
         # what the process holds already in memory would not be opened again, and its file would go unrecorded: every
@@ -173,7 +175,8 @@ def prepare(then=None) -> dict:
     if NODES_ON:
         # terrain.ground: the streets' sheet, the railway's bed, the lower quays (7 s): made from the LiDAR ground model, the
         # street plan's kerbs and OpenStreetMap, the water, the railway, the hand file of the quays
-        patched.append((terrain, "ground", _node("terrain.ground", terrain.ground, lambda: [])))
+        if not _is_node(terrain.ground):                  # the runner's (ground_for_the_run) is the same node
+            patched.append((terrain, "ground", _node("terrain.ground", terrain.ground, lambda: [])))
         # the street life placed round what stands in the street (3 s): its arguments say it all
         patched.append((streetlife, "place", _node("streetlife.place", streetlife.place, lambda *a, **kw: [a, sorted(kw.items())], reads=False)))
         # the zebra crossings (2.7 s)
@@ -217,3 +220,33 @@ def _once_per_text(fn, path: Path):
             memo[k] = fn(*a, **kw)
         return pickle.loads(pickle.dumps(memo[k]))
     return wrapped
+
+
+def ground_for_the_run() -> None:
+    """terrain.ground, for every step of a run of an arrondissement, through the export's node: the steps after the
+    export that stand things on the drawn ground (the markets, the shade, the stairways) find it in the store, made from
+    the same files, instead of making it again (7 to 23 s). It used to be made by the first step of the run to ask for it
+    (the stairways, before the export) and kept for the process; a step left as it is (kept.py) asks for nothing, and
+    the cost went to the next one (phase 0c)."""
+    from .. import area, terrain
+    if not NODES_ON or area.PARTS or _is_node(terrain.ground):
+        return
+    f = _node("terrain.ground", terrain.ground, lambda: [])
+
+    @functools.wraps(terrain.ground)
+    def ground():
+        if "g" not in terrain._GROUND:                    # once a run, as terrain.ground itself
+            terrain._GROUND["g"] = f()
+        return terrain._GROUND["g"]
+    ground._node = True
+    terrain.ground = ground
+    from .. import kept
+    kept.tap(terrain, "ground")                           # every call, not only the first, puts the files to the step
+
+
+def _is_node(f) -> bool:
+    while f is not None:
+        if getattr(f, "_node", False):
+            return True
+        f = getattr(f, "__wrapped__", None)
+    return False
