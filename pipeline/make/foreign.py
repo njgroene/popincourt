@@ -1,10 +1,10 @@
 """Exam 10c: a part from another maker. A mesh that comes neither from a rule nor from a hand file stands in for a
 building's part (here the Cirque d'Hiver's), through the same interface a rule's part has.
 
-    AREA=paris11 uv run python -m pipeline.pilot.foreign make <file.glb>     a stand-in made "elsewhere": a twenty-sided drum
+    AREA=paris11 uv run python -m pipeline.make.foreign make <file.glb>     a stand-in made "elsewhere": a twenty-sided drum
                                                                               with a cone, plain glTF 2.0, metres, Y up, origin
                                                                               at the middle of its foot
-    data/pilot/<area>/foreign.json: {"<bid>": {"glb": "<path>", "yaw_deg": 0}}  which part it stands in for
+    data/store/<area>/foreign.json: {"<bid>": {"glb": "<path>", "yaw_deg": 0}}  which part it stands in for
 
 What a foreign part has to bring, or be given, to stand where a rule's part stood (each is a read of the `imported`
 rule, so a change to any of them remakes it):
@@ -32,7 +32,7 @@ def write_plain_glb(path: Path, pos: np.ndarray, idx: np.ndarray) -> None:
     pos = np.ascontiguousarray(pos, np.float32)
     idx = np.ascontiguousarray(idx, np.uint32)
     bin_ = pos.tobytes() + idx.tobytes()
-    gltf = {"asset": {"version": "2.0", "generator": "pilot stand-in"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0}],
+    gltf = {"asset": {"version": "2.0", "generator": "stand-in"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0}],
             "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 1}]}],
             "buffers": [{"byteLength": len(bin_)}],
             "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": pos.nbytes}, {"buffer": 0, "byteOffset": pos.nbytes, "byteLength": idx.nbytes}],

@@ -1,16 +1,22 @@
 """Run every pipeline step in order for one area. Each step skips work whose output already exists.
 
-    python -m pipeline.run                     every step, for the active area
-    python -m pipeline.run --area marais       for another area (config/areas/marais.yaml)
-    python -m pipeline.run export minimap      only the named steps
+    python -m pipeline.run --area marais       every step, for the area of config/areas/marais.yaml (AREA=marais the same)
+    python -m pipeline.run --area marais export minimap      only the named steps
     python -m pipeline.run --list              the steps
     python -m pipeline.run --plan              what this area still has to download, and stop (see plan.py)
     python -m pipeline.run --yes               agree to that plan as it stands, then run
     python -m pipeline.run --rebuild           clear the area's derived files first (downloads stay) and build again
     python -m pipeline.report                  what each step made and what needs a look (printed after every run too)
 
+The area must be named (`--area`, or AREA in the environment): the run does not take the default of config/active_area.
+
 An area with `parts:` in its config is a map made of other areas' cells: it runs the few steps of MAP_STEPS only
 (compose.py). Its parts are built first, each by itself, with this same command.
+
+The export step makes an arrondissement's cells from their parts through the store (pipeline/make/cells.py), and the
+compose step puts a map together from its parts' stores (pipeline/make/map.py). `OLD_EXPORT=1` in the environment
+throws the switch back to the whole-cell export and the whole-map compose, which give the same files (kept until phase 1
+of docs/plan is done).
 
 A run looks after itself where it can. It notices an outline that changed since the area was built and builds
 again (rebuild.py); each step records the faults it finds and what it did about them (issues.py); and when
@@ -94,6 +100,8 @@ if __name__ == "__main__":
         i = args.index("--area")
         os.environ["AREA"] = args[i + 1]
         del args[i:i + 2]
+    elif "--list" not in args and not os.environ.get("AREA"):
+        raise SystemExit("say which area: python -m pipeline.run --area <name> (or AREA=<name>); the run does not take the default of config/active_area")
     if "--list" in args:
         for mod, fn, what, audit in STEPS:
             print(f"{mod:12s} {what}" + (f"  [only with audits: {audit}]" if audit else ""))
@@ -101,7 +109,8 @@ if __name__ == "__main__":
     yes, plan_only, again = "--yes" in args, "--plan" in args, "--rebuild" in args
     args = [a for a in args if a not in ("--yes", "--plan", "--rebuild")]
     from . import area, consent, issues, plan, rebuild
-    print(f"area {area.NAME} ({area.TITLE}); arrondissement(s) {area.ARRONDISSEMENTS}; output {area.OUT}", flush=True)
+    print(f"area {area.NAME} ({area.TITLE}); arrondissement(s) {area.ARRONDISSEMENTS}; output {area.OUT}"
+          + ("; OLD_EXPORT: the whole-cell export and the whole-map compose" if os.environ.get("OLD_EXPORT", "") not in ("", "0") else ""), flush=True)
     if plan_only:
         plan.show(plan.build())
         sys.exit(0)
@@ -136,6 +145,7 @@ if __name__ == "__main__":
             note(mod, t, "failed", f"{type(e).__name__}: {str(e)[:400]}")
             raise
         note(mod, t, "ok")
+        rebuild.remember(mod)                             # what it was made from, by content (the steps after the export)
         print(f"{mod:10s} {time.time() - t:7.1f} s", flush=True)
         if mod == "test_area":
             plan.ensure(yes)                          # the outline is known now: an area drawn from names can plan the rest

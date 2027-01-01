@@ -1,9 +1,9 @@
-"""The pilot's exam edits (part D): each made in the worktree and taken back, the same for the present pipeline and
-for the pilot.
+"""The exam edits: each made in a copy of the repository and taken back, the same for the build through the store and
+for the switch's whole-cell path (stages 1 and 2 of docs/pilot/notes.md, phase 0a).
 
-    AREA=paris11 uv run python -m pipeline.pilot.edits apply <n>     make edit n (a backup of each file it touches is kept)
-    AREA=paris11 uv run python -m pipeline.pilot.edits revert <n>    put every file back from its backup
-    AREA=paris11 uv run python -m pipeline.pilot.edits list
+    AREA=paris11 uv run python -m pipeline.make.exams.edits apply <n>     make edit n (a backup of each file it touches is kept)
+    AREA=paris11 uv run python -m pipeline.make.exams.edits revert <n>    put every file back from its backup
+    AREA=paris11 uv run python -m pipeline.make.exams.edits list
 
 None of these edits is meant to stay: the door of edit 1 has no photograph and is taken out again (AGENTS.md: a
 door nobody photographed is left to the rule).
@@ -16,8 +16,8 @@ import shutil
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-BACK = ROOT / "data" / "pilot" / "edits"
+ROOT = Path(__file__).resolve().parents[3]
+BACK = ROOT / "data" / "exams" / "edits"
 I11 = ROOT / "data" / "areas" / "paris11" / "interim"
 EXPORT = ROOT / "pipeline" / "export.py"
 BUILDING = "BATIMENT0000000245187409_0"     # in cell 3_-7, rue Saint-Sébastien side of the region
@@ -34,6 +34,7 @@ EDITS = {
     "6": "the title of config/areas/paris11.yaml",
     "7": "the ground's level at one place: the LiDAR ground model (interim/dtm.npz) raised 0.5 m over 12 x 12 m of rue Oberkampf",
     "10a": "the Cirque d'Hiver's hand file (config/landmarks/cirque_d_hiver.yaml): its lantern 4 m taller and its roof cone steeper",
+    "11": "a park's gate: a second gate written by hand for the Jardin May Picqueray (config/parks.yaml), where the rule found one",
     "10b": "the Cirque d'Hiver's footprint: its porch on the rue Amelot drawn 3 m deeper (config/landmarks/cirque_d_hiver.yaml), some 25 m2 more ground",
 }
 
@@ -73,8 +74,8 @@ def apply(n: str) -> None:
         _backup(f, n)
         f.write_text(f.read_text().rstrip("\n") + f"""
 
-  - id: "pilot1"
-    name: "Pilot test door (taken out again)"
+  - id: "exam1"
+    name: "Exam test door (taken out again)"
     address: "rue Oberkampf (11e)"
     at: [{lon:.7f}, {lat:.7f}]
     faces: {faces:.0f}
@@ -85,7 +86,7 @@ def apply(n: str) -> None:
     leaves: fields
     over: wood
     with: []
-    # Pilot exam edit 1: no photograph; taken out again after the measurement.
+    # Exam edit 1: no photograph; taken out again after the measurement.
 """)
     elif n == "2":
         import geopandas as gpd
@@ -98,15 +99,15 @@ def apply(n: str) -> None:
         _sub(EXPORT, n, "rad = np.array([crown_r * sh, crown_r * sh, rz * sv])", "rad = np.array([crown_r * sh * 1.05, crown_r * sh * 1.05, rz * sv])")
     elif n == "4a":                                       # the present pipeline cannot be told "here": the street is in the code
         _sub(EXPORT, n, "add_slab(m, _rect(p, t, inward, 1.05, back, (0, 0.16 + back / 2)), eave + 0.05, eave + ht, roofc)",
-             "add_slab(m, _rect(p, t, inward, 1.25 if poly.intersects(PILOT_STREET) else 1.05, back, (0, 0.16 + back / 2)), eave + 0.05, eave + ht, roofc)")
-        _sub(EXPORT, n, "\ndef add_roof_detail(", "\nPILOT_STREET = shapely.from_wkt(\"POLYGON ((653598.7 6862737.1, 653765.9 6862835.3, 653880 6862908.1, 653899.1 6862909.5, 653913.6 6862896.9, 653916.2 6862885, 653911.5 6862871.3, 653877.7 6862846.5, 653791.9 6862792.6, 653625.9 6862695.2, 653614.2 6862691.8, 653602.3 6862694.3, 653589.7 6862708.7, 653590.9 6862727.8, 653598.7 6862737.1))\")   # pilot exam edit 4a: rue Oberkampf in the region\n\n\ndef add_roof_detail(")
+             "add_slab(m, _rect(p, t, inward, 1.25 if poly.intersects(EXAM_STREET) else 1.05, back, (0, 0.16 + back / 2)), eave + 0.05, eave + ht, roofc)")
+        _sub(EXPORT, n, "\ndef add_roof_detail(", "\nEXAM_STREET = shapely.from_wkt(\"POLYGON ((653598.7 6862737.1, 653765.9 6862835.3, 653880 6862908.1, 653899.1 6862909.5, 653913.6 6862896.9, 653916.2 6862885, 653911.5 6862871.3, 653877.7 6862846.5, 653791.9 6862792.6, 653625.9 6862695.2, 653614.2 6862691.8, 653602.3 6862694.3, 653589.7 6862708.7, 653590.9 6862727.8, 653598.7 6862737.1))\")   # exam edit 4a: rue Oberkampf in the region\n\n\ndef add_roof_detail(")
     elif n == "4b":
         _sub(EXPORT, n, "add_slab(m, _rect(p, t, inward, 1.05, back, (0, 0.16 + back / 2)), eave + 0.05, eave + ht, roofc)",
              "add_slab(m, _rect(p, t, inward, 1.25, back, (0, 0.16 + back / 2)), eave + 0.05, eave + ht, roofc)")
     elif n == "5b":
         _sub(EXPORT, n, "add_prism(m, p[0], p[1], 0.04, zb, zb + 1.1, 5, col(METAL))", "add_prism(m, p[0], p[1], 0.06, zb, zb + 1.1, 5, col(METAL))")
     elif n == "5a":
-        _sub(EXPORT, n, "def add_tree(m: Mesh,", "# (pilot exam edit 5a: a comment, no output change)\ndef add_tree(m: Mesh,")
+        _sub(EXPORT, n, "def add_tree(m: Mesh,", "# (exam edit 5a: a comment, no output change)\ndef add_tree(m: Mesh,")
     elif n == "6":
         _sub(ROOT / "config" / "areas" / "paris11.yaml", n, "title: Paris 11e", "title: Paris 11e arrondissement")
     elif n == "7":
@@ -129,6 +130,20 @@ def apply(n: str) -> None:
         f = ROOT / "config" / "landmarks" / "cirque_d_hiver.yaml"
         _sub(f, n, "box: {rect: [20.6, -4.2, 22.9, 4.2], z: [0, 6.2], roof: gable, top: 7.9}",
              "box: {rect: [20.6, -4.2, 25.9, 4.2], z: [0, 6.2], roof: gable, top: 7.9}")
+    elif n == "11":
+        import numpy as np
+        park = next(p for p in json.loads((I11 / "parks.json").read_text()) if p["osm"] == "way 15459294")
+        g = park["gates"][0]
+        ring = np.asarray(park["ring"] if not isinstance(park["ring"][0][0], list) else park["ring"][0], float)
+        mid = (np.asarray(g["a"]) + np.asarray(g["b"])) / 2
+        far = ring[int(np.argmax(np.hypot(*(ring - mid).T)))]
+        f = ROOT / "config" / "parks.yaml"
+        _backup(f, n)
+        f.write_text(f.read_text().rstrip("\n") + f"""
+
+way 15459294:             # Jardin May Picqueray, 11th: exam edit 11 (taken out again), a second gate at the far corner
+  gates: [[{mid[0]:.2f}, {mid[1]:.2f}], [{far[0]:.2f}, {far[1]:.2f}]]
+""")
     else:
         raise SystemExit(f"no edit {n}")
 

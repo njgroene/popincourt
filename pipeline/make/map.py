@@ -1,11 +1,12 @@
-"""The map put together from its parts' stores (compose.py, E7): a change in one cell reaches the map, the rest is kept.
+"""The map put together from its parts' stores: the compose step of a map (`pipeline.run --area paris`), unless the
+switch `OLD_EXPORT=1` sends it down the whole-map path (compose.py `run_whole`).
 
-    AREA=paris uv run python -m pipeline.pilot.mapcompose            put the map together; prints what was taken again
-    AREA=paris uv run python -m pipeline.pilot.mapcompose --force    every piece made again (the pilot's cold compose)
+    AREA=paris uv run python -m pipeline.make.map            put the map together; prints what was taken again
+    AREA=paris uv run python -m pipeline.make.map --force    every piece made again
 
-The present compose reads every part's files each time: it hashes all 549 meshes (some 440 MB), reads every side
-file, and makes the heightfield, the shadow picture and the ground classes again. Here each part says what it serves
-through its store's refs (`glb.<variant>`, `side.<variant>`, the variant from the part's `served.json`), and:
+The whole-map path reads every part's files each time: it hashes all 549 meshes (some 440 MB), reads every side file,
+and makes the heightfield, the shadow picture and the ground classes again. Here each part says what it serves through
+its store's refs (`glb.<variant>`, `side.<variant>`, the variant from the part's `served.json`), and:
 
   - the owners are kept by what decides them (each part's outline, ground and list of cells);
   - a map cell is taken again only when its owner or its owner's refs changed: its mesh linked (as compose.py links
@@ -13,10 +14,15 @@ through its store's refs (`glb.<variant>`, `side.<variant>`, the variant from th
   - the heightfield and the seams, the shadow picture and the ground classes are kept by the digests of the parts'
     files they are made from (and the owners): made again only when one of those changed;
   - what is cheap and the map's single files are written as compose.py writes them (gather.write keeps a file that
-    did not change), so that the map's files are those of the present compose, byte for byte.
+    did not change), so that the map's files are those of the whole-map path, byte for byte.
 
-It uses compose.py's own functions for every piece; what it adds is the keeping. The map's store is
-data/pilot/paris (or PILOT_STORE): objects and a file `compose_keep.json` of what each piece was made from.
+Whether to put it together at all: as compose.py, when the map's index is older than a part's index, markets or shadow
+file, or than the map's config; and also when a part's out/ is not what its last build of the store left there (the
+switch's path wrote it): such a part is built again first (its export, `python -m pipeline.export`, in a process of its
+own with AREA set to it), as is a part that drew its margin on an older sheet of a neighbour's (compose.stale). The map
+writes only into its own folders; it reads its parts' stores and never writes into them.
+
+The map's store is data/store/<map>: objects and `compose_keep.json`, what each piece was made from.
 """
 from __future__ import annotations
 
@@ -33,9 +39,9 @@ import shapely
 
 from .. import area, compose as C, gather, issues, test_area
 from ..common import CELL, INTERIM, OUT, load_origin, own_origin
-from . import core
+from . import core, store as S
 
-HOME = Path(os.environ.get("PILOT_STORE", area.ROOT / "data" / "pilot" / area.NAME))
+HOME = S.home()
 KEEP = HOME / "compose_keep.json"
 
 
@@ -45,15 +51,53 @@ def _fd(f: Path) -> str:
 
 
 def _part_store(name: str) -> tuple[core.Store, str]:
-    home = area.ROOT / "data" / "pilot" / name
+    home = S.home(name)
     served = json.loads((home / "served.json").read_text())["served"] if (home / "served.json").exists() else "main"
-    return core.Store(home / "store"), served
+    return S.reader(name), served
+
+
+def not_the_stores(names) -> list[str]:
+    """The parts whose out/ is not what their last build of the store left there (or that have no build on record)."""
+    from . import cells
+    out = []
+    for n in names:
+        g = S.home(n) / "gate.json"
+        if not g.exists() or json.loads(g.read_text()).get("out") != cells.out_stamp(C.AREAS / n / "out"):
+            out.append(n)
+    return out
+
+
+def up_to_date() -> bool:
+    """compose.py's test (the map's index newer than every part's index, markets and shadow file, and the map's config),
+    and every part's out/ its store's."""
+    index_file = OUT / "cells" / "index.json"
+    made_from = [C.AREAS / n / "out" / f for n in area.PARTS for f in ("cells/index.json", "markets.json", "shade.json")]
+    newest = max((f.stat().st_mtime for f in [*made_from, area.FILE] if f.exists()), default=0)
+    return index_file.exists() and C.RECORD.exists() and index_file.stat().st_mtime > newest and not not_the_stores(area.PARTS)
+
+
+def _export_again(n: str, why: str) -> None:
+    import subprocess
+    print(f"map: {n} {why}: its export runs again", flush=True)
+    subprocess.run([sys.executable, "-m", "pipeline.export"], cwd=area.ROOT, env={**os.environ, "AREA": n}, check=True)
+
+
+def step() -> dict:
+    """The compose step of a map through the stores: nothing when `up_to_date`, else `run`."""
+    S.named()
+    if up_to_date():
+        print("compose: nothing to do (the map is newer than its parts, and every part's out/ is its store's)", flush=True)
+        return json.loads(C.RECORD.read_text())
+    return run()["record"]
 
 
 def run(force: bool = False) -> dict:
     import geopandas as gpd
+    S.named()
+    if not area.PARTS:
+        raise SystemExit(f"{area.FILE} names no `parts`: it is an area built by itself (python -m pipeline.run --area {area.NAME})")
     t0 = time.time()
-    st = core.Store(HOME / "store")
+    st = S.of()
     keep = json.loads(KEEP.read_text()) if KEEP.exists() and not force else {}
     took: dict = {"stages": []}
     stage = lambda name, t: took["stages"].append([name, round(time.time() - t, 2)])
@@ -61,17 +105,18 @@ def run(force: bool = False) -> dict:
     t = time.time()
     frame = json.loads(area.FRAME.read_text())
     ox, oy = load_origin()
+    elsewhere = not_the_stores(area.PARTS)
+    for n in elsewhere:                                   # a part whose out/ the switch's path wrote: its store is behind it
+        _export_again(n, "has an out/ its store did not write (or no build of the store)")
     parts = [C.Part(n, frame) for n in area.PARTS]
     again = C.stale(parts)
-    for n in again:                                       # as compose.py exports such a part again: its pilot build, whose
-        print(f"mapcompose: {n} drew its margin before a neighbour's sheet changed: building it again", flush=True)
-        import subprocess                                 # parts read the neighbour's sheet through their heights (E26)
-        subprocess.run([sys.executable, "-m", "pipeline.pilot.build", "--scope", "all", "--publish", "out"], cwd=area.ROOT,
-                       env={**os.environ, "AREA": n}, check=True)
+    for n in again:                                       # as compose.py exports such a part again (E26)
+        _export_again(n, "drew its margin before a neighbour's sheet changed")
     if again:
         parts = [C.Part(n, frame) for n in area.PARTS]
         if C.stale(parts):
-            raise SystemExit(f"mapcompose: {C.stale(parts)} still draw their margin on another sheet than their neighbours'")
+            raise SystemExit(f"map: {C.stale(parts)} still draw their margin on another sheet than their neighbours'")
+    again = elsewhere + [n for n in again if n not in elsewhere]
     took["built_again"] = again
     stage(f"the parts read (their tops, side lists, heightfields){'; built again: ' + ', '.join(again) if again else ''}", t)
 
@@ -279,9 +324,10 @@ def run(force: bool = False) -> dict:
               "cells": len(index["cells"]), "new_or_changed": fresh, "triangles": sum(c["triangles"] for c in index["cells"]), "bytes": sum(c["bytes"] for c in index["cells"]),
               "exported_again": again, "markets": markets, "art": {"cells": len(art_index), "copied": art_new, "triangles": sum(c["triangles"] for c in art_index.values())}, "seams": {"edges": len(seams), "over_5cm": len(wide), "max_m": max((s["max_m"] for s in seams), default=0.0),
                                             "mean_m": round(float(np.mean([s["mean_m"] for s in seams])), 3) if seams else 0.0, "widest": wide[:20]},
-              "holes": holes, "digests": digests, "side_digests": side_digests}
+              "holes": holes, "digests": digests, "side_digests": side_digests,
+              "path": "store", "taken_again": len(taken), "pieces": {k: took.get(k) for k in ("owners", "heights", "classes", "shade")}}
     C.RECORD.write_text(json.dumps(record, indent=1))
-    HOME.mkdir(parents=True, exist_ok=True)
+    S.own(HOME).mkdir(parents=True, exist_ok=True)
     KEEP.write_text(json.dumps(keep, separators=(",", ":")))
     stage("bridges, railway, issues, record", t)
     took["total_s"] = round(time.time() - t0, 2)
@@ -296,4 +342,4 @@ if __name__ == "__main__":
         print(f"{s:8.2f} s  {name}")
     print("cells taken again:", len(r["cells_taken_again"]), r["cells_taken_again"][:20])
     print(json.dumps({k: r["record"][k] for k in ("cells", "new_or_changed", "seams", "art", "markets")})[:1500])
-    print(f"mapcompose: {r['total_s']} s")
+    print(f"map: {r['total_s']} s")

@@ -1,15 +1,15 @@
 """Variants: another model of one building or landmark, kept beside the one served, built, served and dropped.
 
-    AREA=<area> uv run python -m pipeline.pilot.variants new <name> --hand <file.yaml>            a landmark's hand file of its own
-    AREA=<area> uv run python -m pipeline.pilot.variants new <name> --mesh <file.glb> --bid <bid> [--yaw <deg>]
+    AREA=<area> uv run python -m pipeline.make.variants new <name> --hand <file.yaml>            a landmark's hand file of its own
+    AREA=<area> uv run python -m pipeline.make.variants new <name> --mesh <file.glb> --bid <bid> [--yaw <deg>]
                                                                                                a mesh from another maker for one building
-    AREA=<area> uv run python -m pipeline.pilot.variants build <name>     make what differs (parts, cells, the shadow)
-    AREA=<area> uv run python -m pipeline.pilot.variants list             every variant, what it changes, whether built, which is served
-    AREA=<area> uv run python -m pipeline.pilot.variants serve <name>     the viewer's files become the variant's (`serve main`: back)
-    AREA=<area> uv run python -m pipeline.pilot.variants drop <name>      forget it (its records and refs; objects stay in the store)
+    AREA=<area> uv run python -m pipeline.make.variants build <name>     make what differs (parts, cells, the shadow)
+    AREA=<area> uv run python -m pipeline.make.variants list             every variant, what it changes, whether built, which is served
+    AREA=<area> uv run python -m pipeline.make.variants serve <name>     the viewer's files become the variant's (`serve main`: back)
+    AREA=<area> uv run python -m pipeline.make.variants drop <name>      forget it (its records and refs; objects stay in the store)
 
-A variant is a file, data/pilot/<area>/variants/<name>.json, with a copy of what it brings beside it. Building it
-runs build.py on the variant's side of the store (`--variant <name>`): a variant with no record of its own starts
+A variant is a file, data/store/<area>/variants/<name>.json, with a copy of what it brings beside it. Building it
+runs cells.py on the variant's side of the store (`--variant <name>`): a variant with no record of its own starts
 from main's traces, so only the parts that read what it changes are made. The shadow picture is made again over the
 model's window (shade_local.py) and kept in the store under the variant's name.
 
@@ -30,7 +30,9 @@ from pathlib import Path
 
 from .. import area
 
-HOME = Path(os.environ.get("PILOT_STORE", area.ROOT / "data" / "pilot" / area.NAME))
+from . import store as _st
+
+HOME = _st.home()
 DIR = HOME / "variants"
 SERVED = HOME / "served.json"
 
@@ -85,7 +87,7 @@ def overrides(name: str) -> dict:
             raise SystemExit(f"variant {name}: its hand file changes the landmark's ground by {a.symmetric_difference(b).area:.1f} m2; "
                              "a variant keeps the ground (see notes, a remodel that changes the footprint)")
         return {"marks": {lm["id"]: new}, "meshes": {}}
-    return {"marks": {}, "meshes": {d["bid"]: {"glb": str(DIR / d["file"]), "yaw_deg": d.get("yaw", 0.0)}}}
+    return {"marks": {}, "meshes": {d["bid"]: {"glb": str((DIR / d["file"]).relative_to(area.ROOT)), "yaw_deg": d.get("yaw", 0.0)}}}
 
 
 def new(name: str, args: list) -> dict:
@@ -111,8 +113,7 @@ def new(name: str, args: list) -> dict:
 
 
 def _store():
-    from . import core
-    return core.Store(HOME / "store")
+    return _st.of()
 
 
 def _window(name: str):
@@ -125,7 +126,7 @@ def _window(name: str):
         lm = _main_mark(d["match"])
         g = shapely.union_all([landmarks.footprint(lm), landmarks.footprint(ov["marks"][lm["id"]])])
     else:
-        from . import parts
+        from . import rules as parts
         g = None
         for lm in landmarks.load():
             if d["bid"].startswith(f"landmark:{lm['id']}:"):
@@ -175,7 +176,7 @@ def shade_of(name: str) -> dict:
 def build(name: str) -> dict:
     _defn(name)
     t = time.time()
-    p = subprocess.run([sys.executable, "-m", "pipeline.pilot.build", "--scope", "all", "--variant", name], env={**os.environ},
+    p = subprocess.run([sys.executable, "-m", "pipeline.make.cells", "--scope", "all", "--variant", name], env={**os.environ},
                        capture_output=True, text=True)
     if p.returncode:
         raise SystemExit(p.stdout[-2000:] + p.stderr[-2000:])
@@ -189,7 +190,7 @@ def build(name: str) -> dict:
 def serve(name: str) -> dict:
     """The viewer's files become the variant's: its cells and side files (only those that differ are written), the
     area's files gathered again, its shadow picture."""
-    from . import build as B, region
+    from . import cells as B
     from .. import grid, shade
     st = _store()
     keys = sorted(grid.cells())

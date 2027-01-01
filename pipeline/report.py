@@ -26,6 +26,7 @@ from __future__ import annotations
 import base64
 import html as html_
 import json
+import os
 import sys
 import time
 
@@ -310,9 +311,24 @@ def steps() -> list[dict]:
         i = _json(OUT / "cells" / "index.json")
         c = i["cells"]
         made = f"{len(c)} cells, {sum(x['triangles'] for x in c):,} triangles, {_mb(sum(x['bytes'] for x in c))}; start {i['start']['note']}"
+        lb_file = area.ROOT / "data" / "store" / area.NAME / "last_build.json"
+        lb = _json(lb_file) if lb_file.exists() else {}
         mf = _json(OUT / "sides" / "_made_from.json") if (OUT / "sides" / "_made_from.json").exists() else {}
-        if mf:                                            # what the last export made again (export.py, "what each cell is made from")
-            made += (f"; the last export made {mf['made']} of them" + (f" ({mf['why']})" if mf.get("why") else ", the others kept by their fingerprint")
+        whole = os.environ.get("OLD_EXPORT", "") not in ("", "0")
+        if lb and not (whole and mf and mf.get("at", "") > lb.get("at", "")):   # the last build through the store (make/cells.py)
+            last = lb.get("last_run") or {}
+            by = {}
+            for x in lb.get("made", []):
+                by[x[0]] = by.get(x[0], 0) + 1
+            wr = (lb.get("published") or {}).get("written", [])
+            made += (f"; the last build through the store ({lb.get('at', '?')}, {lb.get('total_s', '?')} s): {len(lb.get('made', []))} part(s) made"
+                     + (f" ({', '.join(f'{k} {v}' for k, v in sorted(by.items(), key=lambda kv: -kv[1]))})" if by else "")
+                     + f", {len(lb.get('back', []))} found in an older trace, {len(lb.get('same', []))} made again unchanged, {lb.get('fresh_count', 0)} unchanged and not made; "
+                     f"{len(wr)} file(s) of {lb.get('cells', '?')} cells written")
+            if last.get("nothing_to_do"):
+                made += f"; the run of {last['at']} had nothing to do"
+        elif mf:                                          # the switch's path (OLD_EXPORT=1): what its last export made again
+            made += (f"; the last whole-cell export made {mf['made']} of them" + (f" ({mf['why']})" if mf.get("why") else ", the others kept by their fingerprint")
                      + ("; the others not checked yet (--cells or --at)" if mf.get("unchecked") else ""))
         st = i.get("storeys") or {}
         if st.get("from_the_register"):
@@ -330,6 +346,9 @@ def steps() -> list[dict]:
                 + ", ".join(f"{n} {p['cells_taken']} of the {p['cells_made']} it made" for n, p in c["parts"].items())
                 + f"; {c['new_or_changed']} new or changed since the map was last put together; {c['markets']} market(s); "
                 f"{s['edges']} cell edges where two arrondissements meet, their grounds {s['mean_m'] * 100:.1f} cm apart on average and {s['max_m'] * 100:.0f} cm at most")
+        if c.get("path") == "store":                      # put together through the parts' stores (make/map.py)
+            made += f"; put together through the parts' stores: {c.get('taken_again', 0)} cell(s) taken again" + (
+                f", {', '.join(c['exported_again'])} built again first" if c.get("exported_again") else "")
         note = "each part has its own report: " + ", ".join(f"python -m pipeline.report --area {n}" for n in c["parts"])
         return made, OK, note
 

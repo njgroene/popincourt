@@ -1,6 +1,6 @@
 """A cell of the present export, cut into parts, each made by a rule that reads through the recording handle.
 
-The drawing code is the export's own (`export.add_building`, `add_tree`, ...), called as `export.run.<locals>.one`
+The drawing code is the export's own (`export.add_building`, `add_tree`, ...), called as `export.run_whole.<locals>.one`
 calls it, in the same order, so that the cell put together from its parts is the cell `one` makes, to the byte. What
 changes is who makes what and from what:
 
@@ -40,10 +40,13 @@ _C: dict = {}                     # what is worked out once per process from S (
 VERSION = {"bldg": 1, "arcades": 1, "spread": 1, "trees": 1, "furniture": 1, "life": 1, "metro": 1, "play": 1, "boats": 1, "stairs": 1,
            "parks": 1, "rail": 1, "quaymarks": 1, "bank": 1, "ground": 1, "spans": 1, "pitches": 1, "kerbs": 1, "deckrails": 1,
            "glb": 4, "side": 5}             # glb 4: main 7ece496 (no graffiti part, deck rails, shutter tags); side 5: swaps (collision, lit)
-# PILOT_VERSION=bldg:2,trees:2 bumps rules for an exam run without editing this file
+# MAKE_BUMP=bldg:2,trees:2 bumps rules for an exam run without editing this file
 import os as _os
-for _kv in filter(None, _os.environ.get("PILOT_VERSION", "").split(",")):
+for _kv in filter(None, _os.environ.get("MAKE_BUMP", "").split(",")):
     VERSION[_kv.split(":")[0]] = int(_kv.split(":")[1])
+# the digest of export.run_whole's `one` (what a cell draws in the whole-cell path) that these rules were last set against
+# and proved equal to (cells.one_print): a change to `one` since then makes the build say so, until it is made here too
+ONE_SEEN = "c8d243b45f672447ad29"
 CELL_PARTS = ["arcades", "spread", "trees", "furniture", "life", "metro", "play", "boats", "stairs", "parks", "rail", "quaymarks", "bank",
               "deckrails", "ground", "spans", "pitches", "kerbs"]
 
@@ -70,7 +73,7 @@ class Read:
 
     def __init__(self, value, basis):
         self.value = value
-        self.pilot_digest = core.digest(basis)
+        self.cut_digest = core.digest(basis)
 
 
 # ---------------------------------------------------------------- what the preparation gives, by place
@@ -183,7 +186,7 @@ def _reach(ix, iy):
         basis += _heights_basis(x0, y0, x1, y1)
         _C[("reach", ix, iy)] = core.digest(basis)
     r = Read(None, None)
-    r.value, r.pilot_digest = SimpleNamespace(shape=S["shape"], cut=S["cut"], zfun=S["zfun"]), _C[("reach", ix, iy)]
+    r.value, r.cut_digest = SimpleNamespace(shape=S["shape"], cut=S["cut"], zfun=S["zfun"]), _C[("reach", ix, iy)]
     return r
 
 
@@ -191,7 +194,7 @@ def _reach(ix, iy):
 def _heights(x0, y0, x1, y1):
     r = Read(None, None)
     r.value = SimpleNamespace(**{f: S[f] for f in ("zstreet", "zbed", "zlow", "zfun", "zrim", "zmax", "zbank")})
-    r.pilot_digest = core.digest(_heights_basis(x0, y0, x1, y1))
+    r.cut_digest = core.digest(_heights_basis(x0, y0, x1, y1))
     return r
 
 
@@ -867,14 +870,13 @@ def merge(parts) -> tuple | None:
 
 
 def _foreign_file():
-    from pathlib import Path
-    from .. import area
-    return Path(_os.environ.get("PILOT_STORE", area.ROOT / "data" / "pilot" / area.NAME)) / "foreign.json"
+    from . import store
+    return store.home() / "foreign.json"
 
 
 @core.source("foreign")
 def _foreign():
-    """{bid: entry} of the parts that come from another maker (data/pilot/<area>/foreign.json)."""
+    """{bid: entry} of the parts that come from another maker (data/store/<area>/foreign.json)."""
     f = _foreign_file()
     return {**(json.loads(f.read_text()) if f.exists() else {}), **VARIANT["meshes"]}
 
@@ -920,8 +922,11 @@ def _foreign_of(bid):
 
 @core.source("file_bytes")
 def _file_bytes(path):
+    """A file's bytes; a path relative to the repository (as variants.py records it) is read from there (E29)."""
     from pathlib import Path
-    return Path(path).read_bytes()
+    from .. import area
+    p = Path(path)
+    return (p if p.is_absolute() else area.ROOT / p).read_bytes()
 
 
 @core.source("anchor")

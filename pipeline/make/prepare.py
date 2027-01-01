@@ -1,11 +1,11 @@
-"""The area made ready for the pilot's parts: the present export's preparation (capture.py), with one change.
+"""The area made ready for the parts (rules.py): the export's own preparation (capture.py), with one change.
 
 (Stage 1 also stood in for the area's graffiti, placed here by cell, and kept the streets' ground classes by what they
 read. Since main's 7ece496 the graffiti are a layer outside the cells, and the ground classes' key is the present
 export's own, export.py: see notes, E3.)
 
 The slow pieces of the preparation are nodes: each is kept in the store under the digest of what it is called with
-   and of the files it opens, and is not made again while those are the same (NODES below; `PILOT_NODES=0` turns
+   and of the files it opens, and is not made again while those are the same (NODES below; `MAKE_NODES=0` turns
    this off, for measuring).
 """
 from __future__ import annotations
@@ -17,9 +17,9 @@ import pickle
 import time
 from pathlib import Path
 
-from . import capture, core
+from . import capture, core, store
 
-NODES_ON = os.environ.get("PILOT_NODES", "1") != "0"
+NODES_ON = os.environ.get("MAKE_NODES", "1") != "0"
 NODE_LOG: dict = {}
 
 
@@ -61,7 +61,7 @@ class Opened:
     def note(path):
         p = str(path)
         for o in Opened.stack:
-            if p.startswith(o.root) and ("/config/" in p or "/data/" in p) and "/data/pilot/" not in p and "/cache/" not in p:
+            if p.startswith(o.root) and ("/config/" in p or "/data/" in p) and "/data/store/" not in p and "/cache/" not in p:
                 o.files.add(p)
 
 
@@ -76,7 +76,7 @@ def _fhash(p: str) -> str | None:
     except OSError:
         return None
     if not _FH:
-        f = Path(os.environ.get("PILOT_STORE", core_root())) / "file_hashes.json"
+        f = core_root() / "file_hashes.json"
         _FH.update(json.loads(f.read_text()) if f.exists() else {})
         _FH["__file"] = str(f)
     k = f"{st.st_size}:{st.st_mtime_ns}"
@@ -91,7 +91,7 @@ def _node(name: str, fn, key_of):
     (recorded, not declared). A call whose arguments and files are those of a trace on record gives back its output."""
     @functools.wraps(fn)
     def wrapped(*a, **kw):
-        st = core.Store(Path(os.environ.get("PILOT_STORE", core_root())) / "store")
+        st = store.of()
         t = time.time()
         try:
             ka = core.digest([name, key_of(*a, **kw)])
@@ -124,8 +124,7 @@ def _node(name: str, fn, key_of):
 
 
 def core_root():
-    from .. import area
-    return area.ROOT / "data" / "pilot" / area.NAME
+    return store.home()
 
 
 def _files(*paths):
