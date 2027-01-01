@@ -145,6 +145,11 @@ def _codes(f):
 
 
 CONST = (int, float, str, bool, tuple, frozenset, type(None))
+# module globals of plain type that the pipeline sets while it runs: their value says which step or process is running,
+# not what a rule does, so they are left out of the fingerprint (issues.CURRENT is "export" under pipeline.run and ""
+# under python -m pipeline.export: with it, every building's part was "its code changed" at each change of entry point)
+VOLATILE = {"pipeline.issues.CURRENT", "pipeline.export.PARTS_TAIL", "pipeline.export.OLD",
+            "pipeline.common._last_panoramax", "pipeline.common._consecutive_429"}
 
 
 def reach(fn) -> str:
@@ -201,7 +206,7 @@ def reach(fn) -> str:
                     prev = v if isinstance(v, types.ModuleType) and v.__name__.startswith("pipeline") else None
                     if isinstance(v, (types.FunctionType, type)) and getattr(v, "__module__", "").startswith("pipeline"):
                         todo.append(v)
-                    elif v is not None and isinstance(v, CONST):
+                    elif v is not None and isinstance(v, CONST) and f"{where}.{ins.argval}" not in VOLATILE:
                         consts[f"{where}.{ins.argval}"] = repr(v)
     return h(json.dumps([sorted(seen.items()), sorted(consts.items())]).encode())
 
