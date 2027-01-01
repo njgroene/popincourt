@@ -6,7 +6,8 @@
 // its walked pieces is tried, and on the street every edge of the lower quays (the quay wall from above); a way down
 // that is meant is no hole: a stairway (the walker went onto its treads) and a ramp (the street and the quay meet
 // there, so nobody drops). Each hole is printed with its place, the bridge and the side, and pictured as from a phone
-// held upright, from a few metres back, looking at it.
+// held upright, from a few metres back, looking at it. Then the export's edge rule (out/edges.json): what stops the
+// walker at those edges against what is drawn there, both ways.
 // Usage: npm run build && node scripts/bridges.mjs <outdir> [area]      SHOTS=0: no pictures; ONLY=<name part>: those bridges
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -188,6 +189,23 @@ try {
   const bad = rows.length;
   console.log(`${bad ? 'FAIL' : 'ok  '} ${bad} holes in the edges of ${bridges.length} bridges and of the quay streets (${probes.length} probes)${bad ? `; listed in ${resolve(out, 'holes.json')}` : ''}`);
   failed ||= bad > 0;
+  // the edge rule, as the export measured it (pipeline/edges.py, out/edges.json of each part): no wall with nothing
+  // drawn on it, no parapet the walker goes through. A map put together from parts reads each part's file and keeps
+  // what lies in the cells that part owns.
+  const owner = new Map(index.cells.map((c) => [`${c.ix}_${c.iy}`, c.from ?? area]));
+  const size = index.cell_size;
+  const edgeRows = [], sums = {};
+  for (const part of [...new Set(owner.values())].sort()) {
+    const f = resolve(root, '..', 'data', 'areas', part, 'out', 'edges.json');
+    if (!existsSync(f)) { console.log(`FAIL no edge audit for ${part} (${f}): run its export`); failed = true; continue; }
+    const e = JSON.parse(readFileSync(f, 'utf8'));
+    for (const [k, v] of Object.entries(e.figures)) sums[k] = (sums[k] ?? 0) + v;
+    for (const r of e.found) if (owner.get(`${Math.floor(r.at[0] / size)}_${Math.floor(r.at[1] / size)}`) === part) edgeRows.push({ ...r, part });
+  }
+  for (const r of edgeRows) console.log(`FAIL edge ${r.bridge ?? 'a quay street'} (${r.on}): ${r.what}, ${r.length_m} m, at ${r.at.join(', ')} (${r.part})`);
+  const m = (k) => (sums[k] ?? 0).toFixed(1);
+  console.log(`${edgeRows.length ? 'FAIL' : 'ok  '} ${edgeRows.length} stretches where what stops the walker and what is drawn part: deck walls ${m('deck_walls_m')} m (${m('deck_walls_bare_m')} bare), quay walls ${m('quay_walls_m')} m (${m('quay_walls_bare_m')} bare), parapets ${m('parapets_m')} m (${m('parapets_open_m')} open), bridges' own sides ${m('hand_edge_m')} m (${m('hand_edge_open_m')} open), in stretches of under a metre each (counted for every part, its borders included)`);
+  failed ||= edgeRows.length > 0;
 } finally {
   await browser.close();
   await new Promise((r) => server.httpServer.close(r));

@@ -1,0 +1,13 @@
+# Tags on rolled-down shop shutters (pipeline/wallspans.py `shutter_tags`, drawn by the viewer: trades.ts `shutterTag`,
+# so that a tag goes up with its shutter). The export reads this file into the hours rows of each cell; the graffiti
+# layer does not (config/graffiti.yaml), so that a change to the layer never makes a cell again.
+# A rolled-down shop shutter carries a tag where the City's `shutter` reports say shutters are tagged: a shop's
+# likelihood is `floor` with no report within `reach_m`, rising to `ceiling` at `full_at` reports. Where there is
+# no interim/graffiti.json, `fallback` for every shop. Drawn by the viewer, so it goes up with the shutter.
+shutters:
+  reach_m: 15
+  floor: 0.02
+  ceiling: 0.7
+  full_at: 3
+  fallback: 0.1
+

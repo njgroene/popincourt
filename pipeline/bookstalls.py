@@ -56,10 +56,20 @@ def _lot(x: float, y: float, salt: str = "") -> int:
     return zlib.crc32(f"books{round(x)},{round(y)}{salt}".encode())
 
 
-def place(parapets, along=None) -> list[dict]:
+def footprint(o):
+    """The plan of a box (Lambert-93)."""
+    c, u, n = np.asarray(o["p"], float), np.asarray(o["u"], float), np.asarray(o["n"], float)
+    c = c + n * OVER
+    return shapely.Polygon([c + u * a * BOX_L / 2 + n * b * BOX_W / 2 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+
+
+def place(parapets, along=None, avoid=None) -> list[dict]:
     """The boxes on `parapets` (lines, Lambert-93) beside the booksellers' quays: stand after stand, with a few
     metres between two and here and there a stand's length of bare stone. Each: its middle `p`, the parapet's
-    direction `u`, the side of the pavement `n`, whether it is `open`, and its lot `h`."""
+    direction `u`, the side of the pavement `n`, whether it is `open`, and its lot `h`. No box is set where its plan
+    meets `avoid` (a bridge, the head of a stairway): the stand goes on without it."""
+    if avoid is not None:
+        shapely.prepare(avoid)
     along = streets() if along is None else along
     if along.is_empty or parapets.is_empty:
         return []
@@ -96,6 +106,10 @@ def place(parapets, along=None) -> list[dict]:
                 if float(np.dot(n, np.array([q.x, q.y]) - pm)) < 0:
                     n = -n
                 h = _lot(pm[0], pm[1], "b")
+                o = {"p": [round(float(pm[0]), 2), round(float(pm[1]), 2)], "u": [round(float(u[0]), 4), round(float(u[1]), 4)],
+                     "n": [round(float(n[0]), 4), round(float(n[1]), 4)]}
+                if avoid is not None and avoid.intersects(footprint(o)):
+                    continue
                 out.append({"p": [round(float(pm[0]), 2), round(float(pm[1]), 2)], "u": [round(float(u[0]), 4), round(float(u[1]), 4)],
                             "n": [round(float(n[0]), 4), round(float(n[1]), 4)], "open": bool(opened), "h": [h & 255, (h >> 8) & 255]})
             s += n_box * (BOX_L + JOINT) + 0.8 + (lot >> 16) % 40 / 10.0

@@ -316,12 +316,14 @@ def banks(d: dict, street: dict, returns):
     Hloc = np.full((ny, nx), np.nan, np.float32)
     Hloc[:cy * cb, :cx * cb] = np.kron(loc, np.ones((cb, cb), np.float32))
     low = np.zeros((ny, nx), bool)
+    deep = np.zeros((ny, nx), bool)                         # returns as low as a quay's, whether or not a quay was found there
     gap, nearest = ndimage.distance_transform_edt(~valid, return_indices=True)
     for poly, level in big:
         wet = _raster(poly, fx0, fy0, res, nx, ny)
         off = ndimage.distance_transform_edt(~wet) * res
         with np.errstate(invalid="ignore"):
             low0 = valid & (H < Hloc - BANK_STEP) & (H - level < BANK_SHARE * (Hloc - level))
+        deep |= low0 & (off <= BANK_REACH)
         cand = low0[tuple(nearest)] & (off <= BANK_REACH)    # a cell with no return (under a bridge, in the water's edge) goes with its neighbour
         land = cand & ~wet_all & (gap * res <= 8.0)          # not where the survey ends
         cand = land | (cand & wet_all & (ndimage.distance_transform_edt(~land) * res <= BANK_RIM))
@@ -348,11 +350,17 @@ def banks(d: dict, street: dict, returns):
     lowz = _nearest(np.where(onq, H, 0.0).astype(np.float32), onq)
     lowz = ndimage.gaussian_filter(ndimage.median_filter(lowz, size=2 * int(round(BANK_CALM / res)) + 1, mode="nearest"), 1.5)
     lowd = {"z": lowz, "x0": float(fx0 + res / 2), "y0": float(fy0 + res / 2), "res": float(res)}
-    # the street sheet beside them: the returns that are not the quay's, carried level across the quay and the water
-    high = valid & ~low & ~wet_all
+    # the street sheet beside them: the returns that are not the quay's, carried level across the quay and the water.
+    # Not those as low as a quay's that the zone left out (a strip of quay too narrow for it, the foot of a bridgehead,
+    # the far side of its edge, which is straightened), and of the rest the upper quartile of each square, as on the
+    # quays drawn flat: a square half street and half quay took their mean, and the street dipped towards the water at
+    # every bridgehead of the Cité, a storey in places, and the walker who stepped off a deck's end went down with it
+    high = valid & ~low & ~wet_all & ~deep
     blk = lambda a: a.reshape(nr, k, nc, k).transpose(0, 2, 1, 3).reshape(nr, nc, k * k)
     n_hi = blk(high).sum(axis=2)
-    up = np.where(n_hi > 0, blk(np.where(high, H, 0.0)).sum(axis=2) / np.maximum(n_hi, 1), 0.0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        up = np.where(n_hi > 0, np.nanpercentile(blk(np.where(high, H, np.nan)), 75, axis=2), 0.0)
     up = _nearest(up, n_hi > 0)
     dist = ndimage.distance_transform_edt(~blk(low | wet_all).any(axis=2)) * R
     wgt = np.clip(1.0 - (dist - BANK_FIX) / 6.0, 0.0, 1.0)
