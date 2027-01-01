@@ -11,8 +11,9 @@ whole area but the review. For each edit, in its arrondissement:
   1. the default run (what the edit changed against the baseline);
   2. KEPT_AUDIT=1: every step that would be kept run and compared; it must exit 0 and find nothing;
   3. the export made to look with the nodes off (`MAKE_NODES=0 python -m pipeline.export`: a plain run finds the gate
-     holding and does not look), then the runner with every step run and the nodes off (KEPT_OFF=1 MAKE_NODES=0): its
-     out/ and interim/ must be the default run's;
+     holding and does not look), then the files that make a step give back what stands taken away (kept.outputs), then
+     the runner with every step run and the nodes off (KEPT_OFF=1 MAKE_NODES=0): its out/ and interim/ must be the
+     default run's;
   4. G: the switch's copy, the same edit, OLD_EXPORT=1 KEPT_OFF=1: the same files;
   5. the edit taken back, the default run: the baseline's files.
 
@@ -133,6 +134,18 @@ class Exam:
             self.faults += 1
             self.say("      FAULT: " + ("the audit found nothing where a step was kept wrongly" if expect_faults else "the audit found a step kept wrongly"))
 
+    def give_back(self, area: str, root: Path | None = None) -> int:
+        """The files that make a step give back its old output instead of working (kept.outputs), taken away."""
+        rc, _, log = self.sh(f"give_back_{area}", ["uv", "run", "python", "-c", "from pipeline import kept\n"
+                             "print('\\n'.join(str(p) for s in sorted(kept.KEPT) for p in kept.outputs(s) if p.exists()))"], root, AREA=area)
+        n = 0
+        for ln in log.splitlines() if rc == 0 else []:
+            p = Path(ln.strip())
+            if p.is_absolute() and p.is_file() and str(p).startswith(str(root or self.root)):
+                p.unlink()
+                n += 1
+        return n
+
     def nodes(self, area: str) -> None:
         """Every trace of a node that reads files lists them (the ground, the zebras); those that read none are said."""
         d = self.root / "data" / "store" / area / "records" / "node" / "main"
@@ -174,6 +187,7 @@ def main(argv: list[str]) -> int:
         x.run(f"noop_{a}", a)
         base[a] = x.snap(root, a)
         if switch and any(g and ea == a for _, ea, g in edits):
+            x.give_back(a, switch)
             x.run(f"settle_switch_{a}", a, switch, OLD_EXPORT="1", KEPT_OFF="1")
             base_s[a] = x.snap(switch, a)
             x.cmp(base[a], base_s[a], f"{a}: the baseline, the default copy against the switch's")
@@ -189,10 +203,13 @@ def main(argv: list[str]) -> int:
         rc, s, log = x.sh(f"e_{n}_export_look", ["uv", "run", "python", "-m", "pipeline.export"], AREA=a, MAKE_NODES="0")
         x.say(f"  the export made to look, the nodes off: exit {rc}, {s} s | "
               + (re.findall(r"(?m)^export: .*$", log) or [""])[-1][:140])
+        gone = x.give_back(a)
+        x.say(f"  taken away, so that every step works and none gives back what stands: {gone} file(s)")
         x.run(f"e_{n}_off", a, KEPT_OFF="1", MAKE_NODES="0")
         x.cmp(A, x.snap(root, a), f"{n}: the default run against every step run, the nodes off")
         if g:
             x.edits("apply", n, a, switch)
+            x.give_back(a, switch)
             x.run(f"e_{n}_switch", a, switch, OLD_EXPORT="1", KEPT_OFF="1")
             x.cmp(A, x.snap(switch, a), f"{n}: the default run against the switch's")
         x.edits("revert", n, a, root)
@@ -200,6 +217,7 @@ def main(argv: list[str]) -> int:
         x.cmp(base[a], x.snap(root, a), f"{n} taken back: the baseline against the default run")
         if g:
             x.edits("revert", n, a, switch)
+            x.give_back(a, switch)
             x.run(f"e_{n}_switch_back", a, switch, OLD_EXPORT="1", KEPT_OFF="1")
             x.cmp(base_s[a], x.snap(switch, a), f"{n} taken back, the switch: its baseline against its run")
         if "--fresh-store" in argv:
