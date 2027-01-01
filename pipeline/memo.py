@@ -127,8 +127,57 @@ def source(*modules) -> str:
     return d.hex()
 
 
-def kept(name: str, key: str, make):
-    """`make()`, or what it gave last time under the same `key`. One result is kept for each name."""
+def reached(module, *starts: str) -> str:
+    """The fingerprint of what some functions of a module are made by: their own source, that of every function of the
+    same module they call by name (and those call), and the values of the module's constants they name. An edit
+    elsewhere in the module (another function, a comment between two) leaves it as it was, where `source` changes."""
+    import inspect
+    import types
+
+    def codes(f):
+        out, todo = [], [f.__code__]
+        while todo:
+            c = todo.pop()
+            out.append(c)
+            todo += [k for k in c.co_consts if isinstance(k, types.CodeType)]
+        return out
+    seen, todo = [], list(starts)
+    while todo:
+        n = todo.pop()
+        f = getattr(module, n, None)
+        if n in seen or not isinstance(f, types.FunctionType) or f.__module__ != module.__name__:
+            continue
+        seen.append(n)
+        todo += [c for code in codes(f) for c in code.co_names]
+    consts = sorted({c for n in seen for code in codes(getattr(module, n)) for c in code.co_names
+                     if hasattr(module, c) and not isinstance(getattr(module, c), (types.FunctionType, types.ModuleType, type))})
+    return digest([(n, inspect.getsource(getattr(module, n))) for n in sorted(seen)], [(c, repr(getattr(module, c))) for c in consts])
+
+
+def kept(name: str, key: str, make, keep: int = 1):
+    """`make()`, or what it gave under the same `key`. One result is kept for each name; with `keep` more than one, the
+    results of the last `keep` keys, so that going back to an earlier state (an edit taken back) finds its result."""
+    if keep > 1:
+        f = CACHE / f"{name}.{key}.pkl"
+        if f.exists():
+            try:
+                with open(f, "rb") as fh:
+                    had, val = pickle.load(fh)
+                if had == key:
+                    os.utime(f)                             # the newest kept is the one last used
+                    return val
+            except Exception:
+                pass
+        val = make()
+        CACHE.mkdir(parents=True, exist_ok=True)
+        tmp = f.with_suffix(f".{os.getpid()}.tmp")
+        with open(tmp, "wb") as fh:
+            pickle.dump((key, val), fh, protocol=pickle.HIGHEST_PROTOCOL)
+        os.replace(tmp, f)
+        old = sorted(CACHE.glob(f"{name}.*.pkl"), key=lambda q: q.stat().st_mtime, reverse=True)
+        for q in old[keep:]:
+            q.unlink(missing_ok=True)
+        return val
     f = CACHE / f"{name}.pkl"
     if f.exists():
         try:

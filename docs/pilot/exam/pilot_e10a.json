@@ -1,0 +1,232 @@
+{
+ "edit": "10a",
+ "runs": [
+  {
+   "label": "present step: landmarks",
+   "exit": 0,
+   "wall_s": 10.17,
+   "log": "   downloaded 1 requests, 1.3 MB\n  paris-markets    agreed 1 requests, 0.3 MB         downloaded 1 requests, 0.1 MB\n  paris-park-hours agreed 1 requests, 1.0 MB         downloaded 1 requests, 0.4 MB\n  paris-traffic-arcs agreed 1 requests, 0.9 MB         downloaded 1 requests, 0.2 MB\n  paris-traffic-counts agreed 1 requests, 19 MB          downloaded 1 requests, 12 MB\n  in all           agreed 1772 MB                    downloaded 731 MB\n\nthe report as a page: data/areas/paris11/report.html\n"
+  },
+  {
+   "label": "edit",
+   "args": [
+    "--publish",
+    "out"
+   ],
+   "env": {},
+   "exit": 0,
+   "wall_s": 16.28,
+   "stages": [
+    [
+     "start python and import",
+     0.2
+    ],
+    [
+     "prepare the area (pilot: present preparation, its slow pieces kept by what they read)",
+     12.69
+    ],
+    [
+     "check and make the parts of 47 cells",
+     2.69
+    ],
+    [
+     "publish into data/areas/paris11/out",
+     0.05
+    ],
+    [
+     "gather the viewer's files (index, collision, hours, lamps, parks, seats) from every side file",
+     0.39
+    ]
+   ],
+   "made": 3,
+   "made_by_rule": {
+    "bldg": 1,
+    "glb": 1,
+    "side": 1
+   },
+   "cells_remade": [
+    "1_-4"
+   ],
+   "same": 8,
+   "back": 0,
+   "drift": [],
+   "why": [
+    "read @bldg('landmark:SURFACTI0000000216601009:0', 'main') changed",
+    "read @glb([1, -4], 'main') changed",
+    "read building('landmark:SURFACTI0000000216601009:0',) changed",
+    "read building('landmark:SURFACTI0000000216601009:1',) changed",
+    "read building('landmark:SURFACTI0000000216601009:2',) changed",
+    "read building('landmark:SURFACTI0000000216601009:3',) changed",
+    "read building('landmark:SURFACTI0000000216601009:4',) changed",
+    "read graffiti_in(1, -3) changed",
+    "read graffiti_in(1, -4) changed",
+    "read graffiti_in(2, -3) changed",
+    "read graffiti_in(2, -4) changed"
+   ],
+   "published": {
+    "written": [
+     "cell_1_-4.glb",
+     "cell_1_-4.json"
+    ]
+   },
+   "compare": null,
+   "stale": null,
+   "audit_moved": null,
+   "prepare": {
+    "terrain.ground": {
+     "made": false,
+     "files": 10,
+     "s": 0.0
+    },
+    "kerbs.zebra": {
+     "made": false,
+     "files": 3,
+     "s": 0.01
+    },
+    "streetlife.place": {
+     "made": false,
+     "files": 0,
+     "s": 0.48
+    }
+   },
+   "seconds_by_rule": {
+    "glb": 0.16,
+    "graffiti": 0.14,
+    "bldg": 0.06,
+    "side": 0.01
+   },
+   "log": ""
+  },
+  {
+   "label": "present step: landmarks (back)",
+   "exit": 0,
+   "wall_s": 9.57,
+   "log": "   downloaded 1 requests, 1.3 MB\n  paris-markets    agreed 1 requests, 0.3 MB         downloaded 1 requests, 0.1 MB\n  paris-park-hours agreed 1 requests, 1.0 MB         downloaded 1 requests, 0.4 MB\n  paris-traffic-arcs agreed 1 requests, 0.9 MB         downloaded 1 requests, 0.2 MB\n  paris-traffic-counts agreed 1 requests, 19 MB          downloaded 1 requests, 12 MB\n  in all           agreed 1772 MB                    downloaded 731 MB\n\nthe report as a page: data/areas/paris11/report.html\n"
+  },
+  {
+   "label": "back",
+   "args": [
+    "--publish",
+    "out"
+   ],
+   "env": {},
+   "exit": 0,
+   "wall_s": 16.67,
+   "stages": [
+    [
+     "start python and import",
+     0.22
+    ],
+    [
+     "prepare the area (pilot: present preparation, its slow pieces kept by what they read)",
+     13.32
+    ],
+    [
+     "check and make the parts of 47 cells",
+     2.47
+    ],
+    [
+     "publish into data/areas/paris11/out",
+     0.04
+    ],
+    [
+     "gather the viewer's files (index, collision, hours, lamps, parks, seats) from every side file",
+     0.37
+    ]
+   ],
+   "made": 0,
+   "made_by_rule": {},
+   "cells_remade": [],
+   "same": 0,
+   "back": 11,
+   "drift": [],
+   "why": [],
+   "published": {
+    "written": [
+     "cell_1_-4.glb",
+     "cell_1_-4.json"
+    ]
+   },
+   "compare": null,
+   "stale": null,
+   "audit_moved": null,
+   "prepare": {
+    "terrain.ground": {
+     "made": false,
+     "files": 10,
+     "s": 0.0
+    },
+    "kerbs.zebra": {
+     "made": false,
+     "files": 3,
+     "s": 0.01
+    },
+    "streetlife.place": {
+     "made": false,
+     "files": 0,
+     "s": 0.51
+    }
+   },
+   "seconds_by_rule": {},
+   "log": ""
+  }
+ ],
+ "edit_to_viewer_s": 10.17,
+ "restored": true,
+ "not_restored": [],
+ "checks": {
+  "smoke": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "metro": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "markets": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "life": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "parks": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "bridges": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "hours": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "sound": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "clock": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "picture": {
+   "run": true,
+   "cells": [
+    "cell_1_-4"
+   ],
+   "why": ""
+  }
+ },
+ "total_s": 52.93
+}

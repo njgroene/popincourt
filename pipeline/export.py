@@ -193,11 +193,13 @@ def ground_classes(buildings: gpd.GeoDataFrame, cut=None):
     # the slowest piece of the export's preparation (some 20 s for an arrondissement), and the same as last time unless
     # the streets, the kerbs or the buildings changed: kept under the fingerprint of all it is made from (memo.py)
     import sys
-    key = memo.digest(memo.source(sys.modules[__name__], kerbs), area, buildings.geometry.values, cut,
+    # (by the functions of this file it runs and the constants they name, not the whole file: a comment or a change to
+    # another rule used to make it again, some 30 s; and the last few kept, so that an edit taken back finds its own)
+    key = memo.digest(memo.reached(sys.modules[__name__], "_ground_classes"), memo.source(kerbs), area, buildings.geometry.values, cut,
                       roads.geometry.values, json.dumps(list(roads.tags), default=str), ways.geometry.values, list(ways.closed),
                       json.dumps(list(ways.tags), default=str),
                       [(k, f.read_bytes() if f.exists() else b"") for k in sorted(kerbs.LAYERS) for f in [kerbs.RAW_AREA / "paris" / f"kerbs_{k}.geojson"]])
-    return memo.kept("ground_classes", key, lambda: _ground_classes(area, roads, ways, buildings, cut))
+    return memo.kept("ground_classes", key, lambda: _ground_classes(area, roads, ways, buildings, cut), keep=4)
 
 
 def _ground_classes(area, roads, ways, buildings, cut):

@@ -1,0 +1,1089 @@
+{
+ "edit": "8",
+ "runs": [
+  {
+   "label": "status (trees:3)",
+   "args": [
+    "--status"
+   ],
+   "env": {
+    "PILOT_VERSION": "trees:3"
+   },
+   "exit": 0,
+   "wall_s": 14.26,
+   "stages": [
+    [
+     "start python and import",
+     0.22
+    ],
+    [
+     "prepare the area (pilot: present preparation, its slow pieces kept by what they read)",
+     13.25
+    ],
+    [
+     "status (nothing made)",
+     0.53
+    ]
+   ],
+   "made": 0,
+   "made_by_rule": {},
+   "cells_remade": [],
+   "same": 0,
+   "back": 0,
+   "drift": null,
+   "why": null,
+   "published": {
+    "written": null
+   },
+   "compare": null,
+   "stale": {
+    "glb": {
+     "1_-12": "trees 1_-12 stale (version 1 -> 3)",
+     "1_-11": "trees 1_-11 stale (version 1 -> 3)",
+     "1_-10": "trees 1_-10 stale (version 1 -> 3)",
+     "1_-9": "trees 1_-9 stale (version 1 -> 3)",
+     "1_-8": "trees 1_-8 stale (version 1 -> 3)",
+     "1_-7": "trees 1_-7 stale (version 1 -> 3)",
+     "1_-6": "trees 1_-6 stale (version 1 -> 3)",
+     "1_-5": "trees 1_-5 stale (version 1 -> 3)",
+     "1_-4": "trees 1_-4 stale (version 1 -> 3)",
+     "1_-3": "trees 1_-3 stale (version 1 -> 3)",
+     "2_-12": "trees 2_-12 stale (version 1 -> 3)",
+     "2_-11": "trees 2_-11 stale (version 1 -> 3)",
+     "2_-10": "trees 2_-10 stale (version 1 -> 3)",
+     "2_-9": "trees 2_-9 stale (version 1 -> 3)",
+     "2_-8": "trees 2_-8 stale (version 1 -> 3)",
+     "2_-7": "trees 2_-7 stale (version 1 -> 3)",
+     "2_-6": "trees 2_-6 stale (version 1 -> 3)",
+     "2_-5": "trees 2_-5 stale (version 1 -> 3)",
+     "2_-4": "trees 2_-4 stale (version 1 -> 3)",
+     "2_-3": "trees 2_-3 stale (version 1 -> 3)",
+     "2_-2": "trees 2_-2 stale (version 1 -> 3)",
+     "3_-12": "trees 3_-12 stale (version 1 -> 3)",
+     "3_-11": "trees 3_-11 stale (version 1 -> 3)",
+     "3_-10": "trees 3_-10 stale (version 1 -> 3)",
+     "3_-9": "trees 3_-9 stale (version 1 -> 3)",
+     "3_-8": "trees 3_-8 stale (version 1 -> 3)",
+     "3_-7": "trees 3_-7 stale (version 1 -> 3)",
+     "3_-6": "trees 3_-6 stale (version 1 -> 3)",
+     "3_-5": "trees 3_-5 stale (version 1 -> 3)",
+     "3_-4": "trees 3_-4 stale (version 1 -> 3)",
+     "3_-3": "trees 3_-3 stale (version 1 -> 3)",
+     "3_-2": "trees 3_-2 stale (version 1 -> 3)",
+     "4_-10": "trees 4_-10 stale (version 1 -> 3)",
+     "4_-9": "trees 4_-9 stale (version 1 -> 3)",
+     "4_-8": "trees 4_-8 stale (version 1 -> 3)",
+     "4_-7": "trees 4_-7 stale (version 1 -> 3)",
+     "4_-6": "trees 4_-6 stale (version 1 -> 3)",
+     "4_-5": "trees 4_-5 stale (version 1 -> 3)",
+     "4_-4": "trees 4_-4 stale (version 1 -> 3)",
+     "4_-3": "trees 4_-3 stale (version 1 -> 3)",
+     "5_-8": "trees 5_-8 stale (version 1 -> 3)",
+     "5_-7": "trees 5_-7 stale (version 1 -> 3)",
+     "5_-6": "trees 5_-6 stale (version 1 -> 3)",
+     "5_-5": "trees 5_-5 stale (version 1 -> 3)",
+     "5_-4": "trees 5_-4 stale (version 1 -> 3)",
+     "6_-6": "trees 6_-6 stale (version 1 -> 3)",
+     "6_-5": "trees 6_-5 stale (version 1 -> 3)"
+    },
+    "side": {
+     "1_-12": "glb 1_-12 stale (trees 1_-12 stale (version 1 -> 3))",
+     "1_-11": "glb 1_-11 stale (trees 1_-11 stale (version 1 -> 3))",
+     "1_-10": "glb 1_-10 stale (trees 1_-10 stale (version 1 -> 3))",
+     "1_-9": "glb 1_-9 stale (trees 1_-9 stale (version 1 -> 3))",
+     "1_-8": "glb 1_-8 stale (trees 1_-8 stale (version 1 -> 3))",
+     "1_-7": "glb 1_-7 stale (trees 1_-7 stale (version 1 -> 3))",
+     "1_-6": "glb 1_-6 stale (trees 1_-6 stale (version 1 -> 3))",
+     "1_-5": "glb 1_-5 stale (trees 1_-5 stale (version 1 -> 3))",
+     "1_-4": "glb 1_-4 stale (trees 1_-4 stale (version 1 -> 3))",
+     "1_-3": "glb 1_-3 stale (trees 1_-3 stale (version 1 -> 3))",
+     "2_-12": "glb 2_-12 stale (trees 2_-12 stale (version 1 -> 3))",
+     "2_-11": "glb 2_-11 stale (trees 2_-11 stale (version 1 -> 3))",
+     "2_-10": "glb 2_-10 stale (trees 2_-10 stale (version 1 -> 3))",
+     "2_-9": "glb 2_-9 stale (trees 2_-9 stale (version 1 -> 3))",
+     "2_-8": "glb 2_-8 stale (trees 2_-8 stale (version 1 -> 3))",
+     "2_-7": "glb 2_-7 stale (trees 2_-7 stale (version 1 -> 3))",
+     "2_-6": "glb 2_-6 stale (trees 2_-6 stale (version 1 -> 3))",
+     "2_-5": "glb 2_-5 stale (trees 2_-5 stale (version 1 -> 3))",
+     "2_-4": "glb 2_-4 stale (trees 2_-4 stale (version 1 -> 3))",
+     "2_-3": "glb 2_-3 stale (trees 2_-3 stale (version 1 -> 3))",
+     "2_-2": "glb 2_-2 stale (trees 2_-2 stale (version 1 -> 3))",
+     "3_-12": "glb 3_-12 stale (trees 3_-12 stale (version 1 -> 3))",
+     "3_-11": "glb 3_-11 stale (trees 3_-11 stale (version 1 -> 3))",
+     "3_-10": "glb 3_-10 stale (trees 3_-10 stale (version 1 -> 3))",
+     "3_-9": "glb 3_-9 stale (trees 3_-9 stale (version 1 -> 3))",
+     "3_-8": "glb 3_-8 stale (trees 3_-8 stale (version 1 -> 3))",
+     "3_-7": "glb 3_-7 stale (trees 3_-7 stale (version 1 -> 3))",
+     "3_-6": "glb 3_-6 stale (trees 3_-6 stale (version 1 -> 3))",
+     "3_-5": "glb 3_-5 stale (trees 3_-5 stale (version 1 -> 3))",
+     "3_-4": "glb 3_-4 stale (trees 3_-4 stale (version 1 -> 3))",
+     "3_-3": "glb 3_-3 stale (trees 3_-3 stale (version 1 -> 3))",
+     "3_-2": "glb 3_-2 stale (trees 3_-2 stale (version 1 -> 3))",
+     "4_-10": "glb 4_-10 stale (trees 4_-10 stale (version 1 -> 3))",
+     "4_-9": "glb 4_-9 stale (trees 4_-9 stale (version 1 -> 3))",
+     "4_-8": "glb 4_-8 stale (trees 4_-8 stale (version 1 -> 3))",
+     "4_-7": "glb 4_-7 stale (trees 4_-7 stale (version 1 -> 3))",
+     "4_-6": "glb 4_-6 stale (trees 4_-6 stale (version 1 -> 3))",
+     "4_-5": "glb 4_-5 stale (trees 4_-5 stale (version 1 -> 3))",
+     "4_-4": "glb 4_-4 stale (trees 4_-4 stale (version 1 -> 3))",
+     "4_-3": "glb 4_-3 stale (trees 4_-3 stale (version 1 -> 3))",
+     "5_-8": "glb 5_-8 stale (trees 5_-8 stale (version 1 -> 3))",
+     "5_-7": "glb 5_-7 stale (trees 5_-7 stale (version 1 -> 3))",
+     "5_-6": "glb 5_-6 stale (trees 5_-6 stale (version 1 -> 3))",
+     "5_-5": "glb 5_-5 stale (trees 5_-5 stale (version 1 -> 3))",
+     "5_-4": "glb 5_-4 stale (trees 5_-4 stale (version 1 -> 3))",
+     "6_-6": "glb 6_-6 stale (trees 6_-6 stale (version 1 -> 3))",
+     "6_-5": "glb 6_-5 stale (trees 6_-5 stale (version 1 -> 3))"
+    }
+   },
+   "audit_moved": null,
+   "prepare": {
+    "terrain.ground": {
+     "made": false,
+     "files": 10,
+     "s": 0.0
+    },
+    "kerbs.zebra": {
+     "made": false,
+     "files": 3,
+     "s": 0.0
+    },
+    "streetlife.place": {
+     "made": false,
+     "files": 0,
+     "s": 0.55
+    }
+   },
+   "seconds_by_rule": null,
+   "log": ""
+  },
+  {
+   "label": "served meanwhile: nothing made, the old cells stay",
+   "args": [
+    "--status"
+   ],
+   "env": {},
+   "exit": 0,
+   "wall_s": 20.03,
+   "stages": [
+    [
+     "start python and import",
+     0.22
+    ],
+    [
+     "prepare the area (pilot: present preparation, its slow pieces kept by what they read)",
+     13.13
+    ],
+    [
+     "status (nothing made)",
+     6.43
+    ]
+   ],
+   "made": 0,
+   "made_by_rule": {},
+   "cells_remade": [],
+   "same": 0,
+   "back": 0,
+   "drift": null,
+   "why": null,
+   "published": {
+    "written": null
+   },
+   "compare": null,
+   "stale": {
+    "glb": {},
+    "side": {}
+   },
+   "audit_moved": null,
+   "prepare": {
+    "terrain.ground": {
+     "made": false,
+     "files": 10,
+     "s": 0.0
+    },
+    "kerbs.zebra": {
+     "made": false,
+     "files": 3,
+     "s": 0.0
+    },
+    "streetlife.place": {
+     "made": false,
+     "files": 0,
+     "s": 0.52
+    }
+   },
+   "seconds_by_rule": null,
+   "log": ""
+  },
+  {
+   "label": "build here: one cell",
+   "args": [
+    "--scope",
+    "cell_1_-12",
+    "--publish",
+    "out"
+   ],
+   "env": {
+    "PILOT_VERSION": "trees:3"
+   },
+   "exit": 0,
+   "wall_s": 14.18,
+   "stages": [
+    [
+     "start python and import",
+     0.22
+    ],
+    [
+     "prepare the area (pilot: present preparation, its slow pieces kept by what they read)",
+     13.2
+    ],
+    [
+     "check and make the parts of 1 cells",
+     0.14
+    ],
+    [
+     "publish into data/areas/paris11/out",
+     0.0
+    ],
+    [
+     "gather the viewer's files (index, collision, hours, lamps, parks, seats) from every side file",
+     0.38
+    ]
+   ],
+   "made": 0,
+   "made_by_rule": {},
+   "cells_remade": [],
+   "same": 1,
+   "back": 0,
+   "drift": [],
+   "why": [
+    "version 1 -> 3"
+   ],
+   "published": {
+    "written": []
+   },
+   "compare": null,
+   "stale": null,
+   "audit_moved": null,
+   "prepare": {
+    "terrain.ground": {
+     "made": false,
+     "files": 10,
+     "s": 0.0
+    },
+    "kerbs.zebra": {
+     "made": false,
+     "files": 3,
+     "s": 0.0
+    },
+    "streetlife.place": {
+     "made": false,
+     "files": 0,
+     "s": 0.53
+    }
+   },
+   "seconds_by_rule": {
+    "trees": 0.0
+   },
+   "log": ""
+  },
+  {
+   "label": "status after one cell",
+   "args": [
+    "--status"
+   ],
+   "env": {
+    "PILOT_VERSION": "trees:3"
+   },
+   "exit": 0,
+   "wall_s": 17.53,
+   "stages": [
+    [
+     "start python and import",
+     0.22
+    ],
+    [
+     "prepare the area (pilot: present preparation, its slow pieces kept by what they read)",
+     15.43
+    ],
+    [
+     "status (nothing made)",
+     1.53
+    ]
+   ],
+   "made": 0,
+   "made_by_rule": {},
+   "cells_remade": [],
+   "same": 0,
+   "back": 0,
+   "drift": null,
+   "why": null,
+   "published": {
+    "written": null
+   },
+   "compare": null,
+   "stale": {
+    "glb": {
+     "1_-11": "trees 1_-11 stale (version 1 -> 3)",
+     "1_-10": "trees 1_-10 stale (version 1 -> 3)",
+     "1_-9": "trees 1_-9 stale (version 1 -> 3)",
+     "1_-8": "trees 1_-8 stale (version 1 -> 3)",
+     "1_-7": "trees 1_-7 stale (version 1 -> 3)",
+     "1_-6": "trees 1_-6 stale (version 1 -> 3)",
+     "1_-5": "trees 1_-5 stale (version 1 -> 3)",
+     "1_-4": "trees 1_-4 stale (version 1 -> 3)",
+     "1_-3": "trees 1_-3 stale (version 1 -> 3)",
+     "2_-12": "trees 2_-12 stale (version 1 -> 3)",
+     "2_-11": "trees 2_-11 stale (version 1 -> 3)",
+     "2_-10": "trees 2_-10 stale (version 1 -> 3)",
+     "2_-9": "trees 2_-9 stale (version 1 -> 3)",
+     "2_-8": "trees 2_-8 stale (version 1 -> 3)",
+     "2_-7": "trees 2_-7 stale (version 1 -> 3)",
+     "2_-6": "trees 2_-6 stale (version 1 -> 3)",
+     "2_-5": "trees 2_-5 stale (version 1 -> 3)",
+     "2_-4": "trees 2_-4 stale (version 1 -> 3)",
+     "2_-3": "trees 2_-3 stale (version 1 -> 3)",
+     "2_-2": "trees 2_-2 stale (version 1 -> 3)",
+     "3_-12": "trees 3_-12 stale (version 1 -> 3)",
+     "3_-11": "trees 3_-11 stale (version 1 -> 3)",
+     "3_-10": "trees 3_-10 stale (version 1 -> 3)",
+     "3_-9": "trees 3_-9 stale (version 1 -> 3)",
+     "3_-8": "trees 3_-8 stale (version 1 -> 3)",
+     "3_-7": "trees 3_-7 stale (version 1 -> 3)",
+     "3_-6": "trees 3_-6 stale (version 1 -> 3)",
+     "3_-5": "trees 3_-5 stale (version 1 -> 3)",
+     "3_-4": "trees 3_-4 stale (version 1 -> 3)",
+     "3_-3": "trees 3_-3 stale (version 1 -> 3)",
+     "3_-2": "trees 3_-2 stale (version 1 -> 3)",
+     "4_-10": "trees 4_-10 stale (version 1 -> 3)",
+     "4_-9": "trees 4_-9 stale (version 1 -> 3)",
+     "4_-8": "trees 4_-8 stale (version 1 -> 3)",
+     "4_-7": "trees 4_-7 stale (version 1 -> 3)",
+     "4_-6": "trees 4_-6 stale (version 1 -> 3)",
+     "4_-5": "trees 4_-5 stale (version 1 -> 3)",
+     "4_-4": "trees 4_-4 stale (version 1 -> 3)",
+     "4_-3": "trees 4_-3 stale (version 1 -> 3)",
+     "5_-8": "trees 5_-8 stale (version 1 -> 3)",
+     "5_-7": "trees 5_-7 stale (version 1 -> 3)",
+     "5_-6": "trees 5_-6 stale (version 1 -> 3)",
+     "5_-5": "trees 5_-5 stale (version 1 -> 3)",
+     "5_-4": "trees 5_-4 stale (version 1 -> 3)",
+     "6_-6": "trees 6_-6 stale (version 1 -> 3)",
+     "6_-5": "trees 6_-5 stale (version 1 -> 3)"
+    },
+    "side": {
+     "1_-11": "glb 1_-11 stale (trees 1_-11 stale (version 1 -> 3))",
+     "1_-10": "glb 1_-10 stale (trees 1_-10 stale (version 1 -> 3))",
+     "1_-9": "glb 1_-9 stale (trees 1_-9 stale (version 1 -> 3))",
+     "1_-8": "glb 1_-8 stale (trees 1_-8 stale (version 1 -> 3))",
+     "1_-7": "glb 1_-7 stale (trees 1_-7 stale (version 1 -> 3))",
+     "1_-6": "glb 1_-6 stale (trees 1_-6 stale (version 1 -> 3))",
+     "1_-5": "glb 1_-5 stale (trees 1_-5 stale (version 1 -> 3))",
+     "1_-4": "glb 1_-4 stale (trees 1_-4 stale (version 1 -> 3))",
+     "1_-3": "glb 1_-3 stale (trees 1_-3 stale (version 1 -> 3))",
+     "2_-12": "glb 2_-12 stale (trees 2_-12 stale (version 1 -> 3))",
+     "2_-11": "glb 2_-11 stale (trees 2_-11 stale (version 1 -> 3))",
+     "2_-10": "glb 2_-10 stale (trees 2_-10 stale (version 1 -> 3))",
+     "2_-9": "glb 2_-9 stale (trees 2_-9 stale (version 1 -> 3))",
+     "2_-8": "glb 2_-8 stale (trees 2_-8 stale (version 1 -> 3))",
+     "2_-7": "glb 2_-7 stale (trees 2_-7 stale (version 1 -> 3))",
+     "2_-6": "glb 2_-6 stale (trees 2_-6 stale (version 1 -> 3))",
+     "2_-5": "glb 2_-5 stale (trees 2_-5 stale (version 1 -> 3))",
+     "2_-4": "glb 2_-4 stale (trees 2_-4 stale (version 1 -> 3))",
+     "2_-3": "glb 2_-3 stale (trees 2_-3 stale (version 1 -> 3))",
+     "2_-2": "glb 2_-2 stale (trees 2_-2 stale (version 1 -> 3))",
+     "3_-12": "glb 3_-12 stale (trees 3_-12 stale (version 1 -> 3))",
+     "3_-11": "glb 3_-11 stale (trees 3_-11 stale (version 1 -> 3))",
+     "3_-10": "glb 3_-10 stale (trees 3_-10 stale (version 1 -> 3))",
+     "3_-9": "glb 3_-9 stale (trees 3_-9 stale (version 1 -> 3))",
+     "3_-8": "glb 3_-8 stale (trees 3_-8 stale (version 1 -> 3))",
+     "3_-7": "glb 3_-7 stale (trees 3_-7 stale (version 1 -> 3))",
+     "3_-6": "glb 3_-6 stale (trees 3_-6 stale (version 1 -> 3))",
+     "3_-5": "glb 3_-5 stale (trees 3_-5 stale (version 1 -> 3))",
+     "3_-4": "glb 3_-4 stale (trees 3_-4 stale (version 1 -> 3))",
+     "3_-3": "glb 3_-3 stale (trees 3_-3 stale (version 1 -> 3))",
+     "3_-2": "glb 3_-2 stale (trees 3_-2 stale (version 1 -> 3))",
+     "4_-10": "glb 4_-10 stale (trees 4_-10 stale (version 1 -> 3))",
+     "4_-9": "glb 4_-9 stale (trees 4_-9 stale (version 1 -> 3))",
+     "4_-8": "glb 4_-8 stale (trees 4_-8 stale (version 1 -> 3))",
+     "4_-7": "glb 4_-7 stale (trees 4_-7 stale (version 1 -> 3))",
+     "4_-6": "glb 4_-6 stale (trees 4_-6 stale (version 1 -> 3))",
+     "4_-5": "glb 4_-5 stale (trees 4_-5 stale (version 1 -> 3))",
+     "4_-4": "glb 4_-4 stale (trees 4_-4 stale (version 1 -> 3))",
+     "4_-3": "glb 4_-3 stale (trees 4_-3 stale (version 1 -> 3))",
+     "5_-8": "glb 5_-8 stale (trees 5_-8 stale (version 1 -> 3))",
+     "5_-7": "glb 5_-7 stale (trees 5_-7 stale (version 1 -> 3))",
+     "5_-6": "glb 5_-6 stale (trees 5_-6 stale (version 1 -> 3))",
+     "5_-5": "glb 5_-5 stale (trees 5_-5 stale (version 1 -> 3))",
+     "5_-4": "glb 5_-4 stale (trees 5_-4 stale (version 1 -> 3))",
+     "6_-6": "glb 6_-6 stale (trees 6_-6 stale (version 1 -> 3))",
+     "6_-5": "glb 6_-5 stale (trees 6_-5 stale (version 1 -> 3))"
+    }
+   },
+   "audit_moved": null,
+   "prepare": {
+    "terrain.ground": {
+     "made": false,
+     "files": 10,
+     "s": 0.0
+    },
+    "kerbs.zebra": {
+     "made": false,
+     "files": 3,
+     "s": 0.0
+    },
+    "streetlife.place": {
+     "made": false,
+     "files": 0,
+     "s": 0.79
+    }
+   },
+   "seconds_by_rule": null,
+   "log": ""
+  },
+  {
+   "label": "build the region",
+   "args": [
+    "--publish",
+    "out"
+   ],
+   "env": {
+    "PILOT_VERSION": "trees:3"
+   },
+   "exit": 0,
+   "wall_s": 21.3,
+   "stages": [
+    [
+     "start python and import",
+     0.3
+    ],
+    [
+     "prepare the area (pilot: present preparation, its slow pieces kept by what they read)",
+     17.08
+    ],
+    [
+     "check and make the parts of 47 cells",
+     3.13
+    ],
+    [
+     "publish into data/areas/paris11/out",
+     0.08
+    ],
+    [
+     "gather the viewer's files (index, collision, hours, lamps, parks, seats) from every side file",
+     0.4
+    ]
+   ],
+   "made": 0,
+   "made_by_rule": {},
+   "cells_remade": [],
+   "same": 46,
+   "back": 0,
+   "drift": [],
+   "why": [
+    "version 1 -> 3"
+   ],
+   "published": {
+    "written": []
+   },
+   "compare": null,
+   "stale": null,
+   "audit_moved": null,
+   "prepare": {
+    "terrain.ground": {
+     "made": false,
+     "files": 10,
+     "s": 0.0
+    },
+    "kerbs.zebra": {
+     "made": false,
+     "files": 3,
+     "s": 0.01
+    },
+    "streetlife.place": {
+     "made": false,
+     "files": 0,
+     "s": 0.53
+    }
+   },
+   "seconds_by_rule": {
+    "trees": 0.55
+   },
+   "log": ""
+  },
+  {
+   "label": "build everywhere (242 cells, status only)",
+   "args": [
+    "--scope",
+    "all",
+    "--status"
+   ],
+   "env": {
+    "PILOT_VERSION": "trees:3"
+   },
+   "exit": 0,
+   "wall_s": 20.38,
+   "stages": [
+    [
+     "start python and import",
+     0.28
+    ],
+    [
+     "prepare the area (pilot: present preparation, its slow pieces kept by what they read)",
+     13.35
+    ],
+    [
+     "status (nothing made)",
+     6.44
+    ]
+   ],
+   "made": 0,
+   "made_by_rule": {},
+   "cells_remade": [],
+   "same": 0,
+   "back": 0,
+   "drift": null,
+   "why": null,
+   "published": {
+    "written": null
+   },
+   "compare": null,
+   "stale": {
+    "glb": {
+     "-1_-2": "never made",
+     "-1_-1": "never made",
+     "-1_0": "never made",
+     "0_-5": "never made",
+     "0_-4": "never made",
+     "0_-3": "never made",
+     "0_-2": "never made",
+     "0_-1": "never made",
+     "0_0": "never made",
+     "0_1": "never made",
+     "1_-2": "never made",
+     "1_-1": "never made",
+     "1_0": "never made",
+     "1_1": "never made",
+     "2_-1": "never made",
+     "2_0": "never made",
+     "2_1": "never made",
+     "2_2": "never made",
+     "3_-13": "never made",
+     "3_-1": "never made",
+     "3_0": "never made",
+     "3_1": "never made",
+     "3_2": "never made",
+     "4_-13": "never made",
+     "4_-12": "never made",
+     "4_-11": "never made",
+     "4_-2": "never made",
+     "4_-1": "never made",
+     "4_0": "never made",
+     "4_1": "never made",
+     "4_2": "never made",
+     "4_3": "never made",
+     "5_-13": "never made",
+     "5_-12": "never made",
+     "5_-11": "never made",
+     "5_-10": "never made",
+     "5_-9": "never made",
+     "5_-3": "never made",
+     "5_-2": "never made",
+     "5_-1": "never made",
+     "5_0": "never made",
+     "5_1": "never made",
+     "5_2": "never made",
+     "5_3": "never made",
+     "6_-14": "never made",
+     "6_-13": "never made",
+     "6_-12": "never made",
+     "6_-11": "never made",
+     "6_-10": "never made",
+     "6_-9": "never made",
+     "6_-8": "never made",
+     "6_-7": "never made",
+     "6_-4": "never made",
+     "6_-3": "never made",
+     "6_-2": "never made",
+     "6_-1": "never made",
+     "6_0": "never made",
+     "6_1": "never made",
+     "6_2": "never made",
+     "6_3": "never made",
+     "7_-14": "never made",
+     "7_-13": "never made",
+     "7_-12": "never made",
+     "7_-11": "never made",
+     "7_-10": "never made",
+     "7_-9": "never made",
+     "7_-8": "never made",
+     "7_-7": "never made",
+     "7_-6": "never made",
+     "7_-5": "never made",
+     "7_-4": "never made",
+     "7_-3": "never made",
+     "7_-2": "never made",
+     "7_-1": "never made",
+     "7_0": "never made",
+     "7_1": "never made",
+     "7_2": "never made",
+     "7_3": "never made",
+     "8_-14": "never made",
+     "8_-13": "never made",
+     "8_-12": "never made",
+     "8_-11": "never made",
+     "8_-10": "never made",
+     "8_-9": "never made",
+     "8_-8": "never made",
+     "8_-7": "never made",
+     "8_-6": "never made",
+     "8_-5": "never made",
+     "8_-4": "never made",
+     "8_-3": "never made",
+     "8_-2": "never made",
+     "8_-1": "never made",
+     "8_0": "never made",
+     "8_1": "never made",
+     "8_2": "never made",
+     "9_-14": "never made",
+     "9_-13": "never made",
+     "9_-12": "never made",
+     "9_-11": "never made",
+     "9_-10": "never made",
+     "9_-9": "never made",
+     "9_-8": "never made",
+     "9_-7": "never made",
+     "9_-6": "never made",
+     "9_-5": "never made",
+     "9_-4": "never made",
+     "9_-3": "never made",
+     "9_-2": "never made",
+     "9_-1": "never made",
+     "9_0": "never made",
+     "9_1": "never made",
+     "10_-14": "never made",
+     "10_-13": "never made",
+     "10_-12": "never made",
+     "10_-11": "never made",
+     "10_-10": "never made",
+     "10_-9": "never made",
+     "10_-8": "never made",
+     "10_-7": "never made",
+     "10_-6": "never made",
+     "10_-5": "never made",
+     "10_-4": "never made",
+     "10_-3": "never made",
+     "10_-2": "never made",
+     "10_-1": "never made",
+     "10_0": "never made",
+     "11_-15": "never made",
+     "11_-14": "never made",
+     "11_-13": "never made",
+     "11_-12": "never made",
+     "11_-11": "never made",
+     "11_-10": "never made",
+     "11_-9": "never made",
+     "11_-8": "never made",
+     "11_-7": "never made",
+     "11_-6": "never made",
+     "11_-5": "never made",
+     "11_-4": "never made",
+     "11_-3": "never made",
+     "11_-2": "never made",
+     "12_-15": "never made",
+     "12_-14": "never made",
+     "12_-13": "never made",
+     "12_-12": "never made",
+     "12_-11": "never made",
+     "12_-10": "never made",
+     "12_-9": "never made",
+     "12_-8": "never made",
+     "12_-7": "never made",
+     "12_-6": "never made",
+     "12_-5": "never made",
+     "12_-4": "never made",
+     "12_-3": "never made",
+     "13_-15": "never made",
+     "13_-14": "never made",
+     "13_-13": "never made",
+     "13_-12": "never made",
+     "13_-11": "never made",
+     "13_-10": "never made",
+     "13_-9": "never made",
+     "13_-8": "never made",
+     "13_-7": "never made",
+     "13_-6": "never made",
+     "14_-15": "never made",
+     "14_-14": "never made",
+     "14_-13": "never made",
+     "14_-12": "never made",
+     "14_-11": "never made",
+     "14_-10": "never made",
+     "14_-9": "never made",
+     "14_-8": "never made",
+     "14_-7": "never made",
+     "15_-16": "never made",
+     "15_-15": "never made",
+     "15_-14": "never made",
+     "15_-13": "never made",
+     "15_-12": "never made",
+     "15_-11": "never made",
+     "15_-10": "never made",
+     "15_-9": "never made",
+     "15_-8": "never made",
+     "16_-16": "never made",
+     "16_-15": "never made",
+     "16_-14": "never made",
+     "16_-13": "never made",
+     "16_-12": "never made",
+     "16_-11": "never made",
+     "16_-10": "never made",
+     "16_-9": "never made",
+     "17_-16": "never made",
+     "17_-15": "never made",
+     "17_-14": "never made",
+     "17_-13": "never made",
+     "17_-12": "never made",
+     "17_-11": "never made"
+    },
+    "side": {
+     "-1_-2": "never made",
+     "-1_-1": "never made",
+     "-1_0": "never made",
+     "0_-5": "never made",
+     "0_-4": "never made",
+     "0_-3": "never made",
+     "0_-2": "never made",
+     "0_-1": "never made",
+     "0_0": "never made",
+     "0_1": "never made",
+     "1_-2": "never made",
+     "1_-1": "never made",
+     "1_0": "never made",
+     "1_1": "never made",
+     "2_-1": "never made",
+     "2_0": "never made",
+     "2_1": "never made",
+     "2_2": "never made",
+     "3_-13": "never made",
+     "3_-1": "never made",
+     "3_0": "never made",
+     "3_1": "never made",
+     "3_2": "never made",
+     "4_-13": "never made",
+     "4_-12": "never made",
+     "4_-11": "never made",
+     "4_-2": "never made",
+     "4_-1": "never made",
+     "4_0": "never made",
+     "4_1": "never made",
+     "4_2": "never made",
+     "4_3": "never made",
+     "5_-13": "never made",
+     "5_-12": "never made",
+     "5_-11": "never made",
+     "5_-10": "never made",
+     "5_-9": "never made",
+     "5_-3": "never made",
+     "5_-2": "never made",
+     "5_-1": "never made",
+     "5_0": "never made",
+     "5_1": "never made",
+     "5_2": "never made",
+     "5_3": "never made",
+     "6_-14": "never made",
+     "6_-13": "never made",
+     "6_-12": "never made",
+     "6_-11": "never made",
+     "6_-10": "never made",
+     "6_-9": "never made",
+     "6_-8": "never made",
+     "6_-7": "never made",
+     "6_-4": "never made",
+     "6_-3": "never made",
+     "6_-2": "never made",
+     "6_-1": "never made",
+     "6_0": "never made",
+     "6_1": "never made",
+     "6_2": "never made",
+     "6_3": "never made",
+     "7_-14": "never made",
+     "7_-13": "never made",
+     "7_-12": "never made",
+     "7_-11": "never made",
+     "7_-10": "never made",
+     "7_-9": "never made",
+     "7_-8": "never made",
+     "7_-7": "never made",
+     "7_-6": "never made",
+     "7_-5": "never made",
+     "7_-4": "never made",
+     "7_-3": "never made",
+     "7_-2": "never made",
+     "7_-1": "never made",
+     "7_0": "never made",
+     "7_1": "never made",
+     "7_2": "never made",
+     "7_3": "never made",
+     "8_-14": "never made",
+     "8_-13": "never made",
+     "8_-12": "never made",
+     "8_-11": "never made",
+     "8_-10": "never made",
+     "8_-9": "never made",
+     "8_-8": "never made",
+     "8_-7": "never made",
+     "8_-6": "never made",
+     "8_-5": "never made",
+     "8_-4": "never made",
+     "8_-3": "never made",
+     "8_-2": "never made",
+     "8_-1": "never made",
+     "8_0": "never made",
+     "8_1": "never made",
+     "8_2": "never made",
+     "9_-14": "never made",
+     "9_-13": "never made",
+     "9_-12": "never made",
+     "9_-11": "never made",
+     "9_-10": "never made",
+     "9_-9": "never made",
+     "9_-8": "never made",
+     "9_-7": "never made",
+     "9_-6": "never made",
+     "9_-5": "never made",
+     "9_-4": "never made",
+     "9_-3": "never made",
+     "9_-2": "never made",
+     "9_-1": "never made",
+     "9_0": "never made",
+     "9_1": "never made",
+     "10_-14": "never made",
+     "10_-13": "never made",
+     "10_-12": "never made",
+     "10_-11": "never made",
+     "10_-10": "never made",
+     "10_-9": "never made",
+     "10_-8": "never made",
+     "10_-7": "never made",
+     "10_-6": "never made",
+     "10_-5": "never made",
+     "10_-4": "never made",
+     "10_-3": "never made",
+     "10_-2": "never made",
+     "10_-1": "never made",
+     "10_0": "never made",
+     "11_-15": "never made",
+     "11_-14": "never made",
+     "11_-13": "never made",
+     "11_-12": "never made",
+     "11_-11": "never made",
+     "11_-10": "never made",
+     "11_-9": "never made",
+     "11_-8": "never made",
+     "11_-7": "never made",
+     "11_-6": "never made",
+     "11_-5": "never made",
+     "11_-4": "never made",
+     "11_-3": "never made",
+     "11_-2": "never made",
+     "12_-15": "never made",
+     "12_-14": "never made",
+     "12_-13": "never made",
+     "12_-12": "never made",
+     "12_-11": "never made",
+     "12_-10": "never made",
+     "12_-9": "never made",
+     "12_-8": "never made",
+     "12_-7": "never made",
+     "12_-6": "never made",
+     "12_-5": "never made",
+     "12_-4": "never made",
+     "12_-3": "never made",
+     "13_-15": "never made",
+     "13_-14": "never made",
+     "13_-13": "never made",
+     "13_-12": "never made",
+     "13_-11": "never made",
+     "13_-10": "never made",
+     "13_-9": "never made",
+     "13_-8": "never made",
+     "13_-7": "never made",
+     "13_-6": "never made",
+     "14_-15": "never made",
+     "14_-14": "never made",
+     "14_-13": "never made",
+     "14_-12": "never made",
+     "14_-11": "never made",
+     "14_-10": "never made",
+     "14_-9": "never made",
+     "14_-8": "never made",
+     "14_-7": "never made",
+     "15_-16": "never made",
+     "15_-15": "never made",
+     "15_-14": "never made",
+     "15_-13": "never made",
+     "15_-12": "never made",
+     "15_-11": "never made",
+     "15_-10": "never made",
+     "15_-9": "never made",
+     "15_-8": "never made",
+     "16_-16": "never made",
+     "16_-15": "never made",
+     "16_-14": "never made",
+     "16_-13": "never made",
+     "16_-12": "never made",
+     "16_-11": "never made",
+     "16_-10": "never made",
+     "16_-9": "never made",
+     "17_-16": "never made",
+     "17_-15": "never made",
+     "17_-14": "never made",
+     "17_-13": "never made",
+     "17_-12": "never made",
+     "17_-11": "never made"
+    }
+   },
+   "audit_moved": null,
+   "prepare": {
+    "terrain.ground": {
+     "made": false,
+     "files": 10,
+     "s": 0.0
+    },
+    "kerbs.zebra": {
+     "made": false,
+     "files": 3,
+     "s": 0.0
+    },
+    "streetlife.place": {
+     "made": false,
+     "files": 0,
+     "s": 0.54
+    }
+   },
+   "seconds_by_rule": null,
+   "log": ""
+  },
+  {
+   "label": "back (trees:1)",
+   "args": [
+    "--publish",
+    "out"
+   ],
+   "env": {},
+   "exit": 0,
+   "wall_s": 16.64,
+   "stages": [
+    [
+     "start python and import",
+     0.22
+    ],
+    [
+     "prepare the area (pilot: present preparation, its slow pieces kept by what they read)",
+     13.28
+    ],
+    [
+     "check and make the parts of 47 cells",
+     2.35
+    ],
+    [
+     "publish into data/areas/paris11/out",
+     0.06
+    ],
+    [
+     "gather the viewer's files (index, collision, hours, lamps, parks, seats) from every side file",
+     0.5
+    ]
+   ],
+   "made": 0,
+   "made_by_rule": {},
+   "cells_remade": [],
+   "same": 0,
+   "back": 47,
+   "drift": [],
+   "why": [],
+   "published": {
+    "written": []
+   },
+   "compare": null,
+   "stale": null,
+   "audit_moved": null,
+   "prepare": {
+    "terrain.ground": {
+     "made": false,
+     "files": 10,
+     "s": 0.0
+    },
+    "kerbs.zebra": {
+     "made": false,
+     "files": 3,
+     "s": 0.0
+    },
+    "streetlife.place": {
+     "made": false,
+     "files": 0,
+     "s": 0.51
+    }
+   },
+   "seconds_by_rule": {},
+   "log": ""
+  }
+ ],
+ "edit_to_viewer_s": 14.26,
+ "restored": true,
+ "not_restored": [],
+ "checks": {
+  "smoke": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "metro": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "markets": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "life": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "parks": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "bridges": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "hours": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "sound": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "clock": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "picture": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  }
+ },
+ "total_s": 124.5
+}

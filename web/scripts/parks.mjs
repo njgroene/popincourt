@@ -1,7 +1,7 @@
 // The parks in the built viewer, in a headless browser: every park behind its fence, its gates open by day and
 // shut at night, the fence and a shut gate in the walker's way, the park one stands in left open until one has
 // walked out, and nobody of the street life in a park that is shut. Pictures go to <outdir>.
-// Usage: npm run build && node scripts/parks.mjs <outdir> [area]        PHONE=1: a phone-sized touch screen
+// Usage: npm run build && node scripts/parks.mjs <outdir> [area]        PHONE=1: a phone-sized touch screen; PARKS=a|b: only those parks
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,10 @@ const file = (f) => resolve(root, `${process.env.DIST || 'dist'}/data`, area, f)
 if (!existsSync(file('parks.json'))) { console.log(`ok   ${area} has no parks.json: nothing to test`); process.exit(0); }
 const data = (f) => JSON.parse(readFileSync(file(f), 'utf8'));
 const parks = data('parks.json').parks, collision = data('collision.json');
-const timed = parks.filter((p) => !p.always);
+// PARKS=<name>|<name>: only those parks (a check made local: the parks of the cells whose walkable content changed)
+const only = process.env.PARKS ? process.env.PARKS.split('|') : null;
+const timedAll = parks.filter((p) => !p.always);     // the viewer shuts them all; the walks below go to `timed`
+const timed = timedAll.filter((p) => !only || only.includes(p.name));
 if (!timed.length) { console.log(`ok   ${area} has no park that shuts: nothing to test`); process.exit(0); }
 const phone = (process.env.PHONE ?? '') !== '';
 const inRing = (ring, x, y) => {
@@ -120,7 +123,7 @@ try {
   const g1 = good[0] ?? g0;
   await open({ when: 'tue-2300', x: g1.from[0], y: g1.from[1], yaw: g1.yaw });
   s = await state();
-  check('at eleven at night every park that shuts is shut', s.parks.shut === timed.length, `${s.parks.shut} of ${timed.length}`);
+  check('at eleven at night every park that shuts is shut', s.parks.shut === timedAll.length, `${s.parks.shut} of ${timedAll.length}`);
   await page.waitForTimeout(1500);
   s = await state();
   check('their gates are drawn across', s.parks.drawnTimed >= 1 && s.parks.ajarTimed === 0, `${s.parks.drawnTimed} park(s) that shut drawn, ${s.parks.ajarTimed} with open gates`);
@@ -135,7 +138,7 @@ try {
       await page.waitForTimeout(1500);
       const l = await page.evaluate(() => window.__life());
       looks += l.walkers.length;
-      inside += l.walkers.filter((w) => timed.some((p) => inRing(p.ring, w.x, w.y))).length;
+      inside += l.walkers.filter((w) => timedAll.some((p) => inRing(p.ring, w.x, w.y))).length;
     }
     check('nobody walks in a park that is shut', inside === 0, `${inside} of ${looks} sightings`);
   }
@@ -145,7 +148,7 @@ try {
     const end = await walk(g.to, g.yaw + 180, 5);
     await page.waitForTimeout(2200);
     s = await state();
-    check('the park one stands in lets one out, then shuts', !inRing(g.park.ring, ...end) && s.parks.shut === timed.length, `out: ${!inRing(g.park.ring, ...end)}, ${s.parks.shut} of ${timed.length} shut`);
+    check('the park one stands in lets one out, then shuts', !inRing(g.park.ring, ...end) && s.parks.shut === timedAll.length, `out: ${!inRing(g.park.ring, ...end)}, ${s.parks.shut} of ${timedAll.length} shut`);
   }
   check('no page errors', errors.filter((e) => !/pointer ?lock/i.test(e)).length === 0, errors.join(' | '));
 } finally {

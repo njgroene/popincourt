@@ -1,0 +1,132 @@
+{
+ "label": "present_e1",
+ "at": "2026-12-31T22:17:14",
+ "stages": [
+  {
+   "stage": "run paris11",
+   "s": 34.6,
+   "exit": 1,
+   "steps": {
+    "district": 0.0,
+    "osm": 0.1,
+    "test_area": 0.0,
+    "bdtopo": 0.0,
+    "lidar": 0.0,
+    "volumes": 0.0,
+    "heights": 0.0,
+    "infill": 0.0,
+    "eras": 0.3,
+    "reference": 0.0,
+    "roofs": 0.0,
+    "trees": 0.0,
+    "furniture": 0.0,
+    "groundcover": 0.0,
+    "parks": 3.3,
+    "playgrounds": 10.4,
+    "water": 0.0,
+    "railway": 0.0,
+    "bridges": 0.0,
+    "shops": 0.0,
+    "hours": 0.3,
+    "streetlife": 0.0,
+    "statues": 0.0,
+    "landmarks": 0.0,
+    "artworks": 0.1,
+    "graffiti": 4.3,
+    "stairs": 6.5,
+    "boats": 0.0,
+    "fronts": 0.0
+   },
+   "export": null
+  },
+  {
+   "stage": "run paris",
+   "s": 16.1,
+   "exit": 1,
+   "steps": {
+    "district": 0.0,
+    "osm": 0.2,
+    "test_area": 0.0,
+    "compose": 0.0,
+    "pathcheck": 0.1,
+    "viewpoints": 0.1,
+    "minimap": 0.6,
+    "transit": 0.0,
+    "busyness": 0.2,
+    "life": 6.0,
+    "quarters": 0.0
+   },
+   "compose": null
+  },
+  {
+   "stage": "viewer build (paris11)",
+   "s": 0.6,
+   "exit": 0
+  },
+  {
+   "stage": "check smoke",
+   "s": 156.3,
+   "exit": 0,
+   "fails": 0
+  },
+  {
+   "stage": "check metro",
+   "s": 16.1,
+   "exit": 0,
+   "fails": 0
+  },
+  {
+   "stage": "check markets",
+   "s": 32.5,
+   "exit": 0,
+   "fails": 0
+  },
+  {
+   "stage": "check life",
+   "s": 153.5,
+   "exit": 0,
+   "fails": 0
+  },
+  {
+   "stage": "check parks",
+   "s": 126.1,
+   "exit": 0,
+   "fails": 0
+  },
+  {
+   "stage": "check bridges",
+   "s": 1.1,
+   "exit": 0,
+   "fails": 0
+  },
+  {
+   "stage": "check sound",
+   "s": 82.3,
+   "exit": 0,
+   "fails": 0
+  },
+  {
+   "stage": "check clock",
+   "s": 45.8,
+   "exit": 0,
+   "fails": 0
+  },
+  {
+   "stage": "check hours",
+   "s": 61.9,
+   "exit": 0,
+   "fails": 0
+  }
+ ],
+ "changed_files": {
+  "paris11": [
+   "paris11/graffiti_stats.json"
+  ],
+  "paris": [
+   "paris/doors.json"
+  ]
+ },
+ "paris11_cells_changed": [],
+ "region_cells_changed": [],
+ "total_s": 726.9
+}

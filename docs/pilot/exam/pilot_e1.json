@@ -1,0 +1,193 @@
+{
+ "edit": "1",
+ "runs": [
+  {
+   "label": "edit",
+   "args": [
+    "--publish",
+    "out"
+   ],
+   "env": {},
+   "exit": 0,
+   "wall_s": 15.67,
+   "stages": [
+    [
+     "start python and import",
+     0.22
+    ],
+    [
+     "prepare the area (pilot: present preparation, its slow pieces kept by what they read)",
+     12.36
+    ],
+    [
+     "check and make the parts of 47 cells",
+     2.41
+    ],
+    [
+     "publish into data/areas/paris11/out",
+     0.08
+    ],
+    [
+     "gather the viewer's files (index, collision, hours, lamps, parks, seats) from every side file",
+     0.37
+    ]
+   ],
+   "made": 0,
+   "made_by_rule": {},
+   "cells_remade": [],
+   "same": 1,
+   "back": 0,
+   "drift": [],
+   "why": [
+    "read building('BATIMENT0000000245187318_0',) changed"
+   ],
+   "published": {
+    "written": []
+   },
+   "compare": null,
+   "stale": null,
+   "audit_moved": null,
+   "prepare": {
+    "terrain.ground": {
+     "made": false,
+     "files": 10,
+     "s": 0.01
+    },
+    "kerbs.zebra": {
+     "made": false,
+     "files": 3,
+     "s": 0.01
+    },
+    "streetlife.place": {
+     "made": false,
+     "files": 0,
+     "s": 0.47
+    }
+   },
+   "seconds_by_rule": {
+    "bldg": 0.0
+   },
+   "log": ""
+  },
+  {
+   "label": "back",
+   "args": [
+    "--publish",
+    "out"
+   ],
+   "env": {},
+   "exit": 0,
+   "wall_s": 15.74,
+   "stages": [
+    [
+     "start python and import",
+     0.26
+    ],
+    [
+     "prepare the area (pilot: present preparation, its slow pieces kept by what they read)",
+     12.39
+    ],
+    [
+     "check and make the parts of 47 cells",
+     2.39
+    ],
+    [
+     "publish into data/areas/paris11/out",
+     0.07
+    ],
+    [
+     "gather the viewer's files (index, collision, hours, lamps, parks, seats) from every side file",
+     0.37
+    ]
+   ],
+   "made": 0,
+   "made_by_rule": {},
+   "cells_remade": [],
+   "same": 0,
+   "back": 1,
+   "drift": [],
+   "why": [],
+   "published": {
+    "written": []
+   },
+   "compare": null,
+   "stale": null,
+   "audit_moved": null,
+   "prepare": {
+    "terrain.ground": {
+     "made": false,
+     "files": 10,
+     "s": 0.0
+    },
+    "kerbs.zebra": {
+     "made": false,
+     "files": 3,
+     "s": 0.01
+    },
+    "streetlife.place": {
+     "made": false,
+     "files": 0,
+     "s": 0.48
+    }
+   },
+   "seconds_by_rule": {},
+   "log": ""
+  }
+ ],
+ "edit_to_viewer_s": 15.67,
+ "restored": true,
+ "not_restored": [],
+ "checks": {
+  "smoke": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "metro": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "markets": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "life": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "parks": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "bridges": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "hours": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "sound": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "clock": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "picture": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  }
+ },
+ "total_s": 31.98
+}

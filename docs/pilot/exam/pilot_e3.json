@@ -1,0 +1,437 @@
+{
+ "edit": "3",
+ "runs": [
+  {
+   "label": "edit (trees:2)",
+   "args": [
+    "--publish",
+    "out"
+   ],
+   "env": {
+    "PILOT_VERSION": "trees:12"
+   },
+   "exit": 0,
+   "wall_s": 16.51,
+   "stages": [
+    [
+     "start python and import",
+     0.21
+    ],
+    [
+     "prepare the area (pilot: present preparation, its slow pieces kept by what they read)",
+     12.73
+    ],
+    [
+     "check and make the parts of 47 cells",
+     2.84
+    ],
+    [
+     "publish into data/areas/paris11/out",
+     0.05
+    ],
+    [
+     "gather the viewer's files (index, collision, hours, lamps, parks, seats) from every side file",
+     0.43
+    ]
+   ],
+   "made": 46,
+   "made_by_rule": {
+    "trees": 46
+   },
+   "cells_remade": [],
+   "same": 1,
+   "back": 92,
+   "drift": [],
+   "why": [
+    "version 1 -> 12"
+   ],
+   "published": {
+    "written": [
+     "cell_1_-11.glb",
+     "cell_1_-11.json",
+     "cell_1_-10.glb",
+     "cell_1_-9.glb",
+     "cell_1_-9.json",
+     "cell_1_-8.glb",
+     "cell_1_-8.json",
+     "cell_1_-7.glb",
+     "cell_1_-7.json",
+     "cell_1_-6.glb",
+     "cell_1_-6.json",
+     "cell_1_-5.glb",
+     "cell_1_-5.json",
+     "cell_1_-4.glb",
+     "cell_1_-4.json",
+     "cell_1_-3.glb",
+     "cell_1_-3.json",
+     "cell_2_-12.glb",
+     "cell_2_-12.json",
+     "cell_2_-11.glb",
+     "cell_2_-11.json",
+     "cell_2_-10.glb",
+     "cell_2_-10.json",
+     "cell_2_-9.glb",
+     "cell_2_-9.json",
+     "cell_2_-8.glb",
+     "cell_2_-8.json",
+     "cell_2_-7.glb",
+     "cell_2_-7.json",
+     "cell_2_-6.glb",
+     "cell_2_-6.json",
+     "cell_2_-5.glb",
+     "cell_2_-5.json",
+     "cell_2_-4.glb",
+     "cell_2_-4.json",
+     "cell_2_-3.glb",
+     "cell_2_-3.json",
+     "cell_2_-2.glb",
+     "cell_2_-2.json",
+     "cell_3_-12.glb",
+     "cell_3_-12.json",
+     "cell_3_-11.glb",
+     "cell_3_-11.json",
+     "cell_3_-10.glb",
+     "cell_3_-10.json",
+     "cell_3_-9.glb",
+     "cell_3_-9.json",
+     "cell_3_-8.glb",
+     "cell_3_-8.json",
+     "cell_3_-7.glb",
+     "cell_3_-7.json",
+     "cell_3_-6.glb",
+     "cell_3_-6.json",
+     "cell_3_-5.glb",
+     "cell_3_-5.json",
+     "cell_3_-4.glb",
+     "cell_3_-4.json",
+     "cell_3_-3.glb",
+     "cell_3_-3.json",
+     "cell_3_-2.glb",
+     "cell_3_-2.json",
+     "cell_4_-10.glb",
+     "cell_4_-10.json",
+     "cell_4_-9.glb",
+     "cell_4_-9.json",
+     "cell_4_-8.glb",
+     "cell_4_-8.json",
+     "cell_4_-7.glb",
+     "cell_4_-7.json",
+     "cell_4_-6.glb",
+     "cell_4_-6.json",
+     "cell_4_-5.glb",
+     "cell_4_-5.json",
+     "cell_4_-4.glb",
+     "cell_4_-4.json",
+     "cell_4_-3.glb",
+     "cell_4_-3.json",
+     "cell_5_-8.glb",
+     "cell_5_-8.json",
+     "cell_5_-7.glb",
+     "cell_5_-7.json",
+     "cell_5_-6.glb",
+     "cell_5_-6.json",
+     "cell_5_-5.glb",
+     "cell_5_-5.json",
+     "cell_5_-4.glb",
+     "cell_5_-4.json",
+     "cell_6_-6.glb",
+     "cell_6_-6.json",
+     "cell_6_-5.glb",
+     "cell_6_-5.json"
+    ]
+   },
+   "compare": null,
+   "stale": null,
+   "audit_moved": null,
+   "prepare": {
+    "terrain.ground": {
+     "made": false,
+     "files": 10,
+     "s": 0.0
+    },
+    "ground_classes: functions of export.py read": 4,
+    "ground_classes": {
+     "made": false,
+     "s": 0.01
+    },
+    "kerbs.zebra": {
+     "made": false,
+     "files": 3,
+     "s": 0.01
+    },
+    "streetlife.place": {
+     "made": false,
+     "files": 0,
+     "s": 0.49
+    }
+   },
+   "seconds_by_rule": {
+    "trees": 0.5
+   },
+   "log": ""
+  },
+  {
+   "label": "back (trees:1)",
+   "args": [
+    "--publish",
+    "out"
+   ],
+   "env": {},
+   "exit": 0,
+   "wall_s": 16.05,
+   "stages": [
+    [
+     "start python and import",
+     0.2
+    ],
+    [
+     "prepare the area (pilot: present preparation, its slow pieces kept by what they read)",
+     12.87
+    ],
+    [
+     "check and make the parts of 47 cells",
+     2.33
+    ],
+    [
+     "publish into data/areas/paris11/out",
+     0.05
+    ],
+    [
+     "gather the viewer's files (index, collision, hours, lamps, parks, seats) from every side file",
+     0.36
+    ]
+   ],
+   "made": 0,
+   "made_by_rule": {},
+   "cells_remade": [],
+   "same": 0,
+   "back": 139,
+   "drift": [],
+   "why": [],
+   "published": {
+    "written": [
+     "cell_1_-11.glb",
+     "cell_1_-11.json",
+     "cell_1_-10.glb",
+     "cell_1_-9.glb",
+     "cell_1_-9.json",
+     "cell_1_-8.glb",
+     "cell_1_-8.json",
+     "cell_1_-7.glb",
+     "cell_1_-7.json",
+     "cell_1_-6.glb",
+     "cell_1_-6.json",
+     "cell_1_-5.glb",
+     "cell_1_-5.json",
+     "cell_1_-4.glb",
+     "cell_1_-4.json",
+     "cell_1_-3.glb",
+     "cell_1_-3.json",
+     "cell_2_-12.glb",
+     "cell_2_-12.json",
+     "cell_2_-11.glb",
+     "cell_2_-11.json",
+     "cell_2_-10.glb",
+     "cell_2_-10.json",
+     "cell_2_-9.glb",
+     "cell_2_-9.json",
+     "cell_2_-8.glb",
+     "cell_2_-8.json",
+     "cell_2_-7.glb",
+     "cell_2_-7.json",
+     "cell_2_-6.glb",
+     "cell_2_-6.json",
+     "cell_2_-5.glb",
+     "cell_2_-5.json",
+     "cell_2_-4.glb",
+     "cell_2_-4.json",
+     "cell_2_-3.glb",
+     "cell_2_-3.json",
+     "cell_2_-2.glb",
+     "cell_2_-2.json",
+     "cell_3_-12.glb",
+     "cell_3_-12.json",
+     "cell_3_-11.glb",
+     "cell_3_-11.json",
+     "cell_3_-10.glb",
+     "cell_3_-10.json",
+     "cell_3_-9.glb",
+     "cell_3_-9.json",
+     "cell_3_-8.glb",
+     "cell_3_-8.json",
+     "cell_3_-7.glb",
+     "cell_3_-7.json",
+     "cell_3_-6.glb",
+     "cell_3_-6.json",
+     "cell_3_-5.glb",
+     "cell_3_-5.json",
+     "cell_3_-4.glb",
+     "cell_3_-4.json",
+     "cell_3_-3.glb",
+     "cell_3_-3.json",
+     "cell_3_-2.glb",
+     "cell_3_-2.json",
+     "cell_4_-10.glb",
+     "cell_4_-10.json",
+     "cell_4_-9.glb",
+     "cell_4_-9.json",
+     "cell_4_-8.glb",
+     "cell_4_-8.json",
+     "cell_4_-7.glb",
+     "cell_4_-7.json",
+     "cell_4_-6.glb",
+     "cell_4_-6.json",
+     "cell_4_-5.glb",
+     "cell_4_-5.json",
+     "cell_4_-4.glb",
+     "cell_4_-4.json",
+     "cell_4_-3.glb",
+     "cell_4_-3.json",
+     "cell_5_-8.glb",
+     "cell_5_-8.json",
+     "cell_5_-7.glb",
+     "cell_5_-7.json",
+     "cell_5_-6.glb",
+     "cell_5_-6.json",
+     "cell_5_-5.glb",
+     "cell_5_-5.json",
+     "cell_5_-4.glb",
+     "cell_5_-4.json",
+     "cell_6_-6.glb",
+     "cell_6_-6.json",
+     "cell_6_-5.glb",
+     "cell_6_-5.json"
+    ]
+   },
+   "compare": null,
+   "stale": null,
+   "audit_moved": null,
+   "prepare": {
+    "terrain.ground": {
+     "made": false,
+     "files": 10,
+     "s": 0.0
+    },
+    "ground_classes: functions of export.py read": 4,
+    "ground_classes": {
+     "made": false,
+     "s": 0.01
+    },
+    "kerbs.zebra": {
+     "made": false,
+     "files": 3,
+     "s": 0.01
+    },
+    "streetlife.place": {
+     "made": false,
+     "files": 0,
+     "s": 0.56
+    }
+   },
+   "seconds_by_rule": {},
+   "log": ""
+  }
+ ],
+ "edit_to_viewer_s": 16.51,
+ "restored": true,
+ "not_restored": [],
+ "checks": {
+  "smoke": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "metro": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "markets": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "life": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "parks": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "bridges": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "hours": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "sound": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "clock": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "picture": {
+   "run": true,
+   "cells": [
+    "cell_1_-11",
+    "cell_1_-3",
+    "cell_1_-4",
+    "cell_1_-5",
+    "cell_1_-6",
+    "cell_1_-7",
+    "cell_1_-8",
+    "cell_1_-9",
+    "cell_2_-10",
+    "cell_2_-11",
+    "cell_2_-12",
+    "cell_2_-2",
+    "cell_2_-3",
+    "cell_2_-4",
+    "cell_2_-5",
+    "cell_2_-6",
+    "cell_2_-7",
+    "cell_2_-8",
+    "cell_2_-9",
+    "cell_3_-10",
+    "cell_3_-11",
+    "cell_3_-12",
+    "cell_3_-2",
+    "cell_3_-3",
+    "cell_3_-4",
+    "cell_3_-5",
+    "cell_3_-6",
+    "cell_3_-7",
+    "cell_3_-8",
+    "cell_3_-9",
+    "cell_4_-10",
+    "cell_4_-3",
+    "cell_4_-4",
+    "cell_4_-5",
+    "cell_4_-6",
+    "cell_4_-7",
+    "cell_4_-8",
+    "cell_4_-9",
+    "cell_5_-4",
+    "cell_5_-5",
+    "cell_5_-6",
+    "cell_5_-7",
+    "cell_5_-8",
+    "cell_6_-5",
+    "cell_6_-6"
+   ],
+   "why": ""
+  }
+ },
+ "total_s": 32.77
+}

@@ -1,0 +1,283 @@
+{
+ "edit": "7",
+ "runs": [
+  {
+   "label": "edit",
+   "args": [
+    "--publish",
+    "out"
+   ],
+   "env": {},
+   "exit": 0,
+   "wall_s": 37.62,
+   "stages": [
+    [
+     "start python and import",
+     0.23
+    ],
+    [
+     "prepare the area (pilot: present preparation, its slow pieces kept by what they read)",
+     30.27
+    ],
+    [
+     "check and make the parts of 47 cells",
+     6.26
+    ],
+    [
+     "publish into data/areas/paris11/out",
+     0.08
+    ],
+    [
+     "gather the viewer's files (index, collision, hours, lamps, parks, seats) from every side file",
+     0.49
+    ]
+   ],
+   "made": 34,
+   "made_by_rule": {
+    "bldg": 14,
+    "furniture": 3,
+    "life": 2,
+    "ground": 4,
+    "kerbs": 3,
+    "glb": 4,
+    "side": 3,
+    "trees": 1
+   },
+   "cells_remade": [
+    "2_-3",
+    "2_-4",
+    "3_-3",
+    "3_-4"
+   ],
+   "same": 147,
+   "back": 0,
+   "drift": [],
+   "why": [
+    "read @bldg('BATIMENT0000000245187103_0', 'main') changed",
+    "read @bldg('BATIMENT0000000245187113_0', 'main') changed",
+    "read @bldg('BATIMENT0000000245187141_0', 'main') changed",
+    "read @furniture([3, -3], 'main') changed",
+    "read @glb([2, -3], 'main') changed",
+    "read @glb([2, -4], 'main') changed",
+    "read @glb([3, -3], 'main') changed",
+    "read @glb([3, -4], 'main') changed",
+    "read furniture_of(2, -3) changed",
+    "read furniture_of(2, -4) changed",
+    "read furniture_of(3, -3) changed",
+    "read graffiti_in(2, -3) changed",
+    "read graffiti_in(2, -4) changed",
+    "read graffiti_in(3, -3) changed",
+    "read graffiti_in(3, -4) changed",
+    "read heights(653616.771, 6862647.9) changed",
+    "read heights(653616.771, 6862797.9) changed",
+    "read heights(653618.771, 6862649.9) changed",
+    "read heights(653618.771, 6862799.9) changed",
+    "read heights(653620.771, 6862651.9) changed",
+    "read heights(653620.771, 6862801.9) changed",
+    "read heights(653766.771, 6862647.9) changed",
+    "read heights(653766.771, 6862797.9) changed",
+    "read heights(653768.771, 6862649.9) changed",
+    "read heights(653768.771, 6862799.9) changed",
+    "read heights(653770.771, 6862651.9) changed",
+    "read heights(653770.771, 6862801.9) changed",
+    "read life_of(2, -3) changed",
+    "read life_of(2, -4) changed",
+    "read reach(2, -3) changed",
+    "read reach(2, -4) changed",
+    "read reach(3, -3) changed",
+    "read reach(3, -4) changed"
+   ],
+   "published": {
+    "written": [
+     "cell_2_-4.glb",
+     "cell_2_-4.json",
+     "cell_2_-3.glb",
+     "cell_2_-3.json",
+     "cell_3_-4.glb",
+     "cell_3_-4.json",
+     "cell_3_-3.glb"
+    ]
+   },
+   "compare": null,
+   "stale": null,
+   "audit_moved": null,
+   "prepare": {
+    "terrain.ground": {
+     "made": true,
+     "files": [
+      "district.gpkg",
+      "district_buffer100.json",
+      "dtm.npz",
+      "extent.json",
+      "lidar_points.npz",
+      "quays.yaml",
+      "railway.json",
+      "railway_stats.json",
+      "test_area.geojson",
+      "water.json"
+     ],
+     "s": 10.85
+    },
+    "kerbs.zebra": {
+     "made": false,
+     "files": 3,
+     "s": 0.01
+    },
+    "streetlife.place": {
+     "made": false,
+     "files": 0,
+     "s": 0.88
+    }
+   },
+   "seconds_by_rule": {
+    "glb": 3.53,
+    "kerbs": 1.08,
+    "ground": 1.0,
+    "bldg": 0.53,
+    "parks": 0.2,
+    "life": 0.14,
+    "graffiti": 0.13,
+    "trees": 0.06,
+    "furniture": 0.05,
+    "side": 0.04,
+    "metro": 0.02,
+    "play": 0.01
+   },
+   "log": ""
+  },
+  {
+   "label": "back",
+   "args": [
+    "--publish",
+    "out"
+   ],
+   "env": {},
+   "exit": 0,
+   "wall_s": 17.36,
+   "stages": [
+    [
+     "start python and import",
+     0.27
+    ],
+    [
+     "prepare the area (pilot: present preparation, its slow pieces kept by what they read)",
+     13.74
+    ],
+    [
+     "check and make the parts of 47 cells",
+     2.64
+    ],
+    [
+     "publish into data/areas/paris11/out",
+     0.05
+    ],
+    [
+     "gather the viewer's files (index, collision, hours, lamps, parks, seats) from every side file",
+     0.38
+    ]
+   ],
+   "made": 0,
+   "made_by_rule": {},
+   "cells_remade": [],
+   "same": 0,
+   "back": 181,
+   "drift": [],
+   "why": [],
+   "published": {
+    "written": [
+     "cell_2_-4.glb",
+     "cell_2_-4.json",
+     "cell_2_-3.glb",
+     "cell_2_-3.json",
+     "cell_3_-4.glb",
+     "cell_3_-4.json",
+     "cell_3_-3.glb"
+    ]
+   },
+   "compare": null,
+   "stale": null,
+   "audit_moved": null,
+   "prepare": {
+    "terrain.ground": {
+     "made": false,
+     "files": 10,
+     "s": 0.01
+    },
+    "kerbs.zebra": {
+     "made": false,
+     "files": 3,
+     "s": 0.01
+    },
+    "streetlife.place": {
+     "made": false,
+     "files": 0,
+     "s": 0.56
+    }
+   },
+   "seconds_by_rule": {},
+   "log": ""
+  }
+ ],
+ "edit_to_viewer_s": 37.62,
+ "restored": true,
+ "not_restored": [],
+ "checks": {
+  "smoke": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "metro": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "markets": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "life": {
+   "run": true,
+   "cells": [
+    "cell_2_-4"
+   ],
+   "why": "seats"
+  },
+  "parks": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "bridges": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "hours": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "sound": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "clock": {
+   "run": false,
+   "cells": [],
+   "why": ""
+  },
+  "picture": {
+   "run": true,
+   "cells": [
+    "cell_2_-3",
+    "cell_2_-4",
+    "cell_3_-4"
+   ],
+   "why": ""
+  }
+ },
+ "total_s": 55.29
+}
