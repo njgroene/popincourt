@@ -343,6 +343,7 @@ def run(force: bool = False) -> dict:
 
 if __name__ == "__main__":
     import shapely.affinity  # noqa: F401  (compose.py's translate)
+    S.a_map()
     r = run(force="--force" in sys.argv)
     for name, s in r["stages"]:
         print(f"{s:8.2f} s  {name}")

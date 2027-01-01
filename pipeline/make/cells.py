@@ -425,6 +425,7 @@ def gather_area() -> None:
 
 
 if __name__ == "__main__":
+    S.arrondissement()
     r = main(sys.argv[1:])
     for name, s in r["stages"]:
         print(f"{s:8.2f} s  {name}")

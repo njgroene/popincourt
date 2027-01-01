@@ -159,6 +159,11 @@ def revert(n: str) -> None:
 
 if __name__ == "__main__":
     a = sys.argv[1:]
+    if a and a[0] in ("apply", "revert"):                 # an edit is made in one arrondissement's files: named, never a map;
+        from .. import store                              # the numbered edits are paris11's
+        name = store.arrondissement()
+        if a[1][0].isdigit() and name != "paris11":
+            raise SystemExit(f"edit {a[1]} is made in paris11's files: AREA=paris11 (not {name})")
     if a[0] == "list":
         for k, v in EDITS.items():
             print(k, v)

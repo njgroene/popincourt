@@ -69,6 +69,8 @@ def prepare(profile: bool = False, then=None) -> dict:
 if __name__ == "__main__":
     import pstats
     import sys
+    from . import store
+    store.arrondissement()                                # the export's preparation is an arrondissement's
     s = prepare(profile=True)
     print(f"preparation: {s['__seconds']:.1f} s; {len([k for k in s if not k.startswith('__')])} values")
     st = pstats.Stats(s["__profile"])

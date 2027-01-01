@@ -103,6 +103,8 @@ def patch(picture_bytes: bytes, blocks: list) -> bytes:
 if __name__ == "__main__":                                 # a check: the window made again with nothing changed
     import sys
     import time
+    from . import store
+    store.arrondissement()                                # reads the arrondissement's shadow picture and landmarks
     t = time.time()
     x, y, r = (float(v) for v in sys.argv[1:4])
     g, (r0, c0), cl = block((x - r, y - r, x + r, y + r), landmarks.load())
