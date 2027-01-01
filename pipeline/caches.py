@@ -35,6 +35,9 @@ NOT_FROM_FILES = {
     "pipeline.kept._CODE": "digests of the pipeline's code, read once a run",
     "pipeline.kept._SRC": "the pipeline's sources, read once a run",
     "pipeline.kept.TAPS": "what the tapped loaders read",
+    "pipeline.caches._TABLES": "the names of the modules' written-out tables",
+    "pipeline.kept._SKIP": "the folders a watch does not count, worked out from the repository's place",
+    "pipeline.make.rules._C": "the export's preparation indexed for the parts (rules.setup, inside the export step, which is not kept)",
 }
 _PRIVATE = re.compile(r"^_[A-Z][A-Z0-9_]*$")
 
@@ -87,6 +90,27 @@ def held() -> list[str]:
             if hasattr(v, "cache_info") and getattr(v, "__module__", name) == name:
                 if _size(v):
                     out.append(full)
-            elif isinstance(v, (dict, list, set)) and _PRIVATE.match(k) and v:
+            elif isinstance(v, (dict, list, set)) and _PRIVATE.match(k) and v and k not in _tables(name, m):
                 out.append(full)
     return sorted(out)
+
+
+_TABLES: dict = {}
+
+
+def _tables(name: str, m) -> set:
+    """The names a module sets at its head to a table written out in its source (a dict, list or set display that is not
+    empty): constants, not caches (graffiti_rule._STROKE)."""
+    if name not in _TABLES:
+        import ast
+        got = set()
+        try:
+            tree = ast.parse(open(m.__file__, "rb").read())
+        except Exception:
+            tree = None
+        for n in (tree.body if tree else []):
+            tg, val = (n.targets, n.value) if isinstance(n, ast.Assign) else ([n.target], n.value) if isinstance(n, ast.AnnAssign) else ([], None)
+            if isinstance(val, (ast.Dict, ast.List, ast.Set, ast.Tuple)) and (getattr(val, "keys", None) or getattr(val, "elts", None)):
+                got |= {t.id for t in tg if isinstance(t, ast.Name)}
+        _TABLES[name] = got
+    return _TABLES[name]

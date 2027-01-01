@@ -21,6 +21,13 @@ report stand as they are. Anything different, or no record: it runs, watched aga
 What it cannot see, and why those steps are not in KEPT: what a step reads from the clock or the network (the review,
 the downloads, busyness's window of weeks), from a library's own files, or from the environment. `KEPT_OFF=1` in the
 environment runs every step as before (for measuring, and as the way back).
+
+What is read before any step runs (phase 0c, second round). The runner starts the watch (`start`) before the first
+module of the pipeline is imported, taps every loader of caches.KNOWN before anything can fill it (one found full is
+an error), and imports the kept steps' modules then: what the imports and the runner's own preparation read outside a
+step (the area's config, above all) is counted for every kept step (OUTSIDE), less what the runner reads for itself
+and gives no step (the plan, the check of the outline: `aside`). `KEPT_AUDIT=1` runs every step that would have been
+kept and compares what it writes with its record (`audit`): a difference is an open fault, and the run fails.
 """
 from __future__ import annotations
 
@@ -32,16 +39,19 @@ import sys
 import time
 from pathlib import Path
 
-from . import area
-
-FILE = area.INTERIM / "kept.json"
 OFF = os.environ.get("KEPT_OFF", "") not in ("", "0")
 # pure over their files (read for the clock, the network and the environment: none of these reads any)
 KEPT = {"eras", "parks", "playgrounds", "hours", "artworks", "graffiti", "stairs",
         "pathcheck", "viewpoints", "minimap", "transit", "markets", "life", "quarters", "doors", "shopfronts", "graffiti_rule", "shade"}
 BOOK = {"issues.json", "run.json", "report.json", "kept.json", "refresh.json", "consent.json", "built_for.json", "plan.json"}
-ROOT = area.ROOT
-_SKIP = [str(ROOT / d) + os.sep for d in (".venv", ".git", "data/store", "data/cache", "web/node_modules")]
+ROOT = Path(__file__).resolve().parent.parent           # as area.ROOT, without importing area (start comes first)
+# the code is not a read: a step's code is in its record by `code_print`
+_SKIP = [str(ROOT / d) + os.sep for d in (".venv", ".git", "data/store", "data/cache", "web/node_modules", "pipeline")]
+
+
+def _file() -> Path:
+    from . import area
+    return area.INTERIM / "kept.json"
 
 
 def _ours(p: str) -> str | None:
@@ -67,6 +77,12 @@ class Watch:
         self.read, self.wrote, self.listed, self.gone = set(), set(), set(), set()
 
     def __enter__(self):
+        Watch.hook()
+        Watch.stack.append(self)
+        return self
+
+    @staticmethod
+    def hook():
         if not Watch.hooked:
             sys.addaudithook(Watch._hook)
             import geopandas
@@ -79,15 +95,19 @@ class Watch:
                     return _f0(path, *a, **kw)
                 setattr(mod, fname, w)
             Watch.hooked = True
-        Watch.stack.append(self)
-        return self
 
     def __exit__(self, *a):
         Watch.stack.remove(self)
 
     @staticmethod
     def _note(path, kind):
-        if not Watch.stack or not isinstance(path, (str, bytes, os.PathLike)):
+        if not isinstance(path, (str, bytes, os.PathLike)):
+            return
+        if not Watch.stack:                               # outside any step: counted for every kept step (OUTSIDE)
+            if _OUT["on"] and not _OUT["aside"] and kind in ("r", "l"):
+                rel = _ours(path)
+                if rel is not None:
+                    OUTSIDE.add(rel)
             return
         rel = _ours(path)
         if rel is None:
@@ -106,7 +126,7 @@ class Watch:
 
     @staticmethod
     def _hook(event, args):
-        if not Watch.stack:
+        if not Watch.stack and not (_OUT["on"] and not _OUT["aside"]):
             return
         if event == "open" and args and args[0] is not None and not isinstance(args[0], int):
             mode = args[1] if len(args) > 1 and isinstance(args[1], str) else "r"
@@ -123,34 +143,69 @@ class Watch:
             Watch._note(os.path.dirname(os.fsdecode(args[0])) or ".", "l")
 
 
+# ---------------------------------------------------------------- what is read outside a step
+
+OUTSIDE: set = set()                                      # read outside any step: counted for every kept step
+_OUT = {"on": False, "aside": 0}
+
+
+class aside:
+    """What the runner reads for itself and gives no step (the plan's notes, the check of the outline): not counted."""
+    def __enter__(self):
+        _OUT["aside"] += 1
+
+    def __exit__(self, *a):
+        _OUT["aside"] -= 1
+
+
+def start() -> None:
+    """Before the first module of the pipeline is imported: the watch on, every known loader tapped before anything can
+    fill it, then the modules of the kept steps imported, so that what their imports read is seen (OUTSIDE, or a tap)."""
+    if OFF:
+        return
+    Watch.hook()
+    _OUT["on"] = True
+    from . import caches
+    import importlib
+    for mod, attr, filler in caches.KNOWN:                # in this order: the export imports the others and fills osm
+        m = importlib.import_module(mod)
+        full = caches._size(getattr(m, attr, None))
+        if full:
+            raise RuntimeError(f"{mod}.{attr} holds {full} value(s) before it could be tapped: what filled it is in no record")
+        tap(m, filler)
+    for step in sorted(KEPT):
+        importlib.import_module(f"pipeline.{step}")
+
+
+def steps_begin() -> None:
+    """The runner's own preparation is over: from here a read outside a step is the runner's bookkeeping."""
+    _OUT["on"] = False
+
+
 # ---------------------------------------------------------------- what a cache was filled from
 
 TAPS: dict = {}
 
 
 def tap(mod, name: str) -> None:
-    """A loader that keeps what it made for the rest of the process (an lru_cache, a module's dict): the files read
-    while it was filled are put to every step that calls it afterwards, though the later calls open nothing. Without
-    this, a step that finds the OpenStreetMap bundle already parsed by an earlier step would not know it reads it."""
+    """A loader that keeps what it made for the rest of the process (an lru_cache, or the function that fills a module's
+    dict): the files read while it was filled are put to every step that calls it afterwards, though the later calls
+    open nothing. Without this, a step that finds the OpenStreetMap bundle already parsed by an earlier step would not
+    know it reads it. What a loader read is kept for the loader, whatever it was asked (a step asking for one bundle is
+    counted as reading every bundle read so far: more than it needs, never less)."""
     f0 = getattr(mod, name)
     if getattr(f0, "_kept_tap", False):
         return
     import functools
-    seen = TAPS.setdefault(f"{mod.__name__}.{name}", {})
+    seen = TAPS.setdefault(f"{mod.__name__}.{name}", set())
 
     @functools.wraps(f0)
     def w(*a, **kw):                                      # watched even when no step is: a cache filled by the export
-        try:                                              # serves the steps after it
-            k = repr((a, sorted(kw.items())))
-        except Exception:
-            k = "?"
-        with Watch() as sub:
+        with Watch() as sub:                              # serves the steps after it
             v = f0(*a, **kw)
-        got = sub.read | sub.listed
-        if got:
-            seen[k] = seen.get(k, set()) | got
+        seen.update(sub.read | sub.listed)
         for ww in Watch.stack:
-            ww.read |= seen.get(k, set())
+            ww.read |= seen
         return v
     w._kept_tap = True
     for k in ("cache_clear", "cache_info"):               # an lru_cache's own handles (prepare.py empties them)
@@ -168,11 +223,14 @@ def saw(paths) -> None:
 
 
 def install() -> None:
-    """The loaders of the pipeline that keep what they made for the process (named in the docstring of each)."""
-    from . import export, grid, osm, shared, terrain
-    for mod, name in ((osm, "bundle"), (osm, "_elements"), (grid, "_ground"), (shared, "folder"), (terrain, "ground"),
-                      (export, "_named_streets")):
-        tap(mod, name)
+    """The loaders of caches.KNOWN tapped (start does it first; here for a process that did not start the watch)."""
+    start()
+
+
+def untapped() -> list[str]:
+    """At the end of a run: the caches of pipeline modules that hold something and are neither tapped nor classed."""
+    from . import caches
+    return caches.held()
 
 
 # ---------------------------------------------------------------- what the record holds
@@ -213,6 +271,7 @@ def _names(rel: str) -> str:
 
 def names_print() -> str:
     """The names of the files in config/ and in the area's interim/ and out/ (out/ to one level down), less bookkeeping."""
+    from . import area
     rows = []
     for d, deep in ((area.CONFIG, True), (area.INTERIM, False), (area.OUT, False)):
         if not d.exists():
@@ -226,29 +285,73 @@ _CODE: dict = {}
 _SRC: dict = {}                                           # a module's (source, the modules it imports), read once a run
 
 
+def _path(m: str):
+    """The file of pipeline module `m` ("terrain", "make.prepare"), a package's __init__ for a package."""
+    base = ROOT / "pipeline" / Path(*m.split("."))
+    for f in (base.with_suffix(".py"), base / "__init__.py"):
+        if f.exists():
+            return f
+    return None
+
+
+def _resolve(m: str, level: int, name: str | None) -> str | None:
+    """`from <level dots><name> import ...` in module m, as a name under pipeline ("" for the package itself)."""
+    pkg = m.split(".")[:-1] if _path(m) and _path(m).name != "__init__.py" else m.split(".")
+    if level > 1:
+        pkg = pkg[:len(pkg) - (level - 1)] if level - 1 <= len(pkg) else None
+        if pkg is None:
+            return None
+    return ".".join([*pkg, *([name] if name else [])])
+
+
 def _src(m: str):
     if m not in _SRC:
-        f = ROOT / "pipeline" / f"{m}.py"
-        if not f.exists():
+        f = _path(m)
+        if f is None:
             _SRC[m] = None
         else:
             b, names = f.read_bytes(), []
             for n in ast.walk(ast.parse(b)):
-                if isinstance(n, ast.ImportFrom) and n.level == 1:
-                    names += [n.module.split(".")[0]] if n.module else [a.name for a in n.names]
+                if isinstance(n, ast.ImportFrom) and n.level >= 1:
+                    base = _resolve(m, n.level, n.module)
+                    if base is None:
+                        continue
+                    if base:
+                        names.append(base)
+                    names += [f"{base}.{a.name}".lstrip(".") for a in n.names]      # a submodule, if it is one
                 elif isinstance(n, ast.ImportFrom) and (n.module or "").startswith("pipeline."):
-                    names.append(n.module.split(".")[1])
-            _SRC[m] = (b, names)
+                    base = n.module[len("pipeline."):]
+                    names += [base] + [f"{base}.{a.name}" for a in n.names]
+                elif isinstance(n, ast.ImportFrom) and n.module == "pipeline":
+                    names += [a.name for a in n.names]
+                elif isinstance(n, ast.Import):
+                    names += [a.name[len("pipeline."):] for a in n.names if a.name.startswith("pipeline.")]
+                elif (isinstance(n, ast.Call) and getattr(n.func, "attr", getattr(n.func, "id", None)) == "import_module"
+                      and n.args and isinstance(n.args[0], ast.Constant) and isinstance(n.args[0].value, str)):
+                    v = n.args[0].value                   # importlib.import_module("pipeline.x") or (".x", package)
+                    if v.startswith("pipeline."):
+                        names.append(v[len("pipeline."):])
+                    elif v.startswith("."):
+                        lv = len(v) - len(v.lstrip("."))
+                        r = _resolve(m, lv, v.lstrip(".") or None)
+                        if r:
+                            names.append(r)
+            _SRC[m] = (b, [x for x in names if x])
     return _SRC[m]
 
 
+# every step of an arrondissement takes the drawn ground through the export's node (make/prepare.ground_for_the_run)
+SERVES = ["make.prepare"]
+
+
 def code_print(mod: str) -> str:
-    """Its module and every module of the pipeline it imports, at the head or in a function, and so on down (as the
-    export's own fingerprint reads them, export._code), with the libraries' versions."""
+    """Its module and every module of the pipeline it imports, at the head or in a function, in a package or by name
+    (importlib.import_module with a constant), and so on down, with the modules that serve every step (SERVES) and the
+    libraries' versions."""
     if mod in _CODE:
         return _CODE[mod]
     from . import memo
-    seen, todo = set(), [mod]
+    seen, todo = set(), [mod, *SERVES]
     while todo:
         m = todo.pop()
         if m in seen or _src(m) is None:
@@ -261,16 +364,17 @@ def code_print(mod: str) -> str:
 
 def _load() -> dict:
     try:
-        return json.loads(FILE.read_text())
+        return json.loads(_file().read_text())
     except Exception:
         return {}
 
 
 def _save(rec: dict) -> None:
-    FILE.parent.mkdir(parents=True, exist_ok=True)
-    tmp = FILE.with_name(f".kept.{os.getpid()}.tmp")
+    f = _file()
+    f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_name(f".kept.{os.getpid()}.tmp")
     tmp.write_text(json.dumps(rec, separators=(",", ":")))
-    os.replace(tmp, FILE)
+    os.replace(tmp, f)
 
 
 def holds(step: str, whole: bool = False) -> tuple[bool, str]:
@@ -309,7 +413,7 @@ def remember(step: str, w: Watch) -> None:
     """After the step ran: what it read, listed and wrote, for `holds` next time."""
     if OFF or step not in KEPT:
         return
-    read = {rel: _state(rel) for rel in sorted((w.read | w.listed) - w.wrote)}
+    read = {rel: _state(rel) for rel in sorted((w.read | w.listed | OUTSIDE) - w.wrote)}
     wrote = {rel: _state(rel) for rel in sorted(w.wrote)}
     wrote = {k: v for k, v in wrote.items() if v != ABSENT}
     rec = _load()
@@ -317,5 +421,6 @@ def remember(step: str, w: Watch) -> None:
     if not wrote and old and old.get("whole") and holds(step, whole=True)[0]:
         return                                            # it gave back the output of the work on record, which still holds
     rec[step] = {"code": code_print(step), "names": names_print(), "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
-                 "read": read, "wrote": wrote, "removed": sorted(w.gone), "whole": bool(wrote)}
+                 "read": read, "wrote": wrote, "removed": sorted(w.gone), "whole": bool(wrote), "outside": sorted(OUTSIDE)}
     _save(rec)
+

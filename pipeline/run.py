@@ -114,19 +114,23 @@ if __name__ == "__main__":
         del args[i:i + 2]
     yes, plan_only, again = "--yes" in args, "--plan" in args, "--rebuild" in args
     args = [a for a in args if a not in ("--yes", "--plan", "--rebuild")]
-    from . import area, consent, issues, kept, plan, rebuild
+    from . import kept                                    # the watch first: before any other module of the pipeline
+    kept.start()                                          # is imported, every known loader tapped (kept.py; KEPT_OFF=1: no)
+    from . import area, consent, issues, plan, rebuild
     print(f"area {area.NAME} ({area.TITLE}); arrondissement(s) {area.ARRONDISSEMENTS}; output {area.OUT}"
           + ("; OLD_EXPORT: the whole-cell export and the whole-map compose" if os.environ.get("OLD_EXPORT", "") not in ("", "0") else ""), flush=True)
     if plan_only:
-        plan.show(plan.build())
+        with kept.aside():
+            plan.show(plan.build())
         sys.exit(0)
     issues.new_run()
     if not kept.OFF:
-        kept.install()                                # what the loaders' caches were filled from (kept.py, tap)
         from .make import prepare
         prepare.ground_for_the_run()                  # the drawn ground from the store for every step (make/prepare.py)
-    rebuild.check(force=again)                        # an outline that changed since the area was built: its derived files go
-    plan.ensure(yes)
+    with kept.aside():                                # the runner's own reading, given to no step
+        rebuild.check(force=again)                    # an outline that changed since the area was built: its derived files go
+        plan.ensure(yes)
+    kept.steps_begin()
     only = set(args)
     from .common import INTERIM
     record_file = INTERIM / "run.json"                    # the last run of each step: read by report.py
@@ -174,7 +178,17 @@ if __name__ == "__main__":
         rebuild.remember(mod)                             # what it was made from, by content (the steps after the export)
         print(f"{mod:10s} {time.time() - t:7.1f} s", flush=True)
         if mod == "test_area":
-            plan.ensure(yes)                          # the outline is known now: an area drawn from names can plan the rest
+            with kept.aside():
+                plan.ensure(yes)                      # the outline is known now: an area drawn from names can plan the rest
+    if not kept.OFF:
+        held = kept.untapped()                        # a cache of the pipeline that holds something no record can see
+        issues.CURRENT = "run"
+        issues.clear("run", "cache_untapped")
+        for c in held:
+            issues.found("cache_untapped", f"{c} holds values at the end of the run and is not tapped", step="run",
+                         todo="tap its loader (caches.KNOWN) or class it in caches.NOT_FROM_FILES with the reason")
+        if held:
+            print(f"\ncaches that hold something and are not tapped: {', '.join(held)}", flush=True)
     from . import report
     print(flush=True)
     rep = report.steps()
