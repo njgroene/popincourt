@@ -35,10 +35,11 @@ from .. import export as E
 from . import core
 
 S: dict = {}                      # the prepared layers, by the name `one` reads them under
+VARIANT: dict = {"name": "main", "marks": {}, "meshes": {}}   # what the variant being built changes (variants.py)
 _C: dict = {}                     # what is worked out once per process from S (indexes, places' numbers)
 VERSION = {"bldg": 1, "arcades": 1, "spread": 1, "trees": 1, "furniture": 1, "life": 1, "metro": 1, "play": 1, "boats": 1, "stairs": 1,
            "parks": 1, "rail": 1, "quaymarks": 1, "bank": 1, "ground": 1, "spans": 1, "pitches": 1, "kerbs": 1, "deckrails": 1,
-           "glb": 4, "side": 4}             # 4: main 7ece496 (no graffiti part, deck rails, shutter tags)
+           "glb": 4, "side": 5}             # glb 4: main 7ece496 (no graffiti part, deck rails, shutter tags); side 5: swaps (collision, lit)
 # PILOT_VERSION=bldg:2,trees:2 bumps rules for an exam run without editing this file
 import os as _os
 for _kv in filter(None, _os.environ.get("PILOT_VERSION", "").split(",")):
@@ -51,6 +52,16 @@ def setup(state: dict) -> None:
     S.clear()
     S.update(state)
     _C.clear()
+
+
+def load_variant(name: str) -> None:
+    """What a named variant changes (variants.py): landmark records by id (a hand file of its own), meshes from another
+    maker by building. Read by the sources `building` and `foreign`, so that only the parts that read them differ."""
+    from . import variants
+    VARIANT.clear()
+    VARIANT.update({"name": name, "marks": {}, "meshes": {}})
+    if name != "main":
+        VARIANT.update(variants.overrides(name))
 
 
 class Read:
@@ -126,9 +137,14 @@ def _building(bid):
     """A building's row and all the export knows of it (as `made_from` lists it)."""
     r = _rows()[bid]
     g = S
-    ns = SimpleNamespace(bid=r.bid, geometry=r.geometry, ground_z=float(r.ground_z), height=float(r.height), ix=int(r.ix), iy=int(r.iy),
+    mark, height = g["marks"].get(bid), float(r.height)
+    if bid.startswith("landmark:") and bid.split(":")[1] in VARIANT["marks"]:       # a landmark's hand file of a variant
+        lm = VARIANT["marks"][bid.split(":")[1]]
+        height = float(E.landmarks.top(lm))
+        mark = lm if mark is not None else None
+    ns = SimpleNamespace(bid=r.bid, geometry=r.geometry, ground_z=float(r.ground_z), height=height, ix=int(r.ix), iy=int(r.iy),
                          era=g["era_of"].get(bid, 0), profile=g["profiles"].get(bid), levels=g["levels"].get(bid), read=g["read_fronts"].get(bid),
-                         doors=g["hand_doors"].get(bid, ()), hand=g["hand_fronts"].get(bid), mark=g["marks"].get(bid), spread=bid in g["spread"],
+                         doors=g["hand_doors"].get(bid, ()), hand=g["hand_fronts"].get(bid), mark=mark, spread=bid in g["spread"],
                          church=bool(E.CHURCH) and bid == E.church.BID, clear=g["passage_clear"].get(bid), gables=g["gables"].get(bid, ()))
     return Read(ns, [ns.bid, ns.geometry, ns.ground_z, ns.height, ns.ix, ns.iy, ns.era, ns.profile, ns.levels, ns.read, ns.doors, ns.hand, ns.mark,
                      ns.spread, ns.church, ns.clear, ns.gables])
@@ -860,7 +876,33 @@ def _foreign_file():
 def _foreign():
     """{bid: entry} of the parts that come from another maker (data/pilot/<area>/foreign.json)."""
     f = _foreign_file()
-    return json.loads(f.read_text()) if f.exists() else {}
+    return {**(json.loads(f.read_text()) if f.exists() else {}), **VARIANT["meshes"]}
+
+
+def _landmark_id(bid):
+    return bid.split(":")[1] if bid.startswith("landmark:") else None
+
+
+@core.source("swapped_near")
+def _swapped_near(ix, iy):
+    """The landmarks whose part comes from another maker and which have a piece in this cell, or whose floodlit ground
+    has its middle in it: {landmark id: [its bids in the cell], its lit rings here as the present export rounds them}."""
+    out = {}
+    for bid in _foreign():
+        lid = _landmark_id(bid)
+        if lid is None:
+            continue
+        mine = [b_ for b_ in cell_bids(ix, iy) if _landmark_id(b_) == lid]
+        lm = S["marks"].get(f"landmark:{lid}:0")
+        lit_here = []
+        if lm is not None and E.landmarks.lit(lm):
+            for ring in E.landmarks.lit_rings(lm):
+                c_ = Polygon(ring).representative_point()
+                if (int(np.floor((c_.x - S["ox"]) / E.CELL)), int(np.floor((c_.y - S["oy"]) / E.CELL))) == (ix, iy):
+                    lit_here.append([[round(x - S["ox"], 1), round(y - S["oy"], 1)] for x, y in ring])
+        if mine or lit_here:
+            out[lid] = {"bid": bid, "pieces": mine, "lit": lit_here}
+    return out
 
 
 @core.source("foreign_in")
@@ -882,7 +924,28 @@ def _file_bytes(path):
     return Path(path).read_bytes()
 
 
-@core.rule("imported", version=1)
+@core.source("anchor")
+def _anchor(bid):
+    """Where a mesh from another maker stands (its origin, at its foot): for a landmark, the `origin` of its hand file
+    (the axis its maker measured) or else the middle of its whole ground (all its pieces); for a building, the middle of
+    its footprint."""
+    from .. import landmarks
+    lid = _landmark_id(bid)
+    if lid is not None:
+        for lm in landmarks.load():
+            if lm["id"] == lid:
+                if lm.get("hand_file"):
+                    from .. import memo
+                    o = (memo.yaml(E.ROOT / "config" / "landmarks" / lm["hand_file"]) or {}).get("origin")
+                    if o:
+                        return [float(o[0]), float(o[1])]
+                c = landmarks.footprint(lm).centroid
+                return [c.x, c.y]
+    c = _rows()[bid].geometry.centroid
+    return [c.x, c.y]
+
+
+@core.rule("imported", version=3)             # 2: its ground (collision, floodlight) from the mesh; 3: stood at its anchor
 def imported(ctx, bid):
     """A building's part made elsewhere: its mesh read from a plain GLB (foreign.py), stood at the building's anchor."""
     from . import foreign
@@ -890,7 +953,8 @@ def imported(ctx, bid):
     pos, idx = foreign.read_plain_glb(ctx.read("file_bytes", ov["glb"]))
     r = ctx.read("building", bid).value
     ox, oy, z0 = ctx.read("frame")
-    c = r.geometry.centroid
+    cx, cy = ctx.read("anchor", bid)
+    c = SimpleNamespace(x=cx, y=cy)
     ground = r.ground_z - z0
     a = np.radians(float(ov.get("yaw_deg", 0.0)))
     lx, ly, lz = pos[:, 0], -pos[:, 2], pos[:, 1]           # glTF is Y up, -Z north; the export is x east, y north, z up
@@ -906,7 +970,13 @@ def imported(ctx, bid):
             n = n / max(np.linalg.norm(n), 1e-9)
             cls = E.CLASS_WALL if abs(n[2]) < 0.5 else E.CLASS_ROOF
             m.add(p3, n, (cls, hsh & 255, (hsh >> 8) & 255, 255), np.zeros((3, 2)), (0, 0), [0, 1, 2])
-    return pack(m, cap, {"rings": [{"id": r.bid, "rings": _rings(r.geometry.simplify(0.05), ox, oy)}], "foreign": ov["glb"]})
+    # what stops the walker is the mesh's own ground: the outline of what it has within 2.5 m of its foot
+    # (the hull of its vertices there: its walls stand upright, so their triangles have no area seen from above)
+    low = P[P[:, 2] < ground + 2.5][:, :2]
+    foot = shapely.concave_hull(shapely.MultiPoint(low), ratio=0.2) if len(low) >= 3 else r.geometry
+    foot = foot if foot.geom_type == "Polygon" and foot.area > 1.0 else r.geometry
+    return pack(m, cap, {"rings": [{"id": r.bid, "rings": _rings(foot.simplify(0.05), ox, oy)}], "foreign": ov["glb"],
+                         "foot_wkb": shapely.to_wkb(foot)})
 
 
 @core.rule("glb", version=VERSION["glb"])
@@ -982,6 +1052,7 @@ def side(ctx, key):
     gl = ctx.need("glb", key)
     parts = cell_parts(ctx, key)
     sd = ctx.read("side_of", ix, iy)
+    swapped = ctx.read("swapped_near", ix, iy)
     r2 = lambda q: [round(q[0] - ox, 2), round(q[1] - oy, 2)]
 
     def rings(p):
@@ -1016,10 +1087,18 @@ def side(ctx, key):
         if shut:                                          # its shutter, when down, carries a tag (wallspans.shutter_tags)
             hrows[-1] += [0] * (8 - len(hrows[-1])) + [1]
     bank_low, mouths = sd["bank_low"], sd["mouths"]
+    # a landmark whose part comes from another maker: its other pieces give way to it in what stops the walker, and its
+    # floodlit ground is the new part's ground
+    drop = {b_ for sw in swapped.values() for b_ in sw["pieces"] if b_ != sw["bid"]}
+    lit = [ring for ring in sd["lit"] if not any(ring in sw["lit"] for sw in swapped.values())]
+    for sw in swapped.values():
+        if sw["lit"]:
+            foot = shapely.from_wkb(ctx.need("imported", sw["bid"])["foot_wkb"])
+            lit.append([[round(x - ox, 1), round(y - oy, 1)] for x, y in foot.exterior.simplify(0.3).coords])
     tree_rows = [t for n, v in parts if n == "trees" for t in v.get("trees", [])]
     out = {
         "cell": [ix, iy], "entry": gl["entry"],
-        "buildings": [b_ for n, v in parts if n.startswith("bldg:") for b_ in v.get("rings", [])],
+        "buildings": [b_ for n, v in parts if n.startswith("bldg:") for b_ in v.get("rings", []) if b_["id"] not in drop],
         "trees": tree_rows,
         "seats": [s_ for n in ("furniture", "life") for nn, v in parts if nn == n for s_ in v.get("seats", [])],
         "posts": [p_ for n, v in parts if n == "furniture" for p_ in v.get("posts", [])],
@@ -1034,7 +1113,7 @@ def side(ctx, key):
         "metro": [[round(e["top"][0] - ox, 2), round(e["top"][1] - oy, 2), e["name"]] for e in mouths],
         "lamps": [[round((x - ox) * 10), round((y - oy) * 10), round(h * 10)] for x, y, h in [*lists["lights"], *([e["top"][0], e["top"][1], 3.4] for e in mouths)]],
         "hours": {"tables": tabs, "rows": hrows},
-        "parks": sd["parks"], "lit": sd["lit"],
+        "parks": sd["parks"], "lit": lit,
         "decks": [{"name": lm["name"], "ring": [r2(q) for q in pc["ring"]], "o": r2(pc["o"]), "u": [round(v, 5) for v in pc["u"]],
                    "profile": [[a, round(zz + lm["ground"] - z0 + E.KERB, 3)] for a, zz in pc["profile"]]} for lm in sd["decks"] for pc in lm["walk"]["pieces"]]
                  + [{"name": f"stairs {st['row']['id']}", "ring": [r2(q) for q in pc["ring"]], "o": r2(pc["o"]), "u": [round(v, 5) for v in pc["u"]],
