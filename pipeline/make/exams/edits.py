@@ -35,7 +35,7 @@ EDITS = {
     "7": "the ground's level at one place: the LiDAR ground model (interim/dtm.npz) raised 0.5 m over 12 x 12 m of rue Oberkampf",
     "10a": "the Cirque d'Hiver's hand file (config/landmarks/cirque_d_hiver.yaml): its lantern 4 m taller and its roof cone steeper",
     "11": "a park's gate: a second gate written by hand for the Jardin May Picqueray (config/parks.yaml), where the rule found one",
-    "h": "any arrondissement (AREA): one building's height in interim/buildings.gpkg, +6 m: the building measured by LiDAR nearest the area's start (phase 0c)",
+    "h": "any arrondissement (AREA): one building's height in interim/buildings.gpkg, +6 m: the flat-roofed building measured by LiDAR nearest the area's start (phase 0c)",
     "d": "any arrondissement (AREA): a door added to config/doors.yaml on the longest wall of the second such building (phase 0c)",
     "10b": "the Cirque d'Hiver's footprint: its porch on the rue Amelot drawn 3 m deeper (config/landmarks/cirque_d_hiver.yaml), some 25 m2 more ground",
 }
@@ -56,14 +56,18 @@ def _sub(f: Path, n: str, old: str, new: str, count: int = 1) -> None:
     f.write_text(s.replace(old, new, count))
 
 
-def _near_start(k: int) -> str:
+def _near_start(k: int, flat: bool = False) -> str:
     """The id of the k-th building measured by LiDAR (in the area, over 100 m2) nearest the area's start: a building
-    any arrondissement has, chosen the same way each time."""
+    any arrondissement has, chosen the same way each time. `flat`: one with no roof profile (roofs.json), whose eave is
+    its `height` (a building with a profile is drawn at the profile's eave, and a change of `height` draws nothing new)."""
     import geopandas as gpd
     import shapely
-    from ... import area, grid
+    from ... import area, grid, roofs
     b = gpd.read_file(area.INTERIM / "buildings.gpkg")
     b = b[(b.height_source == "lidar").values & b.in_test_area.astype(bool).values & (b.area > 100).values]
+    if flat:
+        prof = roofs.load()
+        b = b[~b.bid.isin(list(prof)).values]
     d = b.distance(shapely.Point(*grid.own_origin()))
     return str(b.bid.loc[d.sort_values().index[k]])
 
@@ -111,7 +115,7 @@ def apply(n: str) -> None:
         f = area.INTERIM / "buildings.gpkg"
         if n == "h":
             import geopandas as gpd
-            bid = _near_start(0)
+            bid = _near_start(0, flat=True)
             _backup(f, n)
             b = gpd.read_file(f)
             b.loc[b.bid == bid, "height"] += 6.0
