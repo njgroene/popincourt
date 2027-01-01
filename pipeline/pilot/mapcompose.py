@@ -63,9 +63,17 @@ def run(force: bool = False) -> dict:
     ox, oy = load_origin()
     parts = [C.Part(n, frame) for n in area.PARTS]
     again = C.stale(parts)
-    if again:                                             # as compose.py: the part's export, by itself (not local, E7)
-        raise SystemExit(f"mapcompose: {again} drew their margin on another ground than their neighbours': build them again first")
-    stage("the parts read (their tops, side lists, heightfields)", t)
+    for n in again:                                       # as compose.py exports such a part again: its pilot build, whose
+        print(f"mapcompose: {n} drew its margin before a neighbour's sheet changed: building it again", flush=True)
+        import subprocess                                 # parts read the neighbour's sheet through their heights (E26)
+        subprocess.run([sys.executable, "-m", "pipeline.pilot.build", "--scope", "all", "--publish", "out"], cwd=area.ROOT,
+                       env={**os.environ, "AREA": n}, check=True)
+    if again:
+        parts = [C.Part(n, frame) for n in area.PARTS]
+        if C.stale(parts):
+            raise SystemExit(f"mapcompose: {C.stale(parts)} still draw their margin on another sheet than their neighbours'")
+    took["built_again"] = again
+    stage(f"the parts read (their tops, side lists, heightfields){'; built again: ' + ', '.join(again) if again else ''}", t)
 
     t = time.time()
     own_key = core.digest([[p.name, p.top["outline"], p.top["built_on"], sorted(p.sides)] for p in parts])

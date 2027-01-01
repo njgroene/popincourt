@@ -127,76 +127,90 @@ def main(argv) -> dict:
         stage("the area's top: title and flyover into _area.json, the viewer's files gathered if it changed", t)
         rep["total_s"] = round(time.time() - T0, 2)
         return rep
-    t = time.time()
-    state = prepare.prepare()
-    stage("prepare the area (pilot: present preparation, its slow pieces kept by what they read)", t)
-    rep["prepare"] = state.get("__nodes", {})
-    from . import parts
-    parts.setup(state)
-    parts.load_variant(variant)
-    st = store()
-    b = core.Build(st, variant=variant, log="--log" in argv)
-    if "--status" in argv:
-        t = time.time()
-        stale = {r: b.status(r, scope) for r in ("glb", "side")}
-        stage("status (nothing made)", t)
-        rep["stale"] = stale
-        return rep
-    if "--audit" in argv:
-        t = time.time()
-        rules = ["bldg"] + parts.CELL_PARTS + ["glb", "side"]
-        moved = {}
-        for k in scope:
-            for bid in parts.cell_bids(*k):
-                if b.audit("bldg", [bid]):
-                    moved.setdefault("bldg", []).append(bid)
-            for r in parts.CELL_PARTS + ["glb", "side"]:
-                if b.audit(r, [k]):
-                    moved.setdefault(r, []).append(core._kname(k))
-        stage("audit: every part of the scope made again and compared", t)
-        rep["audit_moved"] = moved
-        return rep
-    t = time.time()
-    n = int(os.environ.get("PILOT_WORKERS", 0)) or max(1, min(len(scope), (os.cpu_count() or 2) - 2))
-    if n <= 1 or len(scope) < 2:
-        for k in scope:
-            b.make("glb", k)
-            b.make("side", k)
-    else:                                                 # a pool over the cells, as the present export's _each: each
-        global _POOL_ARGS                                 # worker a copy of this process, the area ready in it; the
-        _POOL_ARGS = (st.root, variant, "--log" in argv)  # store's objects and records are per part, the refs handed back
-        parts._rows()                                     # the index of the rows, made once before the fork
-        for r_ in core.RULES.values():                    # and the fingerprint of each rule's code (core.reach)
-            r_.code
-        import multiprocessing
-        with multiprocessing.get_context("fork").Pool(n) as pool:
-            for got in pool.imap_unordered(_work, scope, chunksize=1):
-                st.take(got["touched"])
-                for k_ in ("made", "same", "back", "drift"):
-                    getattr(b, k_).extend(tuple(x) for x in got[k_])
-                b.fresh.extend(got["fresh"])
-                for r_, s_ in got["seconds"].items():
-                    b.seconds[r_] = b.seconds.get(r_, 0.0) + s_
-    st.flush()
-    rep["workers"] = n
-    stage(f"check and make the parts of {len(scope)} cells ({n} worker(s))", t)
-    rep["made"] = [list(x[:2]) for x in b.made]
-    rep["same"] = [list(x[:2]) for x in b.same]
-    rep["back"] = [list(x) for x in b.back]
-    rep["why"] = sorted({x[2] for x in b.made + b.same})[:40]
-    rep["drift"] = sorted({x[0] for x in b.drift})
-    rep["fresh_count"] = len(b.fresh)
-    rep["seconds_by_rule"] = {k: round(v, 2) for k, v in sorted(b.seconds.items(), key=lambda kv: -kv[1])}
-    if "--publish" in argv:
-        v = argv[argv.index("--publish") + 1]
-        into = area.OUT if v == "out" else Path(v)
-        t = time.time()
-        rep["published"] = publish(st, scope, into, variant)
-        stage(f"publish into {into}", t)
-        if v == "out":
+    tail = "--publish" in argv and argv[argv.index("--publish") + 1] == "out" and "--status" not in argv and "--audit" not in argv
+    done: dict = {}
+    t_prep = time.time()
+
+    def work(state):
+        """The parts made and published; with `tail`, inside the export's run, which then writes the area's own files."""
+        stage("prepare the area (pilot: present preparation, its slow pieces kept by what they read)", t_prep)
+        rep["prepare"] = state.get("__nodes", {})
+        from . import parts
+        parts.setup(state)
+        parts.load_variant(variant)
+        st = store()
+        b = core.Build(st, variant=variant, log="--log" in argv)
+        if "--status" in argv:
             t = time.time()
-            gather_area()
-            stage("gather the viewer's files (index, collision, hours, lamps, parks, seats) from every side file", t)
+            stale = {r: b.status(r, scope) for r in ("glb", "side")}
+            stage("status (nothing made)", t)
+            rep["stale"] = stale
+            done['early'] = True
+            return
+        if "--audit" in argv:
+            t = time.time()
+            rules = ["bldg"] + parts.CELL_PARTS + ["glb", "side"]
+            moved = {}
+            for k in scope:
+                for bid in parts.cell_bids(*k):
+                    if b.audit("bldg", [bid]):
+                        moved.setdefault("bldg", []).append(bid)
+                for r in parts.CELL_PARTS + ["glb", "side"]:
+                    if b.audit(r, [k]):
+                        moved.setdefault(r, []).append(core._kname(k))
+            stage("audit: every part of the scope made again and compared", t)
+            rep["audit_moved"] = moved
+            done['early'] = True
+            return
+        t = time.time()
+        n = int(os.environ.get("PILOT_WORKERS", 0)) or max(1, min(len(scope), (os.cpu_count() or 2) - 2))
+        if n <= 1 or len(scope) < 2:
+            for k in scope:
+                b.make("glb", k)
+                b.make("side", k)
+        else:                                                 # a pool over the cells, as the present export's _each: each
+            global _POOL_ARGS                                 # worker a copy of this process, the area ready in it; the
+            _POOL_ARGS = (st.root, variant, "--log" in argv)  # store's objects and records are per part, the refs handed back
+            parts._rows()                                     # the index of the rows, made once before the fork
+            for r_ in core.RULES.values():                    # and the fingerprint of each rule's code (core.reach)
+                r_.code
+            import multiprocessing
+            with multiprocessing.get_context("fork").Pool(n) as pool:
+                for got in pool.imap_unordered(_work, scope, chunksize=1):
+                    st.take(got["touched"])
+                    for k_ in ("made", "same", "back", "drift"):
+                        getattr(b, k_).extend(tuple(x) for x in got[k_])
+                    b.fresh.extend(got["fresh"])
+                    for r_, s_ in got["seconds"].items():
+                        b.seconds[r_] = b.seconds.get(r_, 0.0) + s_
+        st.flush()
+        rep["workers"] = n
+        stage(f"check and make the parts of {len(scope)} cells ({n} worker(s))", t)
+        rep["made"] = [list(x[:2]) for x in b.made]
+        rep["same"] = [list(x[:2]) for x in b.same]
+        rep["back"] = [list(x) for x in b.back]
+        rep["why"] = sorted({x[2] for x in b.made + b.same})[:40]
+        rep["drift"] = sorted({x[0] for x in b.drift})
+        rep["fresh_count"] = len(b.fresh)
+        rep["seconds_by_rule"] = {k: round(v, 2) for k, v in sorted(b.seconds.items(), key=lambda kv: -kv[1])}
+        if "--publish" in argv:
+            v = argv[argv.index("--publish") + 1]
+            into = area.OUT if v == "out" else Path(v)
+            t = time.time()
+            rep["published"] = publish(st, scope, into, variant)
+            stage(f"publish into {into}", t)
+            if v == "out" and not tail:
+                t = time.time()
+                gather_area()
+                stage("gather the viewer's files (index, collision, hours, lamps, parks, seats) from every side file", t)
+    state = prepare.prepare(then=work if tail else None)
+    if not tail:
+        work(state)
+    else:
+        rep["stages"].append(["the export's own end: the area's heightfields, top, gathered files, gate leaf, ground classes",
+                              round(state.get("__tail_s", 0.0), 2)])
+    if done.get("early"):
+        return rep
     if "--compare" in argv:
         v = argv[argv.index("--compare") + 1]
         t = time.time()

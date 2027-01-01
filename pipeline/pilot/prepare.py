@@ -128,7 +128,7 @@ def _files(*paths):
     return [(str(p), Path(p).read_bytes() if Path(p).exists() else None) for p in paths]
 
 
-def prepare() -> dict:
+def prepare(then=None) -> dict:
     from .. import export as E
     from .. import kerbs, streetlife, terrain, quays as quays_hand, area
     patched = []
@@ -147,7 +147,7 @@ def prepare() -> dict:
         setattr(m, n, v)
     NODE_LOG.clear()
     try:
-        state = capture.prepare()
+        state = capture.prepare(then=then)
     finally:
         for m, n, v in keep:
             setattr(m, n, v)
