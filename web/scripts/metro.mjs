@@ -20,7 +20,8 @@ const screen = { 1: [390, 844], land: [844, 390], small: [320, 568] }[kind] ?? [
 const from = net.stations.find((s) => s.lines.length > 1) ?? net.stations[0];
 const line = net.lines.find((l) => from.lines.includes(l.ref) && l.stations.length > 2) ?? net.lines.find((l) => from.lines.includes(l.ref));
 const to = net.stations.find((s) => s.name === line.stations.filter((n) => n !== from.name).at(-1));
-const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port: 4184, strictPort: true }, logLevel: 'error' });
+const PORT = Number(process.env.PORT || 4184);   // another port when another run holds this one
+const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port: PORT, strictPort: true }, logLevel: 'error' });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 const checks = [];
 const check = (what, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${detail ? `: ${detail}` : ''}`); };
@@ -68,7 +69,7 @@ try {
     const [mx, my] = await page.evaluate(([x, y]) => window.__mapAt(x, y), [st.x, st.y]);
     if (phone) await page.touchscreen.tap(mx, my); else await page.mouse.click(mx, my);
   };
-  await page.goto(`http://localhost:4184/?area=${area}&station=${slug(from.name)}&sky=day`);
+  await page.goto(`http://localhost:${PORT}/?area=${area}&station=${slug(from.name)}&sky=day`);
   await page.waitForFunction(() => window.__state?.ready === true, null, { timeout: 90000 });
   let s = await state();
   check(`?station=${slug(from.name)} starts at its stairs`, near(s, from), where(s, from));
@@ -160,7 +161,7 @@ try {
     }
   }
   if (far) {
-    await page.goto(`http://localhost:4184/?area=${area}&station=${slug(far.start.name)}&sky=day`);
+    await page.goto(`http://localhost:${PORT}/?area=${area}&station=${slug(far.start.name)}&sky=day`);
     await page.waitForFunction(() => window.__state?.ready === true, null, { timeout: 90000 });
     await page.waitForSelector('#metro-go', { state: 'visible', timeout: 5000 });
     await press('#metro-go');
@@ -183,7 +184,7 @@ try {
     await shot('9_arrived_other_area');
   }
   if (process.env.LINES === '1') for (const l of net.stations.filter((x) => x.lines.length > 1)) {         // the map at every station where lines meet, to look at
-    await page.goto(`http://localhost:4184/?area=${area}&station=${slug(l.name)}&sky=day`);
+    await page.goto(`http://localhost:${PORT}/?area=${area}&station=${slug(l.name)}&sky=day`);
     await page.waitForFunction(() => window.__state?.ready === true, null, { timeout: 90000 });
     await page.waitForSelector('#metro-go', { state: 'visible', timeout: 5000 });
     await press('#metro-go');

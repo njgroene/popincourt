@@ -41,7 +41,8 @@ const inRing = (ring, x, y) => {
 };
 const inStall = (x, y) => market.solids.some((r) => inRing(r, x, y));
 
-const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port: 4185, strictPort: true }, logLevel: 'error' });
+const PORT = Number(process.env.PORT || 4185);   // another port when another run holds this one
+const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port: PORT, strictPort: true }, logLevel: 'error' });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 const checks = [];
 const check = (what, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${detail ? `: ${detail}` : ''}`); };
@@ -59,7 +60,7 @@ try {
   const press = (sel) => (phone ? page.tap(sel) : page.click(sel));
   const shot = (name) => page.screenshot({ path: resolve(out, `${phone ? `phone${kind === '1' ? '' : kind}_` : ''}${name}.png`) });
   const open = async (q) => {
-    await page.goto(`http://localhost:4185/?${new URLSearchParams({ area, sky: 'day', ...q })}`);
+    await page.goto(`http://localhost:${PORT}/?${new URLSearchParams({ area, sky: 'day', ...q })}`);
     await page.waitForFunction(() => window.__state?.ready === true, null, { timeout: 90000 });
     await page.waitForTimeout(600);
   };

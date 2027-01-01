@@ -28,7 +28,8 @@ const busy = net.lanes.map((l) => { const p = l[8], n = p.length; return { q: l[
   .map((l) => ({ ...l, len: Math.hypot(l.x1 - l.x0, l.y1 - l.y0) })).filter((l) => l.len > 80).sort((a, b) => b.q - a.q)[0];
 const hx = (busy.x1 - busy.x0) / busy.len, hy = (busy.y1 - busy.y0) / busy.len;
 const here = { x: (busy.x0 + hx * 30 + hy * 7).toFixed(1), y: (busy.y0 + hy * 30 - hx * 7).toFixed(1), yaw: ((Math.atan2(-hx, hy) * 180) / Math.PI + 12).toFixed(1), pitch: -4 };
-const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port: 4192, strictPort: true }, logLevel: 'error' });
+const PORT = Number(process.env.PORT || 4192);   // another port when another run holds this one
+const server = await preview({ root, build: { outDir: process.env.DIST || 'dist' }, preview: { port: PORT, strictPort: true }, logLevel: 'error' });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 const checks = [];
 const check = (what, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${detail ? `: ${detail}` : ''}`); };
@@ -38,7 +39,7 @@ try {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   const open = async (q, wait = 7000) => {
-    await page.goto(`http://localhost:4192/?${new URLSearchParams({ area, ...here, ...q })}`);
+    await page.goto(`http://localhost:${PORT}/?${new URLSearchParams({ area, ...here, ...q })}`);
     await page.waitForFunction(() => window.__state?.ready === true, null, { timeout: 120000 });
     await page.waitForTimeout(wait);
   };
