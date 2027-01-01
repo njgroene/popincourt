@@ -16,7 +16,7 @@ where what it reads changed. What each script reads (from the scripts themselves
 A cell whose mesh alone changed (`entry` and its GLB) calls for none of these: what changed is only seen. The check
 for that is a picture of the place (shot.mjs), or the review sheet's pictures near it (review.py does that already).
 
-    uv run python -m pipeline.pilot.checks <before dir> <after dir>      (each with sides/*.json, as build.py publishes)
+    uv run python -m pipeline.make.checks <before dir> <after dir>      (each with sides/*.json, as cells.py publishes)
 """
 from __future__ import annotations
 

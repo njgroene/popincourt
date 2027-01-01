@@ -1,15 +1,17 @@
 """Stage 2, the edits on the map: each edit made in paris11, then the map `paris` put together, in two copies of the
-repository one after the other: the present pipeline's (the arrondissement's export, then compose) and the pilot's
+repository one after the other: the whole pipeline's (the arrondissement's export, then compose) and the parts's
 (build.py over paris11's cells, then mapcompose.py, which follows the parts' stores).
 
-    uv run python -m pipeline.pilot.exam_map <present root> <pilot root> 2 3 7 10a
+    uv run python -m pipeline.make.exams.exam_map <whole root> <parts root> 2 3 7 10a
 
 For each side and each run: seconds of the arrondissement's run and of the map's, cells remade in paris11, and the
 map's cells (meshes and the side digests compose records) that changed. The steps after compose that look at the
 whole map (path check, mini map, métro, traffic, quarters) are the same on both sides and are not run. Writes
-docs/pilot/exam_map/<n>.json in the pilot root's docs; every request goes to a dead proxy.
+docs/parts/exam_map/<n>.json in the parts root's docs; every request goes to a dead proxy.
 """
 from __future__ import annotations
+
+# Phase 0a: "whole" (the present pipeline of stage 2) is the switch back to the whole-cell path (OLD_EXPORT=1), "parts" the build through the store.
 
 import hashlib
 import json
@@ -42,13 +44,14 @@ def snap(root: Path) -> dict:
 
 
 def side(root: Path, n: str, kind: str, logdir: Path, tag: str) -> dict:
+    os.environ["OLD_EXPORT"] = "1" if kind == "whole" else ""   # since phase 0a the whole side is the switch
     s0 = snap(root)
     runs, log = [], ""
     for steps in [BEFORE.get(n)] if BEFORE.get(n) else []:
         rc, s, lg = sh(["uv", "run", "python", "-m", "pipeline.run", "--area", "paris11", *steps], root, "paris11")
         runs.append({"what": " ".join(steps), "exit": rc, "s": s})
         log += lg
-    if kind == "present":
+    if kind == "whole":
         rc, s, lg = sh(["uv", "run", "python", "-m", "pipeline.run", "--area", "paris11", "export"], root, "paris11")
         m = re.search(r"export: (\d+) of (\d+) cells made[^\n]*", lg)
         runs.append({"what": "export", "exit": rc, "s": s, "line": m.group(0) if m else None, "cells_remade": int(m.group(1)) if m else None})
@@ -57,12 +60,12 @@ def side(root: Path, n: str, kind: str, logdir: Path, tag: str) -> dict:
         runs.append({"what": "compose", "exit": rc, "s": s})
         log += lg
     else:
-        rc, s, lg = sh(["uv", "run", "python", "-m", "pipeline.pilot.build", "--scope", "all", "--publish", "out"], root, "paris11")
-        lb = json.loads((root / "data" / "pilot" / "paris11" / "last_build.json").read_text()) if rc == 0 else {}
+        rc, s, lg = sh(["uv", "run", "python", "-m", "pipeline.make.cells", "--scope", "all", "--publish", "out"], root, "paris11")
+        lb = json.loads((root / "data" / "store" / "paris11" / "last_build.json").read_text()) if rc == 0 else {}
         runs.append({"what": "build", "exit": rc, "s": s, "parts_made": len(lb.get("made", [])),
                      "cells_remade": len({x[1] for x in lb.get("made", []) if x[0] == "glb"})})
         log += lg
-        rc, s, lg = sh(["uv", "run", "python", "-m", "pipeline.pilot.mapcompose"], root, "paris")
+        rc, s, lg = sh(["uv", "run", "python", "-m", "pipeline.make.map"], root, "paris")
         m = re.search(r"cells taken again: (\d+)", lg)
         runs.append({"what": "mapcompose", "exit": rc, "s": s, "taken_again": int(m.group(1)) if m else None})
         log += lg
@@ -79,21 +82,21 @@ def side(root: Path, n: str, kind: str, logdir: Path, tag: str) -> dict:
 
 
 def edit(root: Path, cmd: str, n: str):
-    rc, s, log = sh(["uv", "run", "python", "-m", "pipeline.pilot.edits", cmd, n], root, "paris11")
+    rc, s, log = sh(["uv", "run", "python", "-m", "pipeline.make.exams.edits", cmd, n], root, "paris11")
     if rc:
         raise SystemExit(log)
 
 
 if __name__ == "__main__":
-    present, pilot = Path(sys.argv[1]), Path(sys.argv[2])
-    out = pilot / "docs" / "pilot" / "exam_map"
-    logs = pilot.parent / "s2logs" / "exam_map"
+    whole, parts = Path(sys.argv[1]), Path(sys.argv[2])
+    out = parts / "docs" / "pilot" / "exam_map"
+    logs = parts.parent / "s2logs" / "exam_map"
     out.mkdir(parents=True, exist_ok=True)
     logs.mkdir(parents=True, exist_ok=True)
     for n in sys.argv[3:]:
         rep = {"edit": n}
-        for kind, root in (("present", present), ("pilot", pilot)):
-            if kind not in os.environ.get("EXAM_SIDES", "present,pilot"):
+        for kind, root in (("whole", whole), ("parts", parts)):
+            if kind not in os.environ.get("EXAM_SIDES", "whole,parts"):
                 continue
             edit(root, "apply", n)
             a = side(root, n, kind, logs, "edit")
@@ -103,4 +106,4 @@ if __name__ == "__main__":
         (out / f"{n}.json").write_text(json.dumps(rep, indent=1))
         f = lambda k, w: (f"{rep[k][w]['s']} s, {len(rep[k][w]['map_cells_changed'])} map cells, {len(rep[k][w]['map_sides_changed'])} sides"
                           if k in rep else "not run")
-        print(f"edit {n}: present {f('present', 'edit')} (back {f('present', 'back')}); pilot {f('pilot', 'edit')} (back {f('pilot', 'back')})", flush=True)
+        print(f"edit {n}: whole {f('whole', 'edit')} (back {f('whole', 'back')}); parts {f('parts', 'edit')} (back {f('parts', 'back')})", flush=True)

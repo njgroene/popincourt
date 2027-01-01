@@ -22,6 +22,8 @@ import time
 import zlib
 from pathlib import Path
 
+import yaml
+
 import geopandas as gpd
 import mapbox_earcut as earcut
 import numpy as np
@@ -2013,6 +2015,12 @@ def _facets(smooth, ox, oy):
 GROUND = SIDES / "_ground.npz"
 
 
+def _is_map(name: str) -> bool:
+    """Whether the area `name` is a map of parts (its config names `parts`)."""
+    f = area_cfg.AREAS / f"{name}.yaml"
+    return f.exists() and bool((yaml.safe_load(f.read_text()) or {}).get("parts"))
+
+
 def _one_ground(own, outline, ox, oy):
     """The street sheet at the corners of the ground's squares, the same for every area on the city's grid.
 
@@ -2041,6 +2049,8 @@ def _one_ground(own, outline, ox, oy):
     others = []
     for f in sorted(OUT.parent.parent.glob("*/out/sides/_ground.npz")):   # in the order of their names
         name = f.parent.parent.parent.name
+        if _is_map(name):                                 # a map is never exported: a sheet in its folder is a stray (E20)
+            continue
         d = np.load(f)
         a0, b0 = int(d["i0"]), int(d["j0"])
         ia, ib = max(i0, a0), min(i0 + ni, a0 + d["z"].shape[1])
@@ -2790,8 +2800,31 @@ def cells_at(x: float, y: float, r: float = 20.0) -> list[tuple[int, int]]:
     return sorted(k for k, bx in grid.cells().items() if bx.distance(p) <= r)
 
 
+OLD = os.environ.get("OLD_EXPORT", "") not in ("", "0")   # the switch back to the whole-cell path (below), off by default
+PARTS_TAIL = False                                        # set while the parts' build runs the end of run_whole (make/capture.py)
+
+
 def run(force: bool = False, check: bool = False, only=None) -> dict:
-    """The cells, their side files and what the viewer reads of the area. Returns the index.
+    """The export step: the cells, their side files and what the viewer reads of the area. Returns the index.
+
+    By default the cells are made from their parts through the store (pipeline/make/cells.py): a part is made again
+    only when what it reads or the code it reaches changed, and a cell file is written only when its bytes did.
+    `OLD_EXPORT=1` in the environment throws the switch back to the whole-cell path of `run_whole` (kept until phase 1
+    of docs/plan is done): it gives the same files. Either way a map of parts is never exported (compose.py puts it
+    together), and the area must have been named (AREA or pipeline.run --area)."""
+    if not os.environ.get("AREA"):
+        raise SystemExit(f"say which area: AREA=<name> (or pipeline.run --area <name>); the export does not take the default area ({area_cfg.NAME})")
+    if area_cfg.PARTS:
+        raise SystemExit(f"{area_cfg.NAME} is a map of parts ({', '.join(area_cfg.PARTS)}): it is put together by the compose step, never exported")
+    if OLD:
+        return run_whole(force=force, check=check, only=only)
+    from .make import cells as make_cells
+    return make_cells.export_step(force=force, check=check, only=only)
+
+
+def run_whole(force: bool = False, check: bool = False, only=None) -> dict:
+    """The whole-cell path (the switch, OLD_EXPORT=1; and the preparation the parts are made from, make/capture.py).
+    The cells, their side files and what the viewer reads of the area. Returns the index.
 
     Without `force`, a cell whose fingerprint is on record is kept as it is (see "what each cell is made from"
     above); `force` makes every cell. `check` runs even when the index is there (the runner removes the index when
@@ -4268,8 +4301,9 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
     # a cell kept is read back from its file
     made = [json.loads(json.dumps(fresh[k], default=lambda v: v.item())) if k in fresh else json.loads((SIDES / f"{grid.cell_name(*k)}.json").read_text())
             for k in sorted(cells)]
-    print(f"export: {len(fresh)} of {len(cells)} cells made" + (f" ({why})" if why else f", {len(keys) - len(fresh)} kept by their fingerprint" + (f", {len(asked)} asked for" if asked else ""))
-          + f", in {time.time() - t_cells:.0f} s, after {t_cells - t_run:.0f} s of getting the area ready", flush=True)
+    if not PARTS_TAIL:                                    # the parts' build says what it made itself (make/cells.py)
+        print(f"export: {len(fresh)} of {len(cells)} cells made" + (f" ({why})" if why else f", {len(keys) - len(fresh)} kept by their fingerprint" + (f", {len(asked)} asked for" if asked else ""))
+              + f", in {time.time() - t_cells:.0f} s, after {t_cells - t_run:.0f} s of getting the area ready", flush=True)
     names = {grid.cell_name(*s["cell"]): s for s in made}
     for f_ in [*SIDES.glob("cell_*.json"), *CELLS_DIR.glob("*.glb")]:   # a cell the area no longer has
         if f_.stem not in names or (f_.suffix == ".glb" and not names[f_.stem]["entry"]):

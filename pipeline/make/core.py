@@ -1,4 +1,4 @@
-"""The pilot's build core: rules with a version, reads recorded through a handle, outputs kept by their hash.
+"""The build core: rules with a version, reads recorded through a handle, outputs kept by their hash.
 
 A *rule* makes one *part* for one *key* (a cell, a landmark, the area). It is a plain function `f(ctx, key)` that
 reads everything it uses through `ctx.read(source, *args)` or `ctx.need(rule, key)`, and returns bytes or a value
@@ -27,7 +27,7 @@ a stale part keeps being served until it is made. A *variant* (`variant="before"
 side by side with the default one, so two versions of a part stand in the store at once and switching is a change of
 ref.
 
-Everything is in one folder (`PILOT_STORE`, by default data/pilot/<area>), outside interim/ and out/.
+Everything is in one folder, data/store/<area> (store.py), outside interim/ and out/.
 """
 from __future__ import annotations
 
@@ -54,18 +54,17 @@ def digest(v) -> str:
     """The digest of a value, as memo.Digest gives it (shapes, arrays, tables exact to the bit), or of bytes."""
     if isinstance(v, (bytes, bytearray)):
         return h(bytes(v))
-    if hasattr(v, "pilot_digest"):                         # a value read by its cut (parts.Read): the cut is what is recorded
-        return v.pilot_digest
+    if hasattr(v, "cut_digest"):                         # a value read by its cut (rules.Read): the cut is what is recorded
+        return v.cut_digest
     from .. import memo
     return memo.Digest()(v).hex(32)
 
 
 class Store:
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, create: bool = True):
         self.root = Path(root)
-        (self.root / "objects").mkdir(parents=True, exist_ok=True)
-        (self.root / "records").mkdir(parents=True, exist_ok=True)
-        (self.root / "refs").mkdir(parents=True, exist_ok=True)
+        for sub in ("objects", "records", "refs") if create else ():
+            (self.root / sub).mkdir(parents=True, exist_ok=True)
         self._refs: dict[str, dict] = {}
         self.touched: dict[str, dict] = {}                # the refs set by this process (a worker hands them back)
 
@@ -259,9 +258,9 @@ def _jsonable(v):
 class Build:
     """One build: what was checked, made and kept, and why. `variant` names the side of the store it works on."""
 
-    def __init__(self, store: Store, variant: str = "main", log: bool = False):
-        self.store, self.variant, self.log = store, variant, log
-        self.made, self.fresh, self.same, self.back, self.drift = [], [], [], [], []
+    def __init__(self, store: Store, variant: str = "main", log: bool = False, force: bool = False):
+        self.store, self.variant, self.log, self.force = store, variant, log, force   # force: no trace holds (every part made)
+        self.made, self.fresh, self.same, self.back = [], [], [], []
         self._done: dict = {}
         self.seconds: dict[str, float] = {}
 
@@ -287,6 +286,8 @@ class Build:
         """(the trace that still holds, or None; why none does). The newest trace is tried first, then the older ones
         kept beside it: going back to an earlier state finds its output in the store and makes nothing."""
         r, recs = RULES[rule], self.store.traces(rule, key, variant)
+        if self.force:
+            return None, "asked for (--force, --cells, --at)"
         if not recs and variant != "main":               # a new variant starts from main's traces: what it shares is not made
             recs = self.store.traces(rule, key, "main")
         if not recs:

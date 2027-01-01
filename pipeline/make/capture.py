@@ -1,6 +1,6 @@
 """The present export's preparation, run up to the cells and stopped there: what `one` reads, by name.
 
-`export.run` gets the area ready in one function and then hands each cell to `_each`. Here `_each` is replaced, for
+`export.run_whole` gets the area ready in one function and then hands each cell to `_each`. Here `_each` is replaced, for
 the length of one call, by a function that takes the closure of `one` (every value the preparation left for the cells,
 by the name `one` reads it under) and stops the run. Nothing in export.py is changed. The record of what the cells were
 made from (`out/sides/_made_from.json`) is not touched: the run is pointed at a scratch copy of it.
@@ -23,7 +23,7 @@ def prepare(profile: bool = False, then=None) -> dict:
     """{name: value} of everything `one` reads, plus `__one` and `__made_from` (the present functions, for comparison),
     and `__seconds`.
 
-    With `then`, the run is not stopped at the cells: `then(state)` makes and publishes them (the pilot's parts), and the
+    With `then`, the run is not stopped at the cells: `then(state)` makes and publishes them (the parts of rules.py), and the
     export goes on to its end as if every cell had been kept by its fingerprint: it reads the side files back from disk
     and writes what is the area's and not a cell's (the heightfields, `sides/_area.json` with the start and the ground
     read from the neighbours, the viewer's gathered files, the park gate's leaf, the ground classes), as it always does."""
@@ -39,11 +39,12 @@ def prepare(profile: bool = False, then=None) -> dict:
             raise _Got
         state["__seconds"] = time.time() - t
         then(state)
-        return [("pilot", None) for _ in keys]            # each cell as if kept: its side file is read back from disk
+        return [("parts", None) for _ in keys]            # each cell as if kept: its side file is read back from disk
 
     keep_each, keep_mf = export._each, export.MADE_FROM
     export._each = grab
-    export.MADE_FROM = Path(export.SIDES) / "_made_from.pilot-scratch.json"
+    export.PARTS_TAIL = then is not None
+    export.MADE_FROM = Path(export.SIDES) / "_made_from.parts-scratch.json"
     t = time.time()
     prof = None
     if profile:
@@ -51,14 +52,14 @@ def prepare(profile: bool = False, then=None) -> dict:
         prof = cProfile.Profile()
         prof.enable()
     try:
-        export.run(check=True)
+        export.run_whole(check=True)
     except _Got:
         pass
     finally:
         if prof:
             prof.disable()
-        export._each, export.MADE_FROM = keep_each, keep_mf
-        Path(export.SIDES, "_made_from.pilot-scratch.json").unlink(missing_ok=True)
+        export._each, export.MADE_FROM, export.PARTS_TAIL = keep_each, keep_mf, False
+        Path(export.SIDES, "_made_from.parts-scratch.json").unlink(missing_ok=True)
     state.setdefault("__seconds", time.time() - t)
     state["__tail_s"] = time.time() - t - state["__seconds"]
     state["__profile"] = prof

@@ -272,6 +272,17 @@ def _markets(parts, own) -> int:
 
 
 def run() -> dict:
+    """The compose step: by default through the parts' stores (pipeline/make/map.py); with the switch `OLD_EXPORT=1`,
+    the whole-map path below (`run_whole`), which gives the same files."""
+    if not area.PARTS:
+        raise SystemExit(f"{area.FILE} names no `parts`: it is an area built by itself (python -m pipeline.run)")
+    if os.environ.get("OLD_EXPORT", "") not in ("", "0"):
+        return run_whole()
+    from .make import map as make_map
+    return make_map.step()
+
+
+def run_whole() -> dict:
     import geopandas as gpd
     if not area.PARTS:
         raise SystemExit(f"{area.FILE} names no `parts`: it is an area built by itself (python -m pipeline.run)")

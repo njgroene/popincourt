@@ -112,7 +112,11 @@ def extent(ext) -> list[str]:
     return moved
 
 
-BOOKKEEPING = {"consent.json", "built_for.json", "issues.json", "run.json", "report.json", "walk.png"}
+BOOKKEEPING = {"consent.json", "built_for.json", "issues.json", "run.json", "report.json", "walk.png", "refresh.json"}
+# the steps after the export: a source newer than the output but with the content it had when the step last ran leaves the
+# output standing (E23: a file rewritten with the same bytes used to make the step run again)
+BY_CONTENT = {"pathcheck", "viewpoints", "minimap", "transit", "markets", "doors", "shopfronts", "graffiti_rule", "shade"}
+SEEN = area.INTERIM / "refresh.json"                    # {step: {file: [size, mtime_ns, digest]}} as each step last ran
 
 
 def _made_from(step: str):
@@ -147,8 +151,49 @@ def refresh(step: str) -> None:
     newer = [f for f in sources if f.exists() and f.stat().st_mtime > made + 0.5]
     if not newer:
         return
+    if step in BY_CONTENT and _same_content(step, newer):
+        return
     for f in have:
         f.unlink()
     names = ", ".join(f.name for f in newer[:4]) + (f" and {len(newer) - 4} more" if len(newer) > 4 else "")
     issues.found("out_of_date", f"the output of {step} was older than what it is made from ({names})", fixed="made again", step=step, event=True)
     print(f"{step}: made again, its sources changed since ({names})", flush=True)
+
+
+def _seen() -> dict:
+    try:
+        return json.loads(SEEN.read_text())
+    except Exception:
+        return {}
+
+
+def _state(f, had=None) -> list:
+    """[size, mtime_ns, digest] of a file; the digest taken again only when the size or time moved since `had`."""
+    st = f.stat()
+    if had and had[0] == st.st_size and had[1] == st.st_mtime_ns:
+        return had
+    return [st.st_size, st.st_mtime_ns, hashlib.blake2b(f.read_bytes(), digest_size=16).hexdigest()]
+
+
+def _same_content(step: str, newer) -> bool:
+    """Whether every source newer than the step's output has the content it had when the step last ran."""
+    rec = _seen().get(step)
+    if not rec:
+        return False
+    for f in newer:
+        had = rec.get(str(f.relative_to(area.ROOT)))
+        if not had or _state(f, had)[2] != had[2]:
+            return False
+    return True
+
+
+def remember(step: str) -> None:
+    """After a step ran: the content of what it is made from, for `refresh` to compare by content next time."""
+    if step not in BY_CONTENT:
+        return
+    sources, _ = _made_from(step)
+    seen = _seen()
+    was = seen.get(step, {})
+    seen[step] = {str(f.relative_to(area.ROOT)): _state(f, was.get(str(f.relative_to(area.ROOT)))) for f in sources if f.exists()}
+    SEEN.parent.mkdir(parents=True, exist_ok=True)
+    SEEN.write_text(json.dumps(seen, indent=0))
