@@ -25,10 +25,15 @@ const MAX_CONCURRENT = 3;
 type State = { entry: CellEntry; status: 'idle' | 'loading' | 'ready'; asset?: pc.Asset; entity?: pc.Entity; instances?: pc.MeshInstance[];
   art?: pc.Asset; artEntity?: pc.Entity };
 
-/** How strongly the layer of what is painted on the walls shows (?graffiti=, 1 by default, 0: the layer is not loaded). */
+/** The strength graffiti is shown at when the address says nothing: each work at 0.6 of its own opacity
+ *  (config/graffiti.yaml). Chosen by the person on a phone, 1 January 2027: paint soaked into the wall. */
+export const GRAFFITI_DEFAULT = 0.6;
+
+/** How strongly the layer of what is painted on the walls shows (?graffiti=, GRAFFITI_DEFAULT when absent, 1: each
+ *  work at its own opacity, 0: the layer is not loaded). */
 export function graffitiOpacity(): number {
   const g = new URLSearchParams(location.search).get('graffiti');
-  return g === null || isNaN(parseFloat(g)) ? 1 : Math.max(0, Math.min(1.5, parseFloat(g)));
+  return g === null || isNaN(parseFloat(g)) ? GRAFFITI_DEFAULT : Math.max(0, Math.min(1.5, parseFloat(g)));
 }
 
 export class World {

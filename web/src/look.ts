@@ -9,6 +9,7 @@
 
 import * as pc from 'playcanvas';
 import { tradeShader, tradeTable } from './trades';
+import { graffitiOpacity } from './world';
 
 export const PAPER = [0.957, 0.937, 0.894] as const; // #f4efe4
 export const FAR = 300; // metres; depth range of the packed depth and the camera far plane
@@ -71,7 +72,7 @@ uniform sampler2D uPaper;
 uniform sampler2D uGlyphs;
 uniform float uLook;
 uniform float uDebug;
-uniform float uGraffiti;     // how strongly graffiti shows (?graffiti=, 1 by default): scales each work's own opacity
+uniform float uGraffiti;     // how strongly graffiti shows (?graffiti=, 0.6 by default): scales each work's own opacity
 uniform float uFar;
 // the hour, the weather and the season (sky.ts): by default a clear summer day, which changes nothing
 uniform vec3 uAmbient;      // the wash every unlit surface takes: white by day, deep blue at night
@@ -2704,9 +2705,9 @@ export class Look {
     this.enabled = on;
     this.app.graphicsDevice.scope.resolve('uLook').setValue(on ? 1 : 0);
     this.app.graphicsDevice.scope.resolve('uDebug').setValue(new URLSearchParams(location.search).has('debug') ? 1 : 0);
-    // ?graffiti=0.6 thins every work of graffiti to 0.6 of its own opacity, 0 hides them all (config/graffiti.yaml sets each's)
-    const g = new URLSearchParams(location.search).get('graffiti');
-    this.app.graphicsDevice.scope.resolve('uGraffiti').setValue(g === null || isNaN(parseFloat(g)) ? 1 : Math.max(0, Math.min(1.5, parseFloat(g))));
+    // every work of graffiti at 0.6 of its own opacity (config/graffiti.yaml sets each's) unless ?graffiti= says
+    // otherwise: 1 is each work's own, 0 hides them all
+    this.app.graphicsDevice.scope.resolve('uGraffiti').setValue(graffitiOpacity());
   }
 
   /** (Re)create the two colour targets at the current back-buffer size. */
