@@ -223,6 +223,23 @@ def names_print() -> str:
 
 
 _CODE: dict = {}
+_SRC: dict = {}                                           # a module's (source, the modules it imports), read once a run
+
+
+def _src(m: str):
+    if m not in _SRC:
+        f = ROOT / "pipeline" / f"{m}.py"
+        if not f.exists():
+            _SRC[m] = None
+        else:
+            b, names = f.read_bytes(), []
+            for n in ast.walk(ast.parse(b)):
+                if isinstance(n, ast.ImportFrom) and n.level == 1:
+                    names += [n.module.split(".")[0]] if n.module else [a.name for a in n.names]
+                elif isinstance(n, ast.ImportFrom) and (n.module or "").startswith("pipeline."):
+                    names.append(n.module.split(".")[1])
+            _SRC[m] = (b, names)
+    return _SRC[m]
 
 
 def code_print(mod: str) -> str:
@@ -234,16 +251,11 @@ def code_print(mod: str) -> str:
     seen, todo = set(), [mod]
     while todo:
         m = todo.pop()
-        f = ROOT / "pipeline" / f"{m}.py"
-        if m in seen or not f.exists():
+        if m in seen or _src(m) is None:
             continue
         seen.add(m)
-        for n in ast.walk(ast.parse(f.read_bytes())):
-            if isinstance(n, ast.ImportFrom) and n.level == 1:
-                todo += [n.module.split(".")[0]] if n.module else [a.name for a in n.names]
-            elif isinstance(n, ast.ImportFrom) and (n.module or "").startswith("pipeline."):
-                todo.append(n.module.split(".")[1])
-    _CODE[mod] = memo.digest(memo.versions(), {m: (ROOT / "pipeline" / f"{m}.py").read_bytes() for m in sorted(seen)})
+        todo += _src(m)[1]
+    _CODE[mod] = memo.digest(memo.versions(), {m: _src(m)[0] for m in sorted(seen)})
     return _CODE[mod]
 
 
