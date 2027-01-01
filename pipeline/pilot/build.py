@@ -154,11 +154,27 @@ def main(argv) -> dict:
         rep["audit_moved"] = moved
         return rep
     t = time.time()
-    for k in scope:
-        b.make("glb", k)
-        b.make("side", k)
+    n = int(os.environ.get("PILOT_WORKERS", 0)) or max(1, min(len(scope), (os.cpu_count() or 2) - 2))
+    if n <= 1 or len(scope) < 2:
+        for k in scope:
+            b.make("glb", k)
+            b.make("side", k)
+    else:                                                 # a pool over the cells, as the present export's _each: each
+        global _POOL_ARGS                                 # worker a copy of this process, the area ready in it; the
+        _POOL_ARGS = (st.root, variant, "--log" in argv)  # store's objects and records are per part, the refs handed back
+        parts._rows()                                     # the index of the rows, made once before the fork
+        import multiprocessing
+        with multiprocessing.get_context("fork").Pool(n) as pool:
+            for got in pool.imap_unordered(_work, scope, chunksize=1):
+                st.take(got["touched"])
+                for k_ in ("made", "same", "back", "drift"):
+                    getattr(b, k_).extend(tuple(x) for x in got[k_])
+                b.fresh.extend(got["fresh"])
+                for r_, s_ in got["seconds"].items():
+                    b.seconds[r_] = b.seconds.get(r_, 0.0) + s_
     st.flush()
-    stage(f"check and make the parts of {len(scope)} cells", t)
+    rep["workers"] = n
+    stage(f"check and make the parts of {len(scope)} cells ({n} worker(s))", t)
     rep["made"] = [list(x[:2]) for x in b.made]
     rep["same"] = [list(x[:2]) for x in b.same]
     rep["back"] = [list(x) for x in b.back]
@@ -184,6 +200,19 @@ def main(argv) -> dict:
         stage("compare", t)
     rep["total_s"] = round(time.time() - T0, 2)
     return rep
+
+
+_POOL_ARGS = None
+
+
+def _work(key) -> dict:
+    """One cell's glb and side, made in a worker (forked after the preparation)."""
+    root, variant, log = _POOL_ARGS
+    st = core.Store(root)
+    b = core.Build(st, variant=variant, log=log)
+    b.make("glb", key)
+    b.make("side", key)
+    return {"touched": st.touched, "made": b.made, "same": b.same, "back": b.back, "drift": b.drift, "fresh": b.fresh, "seconds": b.seconds}
 
 
 def gather_area() -> None:

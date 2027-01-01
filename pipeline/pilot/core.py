@@ -62,6 +62,7 @@ class Store:
         (self.root / "records").mkdir(parents=True, exist_ok=True)
         (self.root / "refs").mkdir(parents=True, exist_ok=True)
         self._refs: dict[str, dict] = {}
+        self.touched: dict[str, dict] = {}                # the refs set by this process (a worker hands them back)
 
     # --- objects: bytes under their hash
     def put(self, data: bytes) -> str:
@@ -110,6 +111,13 @@ class Store:
 
     def set_ref(self, rule: str, key, out: str, variant: str = "main") -> None:
         self.refs(rule, variant)[_kname(key)] = out
+        self.touched.setdefault(f"{rule}.{variant}", {})[_kname(key)] = out
+
+    def take(self, touched: dict) -> None:
+        """Refs set by another process (a worker of the pool): they become this store's."""
+        for n, kv in touched.items():
+            rule, variant = n.rsplit(".", 1)
+            self.refs(rule, variant).update(kv)
 
     def flush(self) -> None:
         for n, r in self._refs.items():

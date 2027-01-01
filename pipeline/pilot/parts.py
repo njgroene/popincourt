@@ -14,10 +14,8 @@ changes is who makes what and from what:
   life                 a cell         its street life, its places' numbers
   metro, play, boats, stairs, parks, rail, quaymarks, bank, ground, spans, pitches, kerbs
                        a cell         the cell's slice of what each draws (as `made_from` cuts it), the heights
-  graffiti             a cell         the buildings within 60 m, their period, photo reading, profile, storeys and whether
-                                      they keep clean, the reports within reach, the walls of water, quays and railway near
-                                      the cell, the hand file config/graffiti.yaml: placed here, for the cell (the present
-                                      export places every wall of the area in its preparation)
+  deckrails            a cell         the parapets and railings drawn on a deck's bare walls (edges.py), the deck's heights
+  (the graffiti are no longer in the cells: since main's 7ece496 they are a layer of their own, out/art/)
   glb                  a cell         every part of the cell: the mesh put together and packed (gltfpack)
   side                 a cell         the glb's entry and the parts' lists, and the cell's slice of what the side file says
 
@@ -39,14 +37,14 @@ from . import core
 S: dict = {}                      # the prepared layers, by the name `one` reads them under
 _C: dict = {}                     # what is worked out once per process from S (indexes, places' numbers)
 VERSION = {"bldg": 1, "arcades": 1, "spread": 1, "trees": 1, "furniture": 1, "life": 1, "metro": 1, "play": 1, "boats": 1, "stairs": 1,
-           "parks": 1, "rail": 1, "quaymarks": 1, "bank": 1, "ground": 1, "spans": 1, "pitches": 1, "graffiti": 1, "kerbs": 1,
-           "glb": 3, "side": 3}             # 3: cell_parts reads `foreign_in` (exam 10c)
+           "parks": 1, "rail": 1, "quaymarks": 1, "bank": 1, "ground": 1, "spans": 1, "pitches": 1, "kerbs": 1, "deckrails": 1,
+           "glb": 4, "side": 4}             # 4: main 7ece496 (no graffiti part, deck rails, shutter tags)
 # PILOT_VERSION=bldg:2,trees:2 bumps rules for an exam run without editing this file
 import os as _os
 for _kv in filter(None, _os.environ.get("PILOT_VERSION", "").split(",")):
     VERSION[_kv.split(":")[0]] = int(_kv.split(":")[1])
 CELL_PARTS = ["arcades", "spread", "trees", "furniture", "life", "metro", "play", "boats", "stairs", "parks", "rail", "quaymarks", "bank",
-              "ground", "spans", "pitches", "graffiti", "kerbs"]
+              "deckrails", "ground", "spans", "pitches", "kerbs"]
 
 
 def setup(state: dict) -> None:
@@ -650,6 +648,38 @@ def bank(ctx, key):
     return pack(m, cap)
 
 
+@core.source("deckrails_of")
+def _deckrails_of(ix, iy):
+    """The deck parapets in the cell, with the heights of their decks along them (edges.py)."""
+    box = _box(ix, iy)
+    here = [(ln_.intersection(box), kind_, lid_) for ln_, kind_, lid_ in S["deck_parapets"] if box.intersects(ln_)]
+    return Read(here, [[(ln_, kind_) for ln_, kind_, _ in here], [S["deck_at"].get((ix, iy), [])], [lid_ for _, _, lid_ in here]])
+
+
+@core.rule("deckrails", version=VERSION["deckrails"])
+def deckrails(ctx, key):
+    """On a deck's wall that has nothing of its model on it: a stone parapet or a railing (as `one` draws them)."""
+    ix, iy = key
+    box = _box(ix, iy)
+    ctx.read("deckrails_of", ix, iy)
+    m = E.Mesh()
+    with Capture() as cap:
+        here = [t for t in S["deck_parapets"] if box.intersects(t[0])]
+        if here:
+            hz = cell_heights(ctx, ix, iy, margin=2.0)
+            zfun, deck_z = hz.zfun, S["deck_z"]
+            for ln_, kind_, lid_ in here:
+                zd_ = (lambda f_: lambda x, y: np.array([f_(a_, b_) if f_(a_, b_) is not None else float(zfun(a_, b_))
+                                                         for a_, b_ in zip(np.atleast_1d(x), np.atleast_1d(y))]) - E.KERB)(deck_z[lid_])
+                dh_ = zlib.crc32(f"deck{ix},{iy}".encode())
+                for q_ in E._each_line(shapely.normalize(ln_.intersection(box))):
+                    if kind_ == "stone":
+                        E.add_fence(m, q_, zd_, (dh_ & 255, (dh_ >> 8) & 255), wall=True, high=E.RIM_H)
+                    else:
+                        E.add_deck_rail(m, q_, zd_, (dh_ & 255, (dh_ >> 8) & 255))
+    return pack(m, cap)
+
+
 @core.source("ground_of")
 def _ground_of(ix, iy):
     """The cell's ground classes, covers, water and lower quays, cut as `made_from` cuts them."""
@@ -778,74 +808,6 @@ def kerbs(ctx, key):
         E.add_kerbs(m, roadway if span_here.is_empty else roadway.intersection(box.buffer(1.0)).difference(span_here.buffer(0.3)), box,
                     hz.zfun if not low_here.is_empty else hz.zstreet)
     return pack(m, cap)
-
-
-# ---------------------------------------------------------------- graffiti, placed by the cell (not by the preparation)
-
-GRAFFITI_REACH = 60.0      # m round the cell: the buildings whose walls a party wall, a spot or a face of the cell may need
-
-
-def _density():
-    """graffiti_rule.Density, made once a process for a given reports file and config (the present export makes it
-    once per run; made per cell it would read the 1.6 MB of reports 47 times)."""
-    from .. import graffiti_rule as gr
-    key = (gr.REPORTS.stat().st_mtime_ns if gr.REPORTS.exists() else 0, core.digest(gr.config()))
-    if _C.get("dens_key") != key:
-        _C["dens_key"], _C["dens"] = key, gr.Density(gr.config(), S["ox"], S["oy"], E.area_cfg.ARRONDISSEMENTS)
-    return _C["dens"]
-
-
-@core.source("graffiti_in")
-def _graffiti_in(ix, iy):
-    """What the graffiti of one cell is placed from: the buildings within GRAFFITI_REACH (those of other cells marked as
-    NOWHERE, so that they stand as neighbours and carry nothing), whether each keeps clean, its period, photo reading,
-    profile and storeys; the share of brick; the blocks' shape and the ground round them; the City's reports within
-    reach; the hand file; the faces of quays, railway and water near the cell."""
-    from .. import graffiti_rule as gr
-    A = S["__graffiti_args"]
-    box = _box(ix, iy)
-    big = box.buffer(GRAFFITI_REACH, join_style="mitre")
-    b = A["b"]
-    sub = b[b.intersects(big).values].copy()
-    mine = (sub.ix == ix).values & (sub.iy == iy).values
-    sub.loc[~mine, "ix"] = E.NOWHERE
-    sub.loc[~mine, "iy"] = E.NOWHERE
-    x0, y0, x1, y1 = big.bounds
-    clip = lambda g_: shapely.clip_by_rect(g_, x0 - 2, y0 - 2, x1 + 2, y1 + 2)
-    dens = _density()
-    rr = float((gr.config().get("reports") or {}).get("reach_m", gr.REPORT_REACH))
-    rep = dens.reports[(dens.reports[:, 0] > x0 - rr) & (dens.reports[:, 0] < x1 + rr) & (dens.reports[:, 1] > y0 - rr) & (dens.reports[:, 1] < y1 + rr)] \
-        if dens.reports is not None else None
-    bids = list(sub.bid)
-    basis = [ix, iy, sub[["bid", "ix", "iy", "ground_z", "height", "geometry"]], [bid in A["skip"] for bid in bids], [A["era_of"].get(k, 0) for k in bids],
-             [A["read_fronts"].get(k) for k in bids], [A["levels"].get(k) for k in bids], [A["profiles"].get(k) for k in bids], A["brick_share"],
-             [clip(g_) for g_ in A["shape"]], rep, gr.config(), clip(A["quays"]), clip(A["zone"]), clip(A["bank_faces"]), clip(A["rail_faces"]),
-             [(clip(g_), l_) for g_, l_, _ in A["stretches"]], [(o.get("name"), clip(E.water.shape(o)), o["level"], o["area_m2"]) for o in E.water.load()]]
-    basis += _heights_basis(x0 - 2, y0 - 2, x1 + 2, y1 + 2)
-    return Read(sub, basis)
-
-
-@core.rule("graffiti", version=VERSION["graffiti"])
-def graffiti(ctx, key):
-    from .. import graffiti_rule as gr
-    sub = ctx.read("graffiti_in", *key).value
-    A = S["__graffiti_args"]
-    only = (int(key[0]), int(key[1]))
-    home = lambda ix_, iy_: only if (int(ix_), int(iy_)) == only else None
-    keep, gr.Density = gr.Density, (lambda *a, **k: _density())
-    try:
-        out, stats = S["__graffiti_fn"](sub, A["shape"], A["skip"], A["era_of"], A["read_fronts"], A["brick_share"], A["levels"], A["profiles"], A["zfun"],
-                                        A["zstreet"], A["zlow"], A["zbed"], A["quays"], A["zone"], A["bank_faces"], A["rail_faces"], A["stretches"], home,
-                                        A["ox"], A["oy"], A["z0"])
-    finally:
-        gr.Density = keep
-    items = out.get(only, [])
-    m = E.Mesh()
-    with Capture() as cap:
-        for it_ in items:
-            E.graffiti_step.draw(m, it_)
-    return pack(m, cap, {"graffiti": {"counts": stats["counts"], "items": len(items), "spots": [s for s in stats["spots"] if s["placed"]],
-                                      "where": [w for w in stats["where"]]}})
 
 
 # ---------------------------------------------------------------- the cell put together: its mesh, and its side file
@@ -996,10 +958,10 @@ def _side_of(ix, iy):
         if gg <= len(sh):
             rw, pt = rows[gg - 1], sh.geometry.iloc[gg - 1]
             places.append(("p", gg, loc[gg], tables[rw[0]], rw[1], pt.x, pt.y, shapes_kind(sh, gg, own, beside), gg in own and gg in stock,
-                           stock.get(gg)))
+                           stock.get(gg), gg in own and gg in g["shutter_tagged"]))
         else:
             a = alone[gg - len(sh) - 1]
-            places.append(("a", gg, loc[gg], tables[a[0]], a[1], a[3] + ox, a[4] + oy, a[2], False, None))
+            places.append(("a", gg, loc[gg], tables[a[0]], a[1], a[3] + ox, a[4] + oy, a[2], False, None, gg in own and gg in g["shutter_tagged"]))
     deck_at, stair_at = g["deck_at"].get(key, []), g["stair_at"].get(key, [])
     return {"here": [(shapely.to_wkb(p), row) for p, row in here], "timed": [[k, loc[row]] for k, (_, row) in enumerate(here) if row],
             "decks": deck_at, "stairs": [(st, g["stair_shapes"][st["row"]["id"]]["at"]) for st in stair_at],
@@ -1044,13 +1006,15 @@ def side(ctx, key):
         counts[k] = {kk: d for kk, d in c.items() if d or k != "hand"}
     front_of = {f[0]: f[1:] for f in lists["fronts"]}
     tabs, hrows = [], []
-    for kind_, gg, lg, week, assumed, x, y, kind, traded, st in sd["places"]:
+    for kind_, gg, lg, week, assumed, x, y, kind, traded, st, shut in sd["places"]:
         x, y, nx, ny = front_of.get(lg) or (x, y, 0, 0)
         if week not in tabs:
             tabs.append(week)
         hrows.append([tabs.index(week), assumed, kind, round(x - ox, 1), round(y - oy, 1), round(nx, 2), round(ny, 2)])
         if traded:
             hrows[-1].append(E.trades.ID[st[0]])
+        if shut:                                          # its shutter, when down, carries a tag (wallspans.shutter_tags)
+            hrows[-1] += [0] * (8 - len(hrows[-1])) + [1]
     bank_low, mouths = sd["bank_low"], sd["mouths"]
     tree_rows = [t for n, v in parts if n == "trees" for t in v.get("trees", [])]
     out = {
