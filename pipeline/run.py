@@ -152,10 +152,14 @@ if __name__ == "__main__":
             continue
         t = time.time()
         issues.CURRENT = mod
-        ok_, why_ = kept.holds(mod, whole=True)           # nothing its work read, wrote or runs by changed: left as it is (kept.py)
-        if not ok_:
+        watched = mod in kept.KEPT and not kept.OFF
+        ok_, why_ = kept.holds(mod, whole=True) if watched else (False, "")   # nothing its work read, wrote or runs by
+        if watched and not ok_:                           # changed: left as it is (kept.py)
+            gone = kept.take_away(mod)                    # else it does its work: nothing it would give back instead stands
+            if gone:
+                print(f"{mod}: made again ({why_}): {', '.join(gone)} taken away first", flush=True)
+        elif not watched:
             rebuild.refresh(mod)                          # made from files that changed since: made again
-            ok_, why_ = kept.holds(mod)
         if ok_ and kept.AUDIT:                            # KEPT_AUDIT: the kept step run all the same, and its files compared
             try:
                 faults, w = kept.audit(mod, getattr(importlib.import_module(f"pipeline.{mod}"), fn))
@@ -179,7 +183,7 @@ if __name__ == "__main__":
             note(mod, t, "ok", kept_=True)
             print(f"{mod:10s} {time.time() - t:7.1f} s  kept: {why_}", flush=True)
             continue
-        watch = kept.Watch() if mod in kept.KEPT and not kept.OFF else None
+        watch = kept.Watch() if watched else None
         try:
             if watch is not None:
                 with watch:

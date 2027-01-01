@@ -379,11 +379,9 @@ def _save(rec: dict) -> None:
 
 
 def holds(step: str, whole: bool = False) -> tuple[bool, str]:
-    """(whether the step may be left as it is, why not). `whole`: only on the record of a run that did the step's work
-    (it wrote its files): asked before the runner's rule by time (rebuild.refresh), which takes a step's output away when
-    a file newer than it is listed among its sources, whether the step reads that file or not (the steps after the export
-    list the cells' index, which moves with every cell). A record of a run that found its output standing and gave it back
-    (it read that output and wrote nothing) says nothing about what the work reads, and is asked only after the rule."""
+    """(whether the step may be left as it is, why not). `whole`: only on the record of its work (see remember). The
+    runner asks only that: a step whose record does not hold has its give-back files taken away (take_away) and works.
+    A record of a run that gave back what stood says nothing about what the work reads."""
     if OFF or step not in KEPT:
         return False, "not kept"
     r = _load().get(step)
@@ -404,6 +402,30 @@ def holds(step: str, whole: bool = False) -> tuple[bool, str]:
     return True, f"{len(r['read'])} file(s) read and {len(r['wrote'])} written as they were"
 
 
+# a step that gives back its output when it finds it standing, without looking at what it is made from: besides those
+# the rule by time watches (rebuild._made_from), the quarters (out/quarters.json, watched by nothing)
+GIVES_BACK_TOO = {"quarters": ["quarters.json"]}
+
+
+def outputs(step: str) -> list[Path]:
+    """The files whose presence makes the step give back what stands instead of working."""
+    from . import area, rebuild
+    return [Path(p) for p in rebuild._made_from(step)[1]] + [area.OUT / n for n in GIVES_BACK_TOO.get(step, [])]
+
+
+def take_away(step: str) -> list[str]:
+    """Before a kept step runs because its record does not hold: the files that would make it give back its old output
+    are taken away, so that it does its work and its record says what that work reads. (The rule by time, which did this
+    before, watches a few sources a step is made from: the path check and the shade read more than it knew, and the
+    quarters nothing. A step given back that way after an edit of what it reads left its old output standing.)"""
+    gone = []
+    for f in outputs(step):
+        if f.exists():
+            f.unlink()
+            gone.append(f.name)
+    return gone
+
+
 def forget(step: str) -> None:
     rec = _load()
     if rec.pop(step, None) is not None:
@@ -421,8 +443,11 @@ def remember(step: str, w: Watch) -> None:
     old = rec.get(step)
     if not wrote and old and old.get("whole") and holds(step, whole=True)[0]:
         return                                            # it gave back the output of the work on record, which still holds
+    # whole: a record of the step's work. A step that never gives back works at every run (it writes only what changed);
+    # one that gives back worked if it wrote (its outputs were taken away first: take_away)
     rec[step] = {"code": code_print(step), "names": names_print(), "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
-                 "read": read, "wrote": wrote, "removed": sorted(w.gone), "whole": bool(wrote), "outside": sorted(OUTSIDE)}
+                 "read": read, "wrote": wrote, "removed": sorted(w.gone), "whole": bool(wrote) or not outputs(step),
+                 "outside": sorted(OUTSIDE)}
     _save(rec)
 
 
@@ -480,9 +505,9 @@ def audit(step: str, run_step) -> tuple[list[str], "Watch"]:
     interim/ that the run changed, made, took away or did not make again is compared with what the kept step had left (a
     copy taken before). Returns the differences and the watch of the run."""
     import shutil
-    from . import area, rebuild
+    from . import area
     rec = _load().get(step) or {}
-    mine = set(rec.get("wrote", {})) | {r for r in (_ours(str(p)) for p in rebuild._made_from(step)[1]) if r}
+    mine = set(rec.get("wrote", {})) | {r for r in (_ours(str(p)) for p in outputs(step)) if r}
     mine = {r for r in mine if (ROOT / r).is_file()}
     hold = area.INTERIM.parent / f".kept_audit_{step}"
     shutil.rmtree(hold, ignore_errors=True)
