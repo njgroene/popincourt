@@ -104,17 +104,20 @@ def _node(name: str, fn, key_of, reads: bool = True):
     trace. Before it is made, every loader of the pipeline that keeps what it read is emptied (caches.KNOWN); while a
     cache nobody has classed holds something (caches.held), the value is made but no trace is kept."""
     from .. import caches
-    inner = fn
-    while getattr(inner, "__wrapped__", None) is not None and not hasattr(inner, "__code__"):
+    inner = fn                                        # the function itself, through an lru_cache or a watch (kept.tap)
+    while getattr(inner, "__wrapped__", None) is not None and (not hasattr(inner, "__code__") or getattr(inner, "_kept_tap", False)
+                                                               or getattr(inner, "_node", False)):
         inner = inner.__wrapped__
-    code = core.reach(inner, through_caches=True)     # the code it runs, and what that reaches by name (as a rule's)
+    code: list = []
 
     @functools.wraps(fn)
     def wrapped(*a, **kw):
         st = store.of()
         t = time.time()
+        if not code:                                      # the code it runs, and what that reaches by name (as a rule's)
+            code.append(core.reach(inner, through_caches=True))
         try:
-            ka = core.digest([name, key_of(*a, **kw), code, _config()])
+            ka = core.digest([name, key_of(*a, **kw), code[0], _config()])
         except Exception as e:                            # what it is made from has no digest: made, and said so
             NODE_LOG[name] = {"made": True, "why": f"no key: {type(e).__name__}: {e}"[:200], "s": 0.0}
             return fn(*a, **kw)
@@ -183,7 +186,7 @@ def prepare(then=None) -> dict:
         patched.append((kerbs, "zebra", _node("kerbs.zebra", kerbs.zebra, lambda *a, **kw: [a, sorted(kw.items())])))
         # the blocks of touching buildings (1.3 to 2.2 s: a union of every footprint, buffered out and in), by the footprints
         # themselves: a height, a period, a door or a gate leaves them as they were (phase 0c)
-        patched.append((roofs, "blocks", _node("roofs.blocks", roofs.blocks, lambda b: [_geoms(b)])))
+        patched.append((roofs, "blocks", _node("roofs.blocks", roofs.blocks, lambda b: [_geoms(b)], reads=False)))
         # config/quays.yaml, parsed 16 times by the present preparation (2.7 s): once for its text
         patched.append((quays_hand, "config", _once_per_text(quays_hand.config, area.ROOT / "config" / "quays.yaml")))
     keep = [(m, n, getattr(m, n)) for m, n, _ in patched]

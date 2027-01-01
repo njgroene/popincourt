@@ -169,8 +169,10 @@ def reach(fn, through_caches: bool = False) -> str:
     reached through a value (passed in, held in a dict, a method of an object of another class), and a module not yet
     imported when the fingerprint is taken. A comment outside a function changes nothing.
 
-    `through_caches`: a function of the pipeline behind an lru_cache (`osm.bundle`) is followed too (the nodes of the
-    preparation ask for it; the rules do not, so that their fingerprints stay what they were)."""
+    `through_caches`: a function of the pipeline behind an lru_cache (`osm.bundle`) is followed too, and a module of the
+    pipeline imported in a body is imported if it is not yet, so that the fingerprint does not depend on what the
+    process happened to import before (the nodes of the preparation ask for it; the rules do not, so that their
+    fingerprints stay what they were)."""
     import types
     seen: dict = {}
     consts: dict = {}
@@ -200,6 +202,11 @@ def reach(fn, through_caches: bool = False) -> str:
                             name = importlib.util.resolve_name("." * (consts_[0] or 0) + ins.argval, fx.__module__.rsplit(".", 1)[0]) if consts_[0] else ins.argval
                         except (ImportError, ValueError):
                             name = ins.argval
+                        if through_caches and name not in sys.modules and (name == "pipeline" or name.startswith("pipeline.")):
+                            try:                          # a node's key must not hang on what this process happened to import
+                                importlib.import_module(name)
+                            except Exception:
+                                pass
                         imp = got = sys.modules.get(name)
                     elif ins.opname == "IMPORT_FROM" and imp is not None:
                         got = getattr(imp, ins.argval, None)
