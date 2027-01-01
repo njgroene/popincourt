@@ -92,6 +92,8 @@ def compare(a: Path, b: Path, keys) -> dict:
 def main(argv) -> dict:
     from .. import area, grid
     from . import prepare
+    if area.PARTS:                                        # a map is put together (mapcompose.py), never built: its preparation
+        raise SystemExit(f"{area.NAME} is a map of parts: set AREA to one of {area.PARTS}, or run pipeline.pilot.mapcompose")
     rep = {"stages": []}
     stage = lambda name, t: rep["stages"].append([name, round(time.time() - t, 2)])
     stage("start python and import", T0)
@@ -131,6 +133,7 @@ def main(argv) -> dict:
     rep["prepare"] = state.get("__nodes", {})
     from . import parts
     parts.setup(state)
+    parts.load_variant(variant)
     st = store()
     b = core.Build(st, variant=variant, log="--log" in argv)
     if "--status" in argv:
@@ -163,6 +166,8 @@ def main(argv) -> dict:
         global _POOL_ARGS                                 # worker a copy of this process, the area ready in it; the
         _POOL_ARGS = (st.root, variant, "--log" in argv)  # store's objects and records are per part, the refs handed back
         parts._rows()                                     # the index of the rows, made once before the fork
+        for r_ in core.RULES.values():                    # and the fingerprint of each rule's code (core.reach)
+            r_.code
         import multiprocessing
         with multiprocessing.get_context("fork").Pool(n) as pool:
             for got in pool.imap_unordered(_work, scope, chunksize=1):

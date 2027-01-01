@@ -12,8 +12,10 @@ a build. A part is *fresh* when a trace of it (the record of one making: up to e
 version and every read of it, made again, gives the same digest; a fresh part is not made. Going back to an earlier
 state (an edit undone, a variant switched back) finds the older trace and its output, still in the store. A part that is made and comes out with the hash it had stops the wave there: what
 read it (through `ctx.need`) finds the same digest and stays fresh. A rule whose source changed while its version did
-not is *not* made again: the record notes the drift (`status` says so), and `audit` makes it to see whether the output
-moved (then the version should have been bumped).
+not was, in stage 1, *not* made again (a drift, noted); since stage 2 a trace holds only while the fingerprint of all
+the code the rule reaches (`reach`: its own source, the helpers it calls by name in any pipeline module, the constants
+they name) is the one recorded, so an edit to a helper remakes what calls it, and an edit taken back finds its old
+trace. The version stays, for a change the code does not show (a data file read outside `ctx.read`).
 
 Sources are named functions `source(name)(fn)`: `fn(*args)` gives a value (a slice of a layer, a file's bytes, a
 config entry). The digest of that value is what is recorded, so a source that gives a cell's slice of a big table
@@ -29,11 +31,14 @@ Everything is in one folder (`PILOT_STORE`, by default data/pilot/<area>), outsi
 """
 from __future__ import annotations
 
+import dis
 import hashlib
+import importlib.util
 import inspect
 import json
 import os
 import pickle
+import sys
 import time
 from pathlib import Path
 
@@ -130,13 +135,89 @@ def _kname(key) -> str:
     return str(key)
 
 
+def _codes(f):
+    import types
+    out, todo = [], [f.__code__]
+    while todo:
+        c = todo.pop()
+        out.append(c)
+        todo += [k for k in c.co_consts if isinstance(k, types.CodeType)]
+    return out
+
+
+CONST = (int, float, str, bool, tuple, frozenset, type(None))
+
+
+def reach(fn) -> str:
+    """The fingerprint of the code a rule is made by (E4): its own source, that of every function and class of the
+    pipeline it loads by name, as a global of its own module or as an attribute of a pipeline module it loads
+    (`E.add_tree`), and those reach in turn, and the values of the plain constants loaded the same way (numbers,
+    strings, tuples: not a dict or a list, which a module may fill as it runs). A class reached brings all its methods.
+    A module or a function imported in the body (`from .. import grid`) is followed as a global is. Not seen: a function
+    reached through a value (passed in, held in a dict, a method of an object of another class), and a module not yet
+    imported when the fingerprint is taken. A comment outside a function changes nothing."""
+    import types
+    seen: dict = {}
+    consts: dict = {}
+    todo = [fn]
+    while todo:
+        f = todo.pop()
+        k = f"{f.__module__}.{f.__qualname__}"
+        if k in seen:
+            continue
+        try:
+            seen[k] = inspect.getsource(f)
+        except (OSError, TypeError):
+            seen[k] = "?"
+            continue
+        fns = [f] if isinstance(f, types.FunctionType) else [v for v in vars(f).values() if isinstance(v, types.FunctionType)]
+        for fx in fns:
+            g = fx.__globals__
+            local: dict = {}                              # names bound by an import in the body: `from .. import grid`
+            for code in _codes(fx):
+                prev, consts_, imp, got = None, [None, None], None, None
+                for ins in dis.get_instructions(code):
+                    v, where = None, None
+                    if ins.opname == "LOAD_CONST":
+                        consts_ = [consts_[1], ins.argval]
+                    elif ins.opname == "IMPORT_NAME":
+                        try:
+                            name = importlib.util.resolve_name("." * (consts_[0] or 0) + ins.argval, fx.__module__.rsplit(".", 1)[0]) if consts_[0] else ins.argval
+                        except (ImportError, ValueError):
+                            name = ins.argval
+                        imp = got = sys.modules.get(name)
+                    elif ins.opname == "IMPORT_FROM" and imp is not None:
+                        got = getattr(imp, ins.argval, None)
+                        got = sys.modules.get(f"{imp.__name__}.{ins.argval}") if got is None else got
+                    elif ins.opname in ("STORE_FAST", "STORE_DEREF") and got is not None:
+                        local[ins.argval], got = got, None
+                    if ins.opname in ("LOAD_GLOBAL", "LOAD_NAME") and isinstance(ins.argval, str):
+                        v, where = g.get(ins.argval), fx.__module__
+                    elif ins.opname in ("LOAD_FAST", "LOAD_DEREF", "LOAD_FAST_CHECK") and ins.argval in local:
+                        v, where = local[ins.argval], fx.__module__
+                    elif ins.opname in ("LOAD_ATTR", "LOAD_METHOD") and prev is not None:
+                        v, where = getattr(prev, ins.argval, None), prev.__name__
+                    if ins.opname in ("IMPORT_FROM", "IMPORT_NAME") and isinstance(got, (types.FunctionType, type)):
+                        v, where = got, fx.__module__
+                    prev = v if isinstance(v, types.ModuleType) and v.__name__.startswith("pipeline") else None
+                    if isinstance(v, (types.FunctionType, type)) and getattr(v, "__module__", "").startswith("pipeline"):
+                        todo.append(v)
+                    elif v is not None and isinstance(v, CONST):
+                        consts[f"{where}.{ins.argval}"] = repr(v)
+    return h(json.dumps([sorted(seen.items()), sorted(consts.items())]).encode())
+
+
 class Rule:
     def __init__(self, name: str, fn, version: int | str, raw: bool):
         self.name, self.fn, self.version, self.raw = name, fn, str(version), raw
-        try:
-            self.code = h(inspect.getsource(fn).encode())
-        except OSError:
-            self.code = "?"
+        self._code = None
+
+    @property
+    def code(self) -> str:
+        """What the rule is made by (reach): computed once, when first asked (after every module is imported)."""
+        if self._code is None:
+            self._code = reach(self.fn)
+        return self._code
 
 
 def rule(name: str, version: int | str = 1, raw: bool = False):
@@ -218,10 +299,11 @@ class Build:
             if not self.store.has(rec["out"]):
                 why = why or "output not in the store"
                 continue
+            if rec.get("code") != r.code:                 # the code it is made by changed (reach): not this trace
+                why = why or "its code changed"
+                continue
             ok, w = self._match(rec, variant)
             if ok:
-                if rec.get("code") != r.code:
-                    self.drift.append((rule, _kname(key)))
                 return rec, ""
             why = why or w
         return None, why

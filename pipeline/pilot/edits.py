@@ -34,6 +34,7 @@ EDITS = {
     "6": "the title of config/areas/paris11.yaml",
     "7": "the ground's level at one place: the LiDAR ground model (interim/dtm.npz) raised 0.5 m over 12 x 12 m of rue Oberkampf",
     "10a": "the Cirque d'Hiver's hand file (config/landmarks/cirque_d_hiver.yaml): its lantern 4 m taller and its roof cone steeper",
+    "10b": "the Cirque d'Hiver's footprint: its porch on the rue Amelot drawn 3 m deeper (config/landmarks/cirque_d_hiver.yaml), some 25 m2 more ground",
 }
 
 
@@ -124,6 +125,10 @@ def apply(n: str) -> None:
         _sub(f, n, "profile: [[25.6, 3.9], [26.1, 3.9], [26.5, 2.0], [27.3, 0.9], [27.5, 0.3]]",
              "profile: [[29.6, 3.9], [30.1, 3.9], [31.5, 2.0], [32.8, 0.9], [33.5, 0.3]]")
         _sub(f, n, "profile: [[27.5, 0.22], [28.0, 0.3], [28.3, 0.12], [29.2, 0.0]]", "profile: [[33.5, 0.22], [34.0, 0.3], [34.3, 0.12], [35.2, 0.0]]")
+    elif n == "10b":
+        f = ROOT / "config" / "landmarks" / "cirque_d_hiver.yaml"
+        _sub(f, n, "box: {rect: [20.6, -4.2, 22.9, 4.2], z: [0, 6.2], roof: gable, top: 7.9}",
+             "box: {rect: [20.6, -4.2, 25.9, 4.2], z: [0, 6.2], roof: gable, top: 7.9}")
     else:
         raise SystemExit(f"no edit {n}")
 
