@@ -779,3 +779,443 @@ The map (`AREA=paris uv run python -m pipeline.pilot.mapcompose`):
 
 By exception number (section E): E1 and E28 (the preparation), E2, E5, E6, E8, E9 (but parks and the ports), E10 (markets,
 doors), E11 to E16, E18, E19, E20 to E27, E29 (the foreign meshes' paths).
+
+
+# Phase 0a: the build core is the path the pipeline takes
+
+Branch `phase0/build-as-pipeline`, cut from `main` at a2f2c11. Every figure below is from a saved log in the
+scratchpad (`p0logs/`), named beside it; none is committed. Every run went through a dead proxy
+(`HTTPS_PROXY=http://127.0.0.1:9`): nothing was downloaded.
+
+## What changed, in one paragraph
+
+`pipeline.run --area <arrondissement>` runs the export step as before, and the export step now makes the cells from
+their parts through the store: `export.run` hands over to `pipeline/make/cells.py`, which runs the export's own
+preparation, checks every part of every cell against its traces, makes what changed in a pool, writes a cell's mesh and
+side file only where their bytes changed, and lets the export write the area's own files (heightfields, `_area.json`,
+the gathered files, the gate leaf, the ground classes), as it always did. `pipeline.run --area paris` runs the compose
+step as before, and the compose step now puts the map together from the parts' stores (`pipeline/make/map.py`). Every
+step before and after is unchanged, but for two things: the steps after the export keep their output when a newer
+source has the same content (E23), and `pipeline.run` no longer takes a default area. `OLD_EXPORT=1` in the environment
+sends both steps down the old paths (`export.run_whole`, `compose.run_whole`), which give the same files.
+
+## The commands
+
+Every command below needs the area named (`--area <name>` for `pipeline.run`, `AREA=<name>` for the others); without it
+each stops with "say which area" and exit code 1, and nothing is run.
+
+| command | purpose | example | what it prints |
+|---|---|---|---|
+| `uv run python -m pipeline.run --area <arrondissement>` | every step; the export through the store | `uv run python -m pipeline.run --area paris11` | a line a step with its seconds, as before; the export's line is `export: 13359 part(s) made {...}, 0 found in an older trace, 0 made again unchanged, 0 fresh; 0 file(s) written; 48.7 s` when it builds, `export: nothing to do (the last build of the store still describes out/)` when it does not; then the report |
+| `uv run python -m pipeline.run --area <arrondissement> <steps>` | only those steps (`parks export`, `landmarks export`, `stairs export`, `export doors`) | `uv run python -m pipeline.run --area paris11 parks export` | the same lines for those steps |
+| `uv run python -m pipeline.run --area paris` | the map: its few steps, the compose step through the parts' stores | | `compose 7.1 s`, or `compose: nothing to do (the map is newer than its parts, and every part's out/ is its store's)`; a part built again first says `map: paris4 has an out/ its store did not write (or no build of the store): its export runs again` |
+| `AREA=<a> uv run python -m pipeline.export` | the export step alone, always checking every cell (no gate) | `AREA=paris11 uv run python -m pipeline.export` | the export's line, then `242 cells; ... triangles; ... bytes; largest ...` |
+| `AREA=<a> uv run python -m pipeline.export --at X,Y [--radius R]` | make every part of the cells within R m (20) of the viewer's point again, whatever their traces; the others are checked at the next export | `AREA=paris11 uv run python -m pipeline.export --at 520,-980` | `export: the cells asked for: cell_3_-7`, then the export's line |
+| `AREA=<a> uv run python -m pipeline.export --cells c1,c2` | the same for named cells | `--cells 3_-7,2_-3` | the export's line |
+| `AREA=<a> uv run python -m pipeline.export --force` | every part of every cell made again, whatever its traces | | the export's line (all parts "made" or "made again unchanged") |
+| `OLD_EXPORT=1 <any of the above>` | the switch: the whole-cell export and the whole-map compose | `OLD_EXPORT=1 uv run python -m pipeline.run --area paris11` | the run's first line ends `; OLD_EXPORT: the whole-cell export and the whole-map compose`; the export prints `export: N of M cells made (...)` as it did before this phase |
+| `AREA=<a> uv run python -m pipeline.make.cells [--status] [--audit] [--scope cells] [--force] [--variant v] [--publish out\|<dir>] [--compare <dir>]` | the build by hand: `--status` says what is stale and makes nothing; `--audit` makes every part of the scope again and lists those whose output moved without their reads moving; `--publish <dir>` into a folder outside data/areas (a comparison); `--variant` builds a variant's side (publishes nothing unless it is served) | `AREA=paris11 uv run python -m pipeline.make.cells --status` | one line per stage with its seconds, then `made:`, `same:`, `back:` counts by rule, `stale`, `published`; writes data/store/<a>/last_build.json |
+| `AREA=paris uv run python -m pipeline.make.map [--force]` | the map's step by hand (no gate: it always looks); `--force` makes every piece again | | one line per stage, `cells taken again: N [...]`, the seams, the art layer, `map: 1.3 s` |
+| `AREA=<a> uv run python -m pipeline.make.variants new\|build\|list\|serve\|drop` | variants, as in stage 2 | `AREA=paris11 uv run python -m pipeline.make.variants list` | JSON, then `list: 0.04 s` |
+| `AREA=<a> uv run python -m pipeline.make.store size` | what the area's store holds | | objects and their bytes, records, traces, refs, objects named and not named by a trace or ref |
+| `AREA=<a> uv run python -m pipeline.make.store sweep [--dry-run]` | remove every object no kept trace, ref, variant or keep file names (never while a build of that area runs) | | objects removed, bytes freed, objects kept |
+| `AREA=<a> uv run python -m pipeline.make.exams.edits apply\|revert\|list <n>` | the exam edits (1 door, 2 a height, 3 trees' code, 4a/4b dormers' code, 5a a comment, 5b métro posts' code, 6 the title, 7 the ground, 10a the Cirque's lantern, 10b its porch, 11 a park's gate) | | `edit n taken back` |
+| `uv run python -m pipeline.make.exams.exam2 <whole root> <parts root> <edits>` and `exam_map` | stage 2's exams, the whole side now run with the switch | | a line per edit |
+| `uv run python -m pipeline.report --area <a> [--md]` | the report; the export's row says what the last build through the store did | | as before |
+
+
+## How the run decides whether to build at all
+
+Three layers, the first two as before:
+
+1. **The runner** (`rebuild.refresh`, unchanged for the export): before the export step, if a file of interim/ (less the
+   bookkeeping: consent, built_for, issues, run, report, walk.png, refresh.json) or a hand file the export reads
+   (the area's config, `config/bridges.yaml`, `bookstalls`, `doors`, `houses`, `shopfronts`, `stairs`, `skate`, `shutters`,
+   every `config/landmarks/*.yaml`) is newer than `out/cells/index.json`, the index is removed.
+2. **The export's gate** (`cells.gate_holds`, new; it replaces the whole-cell path's test at the head of `run`, which compared
+   the record's code with the code of the moment). The export does nothing when all of these hold: the index is there;
+   `data/store/<area>/gate.json` exists and says the last build checked every cell; it was made by the same code (the
+   digest of the export and every pipeline module it imports, as `export._code` reads them, and of every file of
+   pipeline/make); under the same libraries, area config, origin and city frame; for the same variant served; and the
+   names, sizes and times of the files of out/cells and out/sides (less `_made_from*`) are those the build left. Any file
+   written there by something else (the switch's path, a hand) fails the last test and the export checks everything.
+   A run with nothing to do costs 0.2 s for the export step (test C), against the same for the switch's path.
+3. **The parts** (when the gate does not hold): every part is checked against its traces (the reads made again, their
+   digests compared), and only those that changed are made. A change the gate lets through but no part reads makes
+   nothing (stage 2: a comment, 5a; a title, 6).
+
+What the whole-cell path picked up, the default path picks up: a file in interim/ and a hand file through layer 1, a code
+change in the export or a module it imports through layer 2 (and the parts' own code fingerprint, `core.reach`, in
+layer 3). It also picks up a change in pipeline/make and a file of out/ written behind its back, which the whole-cell path
+did not. `python -m pipeline.export` by hand and the compose step's export of a stale part skip layer 2 and always check.
+
+For the map: as compose.py did, nothing is done while the map's index is newer than every part's index, markets and
+shadow file and than the map's config; and, new, while every part's out/ is what its last build of the store left
+(the same stamp as layer 2, read from the part's `gate.json`). A part whose out/ is not its store's is built again
+first.
+
+**The steps after the export (E23).** `rebuild.refresh` still compares times first. For the nine steps after the export
+that it checks (pathcheck, viewpoints, minimap, transit, markets, doors, shopfronts, graffiti_rule, shade), when a source
+is newer than the output it now compares the source's content with what it was when the step last ran
+(`interim/refresh.json`: size, time and digest of each source, written by the runner after the step succeeds; the digest
+is taken again only when the size or time moved). Same content: the output stays and the step does not run again. No
+record yet (the first run after this phase): as before, by time. The steps themselves are unchanged and still area-wide.
+
+## The names
+
+| was (pilot, stages 1 and 2) | is now | what it is |
+|---|---|---|
+| package `pipeline/pilot/` | `pipeline/make/` | the build of the cells from their parts, kept in a store |
+| `pipeline/pilot/build.py`, `python -m pipeline.pilot.build` | `pipeline/make/cells.py`, `python -m pipeline.make.cells` | an arrondissement's cells through the store; also the export step itself (`export_step`) |
+| `pipeline/pilot/mapcompose.py`, `python -m pipeline.pilot.mapcompose` | `pipeline/make/map.py`, `python -m pipeline.make.map` | a map put together from its parts' stores; also the compose step itself (`step`) |
+| `pipeline/pilot/parts.py` | `pipeline/make/rules.py` | the rules and sources of a cell (the parts) |
+| `pipeline/pilot/core.py`, `prepare.py`, `capture.py`, `variants.py`, `shade_local.py`, `foreign.py`, `checks.py` | the same names under `pipeline/make/` | unchanged in what they do |
+| `python -m pipeline.pilot.variants` | `python -m pipeline.make.variants` | new, build, list, serve, drop |
+| (none) | `pipeline/make/store.py`, `python -m pipeline.make.store size`, `sweep` | where a store is, the guards, the upkeep |
+| `pipeline/pilot/edits.py`, `exam2.py`, `exam_map.py` | `pipeline/make/exams/edits.py`, `exam2.py`, `exam_map.py` | the proof harness; the two sides are now called `whole` (the switch) and `parts` |
+| store folder `data/pilot/<area>/` (objects under `store/`) | `data/store/<area>/` (objects, records, refs directly in it) | one folder per area, never under interim/ or out/ |
+| `data/pilot/edits/` | `data/exams/edits/` | the backups of the exam edits |
+| `PILOT_STORE` | removed | the store is always data/store/<area> of the repository the command runs in (a test copy is a copy of the repository) |
+| `PILOT_WORKERS` | `EXPORT_WORKERS` | the export's pool, the same variable as the whole-cell path's |
+| `PILOT_VERSION=rule:n` | `MAKE_BUMP=rule:n` | bump a rule's version for one run |
+| `PILOT_NODES=0` | `MAKE_NODES=0` | the preparation's slow pieces not kept (for measuring) |
+| `pilot_digest` (attribute of a value read by its cut) | `cut_digest` | |
+| the export's `run` (whole-cell) | `export.run_whole`; `export.run` is the step, which dispatches | |
+| the compose's `run` (whole-map) | `compose.run_whole`; `compose.run` is the step, which dispatches | |
+| (none) | `OLD_EXPORT=1` | the switch back to `run_whole` in both |
+
+Removed from stage 1, with the reason: `region.py` and `region.json` (the pilot's 47 cells round Oberkampf: every
+build is of the whole arrondissement since stage 2, and `--scope` names cells); `bench.py`, `exam_pilot.py`,
+`exam_present.py` (stage 1's exam on that region; stage 2's `exam2.py` does it on all 242 cells, and test E of this
+phase through the normal commands); `bakeoff/` (the comparison with redun and dagster that chose the design; its
+result is in the notes, section B, and it needed packages the project does not carry). Their results stay in this file
+and under docs/pilot/.
+
+## What an agent does now when it makes a cell read something new, or adds a rule
+
+Replaces AGENTS.md "Changing the pipeline", the items "After a change to the code of the export ..." (with `made_from`
+and `COVERED`) and "A local change ... `--at X,Y` ... `--cells`".
+
+- A change to a drawing helper of the export (`add_tree`, `add_building`, a constant they use) needs nothing more: every
+  rule's code is fingerprinted with all it reaches by name (`core.reach`), so the parts that call the helper are made
+  again, and only those (stage 2: the trees' crowns remade 688 parts in 230 cells, the métro posts 120 parts in 41).
+- A global the pipeline sets while it runs (the step being run, `issues.CURRENT`; the politeness counters of common.py),
+  if a rule's code reaches it, goes into `core.VOLATILE`: the fingerprint reads the value of every global a rule reaches,
+  and one that moves with the entry point made all the building parts stale at each change of command (27da87b).
+- A cell is drawn by the rules of `pipeline/make/rules.py`, not by `one` inside `export.run_whole`: `one` is the switch's
+  path. A change to what a cell draws is made in `rules.py` (and, while the switch is kept, the same change in `one`), so
+  that both paths give the same files. The build compares `one` with the version the rules were last set against
+  (`rules.ONE_SEEN`, the digest of `one` as the parser reads it, comments left out): when `one` changed and the rules
+  were not, every export says so and records an open fault (`one_changed`) until `ONE_SEEN` is set to
+  `cells.one_print()`, which is to be done only after the two paths were proved equal.
+- A cell that must read something new from the preparation reads it through a source (`@core.source(name)` in
+  `rules.py`) that gives the value cut to the key (the cell's slice, the building's row); the rule reads it with
+  `ctx.read(name, key)`. The digest of what the source gives is what the trace holds, so only the parts whose slice
+  changed are made again. A value the rules use without reading it through a source is not seen: that is the one
+  way to make the parts stale, and `--audit` (below) finds it.
+- A new kind of thing in a cell (a new rule): `@core.rule(name, version)` in `rules.py`, its name in `CELL_PARTS` (in
+  the order `one` draws), and `glb` and `side` need it through `ctx.need`. Give it a version; bump the version when the
+  rule's output changes for a reason its code does not show (a data file read outside `ctx.read`).
+- Proving a change local: the default path after the change, then the switch (`OLD_EXPORT=1 AREA=paris11 uv run python
+  -m pipeline.export --force`) into a copy, and every file the same but the ones named in test A below. Or, in one copy,
+  `AREA=paris11 uv run python -m pipeline.make.cells --audit` (every part made again and compared with its trace: a part
+  whose output moved without its reads moving is listed).
+- What `made_from` and `COVERED` in export.py are for now: the switch's path only. They are kept as they were.
+
+## AGENTS.md: passages now wrong, and what is true instead
+
+| where (heading; first words) | what is true now |
+|---|---|
+| "5. Run it"; "`uv run python -m pipeline.run --area <name>` It takes from a few minutes..." | still right. Add: the export step builds the cells from their parts through the store (data/store/<name>/); `OLD_EXPORT=1` before the command is the switch back to the whole-cell path, for a check, not for everyday use |
+| "Adding an arrondissement to the map", item 3; "The `compose` step takes each cell from the part that owns it and exports again, by itself, a neighbour whose ground along the new border has changed" | true, through the stores: the compose step of the map is `pipeline/make/map.py`; it also builds again, by itself, a part whose out/ was written by the switch's path (or that has no store yet): its first run after this phase builds each part's store (some 50 to 70 s a part) |
+| "Changing the pipeline"; "A step before `export` writes its interim files only when their content changed ...: the export runs again whenever a file in `interim/` (or a hand file it reads) is newer than the cells, and makes again only the cells whose fingerprint changed" | the export runs again whenever a file in interim/ or a hand file it reads is newer than its index (unchanged), and then checks every part of every cell against its traces in the store and makes only those whose reads or code changed; a cell file is written only where its bytes changed |
+| same; "A step after `export` writes nothing into `interim/`" | still the rule for steps. The runner itself keeps `interim/refresh.json` (the content of what each step after the export was made from); it is bookkeeping, like run.json |
+| same; "A local change (a door, a gate, a landmark file) is made by running the steps it goes through ... The export prints how many cells it made again; on the 11th that takes some 30 s in all" | the commands are the same (`parks export`, `landmarks export`, `export doors`, `stairs export`). The export now prints `export: N part(s) made {rule: count}, M found in an older trace, K made again unchanged, F fresh; W file(s) written; S s`. Times: test E |
+| same; "If you know where you changed something, `AREA=<name> uv run python -m pipeline.export --at X,Y [--radius R]` ... or `--cells 3_-2,4_-2` makes those cells whatever their fingerprint; the others are checked at the next export" | `--at` and `--cells` now make every part of those cells again whatever its traces (and check only those cells); the others are checked at the next export (the gate records that only some cells were checked). They are rarely needed: a plain `pipeline.run ... export` finds what changed by itself |
+| same; "After a change to the code of the export or of a module it imports, every cell is made again by itself at the next export (the record of what each cell is made from, `out/sides/_made_from.json`, holds the code's fingerprint ...)" | after a change to the code of the export, of a module it imports or of pipeline/make, the next export checks every cell (the gate holds the code's fingerprint), and makes again only the parts whose code (what each rule reaches by name) or reads changed: a comment or a function no rule reaches makes nothing again. `--force` makes every part again whatever its traces. `out/sides/_made_from.json` is the switch's record; the default path drops from it the line of every cell it writes, so the switch never keeps a cell the default path changed |
+| same; "When you make a cell read something new in `export.one`, make `made_from` read it too and add its name to `COVERED` ..." | replaced: "What an agent does now when it makes a cell read something new, or adds a rule", above |
+| same; "A change that must be local is proved so on `paris11`: the export after it, then `--force` into a copy, and every file the same but `ground_classes.gpkg` ... and the record" | the same proof, with the switch as the reference: the default path after the change, the switch with `--force` in a copy; files that may differ are named in test A below |
+| same; "The area is read from `AREA` when the package is imported: `AREA=<name> uv run python -m pipeline.<step>` runs one step; only `pipeline.run`, `pipeline.plan` and `pipeline.report` take `--area`" | still true; and `pipeline.run`, `pipeline.export` and every `pipeline.make.*` command refuse to run without an area named (`--area` or `AREA`): they do not take config/active_area |
+| same; "A change to the export is tested on one arrondissement ... then `paris` is run again: `compose` takes the new cells and says how many changed" | true; the compose line of the report now also says "put together through the parts' stores: N cell(s) taken again" |
+| same; "Each cell is made by itself (`export.one`), in a process of its own ..." | each cell's parts are made in a process of the pool (`rules.py`); what a part needs is read through a source, never written |
+| "8. Hand over the gates" and step 7 | unchanged. The review step serves the viewer on `PORT` (default 4189, from the environment) |
+
+## docs/PIPELINE.md: passages now wrong, and what is true instead
+
+| where (heading; first words) | what is true now |
+|---|---|
+| "Building a new neighbourhood", item on `config/active_area`: "`config/active_area` names the default for both the pipeline and the viewer" | it names the default for the viewer and for the read-only commands (`pipeline.report`, a step run alone); `pipeline.run`, the export and the build do not take it: they need `--area` or `AREA` |
+| "One map, built by arrondissement"; "**A cell is made by itself.** The export gets the area ready once, then makes each cell alone (`export.one`), several at a time (`EXPORT_WORKERS` ...)" | the export gets the area ready once (the same preparation), then checks and makes each cell's parts in a pool (`EXPORT_WORKERS`, the same default); a cell is made of some fifty parts: one per building (`bldg`, `imported` for a mesh from another maker), eighteen of the cell's own (`arcades`, `spread`, `trees`, `furniture`, `life`, `metro`, `play`, `boats`, `stairs`, `parks`, `rail`, `quaymarks`, `bank`, `deckrails`, `ground`, `spans`, `pitches`, `kerbs`), its mesh (`glb`) and its side file (`side`). The side files and gather.py are as described |
+| same; "**A cell is made again only when what it is made from changed.** Each cell has a fingerprint of every value its `one` reads ... `out/sides/_made_from.json` keeps them ..." | a part is made again only when what it read or the code it reaches changed. Each part has traces in data/store/<area>/records/<rule>/<variant>/<key>.json: every value it read through a source, with the digest of what came back, the fingerprint of its code, the hash of its output; up to eight traces are kept, so going back to an earlier state finds its output in the store and makes nothing. A part made again with the output it had stops there (what needs it stays fresh). The export decides whether to check at all by `data/store/<area>/gate.json`: the code's fingerprint, the libraries and the area's config, the variant served, and the names, sizes and times of out/cells and out/sides as the last build left them. By hand: `AREA=<name> uv run python -m pipeline.export` (check every cell), `--at X,Y [--radius R]` or `--cells 3_-2,4_-2` (make those cells' parts again; the others at the next export), `--force` (every part again). `_made_from.json` is the switch's record |
+| same; "A cell made alone is the same file, byte for byte, as the same cell of a full export: on the 11th, after a gate moved ..." | the cells made through the store are the files of the whole-cell path, byte for byte: test A and B below |
+| same; "An area whose neighbour's sheet has changed since it was exported is exported again by `compose`" | true (through `pipeline.export` in a process of its own, which takes the default path); also a part whose out/ its store did not write |
+| same; "**Who owns a cell.** ... The mesh is linked, not copied ..." | true of the map's step through the stores; it takes a cell again only when its owner or its owner's refs changed, and keeps the heightfield, the ground classes and the shadow picture by the digests of the parts' files they are made from |
+| same; "**What it costs.** On twelve cores: the 3rd from disk in 1.5 minutes ..." | the figures of test A and C below replace them |
+| "The steps", table, row `export`: "The cells ..., each made by itself with a side file, several at a time, and only those whose fingerprint changed (`out/sides/_made_from.json`, above)" | "... made from their parts through the store (data/store/<area>), several cells at a time, a part made again only when what it read or its code changed; a cell file written only where its bytes changed" |
+| "The steps", table: a new row is not needed for compose beyond "the map put together from its parts' stores" | |
+| "Faults: found, repaired, or handed to you", row "the runner / a step's output is older than what it is made from ... the export then makes again only the cells whose fingerprint changed" | "... removes that output and runs the step again; the export then checks every part and makes those whose reads or code changed; a step after the export whose newer sources have the content they had when it last ran keeps its output (`interim/refresh.json`)" |
+| same table: new rows | `export`, `out_written_elsewhere`: cell files of out/ were not the store's (written by the switch's path, or by hand) -> repaired, written again from the store. `export`, `one_changed`: export.run_whole's `one` changed since the rules were set against it -> open: make the change in rules.py, prove it against the switch, set `rules.ONE_SEEN` |
+| "What the export draws, and from what", the shop fronts: "Each entry is in the fingerprint of the cells of its building: changing one makes only those cells again" | "Each entry is read by the part of its building (`bldg`): changing one makes only that building's part, and the cell's mesh and side file, again" |
+| "Graffiti": "The export's own record does not hold the layer (`made_from` reads nothing of it, the export does not import `graffiti_rule`), so the layer can never make a cell again" | "No rule of the cells reads the layer (no source of rules.py gives it, and neither the export nor pipeline/make imports `graffiti_rule`), so the layer can never make a cell again" |
+| "Hard rules the pipeline keeps" (if it lists the store or the default area) | add: the build never takes a default area, never builds a map as an area, and writes only into its own area's folders (data/areas/<name>/, data/store/<name>/) |
+
+## The tests
+
+Two copies of the repository, each with this branch's code at fea4656 and the worktree's data cloned (APFS clones,
+so both start from the same bytes): `p0new` runs the default path, `p0old` the switch (`OLD_EXPORT=1`). The starting
+state is what the pipeline made at the merge (the whole-cell export and the whole-map compose). Every file of
+data/areas/<area>/out and interim was hashed before and after each run (`p0tools/snap.py`; `cmp.py` and `table.py`
+compare two hashings). The review step served the viewer on port 4441.
+
+### A. From an empty store, the four arrondissements and the map through `pipeline.run` (`p0logs/A_new/`)
+
+`uv run python -m pipeline.run --area <a>` for paris3, paris4, paris10, paris11, then `--area paris`, in `p0new`, with no
+data/store at all. Against the starting state (`A_table.txt`):
+
+| area | run s | export s (compose for the map) | parts made | cell files written | files hashed | cell meshes equal | side files equal | other files that differ |
+|---|---|---|---|---|---|---|---|---|
+| paris3 | 229.8 | 23.5 | 6,494 (bldg 4,614) | 0 | 444 | 94 of 94 | 94 of 94 | the bookkeeping (a); `ground_classes.gpkg` (b); the graffiti layer's record and statistics (c) |
+| paris4 | 212.5 | 45.8 | 6,530 (bldg 4,030) | 0 | 540 | 125 of 125 | 125 of 125 | (a), (b), (c) |
+| paris10 | 86.0 | 43.8 | 9,625 (bldg 5,825) | 0 | 710 | 190 of 190 | 190 of 190 | (a), (b), (c) |
+| paris11 | 260.6 | 48.7 | 13,359 (bldg 8,519) | 0 | 836 | 242 of 242 | 242 of 242 | (a), (b), (c) |
+| paris (map) | 448.0 | 7.1 | 549 cells taken from the stores | | 1,090 | 549 of 549 | (kept in the map's store) | (a), (b), `interim/compose.json` (d), `interim/railway.json` (e) |
+
+(a) the runner's and the report's own files: `interim/issues.json` (times, order), `run.json`, `report.json`, `plan.json`
+(the free disk space it records), and the new `interim/refresh.json` (the content of what each step after the export
+was made from, E23). (b) `out/ground_classes.gpkg` carries the date it was written; its geometries are the same (as in
+stage 2). (c) `out/art/_made_from.json` (its `at`), `out/graffiti_placed.json` and `out/graffiti_rule_stats.json`
+(`layer.seconds`, 8.1 against 8.7 on paris11): the graffiti layer's step places and draws the whole layer at every run
+and its files carry when and how long it took (C shows the same with nothing changed). (d) `at`, `seconds`, and three new keys of the map's step through the
+stores (`path: store`, `taken_again`, `pieces`). (e) the mini map's `railway.load()` rewrites it after compose (E27);
+the same happens on the switch's side, and the two are equal (B).
+
+Seams (`interim/compose.json`): 48 cell edges where two arrondissements meet, 0 over 5 cm, at most 0.0 m, on both sides.
+The art layer: 385 cells, 229,932 triangles, the same 386 files under out/art on both sides. One cell (`cell_-3_-7`,
+paris3) reaches 3 m2 past the ground its arrondissement was built on: it was so at the merge, and is so on both sides.
+
+Most of each run is the review step retaking its pictures (paris3 179 s, paris4 110 s, paris11 164 s, the map 424 s:
+"64 of 64 pictures taken again"), the same on both sides; the review's pictures are not part of out/ or interim/.
+
+### B. The switch, from the same state (`p0logs/B_old/`)
+
+The same commands with `OLD_EXPORT=1` in `p0old`. The whole-cell path made every cell (its record's code fingerprint was
+of the code before this phase: "the code changed (pipeline.export)"). Against the default path's result
+(`B_table.txt`):
+
+| area | run s | export s | cells made | cell meshes equal to the default path's | side files equal | other files that differ |
+|---|---|---|---|---|---|---|
+| paris3 | 230.1 | 23.3 | 94 of 94 | 94 of 94 | 94 of 94 | (a), (b), `out/art/_made_from.json`, `out/sides/_made_from.json` (f) |
+| paris4 | 214.3 | 47.3 | 125 of 125 | 125 of 125 | 125 of 125 | (a), (b), (c), (f) |
+| paris10 | 86.0 | 44.0 | 190 of 190 | 190 of 190 | 190 of 190 | (a), (b), `out/art/_made_from.json`, (f) |
+| paris11 | 258.0 | 46.8 | 242 of 242 | 242 of 242 | 242 of 242 | (a), (b), (c), (f) |
+| paris (map) | 447.6 | 6.5 | 549 | 549 of 549 | | (a), (b), `interim/compose.json` (d) |
+
+(f) `out/sides/_made_from.json`, the switch's own record: rewritten by the switch (every cell made, by this code); the
+default path left the merge's record as it was (it wrote no cell, so it dropped no line). `issues.json` holds the same
+faults on both sides (compared by step, code and text).
+
+### C. A second run of each with nothing changed (`p0logs/C_new/`, `C_old/`)
+
+| area | default path: run s | export (compose) s | cell files written | switch: run s | export (compose) s | cell files written |
+|---|---|---|---|---|---|---|
+| paris3 | 22.3 | 0.2 | 0 | 22.5 | 0.2 | 0 |
+| paris4 | 46.3 | 0.2 | 0 | 47.0 | 0.2 | 0 |
+| paris10 | 35.5 | 0.2 | 0 | 35.9 | 0.2 | 0 |
+| paris11 | 42.4 | 0.2 | 0 | 42.7 | 0.2 | 0 |
+| paris (map) | 19.2 | 0.0 | 0 | 19.2 | 0.0 | 0 |
+
+The export says `export: nothing to do (the last build of the store still describes out/)`, the map
+`compose: nothing to do (...)`. The rest of each run is the steps that do their work every time, on both paths alike:
+`stairs` (20.8 s on paris4), `graffiti_rule` (8.0 s on paris11), `life`, `playgrounds`. Files whose time moved
+(`cmp.py --written`), the same 86 on both sides: the runner's bookkeeping, and files the steps after the export write
+every time with the same bytes (viewpoints, minimap, doors, busyness, life, shopfronts' statistics), but for the graffiti
+layer's record and statistics (their `at` and `seconds`). No file of out/cells or out/sides, and no file the export writes.
+
+### D. The viewer on the map, and the ten checks (`p0logs/D/`)
+
+`AREA=paris npx vite build --outDir dist-phase0` in `p0new` after A and C (exit 0), then each check alone with
+`DIST=dist-phase0`, one after the other, nothing else running on the copy's `web/dist-phase0`:
+
+| check | exit | FAIL lines | ok lines | seconds |
+|---|---|---|---|---|
+| smoke | 0 | 0 | (a JSON report: collision 0 samples inside a building) | 160.6 |
+| quays | 0 | 0 | 15 (31 of 31 stairways down and up; 6 of 6 passages under bridges; every walk there and back) | 1708.3 |
+| life | 0 | 0 | 26 | 157.1 |
+| parks | 0 | 0 | 12 | 133.7 |
+| hours | 0 | 0 | 11 | 135.5 |
+| metro | 0 | 0 | 16 | 15.6 |
+| markets | 0 | 0 | 25 | 34.4 |
+| sound | 0 | 0 | 18 | 82.5 |
+| clock | 0 | 0 | 24 | 46.1 |
+| bridges | 0 | 0 | 2 (0 holes in the edges of 31 bridges and the quay streets, 29,004 probes) | 37.6 |
+
+### E. Four real edits through the normal commands (`p0logs/E_new/`, `E_old/`)
+
+On paris11, each edit made with `pipeline.make.exams.edits apply <n>`, the step it goes through run with `pipeline.run`,
+then taken back and run again; in `p0new` (the default path) and then in `p0old` (the switch), from the same files. Code
+at 27da87b on both sides; before it, one run of `pipeline.run --area paris11 export` in each copy (`p0logs/W/`): the
+default path checked every cell (its code changed: the fingerprint's new exclusions, below) and made 8,519 building parts
+again with the output they had (0 files written, 32.2 s); the switch did nothing (0.3 s; its fingerprint does not read
+pipeline/make). Then a run with nothing changed: 4.9 s (export 0.3 s).
+
+| edit | command | default path: run s | parts made (again unchanged; from an older trace) | cell files written | switch: run s | cells made | files changed, default path = switch |
+|---|---|---|---|---|---|---|---|
+| 2: one building 6 m higher (interim/buildings.gpkg) | `pipeline.run --area paris11 export` | 28.3 | bldg 1, glb 1 (1 unchanged) | 1 (`cell_3_-7.glb`) | 38.2 | 1 of 242 | `cell_3_-7.glb`, `art_edges.npy` (and the edited `buildings.gpkg`) |
+| 2 taken back | same | 28.4 | 0 (3 from an older trace) | 1 | 37.9 | 1 of 242 | the same |
+| 10a: the Cirque d'Hiver's lantern (its hand file) | `pipeline.run --area paris11 landmarks export` | 31.6 | bldg 1, glb 1, side 1 (4 unchanged) | 2 (`cell_1_-4.glb`, `.json`) | 41.0 | 1 of 242 | `cell_1_-4.glb`, `sides/cell_1_-4.json`, `cells/index.json`, `landmarks.json`, `landmarks_stats.json` |
+| 10a taken back | same | 31.5 | 0 (7 from an older trace) | 2 | 40.8 | 1 of 242 | the same |
+| 1: a door added to config/doors.yaml | `pipeline.run --area paris11 export doors` | 28.7 | 0 (1 unchanged) | 0 | 38.1 | 1 of 242 (made with the bytes it had) | `doors_at.json`, `out/doors.json`, `doors_stats.json` |
+| 1 taken back | same | 28.6 | 0 (1 from an older trace) | 0 | 38.2 | 1 of 242 | the same |
+| 11: a second gate for the Jardin May Picqueray (config/parks.yaml) | `pipeline.run --area paris11 parks export` | 31.3 | parks 2, glb 2, side 2 | 4 (`cell_3_-3`, `cell_3_-4`: mesh and side) | 41.4 | 2 of 242 | the four cell files, `cells/index.json`, `collision.json`, `out/parks.json`, `parks.json`, `parks_stats.json` |
+| 11 taken back | same | 31.3 | 0 (6 from an older trace) | 4 | 41.0 | 2 of 242 | the same |
+
+After each of the eight runs, every file of the two copies' out/ and interim/ is equal but the runner's bookkeeping
+(issues, run, report, plan, refresh), `ground_classes.gpkg` (its date), `out/art/_made_from.json` (its `at`) and
+`out/sides/_made_from.json` (the switch's record); and after edit 2 the edited `buildings.gpkg`, which the exam tool
+wrote in each copy with its own write time (the same 8,054 rows, equal as read by geopandas). The default path is some
+10 s quicker on each: its export is 23.5 s, the switch's 33.5 s ("after 31 s of getting the area ready": the default
+path keeps the preparation's slow pieces, stage 2's `MAKE_NODES`).
+
+### F. Each command an agent is told to use, tried (`p0logs/F/`)
+
+In `p0new` after A and C, code at fea4656 (before the fingerprint fix of 27da87b: see "What went wrong"). Each command
+hashed every file of the five areas before and after (2,466 files).
+
+| # | command | exit | s | what it did |
+|---|---|---|---|---|
+| F01 | `uv run python -m pipeline.run` (no area) | 1 | 0.0 | "say which area"; nothing run |
+| F02 | `AREA=paris uv run python -m pipeline.export` | 1 | 0.4 | refused: paris is a map of parts, never exported |
+| F03 | `AREA=paris uv run python -m pipeline.make.cells` | 1 | 0.3 | refused, the same |
+| F03b | `uv run python -m pipeline.make.cells` (no AREA) | 1 | 0.3 | "say which area" |
+| F04 | `uv run python -m pipeline.make.map` (no AREA) | 1 | 0.3 | "say which area" |
+| F04b | `AREA=paris11 uv run python -m pipeline.make.map` | 1 | 0.3 | refused: paris11 names no parts |
+| F05 | `AREA=paris11 uv run python -m pipeline.make.cells --publish data/areas/paris4/out` | 1 | 0.3 | refused: paris11 may not write into data/areas/paris4/out |
+| F06 | `pipeline.run --area paris11 parks export` | 0 | 8.0 | parks ran; export: nothing to do (0.2 s) |
+| F07 | `pipeline.run --area paris11 landmarks export` | 0 | 5.0 | the same |
+| F08 | `pipeline.run --area paris4 stairs export` | 0 | 26.2 | the same (the stairs step is 20 s) |
+| F09 | `pipeline.run --area paris11 export doors` | 0 | 5.2 | export nothing to do; doors ran (same bytes) |
+| F10 | `AREA=paris11 uv run python -m pipeline.export` | 0 | 29.3 | checked every cell: 0 parts made, 8,519 made again unchanged (the fingerprint fault, fixed in 27da87b), 0 files written |
+| F11 | `... pipeline.export --at 520,-980` | 0 | 23.9 | `cell_3_-7`: its 42 parts made again unchanged, 0 files written |
+| F12 | `pipeline.run --area paris11 export` | 0 | 29.1 | "the last build checked only some cells": every cell checked, 0 made, 0 files |
+| F13 | `... pipeline.export --cells 3_-7,2_-3` | 0 | 23.8 | 109 parts made again unchanged, 0 files |
+| F14 | `pipeline.run --area paris11 export` | 0 | 29.2 | every cell checked again (only some were), 0 made, 0 files |
+| F15 | `... pipeline.export --force` | 0 | 45.7 | 13,359 parts made again unchanged, 0 files |
+| F16 | `OLD_EXPORT=1 ... pipeline.export --force` | 0 | 55.2 | the switch: 242 of 242 cells made; 249 files rewritten with the same bytes (the whole-cell path writes every file it makes) |
+| F17 | `pipeline.run --area paris11 export` | 0 | 29.6 | "out/cells or out/sides changed since the last build": every cell checked, 0 made, 0 files |
+| F18 | `pipeline.run --area paris compose` | 0 | 11.0 | the map composed (paris11's index was newer): 0 cells taken again |
+| F19 | `AREA=paris uv run python -m pipeline.make.map` | 0 | 1.4 | 0 cells taken again |
+| F20 | `AREA=paris11 ... pipeline.make.cells --status` | 0 | 44.6 | stale: none |
+| F21, F22a, F22b, F22c | `... pipeline.make.variants list`, `new`, `build`, `drop` | 0 | 0.1, 0.1, 30.6, 0.5 | a variant (a taller lantern) made and dropped; out/ untouched |
+| F22 | `uv run python -m pipeline.report --area paris11 --md` | 0 | 0.7 | the export row: "0 part(s) made, 8519 found in an older trace, ... 0 file(s) of 242 cells written" |
+| F23 | `AREA=paris11 ... pipeline.make.store size` | 0 | 0.8 | 10,323 objects (1,134,445,175 bytes), 35,391 traces, 22 refs, 4 objects no trace names (the variant dropped) |
+| F24 | `AREA=paris11 ... pipeline.make.store sweep` | 0 | 0.4 | 4 objects removed, 1,949,136 bytes freed, 10,319 kept |
+| F25 | `... store size` | 0 | 0.7 | 10,319 objects, 0 not named |
+| F26 | `AREA=paris11 uv run python -m pipeline.export` | 0 | 24.9 | after the sweep: 0 parts made, 8,519 from an older trace, 4,840 fresh, 0 files written |
+| F27, F28 | exam edit 3 (the trees' crowns 5 % wider: code of export.py), then `pipeline.run --area paris11 export` | 0 | 32.9 | "the code changed": 688 parts made (trees 230, glb 230, side 228), 458 cell files written |
+| F29, F30 | edit 3 taken back, `pipeline.run ... export` | 0 | 29.5 | 702 from an older trace, 458 files written |
+| F31 to F34 | exam edit 5a (a comment in export.py), run, taken back, run | 0 | 29.3, 29.4 | every cell checked (the code's digest moved), 0 parts made, 0 files written |
+| F35, F36 | `AREA=paris ... store size`, `sweep` | 0 | 0.1 | 552 objects, 22,257,260 bytes; 0 removed |
+| F37 | `AREA=paris uv run python -m pipeline.make.map` | 0 | 6.0 | 549 cells, 0 taken again; seams 48 edges, 0 over 5 cm |
+
+### G. Not slower than main
+
+main's own code (a2f2c11, `git archive`) in a third copy, `p0main`, with the data of `p0old` after C; a warm-up run, then
+a run with nothing changed, `pipeline.run --area <a>` for each (`p0logs/M_noop/`):
+
+| | paris3 | paris4 | paris10 | paris11 | map |
+|---|---|---|---|---|---|
+| main, run s | 22.7 | 47.0 | 35.9 | 43.0 | 19.2 |
+| this branch, default path (C), run s | 22.3 | 46.3 | 35.5 | 42.4 | 19.2 |
+| this branch, the switch (C), run s | 22.5 | 47.0 | 35.9 | 42.7 | 19.2 |
+
+The export step is 0.2 s on all three, compose 0.0. An edit (E) costs 28 to 32 s through the default path against 38 to
+41 s through the switch, which is the present export.
+
+## The store, and its upkeep
+
+`data/store/<area>/` holds `objects/` (every distinct output of a part, by its hash), `records/` (the traces: up to
+eight a part, newest first), `refs/` (what the last build of each variant gave), `gate.json` and `last_build.json`.
+After every test above, in `p0new` (`p0logs/G/`): paris3 582 MB, paris4 868 MB, paris10 844 MB, paris11 1.4 GB, the
+map 23 MB; 3.7 GB in all. After A alone it was 3.4 GB (paris11 1.1 GB).
+
+What grows it: an edit adds the new output of every part it changed, and keeps the old one while one of the last eight
+traces of that part names it (that is what lets a change taken back find its output: "from an older trace"). A change to
+a helper many parts use grows it most: edit 3 (the trees' crowns) and its reversal added 230 cell meshes and 228 side
+files, part of paris11's 0.3 GB of growth; a variant built adds its parts' outputs and its ref. Nothing else writes
+objects. The growth of one part is bounded by its eight traces; an object no trace names is not read again.
+
+The upkeep: `AREA=<a> uv run python -m pipeline.make.store sweep [--dry-run]` removes every object that no kept trace,
+ref, variant or keep file names. It is not to be run while a build of that area runs. F23 to F26 above: 4 objects
+(1.9 MB, the dropped variant's) removed, and the export after it made nothing. After the edits of E the traces name every
+object (0 unnamed in each store): an old output goes only when eight newer traces of its part push its trace out.
+`size` says how much a sweep would free.
+
+## The guards (point 5 of the brief)
+
+What went wrong in stage 2: a build started without `AREA` took the default area, the map, ran the map's steps as an
+area's and wrote into paris11's margin. Each is now refused:
+
+| what | where refused | test |
+|---|---|---|
+| a default area | `pipeline.run` stops with "say which area" unless `--area` or `AREA` is given (`--list` excepted); `pipeline.export` and every `pipeline.make.*` command stop when `AREA` is not in the environment (`store.named()`); none reads config/active_area | F01, F03b, F04 |
+| a map built as an area | `export.run` and `cells.main` refuse an area whose config has `parts`; `map.run` refuses one that has none | F02, F03, F04b |
+| writing into another area's folder | `store.own(path)` is called before every write of a build (the publish folder, the store): a path under data/areas/<other> or data/store/<other> is refused; another area's store is opened read-only (`store.reader`, which creates nothing) and only by the map | F05; the map's step reads the parts' stores through `reader` in A and F19 |
+| a stale part taken into the map | a part whose out/ is not what its store's last build left is exported again, in a process of its own with `AREA=<part>`, before the map takes it | `p0logs/H/`: the switch wrote paris11's out/ (`OLD_EXPORT=1 ... --force`, 52.6 s); then `pipeline.run --area paris compose` said "paris11 has an out/ its store did not write ...: its export runs again", checked paris11 through its store (13,359 parts fresh, 0 files written: the switch's bytes were the store's), composed (34.9 s in all); a second run: "compose: nothing to do" (5.0 s) |
+
+## What is still open
+
+- **The preparation (E1, E28)** is still area-wide: it is the floor of every build that checks (23.5 s on paris11, the
+  whole of an edit's export but a second), and the map pays it again for every part it must build.
+- **The steps after the export** are still area-wide (E9, E10): doors, markets, the mini map, life, the review. E23
+  now keeps their output when their newer sources have the content they had; it does not make them local. Some of them
+  (viewpoints, minimap, doors, busyness, life, shopfronts' statistics) still rewrite their files with the same bytes at
+  every run, and the graffiti layer draws itself at every run (8 s on paris11): the no-op run is 19 to 47 s for that
+  reason, as on main.
+- **E27**: the mini map's `railway.load()` rewrites the map's `interim/railway.json` after compose.
+- **The review step serves on `PORT`, default 4189.** A run must set PORT (44xx here); the default is main's and was
+  not changed.
+- **`rules.ONE_SEEN` must be kept up**: while the switch exists, a change to what a cell draws is made twice (in
+  `rules.py` and in `one`) and proved equal before `ONE_SEEN` is set. The warning and the open fault `one_changed` say
+  when `one` moved alone; nothing says when `rules.py` moved alone but test B.
+- **The fingerprint's limits (E24)**: a value a rule uses without reading it through a source or reaching it by name
+  is not seen; `--audit` finds it after the fact. The gate's code digest covers the export, what it imports and
+  pipeline/make, not data a rule reads outside `ctx.read`.
+- A whole-cell export by hand (the switch, or an agent running `OLD_EXPORT=1`) makes the next default export check every
+  cell (some 25 s on paris11) and write nothing: it is not an error, but it is the cost of using the switch.
+- The store grows by the outputs of the last eight traces of every part; nothing sweeps it by itself.
+
+## What went wrong, and what was not done
+
+- **A port outside 44xx.** The first run of test A went out with the review step serving the viewer on its default port,
+  4189: I had not set PORT. I stopped that run, set `PORT=4441` (4442 to 4447 for the other scripts), cloned the copies
+  again from the worktree's data and ran A from the start. No request left the machine (the dead proxy), but the rule
+  on ports was broken for the minutes that run lasted.
+- **Test F ran on fea4656, before 27da87b.** Its figures show the fault that commit fixes: the code fingerprint of the
+  building rules read `issues.CURRENT`, which is "export" under `pipeline.run` and empty under `python -m
+  pipeline.export`, so each change of command made 8,519 building parts again with the output they had (F10, F12, F17:
+  no file written, some 5 s lost). F was not run again after the fix; E and H ran on 27da87b and show a change of
+  command costs nothing (the one remake in `p0logs/W/new1.log` is the fix's own code change).
+- **A to C, D and F ran on fea4656**; 27da87b changes only what `core.reach` reads (no output), which W shows: every part
+  made again came out unchanged, 0 files written.
+- E's default path and switch ran on two copies with the same files, one after the other, not at the same time; their
+  seconds are comparable, the machine carrying nothing else.
+- The exam edits of stage 2 other than the four of E (3, 5a in F; 4a, 4b, 5b, 6, 7, 10b) were not run again through the
+  normal commands; `exam2` and `exam_map` were not run again.
+- The map's steps after compose were run only as part of `pipeline.run --area paris` (A, C); the map was not rebuilt
+  from an empty store by itself after E.
+- No step after the export was made local. The checks of step 7 were run on the map only, not on each arrondissement.
+- AGENTS.md, docs/PIPELINE.md and the README were not edited (as asked): the passages above are what must change.
+- No push, no merge into main, nothing under `data/` committed; the logs stay in the scratchpad.
+
+## From an empty store, in the main checkout
+
+Set the dead proxy if nothing is to be fetched, and a port for the review:
+`export HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 NO_PROXY= no_proxy= PORT=4441`.
+
+| command | what it does | time (from A, C and F, on the machine of these tests) |
+|---|---|---|
+| `uv run python -m pipeline.run --area paris3` (then `paris4`, `paris10`, `paris11`) | each arrondissement: its store built, every cell checked; 0 cell files written when out/ was made by main's export (the bytes are the same) | 86 to 261 s each; the export 23 to 49 s of it, the review's pictures most of the rest |
+| `uv run python -m pipeline.run --area paris` | the map from the parts' stores | about 450 s, of which compose 7 s and the review's 64 pictures 424 s |
+| the same five again | nothing changed | 22, 46, 36, 42, 19 s; export 0.2 s, compose 0.0 s |
+| `AREA=paris11 uv run python -m pipeline.make.store size`, then `sweep`, then `AREA=paris11 uv run python -m pipeline.export` | the upkeep, and a build after it | 1 s, 1 s, about 25 s with 0 parts made |
+| `OLD_EXPORT=1 uv run python -m pipeline.run --area paris11` | the switch, for a comparison | as the default path; its export writes every cell file again (the same bytes), and the next default run checks every cell (25 s) |
