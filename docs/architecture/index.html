@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<title>How Paris is built — Popincourt architecture</title>
+<style>
+:root{--ink:#1a3440;--blue:#24586c;--soft:#516570;--rust:#99451f;--line:#cbd4d2;--paper:#fbfaf5;--wash:#eaf1f0;--sand:#f6eddf;--mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;--serif:Georgia,"Times New Roman",serif}
+*{box-sizing:border-box}
+html{scroll-padding-top:1.6rem}
+body{margin:0;color:var(--ink);background:var(--paper);font:17px/1.63 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+.page{width:min(1150px,91%);margin:auto}
+a{color:var(--blue);text-decoration-thickness:1px;text-underline-offset:.2em}
+a:hover{color:var(--rust)}
+:focus-visible{outline:2px solid var(--rust);outline-offset:3px}
+.mast,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 0;border-bottom:1px solid var(--ink)}
+.brand{font: bold 24px var(--serif);letter-spacing:-.04em}
+.label,nav h2,h2 span,figcaption b{font:600 12px/1.5 var(--mono);letter-spacing:.11em;text-transform:uppercase;color:var(--rust)}
+.hero{display:grid;grid-template-columns:1.68fr 1fr;align-items:center;gap:22px;padding:clamp(28px,5vw,68px) 0}
+h1,h2,h3{font-family:var(--serif);font-weight:400;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(44px,6.1vw,80px);margin:0 0 .24em;letter-spacing:-.055em}
+.hero p{font:clamp(20px,2vw,25px)/1.44 var(--serif);margin:0;max-width:49ch;color:var(--soft)}
+.hero svg{width:100%;max-width:410px;justify-self:center}
+.compare{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--line);font-size:16px}
+.compare>div{padding:1.2em 2em 1.2em 0}
+.compare>div+div{padding-left:2em;border-left:1px solid var(--line);background:var(--wash);padding-right:1.6em}
+.compare strong{display:block;color:var(--rust);margin-bottom:.24em}
+.layout{display:grid;grid-template-columns:235px minmax(0,1fr);gap:clamp(32px,5.7vw,85px);align-items:start;padding-top:46px}
+nav{position:sticky;top:24px;max-height:calc(100vh - 45px);overflow:auto;font-size:15px}
+nav h2{margin:0 0 15px}
+nav ol{padding:0;margin:0;list-style:none}
+nav a{display:flex;align-items:baseline;gap:13px;text-decoration:none;padding:.31em 0;line-height:1.35}
+nav a span{flex:none;white-space:nowrap;font:12px var(--mono);color:var(--soft)}
+nav li:nth-child(4),nav li:nth-child(9),nav li:nth-child(12){border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+main{min-width:0}
+section{padding:46px 0 56px;border-bottom:1px solid var(--line)}
+section:first-child{padding-top:0}
+h2{font-size:clamp(32px,3.8vw,48px);letter-spacing:-.04em;margin:0 0 18px}
+h2 span{display:block;margin-bottom:9px}
+h3{font-size:27px;line-height:1.22;letter-spacing:-.02em;margin:1.32em 0 .42em}
+h3 code{font-size:.77em}
+p,ul,ol,dl{margin:.65em 0 1.15em}
+main p,main li,main dd{max-width:76ch}
+main ul,main ol{padding-left:1.35em}
+li+li{margin-top:.55em}
+nav li+li{margin-top:0}
+li::marker{color:var(--rust)}
+.lead{font:22px/1.45 var(--serif);max-width:63ch}
+code,pre{font: .88em/1.5 var(--mono);color:#134e61}
+code{background:#e8efed;padding:.07em .21em;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+pre{margin:18px 0 22px;background:#1a3641;color:#f8f6ea;padding:18px 20px;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2;line-height:1.65}
+pre code{font:inherit;background:transparent;color:inherit;padding:0}
+pre i{color:#bbd9d5;font-style:normal}
+aside{padding:1em 1.3em;background:var(--sand);border-left:3px solid #ae6037;margin:1.45em 0;font-size:.95em}
+aside strong{color:#783919}
+.split{display:grid;grid-template-columns:minmax(0, .98fr) minmax(0,1.08fr);align-items:start;gap:clamp(20px,3vw,38px);margin:28px 0}
+.split>div>:first-child{margin-top:0}
+figure{margin:0;background:var(--wash);padding:16px 14px 14px}
+figure svg{display:block;width:100%;max-width:400px;margin:auto}
+figcaption{font-size:14px;line-height:1.5;color:var(--soft);border-top:1px solid #bdcecc;margin-top:12px;padding:12px 4px 0}
+figcaption b{margin-right:7px}
+svg{fill:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+svg .key{font:600 14px var(--mono)}
+svg .sub{font-size:13px;fill:#3e5861}
+svg .edge{stroke:#476b72;stroke-width:1.6;fill:none}
+svg .box{fill:#fffefa;stroke:#8da8ab;stroke-width:1}
+svg .active{fill:#fbedda;stroke:#b47048}
+svg .dark{fill:#214855;stroke:none}
+svg .white{fill:white}
+.scroll{overflow-x:auto;margin:22px 0 25px;border-block:1px solid #9cadb0}
+table{width:100%;border-collapse:collapse;line-height:1.5;font-size:15.5px;text-align:left;font-variant-numeric:tabular-nums}
+th,td{padding:11px 12px;vertical-align:top}
+th{background:var(--wash);font-size:14px;font-weight:600;line-height:1.38}
+tbody tr+tr{border-top:1px solid #d6ddda}
+td:first-child{font-weight:600;color:var(--blue)}
+td code{background:none;padding:0}
+.wide{min-width:620px}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right}
+.num td{white-space:nowrap}
+dt{font-weight:650;margin-top:1.1em}
+dd{margin:.2em 0 .75em}
+.return{display:inline-block;margin-top:1.15em;font-size:14px}
+.small,footer{font-size:14.5px;color:var(--soft)}
+footer{border:0;padding:27px 0 45px}
+footer a{white-space:nowrap}
+section>:last-child,.split>div>:last-child{margin-bottom:0}
+@media(max-width:1020px){
+.layout{display:block;padding-top:30px}
+nav{position:static;max-height:none;overflow:visible;border-bottom:1px solid var(--line);padding-bottom:26px;margin-bottom:36px}
+nav ol{columns:2;column-gap:24px}
+nav li{break-inside:avoid}
+nav li:nth-child(n){border:0;padding:0;margin:0}
+main,nav{max-width:840px;margin-inline:auto}
+}
+@media(max-width:730px){
+.page{width:90%}
+body{font-size:16px;line-height:1.6}
+.mast{padding:14px 0}
+.mast .label{font-size:10px}
+.hero,.compare,.split{display:block}
+.hero{padding-bottom:12px}
+.hero svg{display:block;width:min(84%,320px);margin:12px auto 0}
+.compare>div,.compare>div+div{padding:14px 12px;border:0}
+.compare>div:first-child{padding-left:0}
+nav ol{column-gap:12px}
+nav a{gap:6px;font-size:14px;padding:.44em 0}
+nav a span{font-size:11px}
+section{padding:32px 0 42px}
+h3{font-size:24px}
+.lead{font-size:20px}
+figure{margin:18px auto 24px;padding:12px 9px;max-width:420px}
+pre{padding:14px 12px;font-size:13px}
+th,td{padding:10px 8px}
+table{font-size:14.5px}
+table:not(.wide) td:first-child{width:33%}
+#limits td:first-child{width:19%}
+#viewer table,#viewer tbody,#viewer tr,#viewer td{display:block;width:100%}
+#viewer td:first-child{padding:10px 8px 0}
+#viewer td+td{padding:4px 8px 11px}
+#viewer thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#viewer td code{display:inline-block;max-width:100%}
+#viewer td:first-child code{font-size:14px;font-weight:600}
+.num td:first-child,.num th:first-child{position:sticky;left:0;background:var(--paper);box-shadow:1px 0 var(--line)}
+.num th:first-child{background:var(--wash)}
+.wide:not(.num) td:first-child{width:22%}
+.wide.num{min-width:650px}
+.scroll:has(.wide)::before{content:"Scroll table horizontally →";display:block;width:fit-content;position:sticky;left:0;padding:6px 8px;font-size:13px;color:var(--soft)}
+aside{padding:.86em 1em}
+}
+@media print{
+body{font-size:11pt;background:white}
+.page{width:100%}
+.layout{display:block}
+nav{position:static;max-height:none;overflow:visible}
+nav ol{columns:2}
+section{padding:18pt 0}
+figure,pre,tr,aside,h2,h3{break-inside:avoid}
+h2,h3{break-after:avoid}
+.scroll{overflow:visible}
+.wide{min-width:0}
+table{font-size:9pt}
+pre{color:var(--ink);border:1px solid var(--line)}
+*{print-color-adjust:exact}
+}
+</style>
+</head>
+<body id="top">
+<div class="page">
+<header>
+<div class="mast"><span class="brand">popincourt</span><span class="label">System architecture</span></div>
+<div class="hero">
+<div><h1>How Paris is built</h1>
+<p>Popincourt turns open surveys, maps and registers into a city you can walk through on a phone or desktop. Follow a building from its footprint to the ink lines on screen.</p></div>
+<svg viewBox="0 0 412 266" role="img" aria-label="Schematic of a 150 metre cell with a street, buildings and trees">
+<g stroke="#375968" stroke-width="1.15" stroke-linejoin="round" stroke-linecap="round"><polygon points="31,140 206,218 381,140 381,146 206,224 31,146" fill="#c6d6d8" /><polygon points="206,62 381,140 206,218 31,140" fill="#e6e9df" /><polyline points="241,77.6 66,155.6" fill="none" opacity=".26"/><polyline points="171,77.6 346,155.6" fill="none" opacity=".26"/><polyline points="276,93.2 101,171.2" fill="none" opacity=".26"/><polyline points="136,93.2 311,171.2" fill="none" opacity=".26"/><polyline points="311,108.8 136,186.8" fill="none" opacity=".26"/><polyline points="101,108.8 276,186.8" fill="none" opacity=".26"/><polyline points="346,124.4 171,202.4" fill="none" opacity=".26"/><polyline points="66,124.4 241,202.4" fill="none" opacity=".26"/><polygon points="132.5,94.76 307.5,172.76 279.5,185.24 104.5,107.24" fill="#fcf9ef" /><polygon points="304,105.68 328.5,116.6 153.5,194.6 129,183.68" fill="#fcf9ef" /><polygon points="165.75,89.3 202.5,105.68 202.5,67.68 165.75,51.3" fill="#fcf3dc" /><polygon points="202.5,105.68 244.5,86.96 244.5,48.96 202.5,67.68" fill="#c1d1d0" /><polygon points="165.75,51.3 202.5,67.68 206,53 176.25,39.74" fill="#7594a1" /><polygon points="202.5,67.68 244.5,48.96 234,40.52 206,53" fill="#819aa4" /><polygon points="204.25,27.26 234,40.52 206,53 176.25,39.74" fill="#c8d6d9" /><polyline points="171,87.64 171,82.64" fill="none" stroke-width="2.1"/><polyline points="179.75,91.54 179.75,86.54" fill="none" stroke-width="2.1"/><polyline points="188.5,95.44 188.5,90.44" fill="none" stroke-width="2.1"/><polyline points="197.25,99.34 197.25,94.34" fill="none" stroke-width="2.1"/><polyline points="239.25,85.3 239.25,80.3" fill="none" stroke-width="1.6"/><polyline points="230.5,89.2 230.5,84.2" fill="none" stroke-width="1.6"/><polyline points="221.75,93.1 221.75,88.1" fill="none" stroke-width="1.6"/><polyline points="213,97 213,92" fill="none" stroke-width="1.6"/><polyline points="171,77.64 171,72.64" fill="none" stroke-width="2.1"/><polyline points="179.75,81.54 179.75,76.54" fill="none" stroke-width="2.1"/><polyline points="188.5,85.44 188.5,80.44" fill="none" stroke-width="2.1"/><polyline points="197.25,89.34 197.25,84.34" fill="none" stroke-width="2.1"/><polyline points="239.25,75.3 239.25,70.3" fill="none" stroke-width="1.6"/><polyline points="230.5,79.2 230.5,74.2" fill="none" stroke-width="1.6"/><polyline points="221.75,83.1 221.75,78.1" fill="none" stroke-width="1.6"/><polyline points="213,87 213,82" fill="none" stroke-width="1.6"/><polyline points="171,67.64 171,62.64" fill="none" stroke-width="2.1"/><polyline points="179.75,71.54 179.75,66.54" fill="none" stroke-width="2.1"/><polyline points="188.5,75.44 188.5,70.44" fill="none" stroke-width="2.1"/><polyline points="197.25,79.34 197.25,74.34" fill="none" stroke-width="2.1"/><polyline points="239.25,65.3 239.25,60.3" fill="none" stroke-width="1.6"/><polyline points="230.5,69.2 230.5,64.2" fill="none" stroke-width="1.6"/><polyline points="221.75,73.1 221.75,68.1" fill="none" stroke-width="1.6"/><polyline points="213,77 213,72" fill="none" stroke-width="1.6"/><polyline points="171,57.64 171,52.64" fill="none" stroke-width="2.1"/><polyline points="179.75,61.54 179.75,56.54" fill="none" stroke-width="2.1"/><polyline points="188.5,65.44 188.5,60.44" fill="none" stroke-width="2.1"/><polyline points="197.25,69.34 197.25,64.34" fill="none" stroke-width="2.1"/><polyline points="239.25,55.3 239.25,50.3" fill="none" stroke-width="1.6"/><polyline points="230.5,59.2 230.5,54.2" fill="none" stroke-width="1.6"/><polyline points="221.75,63.1 221.75,58.1" fill="none" stroke-width="1.6"/><polyline points="213,67 213,62" fill="none" stroke-width="1.6"/><polyline points="165.75,61.3 202.5,77.68 244.5,58.96" fill="none" stroke-width=".8"/><polygon points="174.5,51.64 178,53.2 178,49.2 174.5,47.64" fill="#f9f2dc" /><polygon points="185,56.32 188.5,57.88 188.5,53.88 185,52.32" fill="#f9f2dc" /><polygon points="195.5,61 199,62.56 199,58.56 195.5,57" fill="#f9f2dc" /><polyline points="223.5,38.96 223.5,32.96 227,34.52 227,40.52" fill="none" stroke-width="2"/>
+<polygon points="209.5,104.12 249.75,122.06 249.75,74.06 209.5,56.12" fill="#ffefd4" /><polygon points="249.75,122.06 284.75,106.46 284.75,58.46 249.75,74.06" fill="#c1d1d0" /><polygon points="209.5,56.12 249.75,74.06 253.25,59.38 220,44.56" fill="#839da9" /><polygon points="249.75,74.06 284.75,58.46 274.25,50.02 253.25,59.38" fill="#819aa4" /><polygon points="241,35.2 274.25,50.02 253.25,59.38 220,44.56" fill="#c8d6d9" /><polyline points="214.75,102.46 214.75,97.46" fill="none" stroke-width="2.1"/><polyline points="223.5,106.36 223.5,101.36" fill="none" stroke-width="2.1"/><polyline points="232.25,110.26 232.25,105.26" fill="none" stroke-width="2.1"/><polyline points="241,114.16 241,109.16" fill="none" stroke-width="2.1"/><polyline points="279.5,104.8 279.5,99.8" fill="none" stroke-width="1.6"/><polyline points="270.75,108.7 270.75,103.7" fill="none" stroke-width="1.6"/><polyline points="262,112.6 262,107.6" fill="none" stroke-width="1.6"/><polyline points="253.25,116.5 253.25,111.5" fill="none" stroke-width="1.6"/><polyline points="214.75,92.46 214.75,87.46" fill="none" stroke-width="2.1"/><polyline points="223.5,96.36 223.5,91.36" fill="none" stroke-width="2.1"/><polyline points="232.25,100.26 232.25,95.26" fill="none" stroke-width="2.1"/><polyline points="241,104.16 241,99.16" fill="none" stroke-width="2.1"/><polyline points="279.5,94.8 279.5,89.8" fill="none" stroke-width="1.6"/><polyline points="270.75,98.7 270.75,93.7" fill="none" stroke-width="1.6"/><polyline points="262,102.6 262,97.6" fill="none" stroke-width="1.6"/><polyline points="253.25,106.5 253.25,101.5" fill="none" stroke-width="1.6"/><polyline points="214.75,82.46 214.75,77.46" fill="none" stroke-width="2.1"/><polyline points="223.5,86.36 223.5,81.36" fill="none" stroke-width="2.1"/><polyline points="232.25,90.26 232.25,85.26" fill="none" stroke-width="2.1"/><polyline points="241,94.16 241,89.16" fill="none" stroke-width="2.1"/><polyline points="279.5,84.8 279.5,79.8" fill="none" stroke-width="1.6"/><polyline points="270.75,88.7 270.75,83.7" fill="none" stroke-width="1.6"/><polyline points="262,92.6 262,87.6" fill="none" stroke-width="1.6"/><polyline points="253.25,96.5 253.25,91.5" fill="none" stroke-width="1.6"/><polyline points="214.75,72.46 214.75,67.46" fill="none" stroke-width="2.1"/><polyline points="223.5,76.36 223.5,71.36" fill="none" stroke-width="2.1"/><polyline points="232.25,80.26 232.25,75.26" fill="none" stroke-width="2.1"/><polyline points="241,84.16 241,79.16" fill="none" stroke-width="2.1"/><polyline points="279.5,74.8 279.5,69.8" fill="none" stroke-width="1.6"/><polyline points="270.75,78.7 270.75,73.7" fill="none" stroke-width="1.6"/><polyline points="262,82.6 262,77.6" fill="none" stroke-width="1.6"/><polyline points="253.25,86.5 253.25,81.5" fill="none" stroke-width="1.6"/><polyline points="214.75,62.46 214.75,57.46" fill="none" stroke-width="2.1"/><polyline points="223.5,66.36 223.5,61.36" fill="none" stroke-width="2.1"/><polyline points="232.25,70.26 232.25,65.26" fill="none" stroke-width="2.1"/><polyline points="241,74.16 241,69.16" fill="none" stroke-width="2.1"/><polyline points="279.5,64.8 279.5,59.8" fill="none" stroke-width="1.6"/><polyline points="270.75,68.7 270.75,63.7" fill="none" stroke-width="1.6"/><polyline points="262,72.6 262,67.6" fill="none" stroke-width="1.6"/><polyline points="253.25,76.5 253.25,71.5" fill="none" stroke-width="1.6"/><polyline points="209.5,66.12 249.75,84.06 284.75,68.46" fill="none" stroke-width=".8"/><polygon points="218.25,56.46 221.75,58.02 221.75,54.02 218.25,52.46" fill="#f9f2dc" /><polygon points="228.75,61.14 232.25,62.7 232.25,58.7 228.75,57.14" fill="#f9f2dc" /><polygon points="239.25,65.82 242.75,67.38 242.75,63.38 239.25,61.82" fill="#f9f2dc" /><polyline points="263.75,48.46 263.75,42.46 267.25,44.02 267.25,50.02" fill="none" stroke-width="2"/>
+<polygon points="150,96.32 218.25,126.74 218.25,92.74 150,62.32" fill="#fbf2df" /><polygon points="218.25,126.74 242.75,115.82 242.75,81.82 218.25,92.74" fill="#c1d1d0" /><polygon points="150,62.32 218.25,92.74 221.75,78.06 160.5,50.76" fill="#68899a" /><polygon points="218.25,92.74 242.75,81.82 232.25,73.38 221.75,78.06" fill="#819aa4" /><polygon points="171,46.08 232.25,73.38 221.75,78.06 160.5,50.76" fill="#c8d6d9" /><polyline points="155.25,94.66 155.25,89.66" fill="none" stroke-width="2.1"/><polyline points="164,98.56 164,93.56" fill="none" stroke-width="2.1"/><polyline points="172.75,102.46 172.75,97.46" fill="none" stroke-width="2.1"/><polyline points="181.5,106.36 181.5,101.36" fill="none" stroke-width="2.1"/><polyline points="190.25,110.26 190.25,105.26" fill="none" stroke-width="2.1"/><polyline points="199,114.16 199,109.16" fill="none" stroke-width="2.1"/><polyline points="207.75,118.06 207.75,113.06" fill="none" stroke-width="2.1"/><polyline points="237.5,114.16 237.5,109.16" fill="none" stroke-width="1.6"/><polyline points="228.75,118.06 228.75,113.06" fill="none" stroke-width="1.6"/><polyline points="155.25,84.66 155.25,79.66" fill="none" stroke-width="2.1"/><polyline points="164,88.56 164,83.56" fill="none" stroke-width="2.1"/><polyline points="172.75,92.46 172.75,87.46" fill="none" stroke-width="2.1"/><polyline points="181.5,96.36 181.5,91.36" fill="none" stroke-width="2.1"/><polyline points="190.25,100.26 190.25,95.26" fill="none" stroke-width="2.1"/><polyline points="199,104.16 199,99.16" fill="none" stroke-width="2.1"/><polyline points="207.75,108.06 207.75,103.06" fill="none" stroke-width="2.1"/><polyline points="237.5,104.16 237.5,99.16" fill="none" stroke-width="1.6"/><polyline points="228.75,108.06 228.75,103.06" fill="none" stroke-width="1.6"/><polyline points="155.25,74.66 155.25,69.66" fill="none" stroke-width="2.1"/><polyline points="164,78.56 164,73.56" fill="none" stroke-width="2.1"/><polyline points="172.75,82.46 172.75,77.46" fill="none" stroke-width="2.1"/><polyline points="181.5,86.36 181.5,81.36" fill="none" stroke-width="2.1"/><polyline points="190.25,90.26 190.25,85.26" fill="none" stroke-width="2.1"/><polyline points="199,94.16 199,89.16" fill="none" stroke-width="2.1"/><polyline points="207.75,98.06 207.75,93.06" fill="none" stroke-width="2.1"/><polyline points="237.5,94.16 237.5,89.16" fill="none" stroke-width="1.6"/><polyline points="228.75,98.06 228.75,93.06" fill="none" stroke-width="1.6"/><polyline points="150,72.32 218.25,102.74 242.75,91.82" fill="none" stroke-width=".8"/><polygon points="158.75,62.66 162.25,64.22 162.25,60.22 158.75,58.66" fill="#f9f2dc" /><polygon points="169.25,67.34 172.75,68.9 172.75,64.9 169.25,63.34" fill="#f9f2dc" /><polygon points="179.75,72.02 183.25,73.58 183.25,69.58 179.75,68.02" fill="#f9f2dc" /><polygon points="190.25,76.7 193.75,78.26 193.75,74.26 190.25,72.7" fill="#f9f2dc" /><polygon points="200.75,81.38 204.25,82.94 204.25,78.94 200.75,77.38" fill="#f9f2dc" /><polygon points="211.25,86.06 214.75,87.62 214.75,83.62 211.25,82.06" fill="#f9f2dc" /><polyline points="221.75,71.82 221.75,65.82 225.25,67.38 225.25,73.38" fill="none" stroke-width="2"/>
+<polygon points="270.75,148.58 307.5,164.96 307.5,125.96 270.75,109.58" fill="#fbefdb" /><polygon points="307.5,164.96 360,141.56 360,102.56 307.5,125.96" fill="#c1d1d0" /><polygon points="270.75,109.58 307.5,125.96 311,111.28 281.25,98.02" fill="#7b99a7" /><polygon points="307.5,125.96 360,102.56 349.5,94.12 311,111.28" fill="#819aa4" /><polygon points="319.75,80.86 349.5,94.12 311,111.28 281.25,98.02" fill="#c8d6d9" /><polyline points="276,146.92 276,141.92" fill="none" stroke-width="2.1"/><polyline points="284.75,150.82 284.75,145.82" fill="none" stroke-width="2.1"/><polyline points="293.5,154.72 293.5,149.72" fill="none" stroke-width="2.1"/><polyline points="302.25,158.62 302.25,153.62" fill="none" stroke-width="2.1"/><polyline points="354.75,139.9 354.75,134.9" fill="none" stroke-width="1.6"/><polyline points="346,143.8 346,138.8" fill="none" stroke-width="1.6"/><polyline points="337.25,147.7 337.25,142.7" fill="none" stroke-width="1.6"/><polyline points="328.5,151.6 328.5,146.6" fill="none" stroke-width="1.6"/><polyline points="319.75,155.5 319.75,150.5" fill="none" stroke-width="1.6"/><polyline points="311,159.4 311,154.4" fill="none" stroke-width="1.6"/><polyline points="276,136.92 276,131.92" fill="none" stroke-width="2.1"/><polyline points="284.75,140.82 284.75,135.82" fill="none" stroke-width="2.1"/><polyline points="293.5,144.72 293.5,139.72" fill="none" stroke-width="2.1"/><polyline points="302.25,148.62 302.25,143.62" fill="none" stroke-width="2.1"/><polyline points="354.75,129.9 354.75,124.9" fill="none" stroke-width="1.6"/><polyline points="346,133.8 346,128.8" fill="none" stroke-width="1.6"/><polyline points="337.25,137.7 337.25,132.7" fill="none" stroke-width="1.6"/><polyline points="328.5,141.6 328.5,136.6" fill="none" stroke-width="1.6"/><polyline points="319.75,145.5 319.75,140.5" fill="none" stroke-width="1.6"/><polyline points="311,149.4 311,144.4" fill="none" stroke-width="1.6"/><polyline points="276,126.92 276,121.92" fill="none" stroke-width="2.1"/><polyline points="284.75,130.82 284.75,125.82" fill="none" stroke-width="2.1"/><polyline points="293.5,134.72 293.5,129.72" fill="none" stroke-width="2.1"/><polyline points="302.25,138.62 302.25,133.62" fill="none" stroke-width="2.1"/><polyline points="354.75,119.9 354.75,114.9" fill="none" stroke-width="1.6"/><polyline points="346,123.8 346,118.8" fill="none" stroke-width="1.6"/><polyline points="337.25,127.7 337.25,122.7" fill="none" stroke-width="1.6"/><polyline points="328.5,131.6 328.5,126.6" fill="none" stroke-width="1.6"/><polyline points="319.75,135.5 319.75,130.5" fill="none" stroke-width="1.6"/><polyline points="311,139.4 311,134.4" fill="none" stroke-width="1.6"/><polyline points="276,116.92 276,111.92" fill="none" stroke-width="2.1"/><polyline points="284.75,120.82 284.75,115.82" fill="none" stroke-width="2.1"/><polyline points="293.5,124.72 293.5,119.72" fill="none" stroke-width="2.1"/><polyline points="302.25,128.62 302.25,123.62" fill="none" stroke-width="2.1"/><polyline points="354.75,109.9 354.75,104.9" fill="none" stroke-width="1.6"/><polyline points="346,113.8 346,108.8" fill="none" stroke-width="1.6"/><polyline points="337.25,117.7 337.25,112.7" fill="none" stroke-width="1.6"/><polyline points="328.5,121.6 328.5,116.6" fill="none" stroke-width="1.6"/><polyline points="319.75,125.5 319.75,120.5" fill="none" stroke-width="1.6"/><polyline points="311,129.4 311,124.4" fill="none" stroke-width="1.6"/><polyline points="270.75,119.58 307.5,135.96 360,112.56" fill="none" stroke-width=".8"/><polygon points="279.5,109.92 283,111.48 283,107.48 279.5,105.92" fill="#f9f2dc" /><polygon points="290,114.6 293.5,116.16 293.5,112.16 290,110.6" fill="#f9f2dc" /><polygon points="300.5,119.28 304,120.84 304,116.84 300.5,115.28" fill="#f9f2dc" /><polyline points="339,92.56 339,86.56 342.5,88.12 342.5,94.12" fill="none" stroke-width="2"/>
+<g transform="translate(146.5 97.88)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><g transform="translate(172.75 109.58)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><g transform="translate(199 121.28)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><g transform="translate(225.25 132.98)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><g transform="translate(272.5 154.04)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><g transform="translate(298.75 165.74)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><polygon points="67.75,136.1 108,154.04 108,122.04 67.75,104.1" fill="#f7e4c5" /><polygon points="108,154.04 150,135.32 150,103.32 108,122.04" fill="#c1d1d0" /><polygon points="67.75,104.1 108,122.04 111.5,107.36 78.25,92.54" fill="#819da5" /><polygon points="108,122.04 150,103.32 139.5,94.88 111.5,107.36" fill="#819aa4" /><polygon points="106.25,80.06 139.5,94.88 111.5,107.36 78.25,92.54" fill="#c8d6d9" /><polyline points="73,134.44 73,129.44" fill="none" stroke-width="2.1"/><polyline points="81.75,138.34 81.75,133.34" fill="none" stroke-width="2.1"/><polyline points="90.5,142.24 90.5,137.24" fill="none" stroke-width="2.1"/><polyline points="99.25,146.14 99.25,141.14" fill="none" stroke-width="2.1"/><polyline points="144.75,133.66 144.75,128.66" fill="none" stroke-width="1.6"/><polyline points="136,137.56 136,132.56" fill="none" stroke-width="1.6"/><polyline points="127.25,141.46 127.25,136.46" fill="none" stroke-width="1.6"/><polyline points="118.5,145.36 118.5,140.36" fill="none" stroke-width="1.6"/><polyline points="73,124.44 73,119.44" fill="none" stroke-width="2.1"/><polyline points="81.75,128.34 81.75,123.34" fill="none" stroke-width="2.1"/><polyline points="90.5,132.24 90.5,127.24" fill="none" stroke-width="2.1"/><polyline points="99.25,136.14 99.25,131.14" fill="none" stroke-width="2.1"/><polyline points="144.75,123.66 144.75,118.66" fill="none" stroke-width="1.6"/><polyline points="136,127.56 136,122.56" fill="none" stroke-width="1.6"/><polyline points="127.25,131.46 127.25,126.46" fill="none" stroke-width="1.6"/><polyline points="118.5,135.36 118.5,130.36" fill="none" stroke-width="1.6"/><polyline points="73,114.44 73,109.44" fill="none" stroke-width="2.1"/><polyline points="81.75,118.34 81.75,113.34" fill="none" stroke-width="2.1"/><polyline points="90.5,122.24 90.5,117.24" fill="none" stroke-width="2.1"/><polyline points="99.25,126.14 99.25,121.14" fill="none" stroke-width="2.1"/><polyline points="144.75,113.66 144.75,108.66" fill="none" stroke-width="1.6"/><polyline points="136,117.56 136,112.56" fill="none" stroke-width="1.6"/><polyline points="127.25,121.46 127.25,116.46" fill="none" stroke-width="1.6"/><polyline points="118.5,125.36 118.5,120.36" fill="none" stroke-width="1.6"/><polyline points="67.75,114.1 108,132.04 150,113.32" fill="none" stroke-width=".8"/><polygon points="76.5,104.44 80,106 80,102 76.5,100.44" fill="#f9f2dc" /><polygon points="87,109.12 90.5,110.68 90.5,106.68 87,105.12" fill="#f9f2dc" /><polygon points="97.5,113.8 101,115.36 101,111.36 97.5,109.8" fill="#f9f2dc" /><polyline points="129,93.32 129,87.32 132.5,88.88 132.5,94.88" fill="none" stroke-width="2"/>
+<polygon points="106.25,156.38 139.5,171.2 139.5,130.2 106.25,115.38" fill="#f5d2af" /><polygon points="139.5,171.2 183.25,151.7 183.25,110.7 139.5,130.2" fill="#c1d1d0" /><polygon points="106.25,115.38 139.5,130.2 143,115.52 116.75,103.82" fill="#ba7351" /><polygon points="139.5,130.2 183.25,110.7 172.75,102.26 143,115.52" fill="#819aa4" /><polygon points="146.5,90.56 172.75,102.26 143,115.52 116.75,103.82" fill="#c8d6d9" /><polyline points="111.5,154.72 111.5,149.72" fill="none" stroke-width="2.1"/><polyline points="120.25,158.62 120.25,153.62" fill="none" stroke-width="2.1"/><polyline points="129,162.52 129,157.52" fill="none" stroke-width="2.1"/><polyline points="178,150.04 178,145.04" fill="none" stroke-width="1.6"/><polyline points="169.25,153.94 169.25,148.94" fill="none" stroke-width="1.6"/><polyline points="160.5,157.84 160.5,152.84" fill="none" stroke-width="1.6"/><polyline points="151.75,161.74 151.75,156.74" fill="none" stroke-width="1.6"/><polyline points="143,165.64 143,160.64" fill="none" stroke-width="1.6"/><polyline points="111.5,144.72 111.5,139.72" fill="none" stroke-width="2.1"/><polyline points="120.25,148.62 120.25,143.62" fill="none" stroke-width="2.1"/><polyline points="129,152.52 129,147.52" fill="none" stroke-width="2.1"/><polyline points="178,140.04 178,135.04" fill="none" stroke-width="1.6"/><polyline points="169.25,143.94 169.25,138.94" fill="none" stroke-width="1.6"/><polyline points="160.5,147.84 160.5,142.84" fill="none" stroke-width="1.6"/><polyline points="151.75,151.74 151.75,146.74" fill="none" stroke-width="1.6"/><polyline points="143,155.64 143,150.64" fill="none" stroke-width="1.6"/><polyline points="111.5,134.72 111.5,129.72" fill="none" stroke-width="2.1"/><polyline points="120.25,138.62 120.25,133.62" fill="none" stroke-width="2.1"/><polyline points="129,142.52 129,137.52" fill="none" stroke-width="2.1"/><polyline points="178,130.04 178,125.04" fill="none" stroke-width="1.6"/><polyline points="169.25,133.94 169.25,128.94" fill="none" stroke-width="1.6"/><polyline points="160.5,137.84 160.5,132.84" fill="none" stroke-width="1.6"/><polyline points="151.75,141.74 151.75,136.74" fill="none" stroke-width="1.6"/><polyline points="143,145.64 143,140.64" fill="none" stroke-width="1.6"/><polyline points="111.5,124.72 111.5,119.72" fill="none" stroke-width="2.1"/><polyline points="120.25,128.62 120.25,123.62" fill="none" stroke-width="2.1"/><polyline points="129,132.52 129,127.52" fill="none" stroke-width="2.1"/><polyline points="178,120.04 178,115.04" fill="none" stroke-width="1.6"/><polyline points="169.25,123.94 169.25,118.94" fill="none" stroke-width="1.6"/><polyline points="160.5,127.84 160.5,122.84" fill="none" stroke-width="1.6"/><polyline points="151.75,131.74 151.75,126.74" fill="none" stroke-width="1.6"/><polyline points="143,135.64 143,130.64" fill="none" stroke-width="1.6"/><polyline points="106.25,125.38 139.5,140.2 183.25,120.7" fill="none" stroke-width=".8"/><polygon points="115,115.72 118.5,117.28 118.5,113.28 115,111.72" fill="#f9f2dc" /><polygon points="125.5,120.4 129,121.96 129,117.96 125.5,116.4" fill="#f9f2dc" /><polygon points="136,125.08 139.5,126.64 139.5,122.64 136,121.08" fill="#f9f2dc" /><polyline points="162.25,100.7 162.25,94.7 165.75,96.26 165.75,102.26" fill="none" stroke-width="2"/>
+<g transform="translate(57.25 142.34)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><g transform="translate(76.5 150.92)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><g transform="translate(99.25 161.06)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><g transform="translate(125.5 172.76)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><g transform="translate(148.25 182.9)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><g transform="translate(241 179)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><g transform="translate(218.25 189.14)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><g transform="translate(195.5 199.28)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><polyline points="386.25,142.34 405.5,150.92" fill="none" opacity=".6"/><polyline points="211.25,220.34 230.5,228.92" fill="none" opacity=".6"/><polyline points="398.5,147.8 223.5,225.8" fill="none" stroke="#99451f"/></g><text x="311" y="200" transform="rotate(-24 311 200)" fill="#99451f" text-anchor="middle" class="key">150 m</text></svg>
+</div>
+<div class="compare">
+<div><strong>On <code>main</code></strong>The Python pipeline compares a fingerprint for each 150 m square of the map, called a <em>cell</em>. It rebuilds the whole cell when that fingerprint changes.</div>
+<div><strong>On <code>pilot/local-build</code> · unmerged</strong>The pilot can rebuild a single building within a cell and keep alternative designs. The browser still receives the same file formats. This page describes both paths.</div>
+</div>
+</header>
+<div class="layout">
+<nav id="contents" aria-label="Contents">
+<h2>Contents</h2>
+<ol>
+<li><a href="#system"><span>01</span>From source to pixel</a></li>
+<li><a href="#data"><span>02</span>Data and consent</a></li>
+<li><a href="#steps"><span>03</span>Before the build</a></li>
+<li><a href="#parts"><span>04</span>Inside a cell</a></li>
+<li><a href="#reuse"><span>05</span>Traces and storage</a></li>
+<li><a href="#edit"><span>06</span>An edit in the 11th</a></li>
+<li><a href="#variants"><span>07</span>Building variants</a></li>
+<li><a href="#map"><span>08</span>Assembling Paris</a></li>
+<li><a href="#after"><span>09</span>After the build</a></li>
+<li><a href="#viewer"><span>10</span>Inside the viewer</a></li>
+<li><a href="#checks"><span>11</span>Checks and review</a></li>
+<li><a href="#evidence"><span>12</span>Measured results</a></li>
+<li><a href="#limits"><span>13</span>Limits and failures</a></li>
+<li><a href="#changes"><span>14</span>Where to make a change</a></li>
+</ol>
+</nav>
+<main>
+
+<section id="system">
+<h2><span>01 / Overview</span>From source to pixel</h2>
+<p class="lead">Python decides what stands where. The browser decides how it looks at this hour and what the walker can get past.</p>
+<div class="split">
+<figure>
+<svg viewBox="0 0 336 437" role="img" aria-labelledby="d1">
+<title id="d1">Flow from approved data and local files through district builds, composition and the browser</title>
+<defs><marker id="m1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L8 4 0 8Z" fill="#476b72"/></marker></defs>
+<rect x="3" y="5" width="158" height="53" rx="4" class="box "/>
+<text x="82" y="27.5" text-anchor="middle" class="">Open data</text>
+<text x="82" y="46.5" text-anchor="middle" class="sub">plan → raw/</text>
+<rect x="175" y="5" width="158" height="53" rx="4" class="box "/>
+<text x="254" y="27.5" text-anchor="middle" class="">Hand files</text>
+<text x="254" y="46.5" text-anchor="middle" class="sub">config/</text>
+<path class="edge" d="M82 58V70H254V58"/>
+<path class="edge" d="M168 70V84" marker-end="url(#m1)"/>
+<rect x="30" y="85" width="276" height="51" rx="4" class="box "/>
+<text x="168" y="106.5" text-anchor="middle" class="">Python steps</text>
+<text x="168" y="125.5" text-anchor="middle" class="sub">one district → interim/</text>
+<path class="edge" d="M168 136V150H82V163" marker-end="url(#m1)"/>
+<path class="edge" d="M168 150H254V163" marker-end="url(#m1)"/>
+<rect x="3" y="164" width="158" height="56" rx="4" class="box "/>
+<text x="82" y="188" text-anchor="middle" class="key ">main</text>
+<text x="82" y="207" text-anchor="middle" class="sub">cell fingerprints</text>
+<rect x="175" y="164" width="158" height="56" rx="4" class="box active"/>
+<text x="254" y="188" text-anchor="middle" class="key ">pilot</text>
+<text x="254" y="207" text-anchor="middle" class="sub">parts + store</text>
+<path class="edge" d="M82 220V234H254V220"/>
+<path class="edge" d="M168 234V247" marker-end="url(#m1)"/>
+<rect x="30" y="248" width="276" height="51" rx="4" class="box "/>
+<text x="168" y="269.5" text-anchor="middle" class="">District files</text>
+<text x="168" y="288.5" text-anchor="middle" class="sub">cells + side files → area data</text>
+<path class="edge" d="M168 299V317" marker-end="url(#m1)"/>
+<rect x="30" y="318" width="276" height="46" rx="4" class="box "/>
+<text x="168" y="337" text-anchor="middle" class="">Compose Paris</text>
+<text x="168" y="356" text-anchor="middle" class="sub">one owner per cell</text>
+<path class="edge" d="M168 364V376H82V389" marker-end="url(#m1)"/>
+<path class="edge" d="M168 376H254V389" marker-end="url(#m1)"/>
+<rect x="3" y="390" width="158" height="42" rx="4" class="box dark"/>
+<text x="82" y="416" text-anchor="middle" class="white">Vite → viewer</text>
+<rect x="175" y="390" width="158" height="42" rx="4" class="box "/>
+<text x="254" y="416" text-anchor="middle" class="">Report + checks</text>
+</svg>
+<figcaption><b>Fig. 01</b>Each build path has its own composer. Both produce the same inputs for the viewer and its checks.</figcaption>
+</figure>
+<div>
+<h3>One map, four builds</h3>
+<p>An <em>arrondissement</em> is a Paris administrative district. The 3rd, 4th, 10th and 11th are built separately on a common grid. Where they overlap, one district supplies the entire cell. The assembled map has <strong>549 cells</strong>.</p>
+<p>A cell has a binary glTF mesh (<code>.glb</code>) and a <em>side file</em>, the JSON record of everything else the build needs from that square. A tree, for instance, contributes both visible triangles and a trunk that blocks movement.</p>
+<p><code>pipeline/gather.py</code> combines side files into area-wide files. The browser can therefore test movement against a trunk even while it waits for the tree to appear.</p>
+</div>
+</div>
+<h3>Follow one façade</h3>
+<p>IGN supplies the footprint, building date and levels. Laser returns supply the roof profile. A street photograph can narrow the choice of wall finish and window spacing. The exporter writes dimensions and material codes into the mesh. In <code>web/src/look.ts</code> those codes choose a façade pattern. A final pass finds edges in the rendered surfaces and draws the ink.</p>
+<p>The MIT licence covers the code. Each source retains its own terms. A coding agent runs the pipeline under <code>AGENTS.md</code>, records problems and repairs what it can. A person approves downloads, decides visual reviews and authorises publication.</p>
+<aside><strong>What the pilot buys.</strong> Cold builds take about the same time. A change to the tree rule took roughly half as long through map assembly. Local edits saved about a third. Even with nothing to make, the 11th still costs about 21–23 seconds in preparation and checking. <a href="#evidence">See the measurements and their scope</a>.</aside>
+
+<a class="return" href="#contents">↑ Contents</a>
+</section>
+
+<section id="data">
+<h2><span>02 / Overview</span>Data and consent</h2>
+<p class="lead">The pipeline keeps downloads in <code>data/raw/</code> and derives each area’s files under <code>data/areas/&lt;area&gt;/</code>. A new checkout needs data before it can draw a map.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Source and licence table">
+<table>
+<thead><tr><th scope="col">Source and licence</th><th scope="col">What reaches the model</th></tr></thead>
+<tbody>
+<tr><td>IGN · Licence Ouverte 2.0</td><td>BD TOPO supplies outlines, dates, levels, fallback heights and named sites. LiDAR HD gives ground, roof and vegetation heights. BD ORTHO colour and infrared imagery help classify surfaces.</td></tr>
+<tr><td>City of Paris · ODbL</td><td>Districts and quarters, building volumes, street plans, lamps, trees, gardens and their hours, fountains, terraces, parking, markets, traffic and cycle counts, and graffiti reports.</td></tr>
+<tr><td>OpenStreetMap · ODbL</td><td>Overpass queries supply streets and paths, transit, parks, play areas, bridges, railways, shops and hours. Optional bundles add water features and public art.</td></tr>
+<tr><td>Apur BDCOM · ODbL</td><td>The street survey fills gaps in the shop list and adds addresses.</td></tr>
+<tr><td>Wikidata · CC0</td><td>Positions, subjects and materials of sculptures and busts.</td></tr>
+<tr><td>Panoramax · per item</td><td>Catalogue coverage, reference views and façade readings. The README lists Licence Ouverte 2.0 or CC BY-SA 4.0 per item. <code>plan.py</code> labels the source CC BY-SA 4.0. Keep the item’s licence with the original.</td></tr>
+<tr><td>Open-Meteo · CC BY 4.0</td><td>Current Paris weather in the live viewer. This is a browser request outside the build. The README limits the free service to non-commercial use.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>One frame for every district</h3>
+<p>Geometry uses Lambert-93 (EPSG:2154) metres. With <code>grid: city</code>, <code>config/city.json</code> fixes the origin at République and sets the IGN69 height datum. Subtract the origin to get local <var>x</var> east and <var>y</var> north. Heights are relative to the datum. The packed mesh uses <code>(x, height, −y)</code> so that up is the engine’s Y axis. An area off the city grid uses its own origin.</p>
+<pre><code>ix = floor(x / 150)     iy = floor(y / 150)
+cell name = cell_{ix}_{iy}</code></pre>
+<p><code>pipeline/grid.py</code> includes the district’s margin, normally 100 m past its outline, limited by available coverage where ground is reused. That margin puts the opposite side of a border street in view. The walkable outline still limits the walker.</p>
+<h3>Before requesting data</h3>
+<ol>
+<li>Describe the outline and optional inputs in <code>config/areas/&lt;area&gt;.yaml</code>. Run <code>uv run python -m pipeline.run --area paris11 --plan</code> for a plan. Show the person each source, licence, request count, size, cached amount, totals, free space and notes.</li>
+<li>Wait for agreement to that plan. Only then record it with <code>uv run python -m pipeline.plan --area paris11 --approve</code>. <code>interim/consent.json</code> stores approvals, plan fingerprints, allowances and actual use by source tag.</li>
+<li>Run <code>uv run python -m pipeline.run --area paris11</code>. The runner checks again after <code>test_area</code> resolves names. Exit code <code>3</code> means stop and present the new plan. Resume after agreement.</li>
+</ol>
+<p>All pipeline HTTP goes through <code>pipeline/common.py</code>. <code>download</code> reuses existing files. <code>http_get</code> asks <code>consent.before</code>, throttles Panoramax, records responses in <code>data/raw/requests.jsonl</code> and accounts for non-probe usage through <code>consent.after</code>. Keep cached Overpass answers. After a rate-limit response the helper waits a minute, stopping on the third consecutive response. A plan cannot extend the host allowlist. Excess use beyond the estimate and its tolerance triggers a new decision.</p>
+<aside><strong>Planning can contact a host.</strong> The project requires agreement before data downloads. <code>consent.PROBES</code> exempts the Paris outline, LiDAR index and IGN and Apur planning probes from prior approval. They still go through the HTTP helper and ledger. Even <code>--plan</code> can make a request.</aside>
+
+<a class="return" href="#contents">↑ Contents</a>
+</section>
+
+<section id="steps">
+<h2><span>03 / Overview</span>Before the build</h2>
+<p class="lead"><code>pipeline/run.py</code> defines the order. The runner filters that list when given step names. It does not derive a new order from the command line.</p>
+<p>The agent keeps downloads under <code>data/raw/</code> and never commits files from <code>data/</code>. Each step below names its module under <code>pipeline/</code>. Paths without a directory in this table are under the area’s <code>interim/</code> unless stated otherwise. The runner uses <code>rebuild.py</code> to check outline and file changes. Keep unchanged intermediate files untouched so a later step can recognise them.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Step, in execution order table">
+<table>
+<thead><tr><th scope="col">Step, in execution order</th><th scope="col">Reads → writes</th></tr></thead>
+<tbody>
+<tr><td><code>district</code></td><td>City boundaries → the requested district polygons.</td></tr>
+<tr><td><code>osm</code></td><td>Area options and geography → cached Overpass bundles under <code>data/raw/</code>.</td></tr>
+<tr><td><code>test_area</code></td><td>Config, districts and named OSM features → <code>out/test_area.geojson</code>, facts and the area’s origin.</td></tr>
+<tr><td><code>panoramax</code> · <code>coverage</code></td><td>Optional Panoramax audit. Catalogue → <code>panoramax_items.parquet</code>. Items and outline → coverage summary and maps.</td></tr>
+<tr><td><code>bdtopo</code></td><td>IGN footprints and attributes → <code>bdtopo_buildings.gpkg</code>.</td></tr>
+<tr><td><code>lidar</code></td><td>Laser tiles → point arrays and a digital terrain model (DTM), <code>dtm.npz</code>.</td></tr>
+<tr><td><code>volumes</code></td><td>City volumes and IGN footprints → <code>volumes_batis.gpkg</code> and an alignment check.</td></tr>
+<tr><td><code>heights</code> · <code>infill</code></td><td>Footprints and roof points → <code>buildings.gpkg</code>. Add missing volumes confirmed by LiDAR in <code>infill.gpkg</code>.</td></tr>
+<tr><td><code>eras</code></td><td>IGN dates → <code>eras.json</code>. Missing dates use neighbouring or area evidence and carry an assumption flag.</td></tr>
+<tr><td><code>reference</code></td><td>Optional reference audit. Dated streets → photographs and an index under <code>data/raw/areas/&lt;area&gt;/reference/</code>.</td></tr>
+<tr><td><code>roofs</code></td><td>Building points → eave, break and upper heights in <code>roofs.json</code>.</td></tr>
+<tr><td><code>trees</code> · <code>furniture</code></td><td>Tree register and laser returns → <code>trees.gpkg</code>. Street symbols and lighting register → <code>furniture.gpkg</code>. Some types are inferred from symbol size.</td></tr>
+<tr><td><code>groundcover</code></td><td>OSM, aerial imagery and laser data → mapped or classified surfaces in <code>groundcover.gpkg</code>.</td></tr>
+<tr><td><code>parks</code> · <code>playgrounds</code></td><td>OSM, City green-space and hours registers, vegetation and obstacles → <code>parks.json</code> with fences, gates and hours, then <code>playgrounds.json</code> with equipment placed by rule.</td></tr>
+<tr><td><code>water</code> · <code>railway</code></td><td>Surface polygons and returns → levels in <code>water.json</code>. OSM → track beds, platforms and lines in <code>railway.json</code>.</td></tr>
+<tr><td><code>bridges</code></td><td>Mapped spans and hand models → <code>bridges.json</code>. An eligible bridge without a model stops the run.</td></tr>
+<tr><td><code>shops</code> · <code>hours</code></td><td>OSM and BDCOM → deduplicated <code>shops.gpkg</code>. Opening tags → weekly tables in <code>hours.json</code>, with inferred schedules marked.</td></tr>
+<tr><td><code>streetlife</code></td><td>Permits and parking records → <code>streetlife.gpkg</code> for terraces, racks and parked vehicles.</td></tr>
+<tr><td><code>statues</code> · <code>landmarks</code></td><td>Wikidata and fountains → <code>statues.json</code>. IGN, OSM, returns, statues and hand models → fitted or overridden <code>landmarks.json</code>.</td></tr>
+<tr><td><code>artworks</code> · <code>graffiti</code></td><td>Optional art bundle → inventory and candidate walls in <code>artworks.json</code>. Dans Ma Rue reports → <code>graffiti.json</code>, a density of past reports about removed graffiti.</td></tr>
+<tr><td><code>stairs</code> · <code>boats</code></td><td>Mapped flights and hand entries → <code>stairs.json</code> including quay data. Water levels and mapped ports or piers → moorings in <code>boats.json</code>.</td></tr>
+<tr><td><code>fronts</code></td><td>Street views, footprints and roof profiles → choices of brick, wash and bay spacing in <code>fronts.json</code>. Unread fronts keep a seeded choice from their period.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Where judgement enters</h3>
+<p>The drawings combine measurements with rules, meaning repeatable procedures that fill in missing detail. A photograph can select a predefined finish. No photograph, crop or sampled colour enters the published files. Façades represent a period, and courtyard fronts generally lack a street view.</p>
+<dl>
+<dt>Structures and access</dt>
+<dd><code>config/landmarks/</code> holds models, including every required bridge and above-ground mainline station. The agent drafts, measures and inspects these. The person decides on other custom landmarks and any bridge exclusion in <code>config/bridges.yaml</code>. A missing station model is reported even though the run continues.</dd>
+<dt>Ground and gardens</dt>
+<dd><code>config/stairs.yaml</code> describes each lower-quay flight, landings and entry. <code>config/quays.yaml</code> sets flat surfaces, ramps, edges and walks. Compare gardens with both registers and check uncertain gates against photographs before correcting <code>config/parks.yaml</code>.</dd>
+<dt>Street fronts and paint</dt>
+<dd><code>config/doors.yaml</code> and <code>houses.yaml</code> describe portals, passages and known façades. <code>shopfronts.yaml</code> attaches a case to a shop or wall. <code>graffiti.yaml</code> controls invented marks, <code>artworks.yaml</code> describes selected works by hand, and <code>shutters.yaml</code> controls tags on rolling shutters. <a href="#map">Wall paint has its own output</a>.</dd>
+</dl>
+<a class="return" href="#contents">↑ Contents</a>
+</section>
+
+<section id="parts">
+<h2><span>04 / Build core</span>Inside a cell</h2>
+<p class="lead">On <code>main</code> the unit of reuse is a cell. On the pilot branch a building, the trees in a cell and the packed mesh can each be reused independently.</p>
+<h3>The existing export</h3>
+<p><code>pipeline/export.py</code> prepares area-wide data, then <code>_each</code> distributes cells to workers. For each cell, <code>made_from</code> fingerprints the inputs that <code>one</code> uses. The record in <code>out/sides/_made_from.json</code> includes code and settings fingerprints. A change to export code or an imported module can invalidate every cell. When adding an input to <code>one</code>, update <code>made_from</code> and <code>COVERED</code> together. An unaccounted name forces a full export.</p>
+<h3>The pilot’s unit of work</h3>
+<p>In <code>pipeline/pilot/core.py</code> a <em>rule</em> is a function <code>f(ctx, key)</code> registered with <code>@core.rule(name, version)</code>. A <em>part</em> is one rule at one key. Its output can be stored and reused. A <em>variant</em> names a parallel set of results for an alternative design. The default set is called <code>main</code>, even on the pilot branch.</p>
+<div class="split">
+<figure>
+<svg viewBox="0 0 336 380" role="img" aria-labelledby="d2">
+<title id="d2">A building and cell features feed both the packed mesh and the side file</title>
+<defs><marker id="m2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L8 4 0 8Z" fill="#476b72"/></marker></defs>
+<rect x="2" y="6" width="160" height="52" rx="4" class="box "/>
+<text x="82" y="28" text-anchor="middle" class="">Building row</text>
+<text x="82" y="47" text-anchor="middle" class="sub">footprint, height</text>
+<rect x="174" y="6" width="160" height="52" rx="4" class="box "/>
+<text x="254" y="28" text-anchor="middle" class="">Cell slices</text>
+<text x="254" y="47" text-anchor="middle" class="sub">trees, heights, …</text>
+<path class="edge" d="M82 58V81" marker-end="url(#m2)"/>
+<path class="edge" d="M254 58V81" marker-end="url(#m2)"/>
+<rect x="2" y="82" width="160" height="56" rx="4" class="box active"/>
+<text x="82" y="106" text-anchor="middle" class="key ">bldg</text>
+<text x="82" y="125" text-anchor="middle" class="sub">or imported</text>
+<rect x="174" y="82" width="160" height="56" rx="4" class="box "/>
+<text x="254" y="106" text-anchor="middle" class="key ">CELL_PARTS</text>
+<text x="254" y="125" text-anchor="middle" class="sub">18 rules</text>
+<path class="edge" d="M82 138V150H254V138"/>
+<path class="edge" d="M168 150V166" marker-end="url(#m2)"/>
+<rect x="38" y="167" width="260" height="44" rx="4" class="box "/>
+<text x="168" y="194" text-anchor="middle" class="key ">cell_parts(ctx, key)</text>
+<path class="edge" d="M168 211V223H88V241" marker-end="url(#m2)"/>
+<path class="edge" d="M168 223H248V241" marker-end="url(#m2)"/>
+<rect x="8" y="242" width="160" height="52" rx="4" class="box dark"/>
+<text x="88" y="264" text-anchor="middle" class="key white">glb</text>
+<text x="88" y="283" text-anchor="middle" class="white">mesh + index entry</text>
+<rect x="182" y="242" width="146" height="52" rx="4" class="box "/>
+<text x="255" y="264" text-anchor="middle" class="">Lists</text>
+<text x="255" y="283" text-anchor="middle" class="sub">rings, seats, …</text>
+<path class="edge" d="M88 294V307H168V322" marker-end="url(#m2)"/>
+<path class="edge" d="M255 294V307H168"/>
+<rect x="38" y="323" width="260" height="52" rx="4" class="box dark"/>
+<text x="168" y="345" text-anchor="middle" class="key white">side</text>
+<text x="168" y="364" text-anchor="middle" class="white">entry + lists + local facts</text>
+</svg>
+<figcaption><b>Fig. 02</b>Arrows follow values. Both consumers call <code>cell_parts</code>. The side rule also needs the mesh result and reads sources of its own.</figcaption>
+</figure>
+<div>
+<h3>Two kinds of key</h3>
+<p><code>bldg</code> takes a building ID. A landmark can have several pieces, each with a key of the form <code>landmark:&lt;id&gt;:&lt;k&gt;</code>. An external mesh selects <code>imported</code> for that ID.</p>
+<p>The other rules take the cell pair <code>(ix, iy)</code>. For example, <code>trees</code> reads <code>trees_of</code>, the local height function and the frame. It returns drawing arrays and a list of positions, trunk radii and crown dimensions.</p>
+<p><code>parts.py</code> defines 34 sources and 22 rules. It calls the existing drawing functions in export order so the result can be compared directly.</p>
+</div>
+</div>
+<p><code>cell_parts</code> reads the cell’s building IDs and mesh overrides, resolves each building, then requests these 18 entries in <code>CELL_PARTS</code> order.</p>
+<pre><code>arcades   spread     trees   furniture   life
+metro     play       boats   stairs      parks
+rail      quaymarks  bank    deckrails   ground
+spans     pitches    kerbs</code></pre>
+<p><code>merge</code> concatenates positions, normals, colours and texture coordinates and offsets triangle indices. <code>glb</code> converts axes, writes glTF and packs it with <code>gltfpack</code>. Its result contains both bytes and an index entry. <code>side</code> also needs the underlying lists, <code>side_of</code> and nearby substitutions. It collects collision rings, walls, deck profiles, lights, shops, seats, parks and counts. Changing only those facts can leave the mesh untouched.</p>
+
+<a class="return" href="#contents">↑ Contents</a>
+</section>
+
+<section id="reuse">
+<h2><span>05 / Build core</span>Traces and storage</h2>
+<p class="lead">A <em>trace</em> records one execution of a rule. The next build tries to prove that a saved result is still valid by repeating the reads in that trace.</p>
+<h3>Record the dependency at the call site</h3>
+<pre><code><i># Two different reads from parts.py</i>
+rows = ctx.read("trees_of", *key)
+gl = ctx.need("glb", key)</code></pre>
+<ul>
+<li><code>ctx.read(source, *args)</code> calls a registered source and records <code>[source, args, digest]</code>. A digest is a hash of the returned value. <code>memo.Digest</code> handles geometry, arrays and tables at bit precision. <code>parts.Read</code> can supply a smaller basis for that hash, such as a clipped window of a layer passed whole to a drawing function.</li>
+<li><code>ctx.need(rule, key)</code> obtains another part and records <code>["@rule", [key, variant], output_hash]</code>. A later check resolves this dependency recursively on the design being built. Within one <code>Build</code>, <code>_done</code> remembers results already resolved.</li>
+</ul>
+<p>Keep sources cheap to repeat. If a drawing starts using data beyond its recorded window, extend the digest basis too. Reading a global directly inside a rule can leave a stale output looking valid.</p>
+<h3>When a trace holds</h3>
+<ol>
+<li>Find the traces for the rule, key and variant, newest first. Only if the variant has none does it try the default design’s traces.</li>
+<li>Require the same declared version and code fingerprint, and an output object that still exists. <code>core.reach</code> follows Python names through pipeline functions, classes and plain constants recursively. It fingerprints source text and constant values. A comment outside a reached function need not invalidate it.</li>
+<li>Replay each source and dependency. Every digest must match. A match with the design’s latest trace is <code>fresh</code>. An older match or a match borrowed from the default design is promoted and counted as <code>back</code>. Undo can therefore avoid rerunning the rule.</li>
+<li>When no trace holds, execute the rule, store its output and record <code>version</code>, <code>variant</code>, <code>reads</code>, <code>out</code>, <code>code</code>, <code>why</code> and <code>at</code>. Select the resulting hash for the key.</li>
+</ol>
+<aside><strong>Early cut-off.</strong> If a rerun produces the previous hash, it counts as <code>same</code>. A dependent that sees this same hash can reuse its own result if its remaining reads still match. <code>made</code> counts new or changed results. A zero there can hide work that ran and returned identical bytes.</aside>
+<div class="split">
+<figure>
+<svg viewBox="0 0 336 339" role="img" aria-labelledby="d3">
+<title id="d3">The store separates mutable names and bounded traces from retained output objects</title>
+<defs><marker id="m3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L8 4 0 8Z" fill="#476b72"/></marker></defs>
+<rect x="6" y="5" width="324" height="44" rx="4" class="box dark"/>
+<text x="168" y="32" text-anchor="middle" class="key white">data/pilot/&lt;area&gt;/store/</text>
+<path class="edge" d="M20 49V290H38" marker-end="url(#m3)"/>
+<path class="edge" d="M20 98H38" marker-end="url(#m3)"/>
+<path class="edge" d="M20 194H38" marker-end="url(#m3)"/>
+<rect x="39" y="68" width="290" height="60" rx="4" class="box "/>
+<text x="184" y="94" text-anchor="middle" class="key ">refs/</text>
+<text x="184" y="113" text-anchor="middle" class="sub">glb.main.json · key → hash</text>
+<rect x="39" y="163" width="290" height="62" rx="4" class="box "/>
+<text x="184" y="190" text-anchor="middle" class="key ">records/</text>
+<text x="184" y="209" text-anchor="middle" class="sub">glb/main/&lt;key&gt;.json · traces</text>
+<rect x="39" y="258" width="290" height="66" rx="4" class="box active"/>
+<text x="184" y="287" text-anchor="middle" class="key ">objects/</text>
+<text x="184" y="306" text-anchor="middle" class="sub">&lt;prefix&gt;/&lt;hash&gt; · result bytes</text>
+
+
+<text x="52" y="151" text-anchor="start" class="sub">current selection</text>
+<text x="52" y="247" text-anchor="start" class="sub">up to eight traces per key</text>
+</svg>
+<figcaption><b>Fig. 03</b>Refs and traces both name immutable objects by hash. Removing a name leaves the bytes on disk.</figcaption>
+</figure>
+<div>
+<h3>What stays on disk</h3>
+<p>The store is <em>content-addressed</em>. It names each result by a 16-byte BLAKE2b digest of its serialised bytes. A rule can return raw bytes. Otherwise the core pickles its value. The first two hexadecimal characters select the object directory.</p>
+<p><code>Store.put</code> writes a temporary file and renames it into place if the object is absent. No pilot command prunes objects. A <em>ref</em> maps a key to its selected hash. <code>refs/&lt;rule&gt;.&lt;variant&gt;.json</code> holds these selections. Its shadow equivalent is <code>refs/shade.&lt;variant&gt;.json</code>. A build updates refs and keeps up to eight traces per rule, variant and key under <code>records/&lt;rule&gt;/&lt;variant&gt;/&lt;key&gt;.json</code>.</p>
+</div>
+</div>
+<p>Beside <code>store/</code>, <code>file_hashes.json</code> caches file digests by size and modification time. <code>last_build.json</code> records timings and decisions. <code>variants/</code> holds definitions and copied inputs, <code>served.json</code> names the published design and <code>foreign.json</code> is the earlier mesh override mechanism. <code>PILOT_STORE</code> overrides the build’s base folder. The map reads its contributing districts at their standard paths.</p>
+<p>The ground-class cache is separate. The branch’s <code>export.ground_classes</code> keys it on inputs, reached code and kerb code and keeps the last four keys in <code>data/areas/&lt;area&gt;/cache/</code>. Emptying a pilot store would leave this cache warm.</p>
+
+<a class="return" href="#contents">↑ Contents</a>
+</section>
+
+<section id="edit">
+<h2><span>06 / Build core</span>An edit in the 11th</h2>
+<p class="lead">Start with a prepared district. Update the intermediate data affected by your change before running the pilot. <code>pipeline.run</code> still invokes the existing export when you ask it for <code>export</code>.</p>
+<p>For example, after editing an existing hand model under <code>config/landmarks/</code>, regenerate the landmark record, then publish the district. Run from the repository root with the area set explicitly.</p>
+<pre><code>uv run python -m pipeline.run --area paris11 landmarks
+AREA=paris11 uv run python -m pipeline.pilot.build \
+  --scope all --publish out</code></pre>
+<div class="split">
+<figure>
+<svg viewBox="0 0 336 419" role="img" aria-labelledby="d4">
+<title id="d4">A height edit changes one building and its cell mesh. An unchanged side output stops further work</title>
+<defs><marker id="m4" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L8 4 0 8Z" fill="#476b72"/></marker></defs>
+<rect x="15" y="5" width="306" height="45" rx="4" class="box active"/>
+<text x="168" y="32.5" text-anchor="middle" class="">One building height changes</text>
+<path class="edge" d="M168 50V69" marker-end="url(#m4)"/>
+<rect x="15" y="70" width="306" height="51" rx="4" class="box "/>
+<text x="168" y="91.5" text-anchor="middle" class="">Prepare the district</text>
+<text x="168" y="110.5" text-anchor="middle" class="sub">replay reads for the selected cells</text>
+<path class="edge" d="M168 121V136H80V151" marker-end="url(#m4)"/>
+<path class="edge" d="M168 136H256V151" marker-end="url(#m4)"/>
+<rect x="2" y="152" width="156" height="56" rx="4" class="box active"/>
+<text x="80" y="176" text-anchor="middle" class="key ">bldg</text>
+<text x="80" y="195" text-anchor="middle" class="sub">new hash</text>
+<rect x="178" y="152" width="156" height="56" rx="4" class="box "/>
+<text x="256" y="176" text-anchor="middle" class="">Other parts</text>
+<text x="256" y="195" text-anchor="middle" class="sub">reuse objects</text>
+<path class="edge" d="M80 208V222H256V208"/>
+<path class="edge" d="M168 222V237" marker-end="url(#m4)"/>
+<rect x="30" y="238" width="276" height="52" rx="4" class="box active"/>
+<text x="168" y="260" text-anchor="middle" class="key ">glb</text>
+<text x="168" y="279" text-anchor="middle" class="sub">merge and pack one cell</text>
+<path class="edge" d="M168 290V307H80V326" marker-end="url(#m4)"/>
+<path class="edge" d="M168 307H256V326" marker-end="url(#m4)"/>
+<rect x="2" y="327" width="156" height="56" rx="4" class="box dark"/>
+<text x="80" y="351" text-anchor="middle" class="white">Mesh differs</text>
+<text x="80" y="370" text-anchor="middle" class="white">write GLB</text>
+<rect x="178" y="327" width="156" height="56" rx="4" class="box "/>
+<text x="256" y="351" text-anchor="middle" class="">Side unchanged</text>
+<text x="256" y="370" text-anchor="middle" class="sub">keep JSON</text>
+<text x="168" y="407" text-anchor="middle" class="sub">Compose → one changed map mesh</text>
+</svg>
+<figcaption><b>Fig. 04</b>Stage 2, edit 2. The map kept every side digest. A different height edit could also change the index entry.</figcaption>
+</figure>
+<div>
+<h3>Prepare once</h3>
+<p><code>build.py</code> refuses an area with <code>parts:</code>. Its default scope is the original pilot region in <code>region.json</code>. Use <code>all</code> for the district, or cell names such as <code>cell_1_-4</code> for a narrow test. Cells outside the scope keep their previous outputs.</p>
+<p><code>capture.py</code> temporarily replaces <code>export._each</code>. When <code>export.run</code> reaches the cells, the replacement captures the variables closed over by <code>one</code>. For this call it redirects the fingerprint record to a scratch file. It restores the original functions afterwards.</p>
+<p>Existing street unions, building buffers, roof blocks and door placement still run across the area. This is the main cost even on a cache hit.</p>
+</div>
+</div>
+<h3>Reuse three expensive preparations</h3>
+<p><code>prepare.py</code> wraps <code>terrain.ground</code>, <code>streetlife.place</code> and <code>kerbs.zebra</code> as cached calls, called nodes. A node matches a digest of its arguments and the contents of the files it opened under <code>config/</code> and <code>data/</code>, excluding pilot and cache directories. Python’s audit hook and wrappers around geospatial readers record those files. Known loader caches are cleared before recording. Repository paths are relative.</p>
+<p>These records live in <code>store/records/node/main/</code>. Their test uses arguments and files, without the rule-level <code>reach</code> check. Use <code>PILOT_NODES=0</code> to bypass node reuse when testing changes to those functions. The wrapper also avoids parsing identical quay configuration repeatedly.</p>
+<h3>Fork after preparation</h3>
+<p><code>parts.setup</code> installs the captured state. <code>load_variant</code> adds any overrides. Before forking, the parent indexes building rows and calculates rule fingerprints. The pool normally uses the CPU count minus two, bounded by the scope and at least one. <code>PILOT_WORKERS</code> overrides it. A single cell or worker runs inline.</p>
+<p>Each task resolves <code>glb</code> and then <code>side</code> for one cell. Workers have separate store handles over the same files. They return touched refs and statistics. The parent combines them with <code>Store.take</code> and flushes the refs.</p>
+<h3>Publish and finish the export</h3>
+<p><code>publish</code> reads the chosen objects and compares bytes before writing <code>out/cells/cell_1_-4.glb</code> and <code>out/sides/cell_1_-4.json</code>, for example. It removes an old mesh if the new result is empty. With <code>--publish out</code> this happens inside the captured call. The original exporter then treats the cells as kept, reads back their side files and completes the area.</p>
+<ul>
+<li><code>cells/ground.bin</code> and optional <code>cells/low.bin</code> hold surface heights. <code>sides/_area.json</code> records the start, bounds, water, railway land, quays and neighbouring ground used.</li>
+<li><code>gather.write</code> builds <code>cells/index.json</code>, <code>collision.json</code>, <code>hours.json</code>, <code>lamps.json</code>, <code>lit.json</code>, <code>parks.json</code> and <code>life/seats.json</code>. It translates cell-local shop numbers into area rows, including timed obstacles and seats.</li>
+<li>The export also writes the park gate leaf and <code>ground_classes.gpkg</code>. An alternate publish directory receives only scoped meshes and side files. Status and audit also stop short of the export’s final writes. Preparation itself can still write files.</li>
+</ul>
+<p>For the full map, refresh affected <a href="#after">district steps</a>, then <a href="#map">compose Paris</a> and refresh its own steps. Rebuild the static viewer or reload a development build. The pilot command alone ends at the district’s output.</p>
+<a class="return" href="#contents">↑ Contents</a>
+</section>
+
+<section id="variants">
+<h2><span>07 / Build core</span>Building variants</h2>
+<p class="lead">A variant lets you try one design, publish it for a walk and switch back without editing the baseline. Build the district’s default refs and ordinary shadow picture first.</p>
+<h3>Name the design</h3>
+<p>Choose a distinct name and supply a file. <code>variants new</code> copies it next to <code>data/pilot/paris11/variants/&lt;name&gt;.json</code>. These examples show two separate designs for the Cirque d’Hiver. The YAML is your input. The optional drum is a test mesh generated by <code>foreign.py</code>.</p>
+<pre><code>export AREA=paris11
+uv run python -m pipeline.pilot.variants new lantern \
+  --hand my_cirque.yaml
+
+uv run python -m pipeline.pilot.foreign make drum.glb
+uv run python -m pipeline.pilot.variants new drum \
+  --mesh drum.glb --bid landmark:SURFACTI0000000216601009:0</code></pre>
+<dl>
+<dt>Hand model</dt>
+<dd><code>match:</code> names an IGN landmark by name or ID. On resolving the override, <code>variants.overrides</code> rejects a symmetric difference between old and new footprints greater than 0.5 m². A deeper porch that changes the ground belongs in the regular <code>landmarks</code> and build sequence, since it can displace neighbours.</dd>
+<dt>Imported mesh</dt>
+<dd>Supply a plain, uncompressed GLB in metres, Y up, origin at its foot. The reader takes positions and indices from the first primitive of the first mesh. It uses the landmark’s hand-file origin, falling back to the full landmark centroid, or the building centroid for a regular building. <code>--yaw</code> rotates it in degrees. The importer assigns wall and roof codes by slope. The hand-file area test applies only to hand variants.</dd>
+</dl>
+<h3>Build, serve and restore</h3>
+<pre><code><i># From the repository root, with AREA=paris11</i>
+uv run python -m pipeline.pilot.variants build lantern
+uv run python -m pipeline.pilot.variants list
+uv run python -m pipeline.pilot.variants serve lantern
+
+<i># To see it on the combined map</i>
+AREA=paris uv run python -m pipeline.pilot.mapcompose
+(cd web &amp;&amp; AREA=paris npx vite build)
+
+<i># Restore the district and map before dropping the design</i>
+uv run python -m pipeline.pilot.variants serve main
+AREA=paris uv run python -m pipeline.pilot.mapcompose
+(cd web &amp;&amp; AREA=paris npx vite build)
+uv run python -m pipeline.pilot.variants drop lantern
+unset AREA</code></pre>
+<p><code>build</code> checks the full district on a separate set of refs and prepares its shadow picture. <code>serve</code> publishes differing cell files, gathers the area again, switches the picture and writes <code>served.json</code>. For a district-only view, reload its dev server or rebuild its static bundle. <code>drop</code> refuses the served design. Otherwise it removes its refs, record folders, definition and input copy. Stored objects survive.</p>
+<h3>What moves with the model</h3>
+<ul>
+<li><strong>Shadow.</strong> <code>shade_local.block</code> recalculates the model window using a 40 m margin for surrounding casters. <code>patch</code> writes the window into a copy of the baseline picture, keeping its grid, zero and height step. Check <code>clipped</code>. Heights beyond the scale need a full-area shadow calculation. The Cirque comparison found zero differing pixels in a 41 × 41 window.</li>
+<li><strong>Collision.</strong> For an imported mesh, <code>parts.imported</code> takes the concave hull of vertices within 2.5 m of its foot, falling back to the original polygon if necessary. <code>side</code> removes the other replaced pieces from the collision list. The drum changed the cell from 51 footprints to 47.</li>
+<li><strong>Floodlighting.</strong> Where the replaced landmark was lit, the new foot supplies its ring in <code>lit.json</code>. The drum’s ring followed its 21 m radius. These behaviours are in <code>parts.py</code>. The introductory comments in <code>foreign.py</code> still describe the earlier collision and lighting behaviour.</li>
+</ul>
+<aside><strong>Check the surroundings.</strong> The drum lost the Cirque’s annex. Two separately placed riders stayed at their old positions. Serving a design leaves the last area-wide path check, mini map, transit, markets and doors in place. See <a href="#limits">E21, E22 and E25</a>.</aside>
+
+<a class="return" href="#contents">↑ Contents</a>
+</section>
+
+<section id="map">
+<h2><span>08 / Map and viewer</span>Assembling Paris</h2>
+<p class="lead">Each map cell has exactly one owner. That choice keeps a building, its collision outline and the paint on its walls together at a district boundary.</p>
+<p>In <code>config/areas/paris.yaml</code>, <code>parts:</code> means the contributing areas <code>paris3</code>, <code>paris4</code>, <code>paris10</code> and <code>paris11</code>. This use of “part” predates the rule results inside a build. On <code>main</code>, <code>pipeline/compose.py</code> combines the published areas. The pilot reuses its geometry functions and records which inputs each combined result used.</p>
+<pre><code><i># Existing path</i>
+uv run python -m pipeline.run --area paris compose
+<i># Pilot path, with the districts already published</i>
+AREA=paris uv run python -m pipeline.pilot.mapcompose</code></pre>
+<ol>
+<li><strong>Check the frame and margins.</strong> Read each <code>_area.json</code>, list of sides and heightfield. <code>compose.stale</code> compares recorded neighbour states with the current street-height sheets in <code>sides/_ground.npz</code>. Rebuild districts with stale margins and check again. The pilot stops if they still disagree.</li>
+<li><strong>Choose owners.</strong> <code>compose.owners</code> prefers most ground coverage, then an outline containing the centre, then most outline area, then the earliest district in the list. Reuse this assignment while names, outlines, built ground and cell lists match.</li>
+<li><strong>Select each cell.</strong> Read the owner’s served design, defaulting to <code>main</code>. The owner, mesh and side refs, and shop type tables identify the selection. On a miss, read the published side JSON, remap shop type indices and cache the result in the map store. Link the published mesh, copying if hard links fail. Refs tell the composer what changed, so keep district output and refs in sync.</li>
+<li><strong>Join the ground.</strong> Keep heightfields and seam checks, water and closed railway land, lower quays, ground classes and the shadow image by their inputs. <code>data/pilot/paris/compose_keep.json</code> tracks reuse beside the map’s own <code>store/</code>.</li>
+<li><strong>Gather and inspect.</strong> Build the single viewer files, combine markets, bridges and railway records, then write <code>interim/compose.json</code>. Check <code>holes</code>, <code>seams</code>, mesh and side digests. The code flags edges over 5 cm. The project calls for zero separation and no unfinished cell.</li>
+</ol>
+<h3>Paint is a separate layer</h3>
+<p>The export lists suitable wall spans and edges in <code>out/art_walls.json</code> and <code>out/art_edges.npy</code>. <code>pipeline/graffiti_rule.py</code> reads them, the reports, placements and hand drawings. It creates seeded marks and selected murals or mosaics in <code>out/art/&lt;cell&gt;.glb</code> with a separate index. Both composers link each owner’s art. The base cell never imports the drawing rule.</p>
+<p>Change <code>PLACE_VERSION</code> for placement logic or <code>DRAW_VERSION</code> for drawing logic. Rebuild the layer, compose and inspect. Shutter tags follow a different route through the cell’s hours rows and the façade shader.</p>
+
+<a class="return" href="#contents">↑ Contents</a>
+</section>
+
+<section id="after">
+<h2><span>09 / Map and viewer</span>After the build</h2>
+<p class="lead">The pilot ends where the export or composition ends. The remaining steps still work at area scale. Run the affected ones explicitly after publishing.</p>
+<p>The runner checks file times before each selected step. A step may keep its output. The rows below follow <code>run.STEPS</code>. The existing map run starts with <code>district</code>, <code>osm</code>, <code>test_area</code> and <code>compose</code>, then runs only the rows marked “Both” in <code>MAP_STEPS</code>.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Step table">
+<table class="wide">
+<thead><tr><th scope="col">Step</th><th scope="col">Scope</th><th scope="col">Result and consumer</th></tr></thead>
+<tbody>
+<tr><td><code>pathcheck</code></td><td>Both</td><td>Tests reachability on exported collision, including streets, target points and bridge crossings. Writes <code>out/pathcheck.json</code> and <code>interim/walk.png</code>.</td></tr>
+<tr><td><code>viewpoints</code> · <code>minimap</code></td><td>Both</td><td>Selects review cameras and makes <code>minimap.json</code> for navigation.</td></tr>
+<tr><td><code>transit</code></td><td>Both</td><td>Uses OSM and walkability to order lines and choose reachable arrival points in <code>metro.json</code>.</td></tr>
+<tr><td><code>markets</code></td><td>District</td><td>City schedules, pitches and ground → <code>markets.json</code> and stall GLBs. Composition joins them.</td></tr>
+<tr><td><code>busyness</code> · <code>life</code></td><td>Both</td><td>Counts → typical weekly flows in <code>busyness.json</code>. Streets, quays and flows → moving models and a network under <code>out/life/</code>.</td></tr>
+<tr><td><code>quarters</code></td><td>Both</td><td>Quarter boundaries and start points → <code>quarters.json</code>.</td></tr>
+<tr><td><code>doors</code></td><td>Both</td><td>Places hand doors and house fronts against walls in <code>doors.json</code>. The export itself handles passage cuts.</td></tr>
+<tr><td><code>shopfronts</code></td><td>District</td><td>Reports the hand fronts drawn during export and explains unmatched entries in <code>shopfronts_stats.json</code>.</td></tr>
+<tr><td><code>graffiti_rule</code></td><td>District</td><td>Draws the independent wall layer. The map links it.</td></tr>
+<tr><td><code>shade</code></td><td>District</td><td>Rasterises ground and roofs into <code>shade.png</code>. <code>shade.json</code> gives scale, bounds and tree crowns. Composition combines these.</td></tr>
+<tr><td><code>review</code></td><td>Both</td><td>With the reference audit enabled, renders the matching views and prepares the <a href="#checks">human decision sheet</a>.</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>For a terrain or access change, run the district checks and regenerate affected layers before composition. Refresh the map’s paths and navigation afterwards. A changed quay also needs <code>life</code> after export so its lanes follow the new level.</p>
+<pre><code><i># Example after publishing a district with changed quays</i>
+uv run python -m pipeline.run --area paris11 pathcheck life shade
+AREA=paris uv run python -m pipeline.pilot.mapcompose
+uv run python -m pipeline.run --area paris \
+  pathcheck viewpoints minimap transit busyness life quarters doors review
+(cd web &amp;&amp; AREA=paris npm run dev)</code></pre>
+
+<a class="return" href="#contents">↑ Contents</a>
+</section>
+
+<section id="viewer">
+<h2><span>10 / Map and viewer</span>Inside the viewer</h2>
+<p class="lead">The viewer streams visible geometry while keeping movement and scheduling data for the area. A missing mesh and a blocked path are therefore separate problems to debug.</p>
+<h3>Boot and stream</h3>
+<p><code>web/package.json</code> requests PlayCanvas <code>^2.25.0</code>. <code>web/package-lock.json</code> resolves <code>2.25.0</code>. TypeScript in <code>web/src/main.ts</code> starts with WebGL2 and registers the meshoptimizer decoder. The optional <code>?webgpu</code> path requests WebGPU first with WebGL2 as fallback.</p>
+<p><code>web/vite.config.ts</code> serves area data in development and copies a selected list into <code>web/dist/data/&lt;area&gt;/</code> for static builds. <code>data/areas.json</code> lists available areas. A build number in <code>version.json</code> lets the client detect a stale build and version its asset URLs.</p>
+<ol>
+<li><code>World.init</code> in <code>world.ts</code> reads <code>cells/index.json</code>, ground and optional lower heightfields, and the optional art index. <code>main.ts</code> loads collision in parallel. Other modules load gathered files for hours, lamps, parks and seats. <strong>The browser never streams the individual side JSON files.</strong> Vite omits <code>sides/</code> from the static bundle.</li>
+<li><code>World.update</code> measures distance to each cell’s bounds. It queues idle cells within 300 m nearest first, with up to three concurrent cell loads. A loaded container becomes a render entity with the shared material and its own <code>uRow0</code> shop offset. Its optional art loads separately.</li>
+<li>Beyond 450 m a ready cell loses its entity, assets and art and returns to idle. The wider unload radius avoids repeated loads at the boundary. A late art response is discarded if its cell has gone away.</li>
+</ol>
+<h3>Walk on the right level</h3>
+<p><code>controls.ts</code> supplies motion. <code>collision.ts</code> moves a circle against nearby edges indexed in a grid, including building outlines, furniture, closed rail land and water. <code>world.ts</code> samples the street heightfield by bilinear interpolation, the lower quay on its drawn triangles and bridge or stair decks along their profiles. Separate upper and lower walls let a walker cross a bridge or pass underneath. The mini map and métro use the same local coordinates.</p>
+<h3>Turn a mesh into ink</h3>
+<p>Vertex colours encode surface class, period, storeys, material and choices of finish. Texture coordinates carry dimensions and place numbers. The mesh shaders in <code>look.ts</code> use these values to draw walls, windows, shutters and shop fronts. <code>hours.ts</code> supplies a texture of open places. The shader adds the cell’s row offset to look up the right shop.</p>
+<p>The main render writes two RGBA8 targets at once. One stores wash colour and a surface ID. The other packs a view-space normal and depth. One full-screen pass finds breaks in depth, normal and ID, perturbs the strokes with screen-space noise, then adds a cool wash in recesses, distance fade and paper grain.</p>
+<h3>One clock, different kinds of evidence</h3>
+<dl>
+<dt>Live light and weather</dt>
+<dd><code>clock.ts</code> reads <code>Europe/Paris</code> or holds a chosen time in the current week. <code>sun.ts</code> and <code>sky.ts</code> drive the sun, moon, tree season, lighting and shadows. For each sun position, <code>sun.ts</code> sweeps across the height image away from the sun to find the height below which each point is in shadow. It projects soft tree shadows separately. The shader reads those maps along with lamp and floodlight textures. “Paris now” reads current conditions from Open-Meteo. If unavailable, the sky clears and time continues.</dd>
+<dt>Schedules and obstacles</dt>
+<dd><code>hours.ts</code> changes shop lighting and terrace obstacles. <code>markets.ts</code> adds and removes stalls on their timetable. <code>parks.ts</code> synchronises visible gate leaves and collision. A visitor inside at closing can still get out.</dd>
+<dt>Simulated movement and sound</dt>
+<dd><code>life.ts</code> populates nearby lanes and paths with cars, vans, buses, bicycles and walkers. Traffic follows a typical week of counts. Pedestrians follow rules and react to rain. Vehicles yield at crossings and buses follow routes. <code>seats.ts</code> manages seated guests. <code>sound.ts</code> synthesises street sounds after a user gesture, using nearby vehicles, weather, trees and the clock.</dd>
+</dl>
+<h3>Reproduce a view</h3>
+<div class="scroll" tabindex="0" role="region" aria-label="Query string table">
+<table>
+<thead><tr><th scope="col">Query string</th><th scope="col">Use</th></tr></thead>
+<tbody>
+<tr><td><code>?area=paris11</code></td><td>Select an area included in the bundle. <code>?station=voltaire</code> or <code>?quarter=saint-ambroise</code> sets a start where available.</td></tr>
+<tr><td><code>?x=0&amp;y=0&amp;yaw=0&amp;pitch=0</code></td><td>Local metres and degrees. Zero yaw faces north, positive turns west. Add <code>eye</code> for height and <code>fov</code> for field of view.</td></tr>
+<tr><td><code>?hud=1</code> · <code>?look=0</code></td><td>Inspect streaming statistics or disable the look pass. <code>?map=full</code> opens the map.</td></tr>
+<tr><td><code>?when=thu-0930</code></td><td>Pin the shared clock. For fixed lighting use <code>?sky=night-rain-autumn</code>. <code>?sky=now</code> selects live conditions.</td></tr>
+<tr><td><code>?shot=1&amp;sky=day</code></td><td>Hide normal controls for a picture. Without an explicit hour, scripted pictures show shops open.</td></tr>
+<tr><td><code>?life=off&amp;sound=off</code></td><td>Isolate static geometry. Set <code>markets</code> to <code>always</code>, <code>hours</code> or <code>never</code> to inspect pitches.</td></tr>
+<tr><td><code>?graffiti=0</code></td><td>Skip paint assets. <code>?graffiti=1</code> uses each work’s own opacity. The default multiplier in <code>world.ts</code> is 0.6.</td></tr>
+</tbody>
+</table>
+</div>
+<a class="return" href="#contents">↑ Contents</a>
+</section>
+
+<section id="checks">
+<h2><span>11 / Verification</span>Checks and review</h2>
+<p class="lead">Three checks answer different questions. The report records what the pipeline could make. Browser tests exercise the walk. A person judges whether a façade looks right for its period.</p>
+<h3>Read the report first</h3>
+<p><code>pipeline.run</code> records step outcomes in <code>interim/run.json</code>. <code>issues.py</code> stores faults in <code>interim/issues.json</code>. <code>report.py</code> reads those records and the outputs, prints a row per step and writes <code>data/areas/&lt;area&gt;/report.html</code>. Direct pilot commands have their own build records.</p>
+<pre><code>uv run python -m pipeline.report --area paris --md</code></pre>
+<p>Pass on the whole table. Investigate <code>look</code>, <code>failed</code> and <code>not run</code> alongside <code>ok</code>. A repaired fault says how it was fixed. A noted fault describes a limitation. An open one needs action. Inspect any coordinates in the viewer, fix the cause where possible and report what remains.</p>
+<h3>Run the built viewer</h3>
+<p>Run the scripts under <code>web/scripts/</code> one at a time against the same build. Use <code>DIST</code> for a separate output directory and <code>PORT</code> to avoid conflicts. Check the exit status, failure lines and images. Compare the same spot on foot and from above when the geometry is in doubt.</p>
+<pre><code>cd web
+AREA=paris npm run build
+AREA=paris node scripts/smoke.mjs
+for check in quays life parks hours metro markets sound clock bridges
+do
+  node "scripts/$check.mjs" "checkshots/$check" paris || break
+done
+AREA=paris npm run screenshots</code></pre>
+<p>All ten scripts exited successfully with zero <code>FAIL</code> lines on the pilot map. The last column gives the recorded outcomes in <code>docs/pilot/notes.md</code>, stage 2 C.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Script table">
+<table class="wide">
+<thead><tr><th scope="col">Script</th><th scope="col">Behaviour exercised</th><th scope="col">Recorded result</th></tr></thead>
+<tbody>
+<tr><td><code>smoke.mjs</code></td><td>Walking and running, boundaries and buildings, controls, touch, streaming and unloading.</td><td>JSON report, no failure</td></tr>
+<tr><td><code>quays.mjs</code></td><td>Stairs both ways, walls, walking beneath bridges, named routes and moving people on the lower level.</td><td>15/15, including 31/31 stairways and 6/6 passages</td></tr>
+<tr><td><code>life.mjs</code></td><td>Movement, overlaps, yielding, time and rain, seated guests and empty streets.</td><td>26/26</td></tr>
+<tr><td><code>parks.mjs</code></td><td>Fences, gate hours, collision, leaving after closing and excluding simulated walkers.</td><td>12/12</td></tr>
+<tr><td><code>hours.mjs</code></td><td>Opening tables, lit and dark shops, timed terrace furniture and picture defaults.</td><td>11 OK lines</td></tr>
+<tr><td><code>metro.mjs</code></td><td>Boarding at stairs, line and stop selection, travel and arrival.</td><td>16 OK lines</td></tr>
+<tr><td><code>markets.mjs</code></td><td>Timed stalls, overrides, pitch display and collision.</td><td>25 OK lines</td></tr>
+<tr><td><code>sound.mjs</code></td><td>Gesture start, vehicles, rain, birds, bells, mute and persistence.</td><td>18/18</td></tr>
+<tr><td><code>clock.mjs</code></td><td>Paris time, sun, markets, menu changes, pinned time and fixed pictures.</td><td>24 OK lines</td></tr>
+<tr><td><code>bridges.mjs</code></td><td>Outward walks along bridge and quay edges, then a comparison of visible edges with barriers.</td><td>Zero flagged stretches. 1.8 m open in stretches under a metre.</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>These are sampled behaviours in headless Chromium. They cannot rule out every blocked street, visual gap or misplaced object. Inspect the screenshots, walk shared streets and check the version for the build being viewed. The project records no scripted verification on Safari or a physical phone.</p>
+<h3>Hand the decision to the person</h3>
+<p>With <code>audits: [reference]</code>, give the person <code>data/raw/areas/&lt;area&gt;/reference/review/index.html</code> and these choices for a period. The sheet stays with the original photographs. The agent must wait for the person’s verdict.</p>
+<pre><code><i># Alternatives for the reviewer, shown for period 2</i>
+AREA=paris uv run python -m pipeline.review --accept 2
+AREA=paris uv run python -m pipeline.review --refine 2 "balconies too heavy"</code></pre>
+<p><code>pipeline/review.py</code> stores decisions in <code>config/areas/&lt;area&gt;.review.json</code>. A picture’s stamp includes drawing code and nearby cell inputs. If a stamp changes, the affected picture is retaken and the period needs a new decision. For a refinement, adjust <code>web/src/look.ts</code>, regenerate the sheet and return it for review.</p>
+
+<a class="return" href="#contents">↑ Contents</a>
+</section>
+
+<section id="evidence">
+<h2><span>12 / Verification</span>Measured results</h2>
+<p class="lead">In the recorded comparisons the four districts and the 549-cell map matched the existing pipeline’s output file for file, with the exceptions below. Cold builds were about as fast as before.</p>
+<p>The results come from <code>docs/pilot/notes.md</code>. “Existing” means the fingerprint export tested alongside the pilot on this branch. The timing comparisons use cloned data. A cold pilot store can still find the export’s separate ground cache. Times are wall seconds. Stage 2 logs cited by the notes were kept outside the repository.</p>
+<h3>Cold district exports</h3>
+<p class="small">Stage 2 A · <code>arr/present_cold_*.log</code>, <code>arr/pilot_cold_*.log</code> and the two sets of file hashes. Preparation is included in the pilot total.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="District table">
+<table class="wide num">
+<thead><tr><th scope="col">District</th><th scope="col">Cells</th><th scope="col">Existing s</th><th scope="col">Pilot s</th><th scope="col">Pilot prep s</th><th scope="col">Files hashed</th><th scope="col">Cell files written</th></tr></thead>
+<tbody>
+<tr><td>3rd</td><td>94</td><td>25.7</td><td>26.0</td><td>14.6</td><td>443</td><td>0 / 188</td></tr>
+<tr><td>4th</td><td>125</td><td>69.1</td><td>68.5</td><td>50.7</td><td>539</td><td>0 / 250</td></tr>
+<tr><td>10th</td><td>190</td><td>52.2</td><td>52.2</td><td>31.9</td><td>709</td><td>0 / 380</td></tr>
+<tr><td>11th</td><td>242</td><td>54.2</td><td>55.5</td><td>31.8</td><td>835</td><td>0 / 484</td></tr>
+</tbody>
+</table>
+</div>
+
+<p><strong>Cell equality.</strong> Every mesh and side comparison passed. <code>build.compare</code> compares GLB bytes and parsed sides after removing zero counts (E13). A separate publication over existing output wrote zero cell files, a stricter byte check. Across <code>out/</code> and <code>interim/</code> only <code>interim/issues.json</code> differed, in time and order, with the same 37 issues.</p>
+<aside><strong>Scope of the proof.</strong> The four comparisons in stage 2 A predated the fix that lets the export finish after the pilot writes cells. Area files such as <code>ground.bin</code> still came from the existing exporter. The later <code>tail_test.log</code> covers the 11th alone, at 25.2 s including 4.1 s for the final writes. Only issue times and the date in <code>out/ground_classes.gpkg</code> differed. The full four-district comparison was never repeated with that fix.</aside>
+<h3>Map equality and seams</h3>
+<p>Stage 2 B compares 1,089 files. All 549 meshes, all 549 side digests, the art layer spanning 385 cells and every viewer input matched. The 48 shared edges measured 0 cm apart. The four file exceptions were as follows.</p>
+<ul>
+<li><code>interim/compose.json</code> differed in time, duration and the changed count, 549 versus 395, because the previous record had been moved aside.</li>
+<li><code>interim/issues.json</code> carried different times.</li>
+<li><code>out/ground_classes.gpkg</code> carried a date. Classes and geometries matched at zero tolerance.</li>
+<li><code>interim/railway.json</code> had been rewritten by the existing mini map step. Repeating the same load on the pilot side made the two equal.</li>
+</ul>
+<p>Forced pilot assembly took <strong>7.1 s</strong> from the four stores. A repeat with nothing changed reused all cells in <strong>1.3 s</strong>. Existing composition took <strong>6.5 s</strong> directly or <strong>11.5 s</strong> via the runner. Its later map steps took another 65.7 s. There is no single timed cold run of the existing map including every district.</p>
+<h3>Edits through map assembly</h3>
+<p class="small">Stage 2 E · <code>exam_map.log</code> and <code>exam_map_7b.log</code>. Totals include the 11th and composition. They exclude later steps and the viewer build. Both sides ran under load from the viewer checks.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Change table">
+<table class="wide num">
+<thead><tr><th scope="col">Change</th><th scope="col">Existing s</th><th scope="col">Pilot s</th><th scope="col">Pilot parts made in 11th</th><th scope="col">Map meshes changed</th><th scope="col">Map sides changed</th></tr></thead>
+<tbody>
+<tr><td>One height</td><td>49.8</td><td>30.9</td><td>2</td><td>1</td><td>0</td></tr>
+<tr><td>Tree code</td><td>70.5</td><td>34.2</td><td>688</td><td>207</td><td>206</td></tr>
+<tr><td>Terrain</td><td>159.0</td><td>144.9</td><td>34</td><td>4</td><td>3</td></tr>
+<tr><td>Remodel</td><td>58.3</td><td>38.8</td><td>3</td><td>1</td><td>1</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>The same files changed on both sides for each edit. A rule-wide tree change roughly halved the wait. The two local edits saved about a third. The terrain change cost 113.8 s in pilot composition alone because three neighbours repeated their preparation and made zero parts. The existing composer took 120.0 s for that step.</p>
+<p>For the district alone, stage 2 §1 measured the tree change at 58.3 s existing and 26.5 s pilot, and a comment at 58.7 s and 23.2 s. The deeper porch in §4 took 46.2 s and 33.2 s. The later area-wide work still took 28.4 s. These are separate runs from the map table.</p>
+<h3>Reuse and restoration</h3>
+<dl>
+<dt>Rebuild only what fails validation</dt>
+<dd>The edit comparisons check the changed file sets. A forced recomputation with <code>--audit</code> tests saved hashes within its scope. The stage 1 regional audit found no moved output. It covered 47 cells. A version bump without a drawing change reran 47 tree parts and wrote zero files.</dd>
+<dt>Return to a retained result</dt>
+<dd>The regional undo runs restored every compared file. After removal of an incorrect map sheet, 10,916 parts were recovered from traces in 2.4 s. Reuse depends on a retained trace, an existing object and matching inputs. Preparation still costs time.</dd>
+<dt>Switch a design without changing the baseline</dt>
+<dd>Stage 2 §2 measured district-only <code>build lantern</code> at 29.5 s, serving at 0.84 s and restoring at 0.85 s. Only <code>interim/issues.json</code> differed after restoration. Stage 2 D’s separate map run measured the build at 30.6 s, the complete swap at 33.8 s and the return at 3.2 s. One map cell changed. The only changed viewer files were <code>cells/cell_1_-4.glb</code>, <code>cells/index.json</code> and <code>shade.png</code>. After return only the compose and issues records differed.</dd>
+<dt>Reject the wrong kind of build</dt>
+<dd><code>build.main</code> exits when the config lists contributing areas. <code>variants.overrides</code> enforces the hand model’s footprint tolerance. These checks are explicit guards in code.</dd>
+</dl>
+<h3>How to read the different figures</h3>
+<p>The stage 1 regional preparation cost 12–13 s. On the full 11th, <code>reach_noop.log</code> records <strong>20.7 s preparing</strong> and 1.7 s checking within <strong>23.3 s total</strong>. Stage 2 A also gives 23.3 s for a no-op. The earlier pooled cold run in <code>pilot_cold_a.log</code> took 64.3 s including 34.0 s of preparation. The final cold run in <code>arr/pilot_cold_paris11.log</code> took 55.5 s including 31.8 s. The notes report the map return as 3.2 s. The listed components of 0.9, 1.7 and 0.5 s do not sum exactly to that total. The table totals above follow the recorded end-to-end times.</p>
+<p>The architecture notes list 8,519 building keys for the 11th. The account of the failed dormer test reports 8,527 reused building traces. The notes do not reconcile those counts. The district lantern test describes five building pieces, a mesh and a side, while the separate map swap records one part made. The measurements belong to different runs. Neither is a fixed cost per swap.</p>
+
+<a class="return" href="#contents">↑ Contents</a>
+</section>
+
+<section id="limits">
+<h2><span>13 / Verification</span>Limits and failures</h2>
+<p class="lead">The largest open cost is preparing a whole district before the pilot can decide that nothing in it needs rebuilding. A change to a shared street can incur that cost in several districts.</p>
+<p>These identifiers follow section E of <code>docs/pilot/notes.md</code>. Some entries describe a remaining restriction after a partial fix. Where the first-stage description predates a code change, the entry below gives the current branch behaviour.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="ID table">
+<table>
+<thead><tr><th scope="col">ID</th><th scope="col">What remains</th></tr></thead>
+<tbody>
+<tr><td>E1 · E28</td><td>Preparation still combines streets, buffers, roof blocks, OSM ways and door placement area-wide. Cold preparation ranged from 14.6 to 50.7 s per district. There is no per-cell index for all these inputs.</td></tr>
+<tr><td>E2</td><td>A DTM change invalidates the whole <code>terrain.ground</code> node. The regional test spent 10.9 s there.</td></tr>
+<tr><td>E5</td><td>A coarse digest can cause identical results to be remade. The first whole-file mesh override read remade 92 parts unchanged. Current <code>foreign_in</code> and <code>foreign_of</code> narrow those reads, but locality still depends on each source.</td></tr>
+<tr><td>E6</td><td><code>gather.write</code> scans every side, measured at 0.3–0.4 s in stage 1.</td></tr>
+<tr><td>E8</td><td>Review stays outside the part graph. It can reuse stamped views, but a change to drawing code can invalidate pictures across the map.</td></tr>
+<tr><td>E9</td><td>Most checks still exercise the whole build. <code>checks.py</code> suggests checks from side changes. Only parks gained a local filter in the pilot. The planner can miss a mesh-only change with an identical side. Inspect a picture as well. Configurable ports fixed the earlier clashes.</td></tr>
+<tr><td>E10</td><td>Variant shadows have a local patch. Baseline shade, markets and doors still process an area.</td></tr>
+<tr><td>E11</td><td>Some parks, métro entrances, gates and pitches use list positions in hashes. Reordering can invalidate unrelated work.</td></tr>
+<tr><td>E12</td><td>Preparation has side effects. The early pilot redirected graffiti placement to scratch. Wall paint has since moved outside export. Preparing can still write issue records, street-life placement and lettering.</td></tr>
+<tr><td>E13</td><td>Zero entries in the existing exporter’s hand counts can depend on worker history. Parsed comparisons omit zero counts.</td></tr>
+<tr><td>E14</td><td><code>side_of</code> still includes the whole <code>bank_low</code> geometry. Graffiti reports and settings are broad inputs to the separate layer now.</td></tr>
+<tr><td>E15</td><td>A loader cache can hide an opened file. The node wrapper clears known OSM, ground and street-name caches before recording. New loaders need the same scrutiny.</td></tr>
+<tr><td>E16</td><td>A single invalid entry can stop validation of a hand file and the whole run.</td></tr>
+<tr><td>E18</td><td>Saint-Ambroise lives in <code>pipeline/church.py</code>. The hand-file remodel tests used the Cirque d’Hiver.</td></tr>
+<tr><td>E19</td><td>The export’s ground-class cache sits outside the pilot store. A cold store alone cannot test a completely cold pipeline.</td></tr>
+<tr><td>E20</td><td><code>export._one_ground</code> finds street sheets across areas on disk. The pilot observes their effect through sampled heights. A stray map sheet can alter a district margin.</td></tr>
+<tr><td>E21</td><td>A hand variant must keep its footprint within the stated tolerance. Change the underlying landmark and rebuild for a new footprint.</td></tr>
+<tr><td>E22</td><td>Replacing a whole landmark via its first piece can lose annexes and leave separately placed objects behind.</td></tr>
+<tr><td>E23</td><td>Later steps use file times. Rewriting the same wall data caused 7.1 s of graffiti work and zero changed files.</td></tr>
+<tr><td>E24</td><td>Static <code>reach</code> can miss callbacks, functions stored in containers, indirect methods and modules absent at fingerprint time. Declare changes with the rule version and verify by recomputation.</td></tr>
+<tr><td>E25</td><td>Serving a variant skips the later area-wide steps. Paths, mini map, transit, markets and doors can describe the baseline.</td></tr>
+<tr><td>E26</td><td>Stale margins now trigger automatic district builds. The margin cells still have no independent preparation.</td></tr>
+<tr><td>E27</td><td>Composition and <code>railway.load()</code> in the mini map can write different versions of the map’s <code>interim/railway.json</code>.</td></tr>
+<tr><td>E29</td><td>Node traces now use repository-relative paths. Imported mesh <code>file_bytes</code> reads still carry absolute paths, so copied variant stores are not portable.</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Stage 2 closed <strong>E3</strong> for ground-class cache keys, <strong>E4</strong> for helpers reached by name, <strong>E7</strong> for incremental composition and <strong>E17</strong> for the fork pool. E24 and E26 describe the remaining gaps in those fixes.</p>
+<h3>What went wrong during validation</h3>
+<ul>
+<li>An invalid door entry stopped the first test. Checks then exercised unchanged output. The entry was corrected and the edit rerun. In separate stage 1 runs, sound and life failed to start on occupied ports and were not retried there. The later whole-map suite passed. A time limit also interrupted the first group of map checks during quays. The reported run restarted at quays and completed.</li>
+<li>Two dormer edits reused version 20. The second returned the first roofs, changing 7 files where 411 were expected. A distinct version restored agreement. Automatic code fingerprinting followed. A copied store also checked the original checkout’s terrain and made zero parts where 34 were due. Repository-relative node paths fixed that run. The tables use the corrected runs.</li>
+<li>A pilot invocation without <code>AREA</code> selected the default map. An allowed LiDAR index probe sent one request to <code>data.geopf.fr</code> and received 68,537 bytes. The copy’s ledger recorded it. A stray street sheet then caused 8,299 building rebuilds. The run was stopped and the copy restored. The pilot now rejects maps, and subsequent runs used a dead proxy. An earlier <code>pipeline.run --help</code> also reset the copy’s issue record.</li>
+<li>Early publication skipped the final area files. Cell comparisons missed the stale-heightfield risk. The fix and the narrower retest are described <a href="#evidence">with the measurements</a>. Photo audits and review were excluded from the cold district comparison. The ten checks were run on the composed result, not after every edit.</li>
+</ul>
+<a class="return" href="#contents">↑ Contents</a>
+</section>
+
+<section id="changes">
+<h2><span>14 / Reference</span>Where to make a change</h2>
+<p class="lead">Start at the file that owns the fact being changed. For the existing path, run the relevant steps and export. For the pilot, run the input steps and substitute the <a href="#edit">district build</a>, then <a href="#map">map composition</a>.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="I want to change table">
+<table class="wide">
+<thead><tr><th scope="col">I want to change…</th><th scope="col">Start here</th><th scope="col">Then verify</th></tr></thead>
+<tbody>
+<tr><td>An area or data source</td><td><code>config/areas/</code>, <code>pipeline/plan.py</code>, <code>consent.py</code> and <code>common.py</code>. Get the person’s decision on new sources or hosts.</td><td>Plan and obtain agreement. Build a new district alone on the city grid before adding it to <code>paris.yaml</code>. Check seams and walk the borders.</td></tr>
+<tr><td>A roof, tree or other mesh</td><td>Drawing helper in <code>pipeline/export.py</code>. Keep <code>one</code>, <code>made_from</code> and <code>COVERED</code> aligned. For pilot dependencies inspect <code>pilot/parts.py</code> and its digest basis.</td><td>Compare a clean result and inspect a close view. For indirect code changes update <code>VERSION</code> or test with <code>PILOT_VERSION=trees:2</code> using a fresh version.</td></tr>
+<tr><td>A bridge, station or landmark</td><td><code>config/landmarks/</code>, <code>bridges.py</code>, <code>landmarks.py</code>. For an alternative design use <a href="#variants">variants</a>.</td><td>Run <code>bridges landmarks</code> as applicable, rebuild, refresh shade and paths, inspect from several levels.</td></tr>
+<tr><td>A river bank or stair</td><td><code>config/quays.yaml</code>, <code>stairs.yaml</code>, <code>terrain.py</code> and <code>stairs.py</code>.</td><td>Run <code>stairs</code> before building, then <code>pathcheck life</code>. Walk the route in both directions with <code>quays.mjs</code> and test edges with <code>bridges.mjs</code>.</td></tr>
+<tr><td>A gate, portal or shop front</td><td><code>config/parks.yaml</code>, <code>doors.yaml</code>, <code>houses.yaml</code> or <code>shopfronts.yaml</code>.</td><td>Refresh <code>parks</code> for a garden. After the build run <code>doors</code> or <code>shopfronts</code> as needed. Check gates or shops open and closed.</td></tr>
+<tr><td>Paint on a wall</td><td><code>config/graffiti.yaml</code>, <code>artworks.yaml</code> and <code>pipeline/graffiti_rule.py</code>.</td><td>Run <code>AREA=paris11 uv run python -m pipeline.graffiti_rule</code>. Recompose, inspect pictures, run smoke and check the version.</td></tr>
+<tr><td>A façade style or lighting</td><td><code>web/src/look.ts</code>, <code>trades.ts</code>, <code>sky.ts</code>, <code>sun.ts</code>.</td><td>Rebuild the viewer, compare fixed shots and regenerate the period review for façade changes.</td></tr>
+<tr><td>Walking, time or traffic</td><td><code>collision.ts</code> and <code>world.ts</code> for movement. <code>clock.ts</code>, <code>hours.ts</code>, <code>life.ts</code> for behaviour. Network geometry comes from <code>pipeline/life.py</code>.</td><td>Check the relevant area files, then use the <a href="#checks">viewer scripts</a> at known times and places.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Compare without publishing over the reference</h3>
+<p>Keep the existing export in <code>out/</code> for this test. Write the pilot’s cell files elsewhere, then compare them with that reference. Use the same district inputs on both sides.</p>
+<pre><code>export AREA=paris11
+uv run python -m pipeline.pilot.build --scope all --status
+uv run python -m pipeline.pilot.build --scope all \
+  --publish data/pilot/paris11/comparison --compare present
+uv run python -m pipeline.pilot.build --scope cell_1_-4 --audit
+unset AREA</code></pre>
+<p>Read <code>glb_diff</code>, <code>side_diff</code>, <code>why</code>, <code>published</code> and <code>audit_moved</code> in the corresponding command output or <code>last_build.json</code> before another invocation replaces it. Use <code>--top</code> for the district title and flyover alone.</p>
+<aside><strong>Diagnostic limits.</strong> <code>--status</code> uses <code>Build._peek</code> on the newest trace. It checks version and reads, skipping the full code fingerprint, object-presence and older-trace tests. <code>--audit</code> invokes building, cell, mesh and side rules directly in scope. Its loop does not explicitly audit <code>imported</code>, and dependencies requested via <code>need</code> can still reuse traces. For end-to-end equivalence, compare independent outputs including the area files.</aside>
+<h3>Reading order in the repository</h3>
+<p><code>README.md</code> introduces the inputs and viewer. <code>AGENTS.md</code> assigns decisions and describes inspections. <code>docs/PIPELINE.md</code> gives the step and config reference. For the pilot, read “Architecture, as built” in <code>docs/pilot/notes.md</code> alongside <code>core.py</code>, <code>parts.py</code> and <code>build.py</code> under <code>pipeline/pilot/</code>. The edit definitions live in <code>edits.py</code>. <code>exam2.py</code> and <code>exam_map.py</code> drive the two-copy comparisons.</p>
+<a class="return" href="#contents">↑ Contents</a>
+</section>
+</main>
+</div>
+<footer><span>Popincourt · Architecture · <code>pilot/local-build</code></span><a href="#top">Back to top ↑</a></footer>
+</div>
+</body>
+</html>
