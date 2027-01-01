@@ -168,7 +168,7 @@ def _files(*paths):
 
 def prepare(then=None) -> dict:
     from .. import export as E
-    from .. import kerbs, streetlife, terrain, quays as quays_hand, area
+    from .. import kerbs, roofs, streetlife, terrain, quays as quays_hand, area
     patched = []
     if NODES_ON:
         # terrain.ground: the streets' sheet, the railway's bed, the lower quays (7 s): made from the LiDAR ground model, the
@@ -178,6 +178,9 @@ def prepare(then=None) -> dict:
         patched.append((streetlife, "place", _node("streetlife.place", streetlife.place, lambda *a, **kw: [a, sorted(kw.items())], reads=False)))
         # the zebra crossings (2.7 s)
         patched.append((kerbs, "zebra", _node("kerbs.zebra", kerbs.zebra, lambda *a, **kw: [a, sorted(kw.items())])))
+        # the blocks of touching buildings (1.3 to 2.2 s: a union of every footprint, buffered out and in), by the footprints
+        # themselves: a height, a period, a door or a gate leaves them as they were (phase 0c)
+        patched.append((roofs, "blocks", _node("roofs.blocks", roofs.blocks, lambda b: [_geoms(b)])))
         # config/quays.yaml, parsed 16 times by the present preparation (2.7 s): once for its text
         patched.append((quays_hand, "config", _once_per_text(quays_hand.config, area.ROOT / "config" / "quays.yaml")))
     keep = [(m, n, getattr(m, n)) for m, n, _ in patched]
@@ -191,6 +194,17 @@ def prepare(then=None) -> dict:
             setattr(m, n, v)
     state["__nodes"] = dict(NODE_LOG)
     return state
+
+
+def _geoms(b) -> str:
+    """The digest of a frame's geometries, in order, as their WKB bytes."""
+    import hashlib
+    import shapely
+    h = hashlib.blake2b(digest_size=16)
+    for w in shapely.to_wkb(b.geometry.values):
+        h.update(w)
+        h.update(b"|")
+    return h.hexdigest()
 
 
 def _once_per_text(fn, path: Path):
