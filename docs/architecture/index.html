@@ -163,8 +163,8 @@ pre{color:var(--ink);border:1px solid var(--line)}
 <g transform="translate(57.25 142.34)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><g transform="translate(76.5 150.92)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><g transform="translate(99.25 161.06)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><g transform="translate(125.5 172.76)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><g transform="translate(148.25 182.9)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><g transform="translate(241 179)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><g transform="translate(218.25 189.14)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><g transform="translate(195.5 199.28)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><polyline points="386.25,142.34 405.5,150.92" fill="none" opacity=".6"/><polyline points="211.25,220.34 230.5,228.92" fill="none" opacity=".6"/><polyline points="398.5,147.8 223.5,225.8" fill="none" stroke="#99451f"/></g><text x="311" y="200" transform="rotate(-24 311 200)" fill="#99451f" text-anchor="middle" class="key">150 m</text></svg>
 </div>
 <div class="compare">
-<div><strong>On <code>main</code></strong>The Python pipeline compares a fingerprint for each 150 m square of the map, called a <em>cell</em>. It rebuilds the whole cell when that fingerprint changes.</div>
-<div><strong>On <code>pilot/local-build</code> · unmerged</strong>The pilot can rebuild a single building within a cell and keep alternative designs. The browser still receives the same file formats. This page describes both paths.</div>
+<div><strong>Normal run on <code>main</code></strong>The Python pipeline compares a fingerprint for each 150 m square of the map, called a <em>cell</em>. It rebuilds the whole cell when that fingerprint changes.</div>
+<div><strong>Pilot beside the existing export</strong>Merged into <code>main</code> locally on 1 January 2027 (<code>acf466f</code>), still unpushed. The normal run does not yet use it. The pilot can rebuild a single building within a cell and keep alternative designs. The browser still receives the same file formats. This page describes both paths.</div>
 </div>
 </header>
 <div class="layout">
@@ -211,7 +211,7 @@ pre{color:var(--ink);border:1px solid var(--line)}
 <path class="edge" d="M168 136V150H82V163" marker-end="url(#m1)"/>
 <path class="edge" d="M168 150H254V163" marker-end="url(#m1)"/>
 <rect x="3" y="164" width="158" height="56" rx="4" class="box "/>
-<text x="82" y="188" text-anchor="middle" class="key ">main</text>
+<text x="82" y="188" text-anchor="middle" class="key ">normal run</text>
 <text x="82" y="207" text-anchor="middle" class="sub">cell fingerprints</text>
 <rect x="175" y="164" width="158" height="56" rx="4" class="box active"/>
 <text x="254" y="188" text-anchor="middle" class="key ">pilot</text>
@@ -333,11 +333,11 @@ cell name = cell_{ix}_{iy}</code></pre>
 
 <section id="parts">
 <h2><span>04 / Build core</span>Inside a cell</h2>
-<p class="lead">On <code>main</code> the unit of reuse is a cell. On the pilot branch a building, the trees in a cell and the packed mesh can each be reused independently.</p>
+<p class="lead">In the normal run the unit of reuse is a cell. In the pilot a building, the trees in a cell and the packed mesh can each be reused independently.</p>
 <h3>The existing export</h3>
 <p><code>pipeline/export.py</code> prepares area-wide data, then <code>_each</code> distributes cells to workers. For each cell, <code>made_from</code> fingerprints the inputs that <code>one</code> uses. The record in <code>out/sides/_made_from.json</code> includes code and settings fingerprints. A change to export code or an imported module can invalidate every cell. When adding an input to <code>one</code>, update <code>made_from</code> and <code>COVERED</code> together. An unaccounted name forces a full export.</p>
 <h3>The pilot’s unit of work</h3>
-<p>In <code>pipeline/pilot/core.py</code> a <em>rule</em> is a function <code>f(ctx, key)</code> registered with <code>@core.rule(name, version)</code>. A <em>part</em> is one rule at one key. Its output can be stored and reused. A <em>variant</em> names a parallel set of results for an alternative design. The default set is called <code>main</code>, even on the pilot branch.</p>
+<p>In <code>pipeline/pilot/core.py</code> a <em>rule</em> is a function <code>f(ctx, key)</code> registered with <code>@core.rule(name, version)</code>. A <em>part</em> is one rule at one key. Its output can be stored and reused. A <em>variant</em> names a parallel set of results for an alternative design. The default set is called <code>main</code>.</p>
 <div class="split">
 <figure>
 <svg viewBox="0 0 336 380" role="img" aria-labelledby="d2">
@@ -447,7 +447,7 @@ gl = ctx.need("glb", key)</code></pre>
 </div>
 </div>
 <p>Beside <code>store/</code>, <code>file_hashes.json</code> caches file digests by size and modification time. <code>last_build.json</code> records timings and decisions. <code>variants/</code> holds definitions and copied inputs, <code>served.json</code> names the published design and <code>foreign.json</code> is the earlier mesh override mechanism. <code>PILOT_STORE</code> overrides the build’s base folder. The map reads its contributing districts at their standard paths.</p>
-<p>The ground-class cache is separate. The branch’s <code>export.ground_classes</code> keys it on inputs, reached code and kerb code and keeps the last four keys in <code>data/areas/&lt;area&gt;/cache/</code>. Emptying a pilot store would leave this cache warm.</p>
+<p>The ground-class cache is separate. <code>export.ground_classes</code> keys it on inputs, reached code and kerb code and keeps the last four keys in <code>data/areas/&lt;area&gt;/cache/</code>. Emptying a pilot store would leave this cache warm.</p>
 
 <a class="return" href="#contents">↑ Contents</a>
 </section>
@@ -568,7 +568,7 @@ unset AREA</code></pre>
 <section id="map">
 <h2><span>08 / Map and viewer</span>Assembling Paris</h2>
 <p class="lead">Each map cell has exactly one owner. That choice keeps a building, its collision outline and the paint on its walls together at a district boundary.</p>
-<p>In <code>config/areas/paris.yaml</code>, <code>parts:</code> means the contributing areas <code>paris3</code>, <code>paris4</code>, <code>paris10</code> and <code>paris11</code>. This use of “part” predates the rule results inside a build. On <code>main</code>, <code>pipeline/compose.py</code> combines the published areas. The pilot reuses its geometry functions and records which inputs each combined result used.</p>
+<p>In <code>config/areas/paris.yaml</code>, <code>parts:</code> means the contributing areas <code>paris3</code>, <code>paris4</code>, <code>paris10</code> and <code>paris11</code>. This use of “part” predates the rule results inside a build. In the normal run, <code>pipeline/compose.py</code> combines the published areas. The pilot reuses its geometry functions and records which inputs each combined result used.</p>
 <pre><code><i># Existing path</i>
 uv run python -m pipeline.run --area paris compose
 <i># Pilot path, with the districts already published</i>
@@ -714,7 +714,7 @@ AREA=paris uv run python -m pipeline.review --refine 2 "balconies too heavy"</co
 <section id="evidence">
 <h2><span>12 / Verification</span>Measured results</h2>
 <p class="lead">In the recorded comparisons the four districts and the 549-cell map matched the existing pipeline’s output file for file, with the exceptions below. Cold builds were about as fast as before.</p>
-<p>The results come from <code>docs/pilot/notes.md</code>. “Existing” means the fingerprint export tested alongside the pilot on this branch. The timing comparisons use cloned data. A cold pilot store can still find the export’s separate ground cache. Times are wall seconds. Stage 2 logs cited by the notes were kept outside the repository.</p>
+<p>The results come from <code>docs/pilot/notes.md</code>. “Existing” means the fingerprint export tested alongside the pilot before the merge. The timing comparisons use cloned data. A cold pilot store can still find the export’s separate ground cache. Times are wall seconds. Stage 2 logs cited by the notes were kept outside the repository.</p>
 <h3>Cold district exports</h3>
 <p class="small">Stage 2 A · <code>arr/present_cold_*.log</code>, <code>arr/pilot_cold_*.log</code> and the two sets of file hashes. Preparation is included in the pilot total.</p>
 <div class="scroll" tabindex="0" role="region" aria-label="District table">
@@ -777,7 +777,7 @@ AREA=paris uv run python -m pipeline.review --refine 2 "balconies too heavy"</co
 <section id="limits">
 <h2><span>13 / Verification</span>Limits and failures</h2>
 <p class="lead">The largest open cost is preparing a whole district before the pilot can decide that nothing in it needs rebuilding. A change to a shared street can incur that cost in several districts.</p>
-<p>These identifiers follow section E of <code>docs/pilot/notes.md</code>. Some entries describe a remaining restriction after a partial fix. Where the first-stage description predates a code change, the entry below gives the current branch behaviour.</p>
+<p>These identifiers follow section E of <code>docs/pilot/notes.md</code>. Some entries describe a remaining restriction after a partial fix. Where the first-stage description predates a code change, the entry below gives the behaviour at the merge.</p>
 <div class="scroll" tabindex="0" role="region" aria-label="ID table">
 <table>
 <thead><tr><th scope="col">ID</th><th scope="col">What remains</th></tr></thead>
@@ -856,7 +856,7 @@ unset AREA</code></pre>
 </section>
 </main>
 </div>
-<footer><span>Popincourt · Architecture · <code>pilot/local-build</code></span><a href="#top">Back to top ↑</a></footer>
+<footer><span>Popincourt · Architecture · <code>main</code> · <code>acf466f</code></span><a href="#top">Back to top ↑</a></footer>
 </div>
 </body>
 </html>

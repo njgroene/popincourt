@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<title>The inspectable map — Popincourt plan</title>
+<style>
+:root{--ink:#1a3440;--blue:#24586c;--soft:#516570;--rust:#99451f;--line:#cbd4d2;--paper:#fbfaf5;--wash:#eaf1f0;--sand:#f6eddf;--mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;--serif:Georgia,"Times New Roman",serif}
+*{box-sizing:border-box}
+html{scroll-padding-top:1.6rem}
+body{margin:0;color:var(--ink);background:var(--paper);font:17px/1.63 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+.page{width:min(1150px,91%);margin:auto}
+a{color:var(--blue);text-decoration-thickness:1px;text-underline-offset:.2em}
+a:hover{color:var(--rust)}
+:focus-visible{outline:2px solid var(--rust);outline-offset:3px}
+.mast,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 0;border-bottom:1px solid var(--ink)}
+.brand{font: bold 24px var(--serif);letter-spacing:-.04em}
+.label,nav h2,h2 span,figcaption b{font:600 12px/1.5 var(--mono);letter-spacing:.11em;text-transform:uppercase;color:var(--rust)}
+.hero{display:grid;grid-template-columns:1.68fr 1fr;align-items:center;gap:22px;padding:clamp(28px,5vw,68px) 0}
+h1,h2,h3{font-family:var(--serif);font-weight:400;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(44px,6.1vw,80px);margin:0 0 .24em;letter-spacing:-.055em}
+.hero p{font:clamp(20px,2vw,25px)/1.44 var(--serif);margin:0;max-width:49ch;color:var(--soft)}
+.hero svg{width:100%;max-width:410px;justify-self:center}
+.compare{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--line);font-size:16px}
+.compare>div{padding:1.2em 2em 1.2em 0}
+.compare>div+div{padding-left:2em;border-left:1px solid var(--line);background:var(--wash);padding-right:1.6em}
+.compare strong{display:block;color:var(--rust);margin-bottom:.24em}
+.layout{display:grid;grid-template-columns:235px minmax(0,1fr);gap:clamp(32px,5.7vw,85px);align-items:start;padding-top:46px}
+nav{position:sticky;top:24px;max-height:calc(100vh - 45px);overflow:auto;font-size:15px}
+nav h2{margin:0 0 15px}
+nav ol{padding:0;margin:0;list-style:none}
+nav a{display:flex;align-items:baseline;gap:13px;text-decoration:none;padding:.31em 0;line-height:1.35}
+nav a span{flex:none;white-space:nowrap;font:12px var(--mono);color:var(--soft)}
+nav li:nth-child(3),nav li:nth-child(6),nav li:nth-child(10){border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+main{min-width:0}
+section{padding:46px 0 56px;border-bottom:1px solid var(--line)}
+section:first-child{padding-top:0}
+h2{font-size:clamp(32px,3.8vw,48px);letter-spacing:-.04em;margin:0 0 18px}
+h2 span{display:block;margin-bottom:9px}
+h3{font-size:27px;line-height:1.22;letter-spacing:-.02em;margin:1.32em 0 .42em}
+p,ul,ol,dl{margin:.65em 0 1.15em}
+main p,main li,main dd{max-width:76ch}
+main ul,main ol{padding-left:1.35em}
+li+li{margin-top:.55em}
+nav li+li{margin-top:0}
+li::marker{color:var(--rust)}
+.lead{font:22px/1.45 var(--serif);max-width:63ch}
+code{font: .88em/1.5 var(--mono);color:#134e61}
+code{background:#e8efed;padding:.07em .21em;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+aside{padding:1em 1.3em;background:var(--sand);border-left:3px solid #ae6037;margin:1.45em 0;font-size:.95em}
+aside strong{color:#783919}
+.split{display:grid;grid-template-columns:minmax(0, .98fr) minmax(0,1.08fr);align-items:start;gap:clamp(20px,3vw,38px);margin:28px 0}
+.split>div>:first-child{margin-top:0}
+figure{margin:0;background:var(--wash);padding:16px 14px 14px}
+figure svg{display:block;width:100%;max-width:400px;margin:auto}
+figcaption{font-size:14px;line-height:1.5;color:var(--soft);border-top:1px solid #bdcecc;margin-top:12px;padding:12px 4px 0}
+figcaption b{margin-right:7px}
+svg{fill:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+svg .key{font:600 14px var(--mono)}
+svg .sub{font-size:13px;fill:#3e5861}
+svg .edge{stroke:#476b72;stroke-width:1.6;fill:none}
+svg .box{fill:#fffefa;stroke:#8da8ab;stroke-width:1}
+svg .active{fill:#fbedda;stroke:#b47048}
+svg .dark{fill:#214855;stroke:none}
+svg .white{fill:white}
+.scroll{overflow-x:auto;margin:22px 0 25px;border-block:1px solid #9cadb0}
+table{width:100%;border-collapse:collapse;line-height:1.5;font-size:15.5px;text-align:left;font-variant-numeric:tabular-nums}
+th,td{padding:11px 12px;vertical-align:top}
+th{background:var(--wash);font-size:14px;font-weight:600;line-height:1.38}
+tbody tr+tr{border-top:1px solid #d6ddda}
+td:first-child{font-weight:600;color:var(--blue)}
+td code{background:none;padding:0}
+dt{font-weight:650;margin-top:1.1em}
+dd{margin:.2em 0 .75em}
+.return{display:inline-block;margin-top:1.15em;font-size:14px}
+.small,footer{font-size:14.5px;color:var(--soft)}
+footer{border:0;padding:27px 0 45px}
+footer a{white-space:nowrap}
+section>:last-child,.split>div>:last-child{margin-bottom:0}
+@media(max-width:1020px){
+.layout{display:block;padding-top:30px}
+nav{position:static;max-height:none;overflow:visible;border-bottom:1px solid var(--line);padding-bottom:26px;margin-bottom:36px}
+nav ol{columns:2;column-gap:24px}
+nav li{break-inside:avoid}
+nav li:nth-child(n){border:0;padding:0;margin:0}
+main,nav{max-width:840px;margin-inline:auto}
+}
+@media(max-width:730px){
+.page{width:90%}
+body{font-size:16px;line-height:1.6}
+.mast{padding:14px 0}
+.mast .label{font-size:10px}
+.hero,.compare,.split{display:block}
+.hero{padding-bottom:12px}
+.hero svg{display:block;width:min(84%,320px);margin:12px auto 0}
+.compare>div,.compare>div+div{padding:14px 12px;border:0}
+.compare>div:first-child{padding-left:0}
+nav ol{column-gap:12px}
+nav a{gap:6px;font-size:14px;padding:.44em 0}
+nav a span{font-size:11px}
+section{padding:32px 0 42px}
+h3{font-size:24px}
+.lead{font-size:20px}
+figure{margin:18px auto 24px;padding:12px 9px;max-width:420px}
+th,td{padding:10px 8px}
+table{font-size:14.5px}
+table:not(.wide) td:first-child{width:33%}
+aside{padding:.86em 1em}
+}
+@media print{
+body{font-size:11pt;background:white}
+.page{width:100%}
+.layout{display:block}
+nav{position:static;max-height:none;overflow:visible}
+nav ol{columns:2}
+section{padding:18pt 0}
+figure,tr,aside,h2,h3{break-inside:avoid}
+h2,h3{break-after:avoid}
+.scroll{overflow:visible}
+table{font-size:9pt}
+*{print-color-adjust:exact}
+}
+.test{border-left:3px solid #6b9093;padding:.45em 0 .45em 1em;color:var(--blue)}
+.test strong{display:block;font:600 12px/1.6 var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.decisions{counter-reset:decision}
+.decisions dt{position:relative;padding-left:2.1em}
+.decisions dt::before{counter-increment:decision;content:counter(decision,decimal-leading-zero);position:absolute;left:0;top:.2em;color:var(--rust);font:600 .85em/1.5 var(--mono)}
+.decisions dd{margin-left:2.1em}
+.deadline{display:block;color:var(--soft);font-size:.9em}
+.time td:not(:first-child),.time th:not(:first-child){text-align:right}
+.time td{white-space:nowrap}
+.time th{vertical-align:bottom}
+@media(max-width:730px){
+.hero svg{width:min(78%,285px)}
+.compare>div+div{padding-inline:14px}
+.time{min-width:310px}
+.time th{font-size:13px}
+}
+</style>
+</head>
+<body id="top">
+<div class="page">
+<header>
+<div class="mast"><span class="brand">popincourt</span><span class="label">Development plan</span></div>
+<div class="hero">
+<div><h1>The inspectable map</h1>
+<p>Tap a place on a 2D map of Paris, preview it in 3D and request a change. Later, contribute a model or edit the map yourself.</p></div>
+<svg viewBox="0 0 392 212" role="img" aria-label="A building picked out on a street plan and the same building seen from the street">
+<g stroke="#375968" stroke-linejoin="round" stroke-width="1.2">
+<g transform="translate(104 106) rotate(-17)">
+<rect x="-84" y="-78" width="168" height="156" fill="#e6e9df"/>
+<path fill="#fffdf7" stroke="none" d="M-83 -13H-8V-77H9V-13H83V7H9V77H-8V7H-83Z"/>
+<g fill="#c6d6d8">
+<path d="M-84 -78H-8V-13H-84ZM-65 -60V-35H-27V-60Z" fill-rule="evenodd"/>
+<path d="M9 -78H84V-13H9ZM29 -56V-33H65V-56Z" fill-rule="evenodd"/>
+<path d="M-84 7H-8V78H-84ZM-63 28V58H-32V28Z" fill-rule="evenodd"/>
+<path d="M9 7H84V78H9ZM30 32V59H64V32Z" fill-rule="evenodd"/>
+</g>
+<path fill="none" d="M-84 -60H-65M-8 -55H-27M-43 -60V-78M-52 -35V-13M29 -41H9M54 -56V-78M65 -51H84M-84 40H-63M-8 47H-32M-50 7V28M-57 58V78M30 43H9M45 59V78M64 46H84M50 32V7"/>
+<path d="M9 -33H45V-13H9Z" fill="#f3c299" stroke="#99451f" stroke-width="2"/>
+<g fill="#acc6af"><circle cx="-54" cy="-47" r="7"/><circle cx="-42" cy="40" r="6"/><circle cx="42" cy="45" r="7"/><circle cx="54" cy="50" r="5"/></g>
+</g>
+<path d="M123 76H221L256 111" stroke="#99451f" stroke-dasharray="4 4" fill="none"/>
+<circle cx="123" cy="76" r="4" fill="#99451f" stroke="none"/>
+<path d="M230 166H385" opacity=".5"/>
+<path d="M251 77H345V166H251Z" fill="#f8dabd"/>
+<path d="M345 77L374 63V151L345 166Z" fill="#bdcecc"/>
+<path d="M251 77L266 47H332L345 77Z" fill="#819aa4"/>
+<path d="M332 47L360 34L374 63L345 77Z" fill="#68899a"/>
+<path d="M266 47L294 34H360L332 47Z" fill="#c8d6d9"/>
+<path d="M248 77H348L377 63M249 81H346M249 133H345L374 119" fill="none"/>
+<g fill="#fdf9e8">
+<path id="bay" d="M263 90H274V106H263ZM292 90H303V106H292ZM321 90H332V106H321Z"/>
+<use href="#bay" y="23"/>
+<path d="M263 142H274V157H263ZM321 142H332V157H321Z"/>
+</g>
+<path d="M289 166V146Q298 134 306 146V166Z" fill="#51747c"/>
+<path d="M258 124H337V132H258ZM263 124V132M271 124V132M279 124V132M287 124V132M295 124V132M303 124V132M311 124V132M319 124V132M327 124V132" fill="none"/>
+</g>
+</svg>
+</div>
+<div class="compare">
+<div><strong>First milestone · Phases 0–2</strong>On your phone, find an address, check its sources, compare day and night and walk there. Turn that selection into an agent prompt or GitHub issue without looking up a file or ID.</div>
+<div><strong>No decision needed now</strong>Phases 0–2 can proceed as proposed. After each phase, review the test report and decide whether to go ahead. <a href="#decisions">See the seven decisions</a>.</div>
+</div>
+</header>
+<div class="layout">
+<nav aria-label="Contents">
+<h2>Contents</h2>
+<ol>
+<li><a href="#decisions"><span>A</span>Your decisions</a></li>
+<li><a href="#principles"><span>B</span>Principles</a></li>
+<li><a href="#p0"><span>0</span>Foundations</a></li>
+<li><a href="#p1"><span>1</span>Read-only map</a></li>
+<li><a href="#p2"><span>2</span>Prompts &amp; issues</a></li>
+<li><a href="#p3"><span>3</span>Models</a></li>
+<li><a href="#p4"><span>4</span>Façade rules</a></li>
+<li><a href="#p5"><span>5</span>Local editing</a></li>
+<li><a href="#p6"><span>6</span>Reuse</a></li>
+<li><a href="#baseline"><span>C</span>Starting point</a></li>
+<li><a href="#risks"><span>D</span>Risks &amp; limits</a></li>
+</ol>
+</nav>
+<main>
+<section id="decisions">
+<h2><span>A / Direction</span>Your decisions</h2>
+<p class="lead">Start with contributions. Open the map for reuse once people can inspect it, correct it and add their own buildings.</p>
+<div class="split">
+<div>
+<h3>Order of work</h3>
+<p>Each element gets a <em>record</em> of what stands there, its sources and any faults. The map uses that record to show the place and prepare a request.</p>
+<p>A <em>design</em> is one version of a building. Choosing between designs comes later.</p>
+<p>Phase sizes are estimates. The <a href="#baseline">build times</a> are measured. Each report covers the test, any gaps and what can go ahead.</p>
+</div>
+<figure>
+<svg viewBox="0 0 336 371" role="img" aria-labelledby="order">
+<title id="order">Read down for the proposed order. Phases 0 to 2 form the first milestone. Later phases have separate conditions, shown on the right.</title>
+<g class="edge"><path d="M24 39V333"/><path d="M158 190H182M158 237H182M158 284H182M158 331H182"/></g>
+<rect class="box active" x="5" y="5" width="326" height="137" rx="4"/>
+<path class="edge" d="M24 29V117"/>
+<g class="dark"><circle cx="24" cy="29" r="13"/><circle cx="24" cy="73" r="13"/><circle cx="24" cy="117" r="13"/><circle cx="24" cy="190" r="13"/><circle cx="24" cy="237" r="13"/><circle cx="24" cy="284" r="13"/><circle cx="24" cy="331" r="13"/></g>
+<g class="key white" text-anchor="middle">
+<text x="24" y="34">0</text><text x="24" y="78">1</text><text x="24" y="122">2</text>
+<text x="24" y="195">3</text><text x="24" y="242">4</text><text x="24" y="289">5</text><text x="24" y="336">6</text>
+</g>
+<g><text x="48" y="34">Foundations</text><text x="48" y="78">Read-only map</text><text x="48" y="122">Prompts &amp; issues</text>
+<text x="48" y="195">Models</text><text x="48" y="242">Façade rules</text><text x="48" y="289">Local editing</text><text x="48" y="336">Reuse</text></g>
+<path d="M196 29H204V117H196M204 73H215" class="edge"/>
+<g class="key" text-anchor="middle"><text x="270" y="70">First</text><text x="270" y="88">milestone</text></g>
+<g class="sub"><text x="190" y="166">Needs</text><text x="190" y="195">Decisions 1–4</text><text x="190" y="242">Decision 5</text><text x="190" y="289">0c timings + phase 2</text><text x="190" y="336">3 + 4 and decision 7</text></g>
+</svg>
+<figcaption><b>Fig. 01</b>Read down for the proposed order. If local editing has to wait, reuse can still go ahead.</figcaption>
+</figure>
+</div>
+<h3>Decisions 1–4 · Before phase 3</h3>
+<dl class="decisions">
+<dt id="d1">Who chooses the design on show?</dt>
+<dd>You do. Keep the choice for each building in a file in the repository. Review proposed changes as pull requests.</dd>
+<dt id="d2">Which models can join the map?</dt>
+<dd>Require a pull request that passes the checker and includes a licence and a declaration that the model was made by hand. You judge the pictures.</dd>
+<dt id="d3">May a model change the footprint?</dt>
+<dd>Keep the same footprint at first. Moving a wall can also move a doorway or block a path. A fixed footprint keeps the swap small and local.</dd>
+<dt id="d4">Which licence covers contributions and the combined map?</dt>
+<dd>Choose the model licence and the statement for the map. Each source carries its own terms and attribution duties.</dd>
+</dl>
+<h3>Other decisions and their timing</h3>
+<dl class="decisions" style="counter-reset:decision 4">
+<dt id="d5">How much of the look can change?</dt>
+<dd><span class="deadline">Before phase 4</span>Start with numbers and choices for each building period. Keep the drawing itself in the shader, the part of the viewer that paints the scene.</dd>
+<dt id="d6">May a card link to Panoramax?</dt>
+<dd><span class="deadline">Before finalising the phase 1 card, if wanted</span>Leave the link out unless you want it. It would open the street photograph on Panoramax’s own site. No photograph appears in the game.</dd>
+<dt id="d7">Where will the whole city fit?</dt>
+<dd><span class="deadline">Before phase 6 or city-wide publication</span>Keep the present host for phases 0–5. Choose a larger home for the static files before releasing the full map.</dd>
+</dl>
+</section>
+<section id="principles">
+<h2><span>B / Direction</span>What stays true</h2>
+<p class="lead">A model gives each surface a shape and a name. The shader supplies the ink, washes and light. When the rules change, every model follows.</p>
+<p>Use names from the project’s list, such as stone, roof, bronze, glass, window, door and lamp. Supply no textures or colours. Choose wall by wall.</p>
+<div class="compare">
+<div><strong>Draw this for me</strong>Supply a flat wall. The shader adds windows, balconies and shutters by the same rules as on ordinary buildings today.</div>
+<div><strong>As modelled</strong>Make the openings and name the parts. The shader leaves the pattern off and lights the surfaces named “window” at night.</div>
+</div>
+<p>A modeller can stop at the shape, detail just the street front or finish every side. All three work at night.</p>
+<ul>
+<li>The existing hand files in <code>config/landmarks/*.yaml</code> keep their vocabulary of solids. Use glTF, a standard 3D file format, for import and export.</li>
+<li>The repository’s configuration files are authoritative. The build store is a cache. There is no separate database.</li>
+<li>The public page is static and read-only. Direct editing runs a small process on the editor’s own machine. Every edit has an equivalent agent prompt, and vice versa. Both come from one list of changes.</li>
+<li>Use only open-licence sources and nothing from Google. Never ship photographs. No photogrammetry, generated meshes or generated images. You approve download plans, answer the review gates and decide when to push or deploy.</li>
+</ul>
+</section>
+<section id="p0">
+<h2><span>Phase 0 / First milestone</span>Foundations</h2>
+<p class="lead">Put the merged build into everyday use, give each element a lasting identity and measure the wait after an edit.</p>
+<h3 id="p0a">0a · Make the new build the default</h3>
+<p class="small">Medium · Builds on the local merge</p>
+<p>A <em>cell</em> is a 150 m square of the map. The new build can remake one building inside it. Route the normal command, <code>pipeline.run</code>, through the new core for both arrondissements and the assembled map. Retire the package name “pilot”, update <code>AGENTS.md</code> and <code>docs/PIPELINE.md</code>, and keep the old whole-cell build available by a switch until phase 1 is complete.</p>
+<p class="test"><strong>Test 0a</strong>Rebuild all four arrondissements and the map. Compare file for file, name every exception and pass all ten viewer checks.</p>
+<h3>0b · Give every element a record</h3>
+<p class="small">Medium · Uses the build from 0a</p>
+<p>Give each element a stable identifier (ID). For parks, métro entrances, gates and pitches, use the OpenStreetMap ID or a key calculated from the shape. Give survey-only shops their own keys too. Keep the national building identifier (RNB) and position as a fallback if IGN reissues an ID.</p>
+<p>Publish one record per element, grouped by cell. Rewrite only changed cells. A command prints any record given an ID or a point on the map.</p>
+<p class="test"><strong>Test 0b</strong>Look up a building, shop, park, bridge and landmark both ways. Rebuild, then add an unrelated element and rebuild again. All five IDs must hold.</p>
+<h3 id="p0c">0c · Cut the wait before a build</h3>
+<p class="small">Size unknown · Set a time limit and measure first</p>
+<p><em>The preparation</em> is the work across an arrondissement before the build can tell what changed. Time each task to account for the 21 s wait in the 11th and the 51 s of preparation on a cold build in the 4th. Reuse prepared layers while their inputs stay the same, or index them by cell. Report how far the wait fell and whether a local editor would be worth using.</p>
+<p class="test"><strong>Test 0c</strong>Time a build with nothing to do before and after the change in all four arrondissements. Check that the output is unchanged. The result governs <a href="#p5">phase 5</a>.</p>
+</section>
+<section id="p1">
+<h2><span>Phase 1 / Medium to large</span>The read-only map</h2>
+<p class="small">Uses phase 0’s records · <a href="#d6">Decision 6</a> only if you want the photograph link</p>
+<p class="lead">Find an address, tap a building and see the evidence for the front you’re looking at.</p>
+<p>Add a flat map to the published site. Search by address, name or ID. Every building, shop, park, bridge, landmark, door and work on a wall has a link and opens a card with its record, sources, current design and open faults.</p>
+<p>Preview the spot in the 3D viewer by day and by night, then choose “Walk here”. Switch on layers for unresolved faults, pending reviews and buildings with no photograph or no usable reading. Load records only for the cells in view.</p>
+<p class="test"><strong>Test on a phone held upright</strong>Find a named address, read the card, compare the previews and walk there. Check that every kind of element answers a tap.</p>
+</section>
+<section id="p2">
+<h2><span>Phase 2 / Small</span>Prompts and issues</h2>
+<p class="small">Uses phase 1’s cards and links · Completes the inspectable map</p>
+<p class="lead">Select one place, a group or a whole street. Pick a request and add a sentence if needed.</p>
+<div class="split">
+<div>
+<h3>A short, fixed list for each kind of place</h3>
+<p>For a building, choose “The front looks wrong”, “Wrong height”, “Wrong period” or “Replace with a model”. The same request can cover the entire selection.</p>
+<p>Copy the agent prompt, or open a prefilled GitHub issue. The issue carries the ID and the request. When work starts, a command uses the ID to rebuild the full prompt from current records. This keeps the link short and instructions current.</p>
+<p class="small">There is no <code>.github/</code> directory or issue template in the repository today.</p>
+</div>
+<figure>
+<svg viewBox="0 0 336 291" role="img" aria-labelledby="routes">
+<title id="routes">One selection and request lead to the same file change through an agent prompt in phase 2 or the local editor in phase 5.</title>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path fill="#476b72" d="M0 0L6 3L0 6Z"/></marker></defs>
+<g class="edge" marker-end="url(#arrow)"><path d="M168 51V68H81V90"/><path d="M168 68H255V90"/><path d="M81 148V166H168V186"/><path d="M255 148V166H168V186"/><path d="M168 228V248"/></g>
+<rect x="34" y="6" width="268" height="45" rx="4" class="box active"/>
+<rect x="4" y="91" width="154" height="57" rx="4" class="box"/>
+<rect x="178" y="91" width="154" height="57" rx="4" class="box"/>
+<rect x="34" y="187" width="268" height="41" rx="4" class="box"/>
+<rect x="34" y="249" width="268" height="38" rx="4" class="dark"/>
+<g text-anchor="middle">
+<text x="168" y="34" class="key">Selection + request</text>
+<text x="81" y="114">Agent prompt</text><text x="81" y="134" class="sub">Phase 2</text>
+<text x="255" y="114">Local editor</text><text x="255" y="134" class="sub">Phase 5</text>
+<text x="168" y="213">Same change to the same file</text>
+<text x="168" y="273" class="white">Rebuild and check the preview</text>
+</g>
+</svg>
+<figcaption><b>Fig. 02</b>The public map prepares the request. Only the agent or the local editor writes files.</figcaption>
+</figure>
+</div>
+<h3>What the agent receives</h3>
+<p>The prompt gives the ID, location, viewer link and current state. It names the file and line to change, the section of the agent brief, the rules and what to leave alone. It includes the rebuild and check commands and viewpoints for before-and-after pictures.</p>
+<p class="test"><strong>Test with three real requests</strong>Paste each prompt into a fresh agent session. The agent makes the change without asking which element or where it is. Open an issue link and check the filled fields.</p>
+</section>
+<section id="p3">
+<h2><span>Phase 3 / Large</span>Contributed models</h2>
+<p class="small">Uses the inspectable map · Needs <a href="#d1">decisions 1–4</a></p>
+<p class="lead">In the first hour, a contributor should be able to find a building, download it, open it in Blender, check a change and see it drawn in the city’s style.</p>
+<ul>
+<li>List each building’s designs on the map. A file in the repository selects one per building, so several choices can appear together.</li>
+<li>Offer any building as plain glTF at the right position and scale. <strong>Stretch goal</strong> — export the rule-drawn façade with real window openings too.</li>
+<li>Add a folder in the repository with plain glTF in metres, no required extensions and no textures or colours. A short text file gives the building ID, heading, author, licence and a declaration that the model was made by hand.</li>
+<li>Publish a contributor’s guide and a checker that points to faults and how to fix them. Check the named surfaces, each wall’s “draw this for me” or “as modelled” setting, the footprint policy and the triangle budget.</li>
+<li>On switching designs, rerun the path check and update the mini map, transit, markets and doors. Check and reposition statues that belong to a replaced landmark.</li>
+</ul>
+<p class="test"><strong>Test the round trip</strong>Export a landmark and import it again. Model one ordinary building outside the project three ways, with shape alone, one detailed façade and every side detailed. Check the window lighting on all three at night. Show two chosen designs on different buildings together. Remove the designs and verify that every file returns to its original state.</p>
+</section>
+<section id="p4">
+<h2><span>Phase 4 / Large</span>Live façade rules</h2>
+<p class="small">Needs <a href="#d5">decision 5</a> and reference pictures of the present rules</p>
+<p class="lead">Tune a period’s windows or floor heights while comparing several streets side by side.</p>
+<p>First move the numbers and choices into a table the shader reads, one row per period. Compare the same views pixel by pixel. Define how the review can keep your earlier decisions when the pictures are identical.</p>
+<p>Then add a live panel to the viewer and save the table as a rules file. An <em>override</em> replaces a default for just one street or building. Before choosing how to support it, compare rebuilding a cell with adding an ID to every point of the 3D model. Measure the extra download and the cost on a phone.</p>
+<p class="test"><strong>Test the pictures and the controls</strong>Require identical screenshots after the move. Sliders must update the streets while you drag. Reload the saved file and reproduce the look. Compare time per frame on your phone before and after.</p>
+</section>
+<section id="p5">
+<h2><span>Phase 5 / Medium</span>Local editing</h2>
+<p class="small">Uses phase 2’s requests · Proceed only if <a href="#p0c">0c</a> makes the wait acceptable</p>
+<p class="lead">See how many cells an edit will touch before applying it, then check the rebuilt preview in place.</p>
+<p>The local tool writes a small override file for each element. The 128 hand files contain about 50,600 lines, including comments that record sources and measurements. The pipeline’s YAML library, PyYAML, drops comments when rewriting files. Separate overrides preserve them.</p>
+<p>Applying a change triggers the build and refreshes the preview. Saving makes a commit on a branch. Publication stays with you.</p>
+<p class="test"><strong>Test both routes</strong>For every data edit on the phase 2 lists, compare a direct edit with the result of an agent following the prompt. The file changes must match.</p>
+</section>
+<section id="p6">
+<h2><span>Phase 6 / Medium</span>Reuse outside the project</h2>
+<p class="small">Uses the models, rules and records · Needs <a href="#d7">a hosting decision</a></p>
+<p>Publish the geometry with named surfaces, the rules file and the records together under one version number and one clear licence statement, including the source credits.</p>
+<p class="test"><strong>Test a release</strong>In a clean folder outside the project, open a building from the release, match it to its record and surface rules, and find its version, terms and credits without the build store.</p>
+</section>
+<section id="baseline">
+<h2><span>C / Evidence</span>The starting point</h2>
+<p class="lead">The new build was merged into <code>main</code> locally on 1 January 2027, commit <code>acf466f</code>. It has not been pushed.</p>
+<p>The new core sits in <code>pipeline/pilot/</code> beside the existing export. The normal run still uses the existing export and composer. The new core is absent from <code>pipeline/run.py</code>, <code>AGENTS.md</code> and <code>docs/PIPELINE.md</code>.</p>
+<p>The merged state was verified the same day. All four arrondissements and the map were rebuilt through the normal run, then the ten viewer checks were run on the result.</p>
+<aside><strong>Verification of the merged state: passed.</strong> Of 3,366 built files, 21 changed, and none of them is a mesh or a file the viewer reads: the build’s own records, the dated ground data and the graffiti step’s statistics. All ten viewer checks passed with no failure.</aside>
+<h3>What the earlier trials measured</h3>
+<p>Stage 2 of <code>docs/pilot/notes.md</code> timed the two builds on copies of the same data. Starting with an empty store took about as long as the present export.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Cold build times by arrondissement, in seconds">
+<table class="time">
+<thead><tr><th scope="col">District</th><th scope="col">Present<br>cold</th><th scope="col">New<br>cold</th><th scope="col">Of which<br>preparation</th></tr></thead>
+<tbody>
+<tr><td>3rd</td><td>25.7 s</td><td>26.0 s</td><td>14.6 s</td></tr>
+<tr><td>4th</td><td>69.1 s</td><td>68.5 s</td><td>50.7 s</td></tr>
+<tr><td>10th</td><td>52.2 s</td><td>52.2 s</td><td>31.9 s</td></tr>
+<tr><td>11th</td><td>54.2 s</td><td>55.5 s</td><td>31.8 s</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>An edit in the 11th</strong> took 23 to 33 s against 38 to 59 s. With nothing to make, the new build took 23.3 s, including 20.7 s of preparation.</li>
+<li><strong>One new design</strong> took about 30 s to build. Switching the arrondissement to it or back took under 1 s. On the whole map, building and showing the change took 33.8 s end to end. Going back took 3.2 s.</li>
+<li><strong>Work after the build</strong> still runs across the area. A footprint change in the 11th cost another 28.4 s, including 7.1 s for the graffiti layer alone, which changed no files.</li>
+</ul>
+<h3>What matched</h3>
+<p>Every district cell matched file for file. So did all the files the viewer reads across the map’s 549 cells. The four-district comparison still used the old exporter for district-wide files. The new core’s final writes were then tested in the 11th alone.</p>
+<p class="small">The exceptions were issue times and ordering, composition timings and change counts, a date in the ground data and a railway file rewritten by the mini map. Running the same railway update on both sides removed that difference.</p>
+<h3>One choice per arrondissement</h3>
+<p>Each arrondissement can show one alternative at a time. It replaces a single building with a 3D mesh, or changes one landmark’s hand file on the same footprint. Choosing a second building there displaces the first choice. The designs live under <code>data/</code>, outside version control.</p>
+<p>A switch leaves the path check, mini map, transit, markets and doors out of date until a full run (E25). A replacement mesh leaves a landmark’s neighbouring statues where they were (E22).</p>
+<h3>What a tap can find</h3>
+<p>Ordinary IGN building IDs include a piece number. Landmarks, bridges, quay stairways, hand-listed entries and OpenStreetMap shops already have stable IDs in the pipeline. Shops added solely from the city survey lack one. Parks, métro entrances, gates and pitches depend on list position (E11).</p>
+<p>The viewer already receives 20,340 building outlines with IDs, 4.7 MB of the 15 MB in <code>collision.json</code>. A tap can find the building without changing the mesh. Shops arrive as rows without their OpenStreetMap IDs. Parks can be identified by name and outline, with gates and hours attached.</p>
+<p>In the 11th, <code>fronts</code> matched 1,759 Panoramax photographs to 1,724 of 6,444 buildings with street fronts. It could read 1,014 fronts. The links between views and buildings stay under <code>data/raw</code>. Neither those links nor the photographs ship.</p>
+<h3>Why some changes need a rebuild</h3>
+<p>The cell’s mesh stores the period, upper floor count and façade choices (bay width, wash and brick) in the colour channel of its vertices. These points carry no usable building ID. Changing those values on one building means rebuilding its cell, so a slider cannot do it live today.</p>
+<p>The façade rules in <code>web/src/look.ts</code> (2,743 lines) set the numbers for each period directly in the code. Any change to that file reopens every review gate. Shop fronts already use a table on phones, <code>tradeTable</code> in <code>web/src/trades.ts</code>.</p>
+</section>
+<section id="risks">
+<h2><span>D / Limits</span>What could hold it up</h2>
+<dl>
+<dt>The wait may still be too long</dt>
+<dd>Measure first and limit the time spent on 0c. Keep the prompt route if rebuilding is too slow for phase 5.</dd>
+<dt>The drawing may change</dt>
+<dd>Compare pictures before adding controls. Preserve earlier decisions only for unchanged views. No script tests a real phone. You check the portrait layout and the frame time on yours.</dd>
+<dt>Models may take too long to review</dt>
+<dd>Limit the formats and check each file automatically before you review the pictures. Hold the footprint fixed at first.</dd>
+<dt>Records may drift or grow too large</dt>
+<dd>Keep a second way to locate a building if IGN changes its ID. Load records by cell from the start, even with only four arrondissements.</dd>
+<dt>The whole city exceeds the present host</dt>
+<dd>The 3rd, 4th, 10th and 11th cover roughly 9 km² of Paris’s 105 km². The latest local copy of the GitHub Pages site totals about 494 MB, including 470 MB of map data. Pages allows about 1 GB. Choose a larger static host before the full city or phase 6.</dd>
+</dl>
+<aside><strong>Outside the plan</strong><br>No hosted editing service, server, accounts, paid service or separate database. Keep the hand-file vocabulary. Leave ordinary façades flat unless a contributor details them.</aside>
+</section>
+</main>
+</div>
+<footer><span>Popincourt · Development plan</span><a href="#top">Back to top ↑</a></footer>
+</div>
+</body>
+</html>
