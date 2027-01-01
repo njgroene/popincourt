@@ -2,6 +2,7 @@
 
     python -m pipeline.run --area marais       every step, for the area of config/areas/marais.yaml (AREA=marais the same)
     python -m pipeline.run --area marais export minimap      only the named steps
+    python -m pipeline.run --area marais --skip review       every step but those named (comma-separated)
     python -m pipeline.run --list              the steps
     python -m pipeline.run --plan              what this area still has to download, and stop (see plan.py)
     python -m pipeline.run --yes               agree to that plan as it stands, then run
@@ -106,6 +107,11 @@ if __name__ == "__main__":
         for mod, fn, what, audit in STEPS:
             print(f"{mod:12s} {what}" + (f"  [only with audits: {audit}]" if audit else ""))
         sys.exit(0)
+    skip = set()
+    if "--skip" in args:
+        i = args.index("--skip")
+        skip = set(args[i + 1].split(","))
+        del args[i:i + 2]
     yes, plan_only, again = "--yes" in args, "--plan" in args, "--rebuild" in args
     args = [a for a in args if a not in ("--yes", "--plan", "--rebuild")]
     from . import area, consent, issues, plan, rebuild
@@ -128,7 +134,7 @@ if __name__ == "__main__":
         record_file.write_text(json.dumps(record, indent=1, ensure_ascii=False))
 
     for mod, fn, what, audit in STEPS:
-        if (only and mod not in only) or not mine(mod):
+        if (only and mod not in only) or not mine(mod) or mod in skip:
             continue
         if audit and audit not in area.AUDITS and mod not in only:
             continue

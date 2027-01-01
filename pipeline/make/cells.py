@@ -252,7 +252,7 @@ def _write_last(rep: dict, keep_counts: bool = False) -> None:
 
 def main(argv) -> dict:
     from .. import area, grid
-    from . import prepare
+    from . import prepare, timing
     S.named()
     if area.PARTS:                                        # a map is put together (map.py), never built: its preparation
         raise SystemExit(f"{area.NAME} is a map of parts: set AREA to one of {area.PARTS}; the map is put together by "
@@ -312,6 +312,13 @@ def main(argv) -> dict:
 
     def work(state):
         """The parts made and published; with `tail`, inside the export's run, which then writes the area's own files."""
+        timing.pause()                                    # the parts time themselves (the stages); the watch is on the preparation
+        try:
+            _work_in(state)
+        finally:
+            timing.resume()
+
+    def _work_in(state):
         stage("prepare the area (the export's preparation, its slow pieces kept by what they read)", t_prep)
         from . import rules
         rules.setup(state)
@@ -375,9 +382,13 @@ def main(argv) -> dict:
             t = time.time()
             rep["published"] = publish(st, scope, into, variant)
             stage(f"publish into {into}", t)
+    timing.start()                                        # MAKE_TIMING=1: the preparation's seconds by statement (timing.py)
     state = prepare.prepare(then=work if tail else None)
     if not tail:
         work(state)
+    lines = timing.stop()
+    if lines is not None:
+        rep["prepare_lines"] = lines
     else:
         rep["stages"].append(["the export's own end: the area's heightfields, top, gathered files, gate leaf, ground classes",
                               round(state.get("__tail_s", 0.0), 2)])

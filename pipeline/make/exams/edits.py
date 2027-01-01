@@ -35,6 +35,8 @@ EDITS = {
     "7": "the ground's level at one place: the LiDAR ground model (interim/dtm.npz) raised 0.5 m over 12 x 12 m of rue Oberkampf",
     "10a": "the Cirque d'Hiver's hand file (config/landmarks/cirque_d_hiver.yaml): its lantern 4 m taller and its roof cone steeper",
     "11": "a park's gate: a second gate written by hand for the Jardin May Picqueray (config/parks.yaml), where the rule found one",
+    "h": "any arrondissement (AREA): one building's height in interim/buildings.gpkg, +6 m: the building measured by LiDAR nearest the area's start (phase 0c)",
+    "d": "any arrondissement (AREA): a door added to config/doors.yaml on the longest wall of the second such building (phase 0c)",
     "10b": "the Cirque d'Hiver's footprint: its porch on the rue Amelot drawn 3 m deeper (config/landmarks/cirque_d_hiver.yaml), some 25 m2 more ground",
 }
 
@@ -54,7 +56,71 @@ def _sub(f: Path, n: str, old: str, new: str, count: int = 1) -> None:
     f.write_text(s.replace(old, new, count))
 
 
+def _near_start(k: int) -> str:
+    """The id of the k-th building measured by LiDAR (in the area, over 100 m2) nearest the area's start: a building
+    any arrondissement has, chosen the same way each time."""
+    import geopandas as gpd
+    import shapely
+    from ... import area, grid
+    b = gpd.read_file(area.INTERIM / "buildings.gpkg")
+    b = b[(b.height_source == "lidar").values & b.in_test_area.astype(bool).values & (b.area > 100).values]
+    d = b.distance(shapely.Point(*grid.own_origin()))
+    return str(b.bid.loc[d.sort_values().index[k]])
+
+
+def _door(n: str, bid: str, at_gpkg: Path, tag: str) -> None:
+    import geopandas as gpd
+    import numpy as np
+    import shapely
+    from pyproj import Transformer
+    b = gpd.read_file(at_gpkg)
+    g = b.geometry[b.bid == bid].iloc[0]
+    g = max(getattr(g, "geoms", [g]), key=lambda x: x.area)
+    c = np.asarray(g.exterior.coords)
+    k = int(np.argmax(np.hypot(*(c[1:] - c[:-1]).T)))          # its longest wall
+    a, e = c[k], c[k + 1]
+    mid, d = (a + e) / 2, (e - a) / np.hypot(*(e - a))
+    nrm = np.array([d[1], -d[0]])
+    if g.contains(shapely.Point(*(mid + nrm * 0.5))):
+        nrm = -nrm
+    faces = float(np.degrees(np.arctan2(nrm[0], nrm[1]))) % 360
+    lon, lat = Transformer.from_crs(2154, 4326, always_xy=True).transform(*mid)
+    f = ROOT / "config" / "doors.yaml"
+    _backup(f, n)
+    f.write_text(f.read_text().rstrip("\n") + f"""
+
+  - id: "{tag}"
+    name: "Exam test door (taken out again)"
+    address: "exam"
+    at: [{lon:.7f}, {lat:.7f}]
+    faces: {faces:.0f}
+    opening: [2.6, 3.8]
+    head: round
+    surround: band
+    paint: green
+    leaves: fields
+    over: wood
+    with: []
+    # Exam edit {n}: no photograph; taken out again after the measurement.
+""")
+
+
 def apply(n: str) -> None:
+    if n in ("h", "d"):
+        from ... import area
+        f = area.INTERIM / "buildings.gpkg"
+        if n == "h":
+            import geopandas as gpd
+            bid = _near_start(0)
+            _backup(f, n)
+            b = gpd.read_file(f)
+            b.loc[b.bid == bid, "height"] += 6.0
+            b.to_file(f, driver="GPKG")
+        else:
+            bid = _near_start(1)
+            _door(n, bid, f, f"exam_{area.NAME}")
+        print(f"edit {n} made on {bid}")
+        return
     if n == "1":
         import geopandas as gpd
         import numpy as np
