@@ -93,6 +93,59 @@ class NodeError(RuntimeError):
     pass
 
 
+AUDIT = {"on": False}      # cells --audit: each node's calls kept, to be made afresh and compared (audit_nodes)
+NODE_CALLS: list = []
+
+
+def _same(a, b) -> bool:
+    """Two values equal, whatever order a set or a dict was filled in (a pickle's bytes may differ for that alone)."""
+    import numpy as np
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(_same(a[k], b[k]) for k in a)
+    if isinstance(a, (list, tuple)):
+        return len(a) == len(b) and all(_same(x, y) for x, y in zip(a, b))
+    if isinstance(a, np.ndarray):
+        return a.shape == b.shape and a.dtype == b.dtype and bool(np.array_equal(a, b, equal_nan=a.dtype.kind == "f"))
+    if hasattr(a, "equals") and hasattr(a, "columns"):   # a (Geo)DataFrame
+        try:
+            return bool(a.equals(b))
+        except Exception:
+            return False
+    if hasattr(a, "wkb"):
+        return a.wkb == b.wkb
+    try:
+        return bool(a == b)
+    except Exception:
+        return pickle.dumps(a) == pickle.dumps(b)
+
+
+def _args(a, kw) -> bytes:
+    """A call's arguments as they were (the caller may change them afterwards)."""
+    return pickle.dumps((a, kw), protocol=pickle.HIGHEST_PROTOCOL)
+
+
+def audit_nodes() -> dict:
+    """Each node called in this process made afresh (its caches emptied, nothing from the store) and compared with what
+    the call gave: {name: "same" | "differs" | why not}. What the store gave back for a node that should have been made
+    again shows here."""
+    from .. import caches
+    out = {}
+    for name, fn, args, given in NODE_CALLS:
+        a, kw = pickle.loads(args)
+        v = pickle.loads(given)
+        caches.empty()
+        try:
+            v2 = fn(*a, **kw)
+        except Exception as e:
+            out[name] = f"not made: {type(e).__name__}: {e}"[:200]
+            continue
+        same = given == pickle.dumps(v2, protocol=pickle.HIGHEST_PROTOCOL) or _same(v, v2)
+        out[name] = "same" if same and out.get(name, "same") == "same" else "differs"
+    return out
+
+
 def _node(name: str, fn, key_of, reads: bool = True):
     """`fn` kept in the store: under the digest of its arguments (`key_of`), of its code (core.reach: its source and that
     of every function of the pipeline it reaches, with the plain constants they read), of the area's config, and of
@@ -130,6 +183,8 @@ def _node(name: str, fn, key_of, reads: bool = True):
                 from .. import kept                       # a step the runner watches reads those files, though it opens none
                 kept.saw([here(f) for f, _ in tr["files"]])
                 NODE_LOG[name] = {"made": False, "files": len(tr["files"]), "s": round(time.time() - t, 2)}
+                if AUDIT["on"]:                           # as given: its caller may change it afterwards
+                    NODE_CALLS.append((name, fn, _args(a, kw), st.get(tr["out"])))
                 return v
         # what the process holds already in memory would not be opened again, and its file would go unrecorded: every
         # loader of the pipeline that keeps what it read is emptied first (caches.KNOWN: OpenStreetMap, the grid's
@@ -138,6 +193,8 @@ def _node(name: str, fn, key_of, reads: bool = True):
         unknown = caches.held()
         with Opened() as op:
             v = fn(*a, **kw)
+        if AUDIT["on"]:
+            NODE_CALLS.append((name, fn, _args(a, kw), pickle.dumps(v, protocol=pickle.HIGHEST_PROTOCOL)))
         if reads and not op.files:
             raise NodeError(f"node {name} read no file: its value came from memory (a cache not emptied?), and a trace "
                             f"without files would answer for ever. Caches holding something: {caches.known_full() + unknown}")

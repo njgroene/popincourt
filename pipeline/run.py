@@ -113,7 +113,9 @@ if __name__ == "__main__":
         skip = set(args[i + 1].split(","))
         del args[i:i + 2]
     yes, plan_only, again = "--yes" in args, "--plan" in args, "--rebuild" in args
-    args = [a for a in args if a not in ("--yes", "--plan", "--rebuild")]
+    if "--audit" in args:
+        os.environ["KEPT_AUDIT"] = "1"
+    args = [a for a in args if a not in ("--yes", "--plan", "--rebuild", "--audit")]
     from . import kept                                    # the watch first: before any other module of the pipeline
     kept.start()                                          # is imported, every known loader tapped (kept.py; KEPT_OFF=1: no)
     from . import area, consent, issues, plan, rebuild
@@ -131,6 +133,7 @@ if __name__ == "__main__":
         rebuild.check(force=again)                    # an outline that changed since the area was built: its derived files go
         plan.ensure(yes)
     kept.steps_begin()
+    audit_faults = 0
     only = set(args)
     from .common import INTERIM
     record_file = INTERIM / "run.json"                    # the last run of each step: read by report.py
@@ -153,6 +156,25 @@ if __name__ == "__main__":
         if not ok_:
             rebuild.refresh(mod)                          # made from files that changed since: made again
             ok_, why_ = kept.holds(mod)
+        if ok_ and kept.AUDIT:                            # KEPT_AUDIT: the kept step run all the same, and its files compared
+            try:
+                faults, w = kept.audit(mod, getattr(importlib.import_module(f"pipeline.{mod}"), fn))
+            except BaseException as e:
+                note(mod, t, "failed", f"{type(e).__name__}: {str(e)[:400]} (under the audit of a kept step)")
+                kept.forget(mod)
+                raise
+            issues.clear(mod, "kept_wrongly")
+            for f in faults:
+                issues.found("kept_wrongly", f"kept although its work gives another file: {f}", step=mod,
+                             todo="a read the record of kept.py missed: find it, put it through a tap or into the record")
+            audit_faults += len(faults)
+            note(mod, t, "ok")
+            kept.remember(mod, w)
+            rebuild.remember(mod)
+            print(f"{mod:10s} {time.time() - t:7.1f} s  audit of a kept step: "
+                  + (f"{len(faults)} file(s) differ: " + "; ".join(faults[:5]) if faults else f"the same files ({len(w.wrote)} written, "
+                     f"the others left as they were)"), flush=True)
+            continue
         if ok_:
             note(mod, t, "ok", kept_=True)
             print(f"{mod:10s} {time.time() - t:7.1f} s  kept: {why_}", flush=True)
@@ -194,3 +216,6 @@ if __name__ == "__main__":
     rep = report.steps()
     report.show(rep)
     print(f"\nthe report as a page: {report.write_html(rep)}", flush=True)
+    if audit_faults:
+        print(f"\nKEPT_AUDIT: {audit_faults} file(s) differ from what a kept step left", flush=True)
+        sys.exit(1)

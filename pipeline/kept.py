@@ -40,6 +40,7 @@ import time
 from pathlib import Path
 
 OFF = os.environ.get("KEPT_OFF", "") not in ("", "0")
+AUDIT = os.environ.get("KEPT_AUDIT", "") not in ("", "0")
 # pure over their files (read for the clock, the network and the environment: none of these reads any)
 KEPT = {"eras", "parks", "playgrounds", "hours", "artworks", "graffiti", "stairs",
         "pathcheck", "viewpoints", "minimap", "transit", "markets", "life", "quarters", "doors", "shopfronts", "graffiti_rule", "shade"}
@@ -424,3 +425,93 @@ def remember(step: str, w: Watch) -> None:
                  "read": read, "wrote": wrote, "removed": sorted(w.gone), "whole": bool(wrote), "outside": sorted(OUTSIDE)}
     _save(rec)
 
+
+# ---------------------------------------------------------------- the audit (KEPT_AUDIT=1)
+
+# files that carry the time of the run that wrote them, or its counts: compared less those keys
+STAMPED = {"_made_from.json": ("at", "changed"), "graffiti_rule_stats.json": ("layer",)}
+
+
+def _content(f: Path):
+    """What a file says, for the audit: its digest, or for a stamped JSON file its value less the stamps."""
+    keys = STAMPED.get(f.name)
+    if keys and f.parent.name in ("art", "out"):
+        try:
+            d = json.loads(f.read_text())
+            return json.dumps({k: v for k, v in d.items() if k not in keys}, sort_keys=True) if isinstance(d, dict) else d
+        except Exception:
+            pass
+    return _digest(f)
+
+
+def _tree_state() -> dict:
+    """Every file of the area's out/ and interim/ but bookkeeping: {rel: (size, mtime_ns)}."""
+    from . import area
+    out = {}
+    for top in (area.OUT, area.INTERIM):
+        for dp, dn, fn in os.walk(top):
+            dn[:] = [d for d in dn if not d.startswith(".kept_audit")]
+            for n in fn:
+                f = os.path.join(dp, n)
+                rel = _ours(f)
+                if rel is not None:
+                    st = os.stat(f)
+                    out[rel] = (st.st_size, st.st_mtime_ns)
+    return out
+
+
+def _snapshot(dst: Path) -> None:
+    """The area's out/ and interim/ as they stand, copied into dst (an APFS clone where the disk allows: no room taken)."""
+    import shutil
+    import subprocess
+    from . import area
+    dst.mkdir(parents=True, exist_ok=True)
+    for top in (area.OUT, area.INTERIM):
+        if not top.exists():
+            continue
+        if sys.platform == "darwin" and subprocess.run(["cp", "-c", "-R", str(top), str(dst / top.name)]).returncode == 0:
+            continue
+        shutil.copytree(top, dst / top.name)
+
+
+def audit(step: str, run_step) -> tuple[list[str], "Watch"]:
+    """The step run although its record holds, and made to do its work: every file it is on record as writing, and those
+    the rule by time would take away (rebuild._made_from), is moved aside first. Then every file of the area's out/ and
+    interim/ that the run changed, made, took away or did not make again is compared with what the kept step had left (a
+    copy taken before). Returns the differences and the watch of the run."""
+    import shutil
+    from . import area, rebuild
+    rec = _load().get(step) or {}
+    mine = set(rec.get("wrote", {})) | {r for r in (_ours(str(p)) for p in rebuild._made_from(step)[1]) if r}
+    mine = {r for r in mine if (ROOT / r).is_file()}
+    hold = area.INTERIM.parent / f".kept_audit_{step}"
+    shutil.rmtree(hold, ignore_errors=True)
+    _snapshot(hold)
+    was = lambda r: hold / Path(r).relative_to(area.INTERIM.parent.relative_to(ROOT))
+    before = _tree_state()
+    for r in mine:
+        os.remove(ROOT / r)
+    w = Watch()
+    faults = []
+    try:
+        with w:
+            run_step()
+    finally:
+        for r in sorted(mine):                            # what the step did not make again is put back as it was
+            if not (ROOT / r).exists():
+                shutil.copy2(was(r), ROOT / r)
+                faults.append(f"{r}: not made again (the step gave back what stood)")
+        after = _tree_state()
+        try:
+            for r in sorted(set(before) | set(after)):
+                if any(f.startswith(r + ":") for f in faults) or (before.get(r) == after.get(r) and r not in mine):
+                    continue
+                if r not in after:
+                    faults.append(f"{r}: gone")
+                elif r not in before:
+                    faults.append(f"{r}: new")
+                elif _content(ROOT / r) != _content(was(r)):
+                    faults.append(f"{r}: differs from what the kept step left" + ("" if r in mine else " (and is not on its record as written)"))
+        finally:
+            shutil.rmtree(hold, ignore_errors=True)
+    return faults, w
