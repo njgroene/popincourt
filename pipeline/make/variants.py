@@ -30,6 +30,7 @@ from pathlib import Path
 
 from .. import area
 
+from ..gather import whole
 from . import store as _st
 
 HOME = _st.home()
@@ -199,9 +200,9 @@ def serve(name: str) -> dict:
     B.gather_area()
     pic = st.refs("shade", name).get("picture") or st.refs("shade", "main").get("picture")
     if pic and shade.PICTURE.read_bytes() != st.get(pic):
-        shade.PICTURE.write_bytes(st.get(pic))
+        whole(shade.PICTURE, st.get(pic))
         pub["written"].append("shade.png")
-    SERVED.write_text(json.dumps({"served": name, "at": time.strftime("%Y-%m-%dT%H:%M:%S")}))
+    whole(SERVED, json.dumps({"served": name, "at": time.strftime("%Y-%m-%dT%H:%M:%S")}))
     return {"s": round(time.time() - t, 2), "written": pub["written"]}
 
 

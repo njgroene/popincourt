@@ -19,16 +19,28 @@ find its row in hours.json.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 COUNTS = ("storeys", "fronts", "shops", "signs", "blinds", "plaques", "foot", "roof", "hand")
 
 
+def whole(f: Path, data: bytes | str) -> None:
+    """Write a file beside itself and move it into place, never over it: a map holds the parts' meshes (and a few more
+    files) as hard links (compose.py), so a file written in place would change the map's under it before the map is put
+    together again; and a viewer or a step reading the file while it is written sees the old file or the new one, never
+    half of one."""
+    f = Path(f)
+    tmp = f.with_name(f".{f.name}.{os.getpid()}.tmp")
+    (tmp.write_bytes if isinstance(data, bytes) else tmp.write_text)(data)
+    os.replace(tmp, f)
+
+
 def _keep(f: Path, text: str) -> None:
     """Write a file only when what it holds changed: the steps made from it (rebuild.py) then stand, and a map's
-    path check is not run again for a change that did not reach its collision."""
+    path check is not run again for a change that did not reach its collision. Moved into place (`whole`)."""
     if not f.exists() or f.read_text() != text:
-        f.write_text(text)
+        whole(f, text)
 
 
 def add(into: dict, more: dict) -> dict:

@@ -39,6 +39,7 @@ import shapely
 
 from .. import area, compose as C, gather, issues, test_area
 from ..common import CELL, INTERIM, OUT, load_origin, own_origin
+from ..gather import whole
 from . import core, store as S
 
 HOME = S.home()
@@ -218,7 +219,7 @@ def run(force: bool = False) -> dict:
         took["heights"] = "made"
     for f, b in ((OUT / "cells" / "ground.bin", field_b), (OUT / "cells" / "low.bin", lower_b)):
         if b is not None and (not f.exists() or f.read_bytes() != b):
-            f.write_bytes(b)
+            whole(f, b)
     stage(f"heightfield and seams ({took['heights']})", t)
 
     t = time.time()
@@ -262,7 +263,12 @@ def run(force: bool = False) -> dict:
             mine = shapely.affinity.translate(cells_of[k], ox, oy)
             for r in gpd.read_file(p.out / "ground_classes.gpkg").itertuples():
                 classes.setdefault(r.cls, []).append(r.geometry.intersection(mine))
-        gpd.GeoDataFrame({"cls": list(classes)}, geometry=[shapely.union_all(v) for v in classes.values()], crs=2154).to_file(OUT / "ground_classes.gpkg", driver="GPKG")
+        tmp = OUT / f".ground_classes.{os.getpid()}.tmp.gpkg"                # moved into place, as every file of the map (the
+        try:                                                                  # layer named as the file always named it)
+            gpd.GeoDataFrame({"cls": list(classes)}, geometry=[shapely.union_all(v) for v in classes.values()], crs=2154).to_file(tmp, driver="GPKG", layer="ground_classes")
+            os.replace(tmp, OUT / "ground_classes.gpkg")
+        finally:
+            tmp.unlink(missing_ok=True)
         keep["classes"] = gkey
         took["classes"] = "made"
     else:
@@ -286,7 +292,7 @@ def run(force: bool = False) -> dict:
         took["shade"] = "kept"
         for f, k_ in ((OUT / "shade.png", sk["png"]), (OUT / "shade.json", sk["json"])):
             if not f.exists() or _fd(f) != k_:
-                f.write_bytes(st.get(k_))
+                whole(f, st.get(k_))
     else:
         C._shade(parts, own, ox, oy)
         keep["shade"] = {"key": skey, "png": st.put((OUT / "shade.png").read_bytes()), "json": st.put((OUT / "shade.json").read_bytes())}
@@ -326,9 +332,9 @@ def run(force: bool = False) -> dict:
                                             "mean_m": round(float(np.mean([s["mean_m"] for s in seams])), 3) if seams else 0.0, "widest": wide[:20]},
               "holes": holes, "digests": digests, "side_digests": side_digests,
               "path": "store", "taken_again": len(taken), "pieces": {k: took.get(k) for k in ("owners", "heights", "classes", "shade")}}
-    C.RECORD.write_text(json.dumps(record, indent=1))
+    whole(C.RECORD, json.dumps(record, indent=1))
     S.own(HOME).mkdir(parents=True, exist_ok=True)
-    KEEP.write_text(json.dumps(keep, separators=(",", ":")))
+    whole(KEEP, json.dumps(keep, separators=(",", ":")))
     stage("bridges, railway, issues, record", t)
     took["total_s"] = round(time.time() - t0, 2)
     took["record"] = {k: v for k, v in record.items() if k not in ("holes", "digests", "side_digests")}
