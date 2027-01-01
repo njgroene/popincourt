@@ -98,8 +98,10 @@ def _node(name: str, fn, key_of):
         except Exception as e:                            # what it is made from has no digest: made, and said so
             NODE_LOG[name] = {"made": True, "why": f"no key: {type(e).__name__}: {e}"[:200], "s": 0.0}
             return fn(*a, **kw)
-        for tr in st.traces("node", name):
-            if tr["args"] == ka and all(_fhash(f) == h for f, h in tr["files"]) and st.has(tr["out"]):
+        from .. import area
+        here = lambda f: f if os.path.isabs(f) and not f.startswith("config/") and not f.startswith("data/") else str(area.ROOT / f)
+        for tr in st.traces("node", name):                # files are kept relative to the repository (a store moves with it)
+            if tr["args"] == ka and tr.get("rel") and all(_fhash(here(f)) == h for f, h in tr["files"]) and st.has(tr["out"]):
                 v = pickle.loads(st.get(tr["out"]))
                 NODE_LOG[name] = {"made": False, "files": len(tr["files"]), "s": round(time.time() - t, 2)}
                 return v
@@ -111,7 +113,9 @@ def _node(name: str, fn, key_of):
             v = fn(*a, **kw)
         try:
             out = st.put(pickle.dumps(v, protocol=pickle.HIGHEST_PROTOCOL))
-            st.keep("node", name, "main", {"args": ka, "files": sorted((f, _fhash(f)) for f in op.files), "out": out, "version": "1"})
+            root = str(area.ROOT) + os.sep
+            st.keep("node", name, "main", {"args": ka, "files": sorted((f[len(root):] if f.startswith(root) else f, _fhash(f)) for f in op.files),
+                                           "out": out, "version": "1", "rel": True})
         except Exception as e:
             NODE_LOG[name + " (not kept)"] = f"{type(e).__name__}: {e}"[:200]
         NODE_LOG[name] = {"made": True, "files": sorted(Path(f).name for f in op.files), "s": round(time.time() - t, 2)}

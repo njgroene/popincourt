@@ -209,6 +209,7 @@ def main(argv) -> dict:
     else:
         rep["stages"].append(["the export's own end: the area's heightfields, top, gathered files, gate leaf, ground classes",
                               round(state.get("__tail_s", 0.0), 2)])
+    rep["prepare"] = state.get("__nodes", {})             # known only once the preparation has returned
     if done.get("early"):
         return rep
     if "--compare" in argv:
