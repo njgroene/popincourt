@@ -1483,7 +1483,8 @@ The gains are listed largest first. Each is its own commit on `phase0/the-wait`.
   - On a hit, the node's files are put to the watched step (`kept.saw`). The step therefore records them, though it
     opened none.
   - `core.reach` looks through the wrappers, so the cells' fingerprints do not change.
-- *Effect.* paris4 h: the markets 25 s to 1.9 s; whole run 75.7 to 45.5 s. The shade is kept after a door in all four.
+- *Effect.* paris4 h: the markets took 24 to 25 s with G1 to G3 alone (`proof_new`, two copies running at once, so
+  only roughly comparable) and 1.9 s with G4 (`after2`). The shade is kept after a door in all four.
 
 **G5: the kept steps' code digest parses each module once a run** (0de4359): 1.5 s to 0.36 s a run, with the same
 digests (checked for the 18 steps).
