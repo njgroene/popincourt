@@ -1219,3 +1219,561 @@ Set the dead proxy if nothing is to be fetched, and a port for the review:
 | the same five again | nothing changed | 22, 46, 36, 42, 19 s; export 0.2 s, compose 0.0 s |
 | `AREA=paris11 uv run python -m pipeline.make.store size`, then `sweep`, then `AREA=paris11 uv run python -m pipeline.export` | the upkeep, and a build after it | 1 s, 1 s, about 25 s with 0 parts made |
 | `OLD_EXPORT=1 uv run python -m pipeline.run --area paris11` | the switch, for a comparison | as the default path; its export writes every cell file again (the same bytes), and the next default run checks every cell (25 s) |
+
+
+# Phase 0c: the wait after an edit
+
+Branch `phase0/the-wait`, on `phase0/fixes-0a` (the two fixes of phase 0a, 3228d0d and 23094c7, asked for first). Every
+figure below comes from a log in the scratchpad (`c_logs/`, not committed); every run had the dead proxy
+(`HTTPS_PROXY=http://127.0.0.1:9 ...`) and a port in 44xx.
+
+## How it was measured
+
+- Two copies of the worktree's data, cloned (APFS) from the same state: one for the default path, one for the switch.
+  The four arrondissements and the map had been built in them through the store.
+- `measure.sh`, three times over, for each arrondissement: **L** is `AREA=<a> uv run python -m pipeline.export` (the
+  build made to look, every cell checked), then `pipeline.run --area <a>` on the steps after the export. **h** is a
+  height: `exams.edits apply h` (+6 m on the flat-roofed building measured by LiDAR nearest the area's start, in
+  `interim/buildings.gpkg`), then `pipeline.run --area <a> --skip review`. **d** is a door: `apply d` (a door in
+  `config/doors.yaml` on another building), then the same run. Each edit is taken back and run again before the next.
+  After paris11's h and d: `pipeline.run --area paris --skip review` and `AREA=paris npx vite build`. The map by itself:
+  `make.map`, the map's steps after compose, the viewer's build.
+- `MAKE_TIMING=1` gives the preparation's seconds statement by statement (`pipeline/make/timing.py`, on
+  `sys.monitoring`). It was on in both series; it costs under 0.1 s.
+- **Warm**: the page cache and the store were warm, and the runs came one after the other. A cold cache cannot be forced
+  without `sudo purge`, which was not used. The machine carried nothing else: load 1.4 to 2.8, from the runs themselves.
+  The three runs of a case agree within 0.5 s.
+- **Before** is 343ee31 with the edit h's choice of a flat roof (86bc3df). **After** is 0de4359. The review step was
+  left out of every run: its pictures are another phase's matter.
+
+The first baseline was stopped and run again from the start. The edit h then took the nearest building measured by
+LiDAR; in the 4th that building has a roof profile, so its eave does not come from `height`, and the edit drew nothing
+new. 86bc3df picks a flat roof instead.
+
+## Where the wait went, before
+
+**paris3** (seconds, median of 3; L = `pipeline.export` then the steps after it; h = a height; d = a door)
+
+| | L | h | d |
+|---|---|---|---|
+| **wait, edit saved to the files right** | 23.0 | 36.6 | 34.6 |
+| the three runs | 22.9 / 23.3 / 23.0 | 36.6 / 36.6 / 36.9 | 34.5 / 34.7 / 34.6 |
+| the runner outside its steps (Python, imports, the plan twice, the report) | 5.1 | 8.7 | 8.7 |
+| steps before the export | 0.0 | 7.5 | 7.5 |
+| &nbsp;&nbsp;eras |  | 0.2 | 0.2 |
+| &nbsp;&nbsp;parks |  | 0.7 | 0.7 |
+| &nbsp;&nbsp;playgrounds |  | 2.0 | 2.0 |
+| &nbsp;&nbsp;hours |  | 0.2 | 0.2 |
+| &nbsp;&nbsp;artworks |  | 0.3 | 0.3 |
+| &nbsp;&nbsp;graffiti |  | 1.8 | 1.8 |
+| &nbsp;&nbsp;stairs |  | 2.2 | 2.2 |
+| the export | 12.7 | 12.8 | 12.7 |
+| &nbsp;&nbsp;preparation | 10.9 | 11.0 | 11.0 |
+| &nbsp;&nbsp;check and make the parts | 0.9 | 0.9 | 0.9 |
+| &nbsp;&nbsp;publish | 0.1 | 0.1 | 0.1 |
+| &nbsp;&nbsp;gate | 0.2 | 0.2 | 0.2 |
+| steps after the export | 5.2 | 7.6 | 5.6 |
+| &nbsp;&nbsp;markets | 0.0 | 0.3 | 0.0 |
+| &nbsp;&nbsp;life | 2.1 | 2.2 | 2.2 |
+| &nbsp;&nbsp;doors | 0.2 | 0.2 | 0.2 |
+| &nbsp;&nbsp;graffiti_rule | 2.6 | 3.0 | 3.0 |
+| &nbsp;&nbsp;shade | 0.0 | 1.8 | 0.0 |
+
+preparation by statement (h, over 0.4 s): `3771` _art_walls(b, shape, clean_, era_of, read_fronts 3.92; `2878` blk = roofs.blocks(b) 1.34; `3447` life, life_stats = streetlife.place(streetlife.l 0.78; `3087` for name in groundcover.ORDER: 0.51; `3071` open_ground = shapely.union_all([pavement, groun 0.45
+
+**paris4** (seconds, median of 3; L = `pipeline.export` then the steps after it; h = a height; d = a door)
+
+| | L | h | d |
+|---|---|---|---|
+| **wait, edit saved to the files right** | 43.5 | 80.8 | 77.0 |
+| the three runs | 43.4 / 43.5 / 43.5 | 80.8 / 80.9 / 80.6 | 77.0 / 76.8 / 77.0 |
+| the runner outside its steps (Python, imports, the plan twice, the report) | 5.4 | 8.9 | 8.8 |
+| steps before the export | 0.0 | 28.9 | 29.3 |
+| &nbsp;&nbsp;eras |  | 0.2 | 0.2 |
+| &nbsp;&nbsp;parks |  | 1.4 | 1.4 |
+| &nbsp;&nbsp;playgrounds |  | 3.6 | 3.6 |
+| &nbsp;&nbsp;hours |  | 0.2 | 0.2 |
+| &nbsp;&nbsp;landmarks |  | 0.2 | 0.2 |
+| &nbsp;&nbsp;artworks |  | 0.4 | 0.4 |
+| &nbsp;&nbsp;graffiti |  | 1.5 | 1.5 |
+| &nbsp;&nbsp;stairs |  | 21.2 | 21.6 |
+| the export | 29.7 | 29.5 | 29.6 |
+| &nbsp;&nbsp;preparation | 27.6 | 27.4 | 27.5 |
+| &nbsp;&nbsp;check and make the parts | 1.2 | 1.2 | 1.1 |
+| &nbsp;&nbsp;publish | 0.1 | 0.1 | 0.1 |
+| &nbsp;&nbsp;gate | 0.2 | 0.2 | 0.2 |
+| steps after the export | 8.4 | 13.5 | 9.2 |
+| &nbsp;&nbsp;markets | 0.0 | 1.7 | 0.0 |
+| &nbsp;&nbsp;life | 3.7 | 3.7 | 3.7 |
+| &nbsp;&nbsp;doors | 0.2 | 0.3 | 0.3 |
+| &nbsp;&nbsp;graffiti_rule | 4.2 | 5.0 | 5.0 |
+| &nbsp;&nbsp;shade | 0.0 | 2.6 | 0.0 |
+
+preparation by statement (h, over 0.4 s): `3771` _art_walls(b, shape, clean_, era_of, read_fronts 5.71; `3188` if not quays.is_empty: 4.14; `3120` if rw["tracks"]: 3.06; `2878` blk = roofs.blocks(b) 2.14; `3365` if not bridge_decks.is_empty: 1.17; `3696` for lm in spans: 1.14; `3447` life, life_stats = streetlife.place(streetlife.l 0.97; `3444` blockers = [g.buffer(0.25) for g in fu.geometry. 0.70; `3708` _, _, bare_ = edges.audit(*edge_args, bank_parap 0.63; `3724` edge_figures, edge_found, _ = edges.audit(*edge_ 0.61; `3657` for rings_ in [*(landmarks.lit_rings(lm) for lm  0.60; `3087` for name in groundcover.ORDER: 0.56; `3728` if book_rows: 0.52; `3071` open_ground = shapely.union_all([pavement, groun 0.47; `2855` for lm in landmarks.load(): 0.44
+
+**paris10** (seconds, median of 3; L = `pipeline.export` then the steps after it; h = a height; d = a door)
+
+| | L | h | d |
+|---|---|---|---|
+| **wait, edit saved to the files right** | 37.1 | 60.0 | 60.1 |
+| the three runs | 37.3 / 37.0 / 37.1 | 60.0 / 59.9 / 60.1 | 60.1 / 60.1 / 60.1 |
+| the runner outside its steps (Python, imports, the plan twice, the report) | 5.5 | 9.0 | 9.1 |
+| steps before the export | 0.0 | 18.5 | 18.5 |
+| &nbsp;&nbsp;eras |  | 0.2 | 0.2 |
+| &nbsp;&nbsp;parks |  | 1.1 | 1.1 |
+| &nbsp;&nbsp;playgrounds |  | 6.0 | 6.0 |
+| &nbsp;&nbsp;hours |  | 0.4 | 0.4 |
+| &nbsp;&nbsp;graffiti |  | 3.2 | 3.2 |
+| &nbsp;&nbsp;stairs |  | 7.3 | 7.3 |
+| the export | 24.0 | 23.8 | 23.9 |
+| &nbsp;&nbsp;preparation | 20.7 | 20.6 | 20.7 |
+| &nbsp;&nbsp;check and make the parts | 2.0 | 2.0 | 2.0 |
+| &nbsp;&nbsp;publish | 0.2 | 0.2 | 0.2 |
+| &nbsp;&nbsp;gate | 0.2 | 0.2 | 0.2 |
+| steps after the export | 7.6 | 8.7 | 8.6 |
+| &nbsp;&nbsp;viewpoints | 0.2 | 0.0 | 0.0 |
+| &nbsp;&nbsp;minimap | 0.2 | 0.3 | 0.2 |
+| &nbsp;&nbsp;life | 0.6 | 0.6 | 0.6 |
+| &nbsp;&nbsp;graffiti_rule | 6.4 | 7.6 | 7.6 |
+
+preparation by statement (h, over 0.4 s): `3771` _art_walls(b, shape, clean_, era_of, read_fronts 8.14; `3447` life, life_stats = streetlife.place(streetlife.l 1.30; `3120` if rw["tracks"]: 1.06; `3087` for name in groundcover.ORDER: 1.04; `3071` open_ground = shapely.union_all([pavement, groun 0.85; `3516` if door_list.FOOTING.exists(): 0.77; `3444` blockers = [g.buffer(0.25) for g in fu.geometry. 0.77; `2879` shape = (blk.buffer(-roofs.D1, join_style="mitre 0.65; `2878` blk = roofs.blocks(b) 0.63; `3455` for o in life: 0.43; `3365` if not bridge_decks.is_empty: 0.40
+
+**paris11** (seconds, median of 3; L = `pipeline.export` then the steps after it; h = a height; d = a door)
+
+| | L | h | d |
+|---|---|---|---|
+| **wait, edit saved to the files right** | 37.5 | 71.5 | 71.4 |
+| the three runs | 37.6 / 37.3 / 37.5 | 71.7 / 71.5 / 71.4 | 71.4 / 71.3 / 71.4 |
+| the runner outside its steps (Python, imports, the plan twice, the report) | 5.3 | 8.9 | 9.1 |
+| steps before the export | 0.0 | 24.2 | 24.0 |
+| &nbsp;&nbsp;eras |  | 0.3 | 0.3 |
+| &nbsp;&nbsp;parks |  | 3.0 | 2.9 |
+| &nbsp;&nbsp;playgrounds |  | 9.9 | 9.9 |
+| &nbsp;&nbsp;hours |  | 0.3 | 0.3 |
+| &nbsp;&nbsp;graffiti |  | 4.1 | 4.1 |
+| &nbsp;&nbsp;stairs |  | 6.4 | 6.3 |
+| the export | 24.1 | 23.6 | 23.6 |
+| &nbsp;&nbsp;preparation | 20.6 | 20.6 | 20.6 |
+| &nbsp;&nbsp;check and make the parts | 1.9 | 1.7 | 1.8 |
+| &nbsp;&nbsp;publish | 0.3 | 0.2 | 0.2 |
+| &nbsp;&nbsp;gate | 0.2 | 0.2 | 0.2 |
+| steps after the export | 8.2 | 14.7 | 14.6 |
+| &nbsp;&nbsp;minimap | 0.2 | 0.2 | 0.2 |
+| &nbsp;&nbsp;markets | 0.0 | 2.6 | 2.6 |
+| &nbsp;&nbsp;life | 0.5 | 0.5 | 0.5 |
+| &nbsp;&nbsp;doors | 0.2 | 0.2 | 0.2 |
+| &nbsp;&nbsp;graffiti_rule | 7.1 | 8.6 | 8.5 |
+| &nbsp;&nbsp;shade | 0.0 | 2.5 | 2.5 |
+| the map's run after it |  | 23.5 | 23.1 |
+| &nbsp;&nbsp;compose |  | 6.0 | 5.6 |
+| &nbsp;&nbsp;doors |  | 1.4 | 1.4 |
+| &nbsp;&nbsp;life |  | 5.8 | 5.9 |
+| &nbsp;&nbsp;minimap |  | 0.6 | 0.6 |
+| &nbsp;&nbsp;osm |  | 0.2 | 0.2 |
+| the viewer's build |  | 0.7 | 0.5 |
+
+preparation by statement (h, over 0.4 s): `3771` _art_walls(b, shape, clean_, era_of, read_fronts 9.07; `3447` life, life_stats = streetlife.place(streetlife.l 1.69; `3087` for name in groundcover.ORDER: 1.52; `3071` open_ground = shapely.union_all([pavement, groun 1.20; `2878` blk = roofs.blocks(b) 0.95; `2879` shape = (blk.buffer(-roofs.D1, join_style="mitre 0.56; `3705` edge_rest = ([w_ for v in stair_at.values() for  0.55; `3410` built_all = shapely.union_all(b.geometry.values) 0.55; `3455` for o in life: 0.52; `3444` blockers = [g.buffer(0.25) for g in fu.geometry. 0.46; `3516` if door_list.FOOTING.exists(): 0.41
+
+**The map** by itself (`make.map`, nothing changed; its steps; the viewer's build): 1.35 + 13.2 + 0.47 = 15.0 s. The
+steps are life 5.8, doors 1.3, minimap 0.6 and viewpoints 0.3.
+
+**The ranking**, summed over the eight edits (h and d in each arrondissement), with paris11's map run and viewer build:
+
+| rank | piece | seconds over 8 edits | share |
+|---|---|---|---|
+| 1 | export: prepare | 159.4 | 30 % |
+| 2 | step stairs | 74.5 | 14 % |
+| 3 | the runner outside its steps | 71.1 | 13 % |
+| 4 | step graffiti_rule | 48.3 | 9 % |
+| 5 | step playgrounds | 43.0 | 8 % |
+| 6 | step graffiti | 21.2 | 4 % |
+| 7 | map: the runner outside its steps | 18.6 | 3 % |
+| 8 | step life | 14.0 | 3 % |
+| 9 | step parks | 12.3 | 2 % |
+| 10 | export: parts | 11.7 | 2 % |
+| 11 | map: step life | 11.7 | 2 % |
+| 12 | map: step compose | 11.6 | 2 % |
+| 13 | step shade | 9.4 | 2 % |
+| 14 | step markets | 7.2 | 1 % |
+| 15 | map: step doors | 2.8 | 1 % |
+| 16 | step hours | 2.2 | 0 % |
+| | all | 533.6 | |
+
+Read with the tables:
+
+- **The preparation** was the floor of every edit: 11 to 27.5 s, the same for L, h and d.
+- **The stairways' step** (14 %) was the drawn ground, `terrain.ground`: 21 s in the 4th. It was made by the first step
+  of the run to ask for it. The stairways, the playgrounds, the graffiti reports and the parks did all their work on
+  every run, and wrote nothing when nothing had changed.
+- **The runner outside the steps** was 8.7 to 9.1 s a run. Of that, 7.8 s was the plan, built twice (`plan.ensure`).
+  In each plan, 3.9 s went to parsing the 128 landmark files in pure Python, only to read their `match` key.
+- **The graffiti layer** redrew everything whenever its walls moved: 3 to 8.7 s.
+- **After a one-cell change, the map** paid 23 s: compose 6, life 5.8, doors 1.4 and the runner's 9.
+
+## What an edit needs, by kind
+
+This table comes from the files each step read, as recorded in `interim/kept.json` (paris11 and paris4), and from the
+rule by time's lists (`rebuild._made_from`). The export's part comes from its code. Only h and d were timed; the other
+rows are read, not measured.
+
+| edit | the file that changes | really needs | pays for without needing it |
+|---|---|---|---|
+| a building's height | `interim/buildings.gpkg` | the export: the building's part and its cell, and in the preparation the frame of buildings and the art walls (the walls' heights; 1.5 to 4 s after G3). After the export: the shade (one building's shadow; 2 to 3.6 s for the whole picture), the graffiti layer (the building's walls; 3 to 9 s for the whole layer), the street life (reads the cells; 0.2 to 4 s) | before the export, every step that reads `buildings.gpkg` for the footprints alone: the playgrounds (2 to 10 s), the parks (0.9 to 3.3), the artworks (0.3 to 0.5), the periods (0.2). A read is recorded by file, not by column. The rest of the preparation (in the 4th: the quays 4.1 s, the railway 3.1, the bridge decks 1.2, the spans 1.2; everywhere the ground cover, the open ground, the street life's inputs), all of it area-wide. The markets (read `cells/index.json` only for its `ground_model`; 0.3 to 2.9 s). For the map: life over the whole map (6 s) |
+| a building's period | `interim/eras.json` (the periods step, from the dates) | the export: the building's part (its front's period) and the art walls (which read the period); the graffiti layer if a wall's period moves | as for a height, except the shade, which does not read periods |
+| a façade choice | `interim/fronts.json` | the export: the building's part, and the art walls (which read the fronts); the graffiti layer if the walls moved | the whole preparation. No step before the export reads it |
+| a landmark's hand file | `config/landmarks/<x>.yaml`, then `interim/landmarks.json` | the landmarks step (0.1 to 0.2 s); the export (the model's parts and cells); the shade (the model casts shade); the street life; the artworks (walls under a model) | the drawn ground (`terrain.ground`: 7 to 23 s) reads every landmark file, because a bridge's walk and spans shape it. Any landmark edit therefore makes it again, and with it the markets and the stairways, which stand on it. Only a bridge's edit needs this |
+| a door | `config/doors.yaml` | the export: the door's parts, and the art walls, which give way to doors; the doors step; the graffiti layer when the door lands on a wall that carries works (7.2 s in the 10th) | the whole preparation (7 to 21 s); the markets and the street life when a cell's bytes change (2.8 + 0.7 s in the 11th) |
+| a shop front | `config/shopfronts.yaml` | the export (the front in its cell); the shopfronts step | the whole preparation |
+| a work on a wall | `config/graffiti.yaml`, `config/artworks.yaml` | the graffiti layer only (it is not in the export's sources) | the layer draws every wall again (3 to 9 s); one wall's works would do |
+| a park's gate | `config/parks.yaml` | the parks step (1 to 3 s); the export (the gate in its cell, and collision.json); the path check, and through it the mini map, transit and viewpoints, which read `pathcheck.json` | the whole preparation |
+| a shop's name or trade | `interim/shops.gpkg` (the shops step, from OpenStreetMap) | the opening hours (that shop's); the shopfronts step; the export (the sign) | the whole preparation; the hours of every shop |
+
+For every kind, then, the largest cost paid without need is the same: the area-wide preparation. Next come, before
+the export, the steps that read a whole file when they need one column of it, and, after the export, the steps that
+redo the whole area for one wall or one cell.
+
+## The gains
+
+The gains are listed largest first. Each is its own commit on `phase0/the-wait`.
+
+**G1: a step kept by what it read** (`pipeline/kept.py`, cac33e0).
+- *What it does.* The runner watches 18 steps that depend only on their files: the periods, parks, playgrounds,
+  hours, artworks, graffiti reports, stairways, path check, viewpoints, mini map, transit, markets, street life,
+  quarters, doors, shop fronts, the graffiti layer and the shade.
+- *What it records* (in `interim/kept.json`):
+  - every file a step opened to read, with its digest, and every folder it listed;
+  - every file it wrote (opened to write, renamed into place, or written by GDAL through geopandas);
+  - the digest of its code (its module and every pipeline module it imports, with the libraries' versions);
+  - the names of the files in config/ and in the area's interim/ and out/ (a file that appears or goes runs every
+    kept step).
+- *Cached loaders.* A loader that keeps what it made for the process (the OpenStreetMap bundle, the grid's ground,
+  the drawn ground, the street names) is tapped. A later step that finds the loader already filled still gets
+  recorded as reading the files the loader read.
+- *When a step is left alone.* It does not run again while its code, those names, every file it read and every file
+  it wrote are as they were. It is then reported as `kept: N file(s) read and M written as they were`, and `run.json`
+  says `"kept": true`.
+- *What is left out.* A step that reads the clock, the network or the environment is not kept: the review, the
+  downloads, busyness (it reads the date). `KEPT_OFF=1` runs every step as before.
+- *Effect.* Before the export: paris11 h 24.2 to 13.6 s, d 24.0 to 0.2 s. After the export: L 8.2 to 0.5 s, d 14.6 to 3.8 s.
+
+**G2: the plan reads the landmarks' YAML with libyaml** (a3def6a).
+- *What it does.* `plan._suggest` parses `config/landmarks/*.yaml` with `yaml.CSafeLoader` where it is there:
+  3.9 s to 0.56 s, twice a run.
+- *Safety.* Every YAML file of config/ gives the same value with both loaders (checked: 0 differ). The decision logic
+  of the consent gate was not touched. The plan's file comes out the same in every state (only `disk_free` moves).
+- *Effect.* With G5, the runner outside its steps went from 8.7 to 9.1 s down to 2.3 to 2.9 s.
+
+**G3: two pieces of the preparation** (ad1e9b4).
+- *The art walls.* They sampled the ground once for each foot of each edge, about 170,000 calls of one point each.
+  They now gather every foot first and sample once, giving the same values in the same order.
+- *The blocks of touching buildings* (`roofs.blocks`, 1 to 2.2 s). This is now a node in the store, keyed by the
+  footprints' WKB: a height, a period or a door leaves it as it was.
+- *Effect.* paris3's preparation 11.0 to 7.3 s; paris11's 20.6 to 14.5; the art walls 9.1 to 3.9 s in the 11th.
+
+**G4: the record of a step's work, asked before the rule by time; the drawn ground from the store** (85021d9).
+- *The record first.* The rule by time (`rebuild.refresh`) takes a step's output away when a file newer than it is
+  listed among the step's sources. The steps after the export list the cells' index, which moves with every cell,
+  whether they read the index or not. So the shade ran after a door, though it reads the buildings, the landmarks and
+  the ground, never the cells. Now, when a step's record comes from a run that did its work (it wrote its files), the
+  runner asks that record first. A record of a run that only found its output standing says nothing about what the
+  work reads, and is asked only after the rule, as in G1.
+- *The ground.* With the stairways kept, the drawn ground was made by the next step to ask for it: the markets, 25 s
+  in the 4th. For an arrondissement, the runner now gives every step the ground through the export's own node
+  (`prepare.ground_for_the_run`), made from the same files.
+  - On a hit, the node's files are put to the watched step (`kept.saw`). The step therefore records them, though it
+    opened none.
+  - `core.reach` looks through the wrappers, so the cells' fingerprints do not change.
+- *Effect.* paris4 h: the markets 25 s to 1.9 s; whole run 75.7 to 45.5 s. The shade is kept after a door in all four.
+
+**G5: the kept steps' code digest parses each module once a run** (0de4359): 1.5 s to 0.36 s a run, with the same
+digests (checked for the 18 steps).
+
+### The proof: every file the same
+
+- *The runs.* `c_tools/proof.sh` ran on the two copies. The default path had every gain (G1 to G4; G5 changes no
+  digest). The switch ran with every step (`OLD_EXPORT=1 KEPT_OFF=1`). For each arrondissement the series was: a run;
+  the edit h, run; taken back, run; the edit d, run; taken back, run. For paris11 the map's run came after each edit
+  and each taking-back.
+- *What was compared.* After each run, every file of the area's out/ and interim/ (and the map's) was hashed:
+  21 states, 445 to 1,091 files each. `snap2.py` takes the times out of the digest of the files that carry one:
+  issues.json as a set, the layer's `seconds`, `_made_from.json`'s `at`, and ground_classes.gpkg's rows (its class
+  and geometry, not its date). See `c_logs/proof_new4`, `proof_old3` and `pcmp.py`.
+- *Result.* No output file differs. What differs is listed here:
+  - the runner's bookkeeping (run.json, refresh.json, report.json, plan.json's `disk_free`, kept.json);
+  - `out/sides/_made_from.json`: the switch's own record;
+  - `interim/buildings.gpkg` in the h states, written by the edit tool (GeoPackage keeps the time it was written);
+  - issues.json, in the events that say why the export ran. These name the files found newer, and depend on when
+    each copy's files were last written, as does the open alarm `out_written_elsewhere` (below, under what was found
+    on the way);
+  - in the first state of the 10th, the graffiti layer's write counts (`layer.made`, `_made_from.changed`): the
+    default path kept the layer, with the counts of the run that made it, while the switch ran it and counted 0
+    files written. The placements, the walls and the cells are the same.
+- *Earlier proofs.* G1 to G3 alone were proved the same way (`proof_new` against `proof_old`), with the same result.
+  Both copies end, taken back, the same as the baseline copy's files (`proof_c0base.json`), apart from the
+  bookkeeping and the dates.
+- *The audit.* `AREA=paris11 uv run python -m pipeline.make.cells --audit` and the same for paris4
+  (`c_logs/audit/`) made every part again and compared: nothing moved.
+
+## Where the wait goes, after
+
+**paris3** (seconds, median of 3; L = `pipeline.export` then the steps after it; h = a height; d = a door)
+
+| | L | h | d |
+|---|---|---|---|
+| **wait, edit saved to the files right** | 11.3 | 22.7 | 12.0 |
+| the three runs | 11.2 / 11.3 / 11.3 | 22.5 / 22.7 / 23.0 | 12.0 / 12.0 / 12.0 |
+| the runner outside its steps (Python, imports, the plan twice, the report) | 1.9 | 2.3 | 2.3 |
+| steps before the export | 0.0 | 3.6 | 0.2 |
+| &nbsp;&nbsp;eras |  | 0.2 | 0.0 |
+| &nbsp;&nbsp;parks |  | 0.9 | 0.1 |
+| &nbsp;&nbsp;playgrounds |  | 2.1 | 0.0 |
+| &nbsp;&nbsp;artworks |  | 0.3 | 0.0 |
+| the export | 9.0 | 9.1 | 9.1 |
+| &nbsp;&nbsp;preparation | 7.3 | 7.3 | 7.3 |
+| &nbsp;&nbsp;check and make the parts | 0.9 | 0.9 | 0.9 |
+| &nbsp;&nbsp;publish | 0.1 | 0.1 | 0.1 |
+| &nbsp;&nbsp;gate | 0.2 | 0.2 | 0.2 |
+| steps after the export | 0.3 | 7.7 | 0.4 |
+| &nbsp;&nbsp;markets | 0.2 | 0.3 | 0.0 |
+| &nbsp;&nbsp;life | 0.0 | 2.2 | 0.0 |
+| &nbsp;&nbsp;doors | 0.0 | 0.0 | 0.3 |
+| &nbsp;&nbsp;graffiti_rule | 0.0 | 3.0 | 0.0 |
+| &nbsp;&nbsp;shade | 0.0 | 2.1 | 0.0 |
+
+preparation by statement (h, over 0.4 s): `3793` _art_walls(b, shape, clean_, era_of, read_fronts 1.57; `3469` life, life_stats = streetlife.place(streetlife.l 0.79; `3109` for name in groundcover.ORDER: 0.52; `3093` open_ground = shapely.union_all([pavement, groun 0.45
+
+**paris4** (seconds, median of 3; L = `pipeline.export` then the steps after it; h = a height; d = a door)
+
+| | L | h | d |
+|---|---|---|---|
+| **wait, edit saved to the files right** | 25.8 | 45.5 | 26.8 |
+| the three runs | 25.7 / 25.8 / 25.8 | 45.4 / 45.5 / 45.6 | 26.7 / 26.8 / 26.8 |
+| the runner outside its steps (Python, imports, the plan twice, the report) | 2.1 | 2.5 | 2.5 |
+| steps before the export | 0.0 | 6.2 | 0.4 |
+| &nbsp;&nbsp;eras |  | 0.2 | 0.0 |
+| &nbsp;&nbsp;parks |  | 1.7 | 0.1 |
+| &nbsp;&nbsp;playgrounds |  | 3.6 | 0.0 |
+| &nbsp;&nbsp;landmarks |  | 0.2 | 0.2 |
+| &nbsp;&nbsp;artworks |  | 0.4 | 0.0 |
+| the export | 23.2 | 23.2 | 23.3 |
+| &nbsp;&nbsp;preparation | 21.2 | 21.1 | 21.2 |
+| &nbsp;&nbsp;check and make the parts | 1.1 | 1.1 | 1.1 |
+| &nbsp;&nbsp;publish | 0.1 | 0.1 | 0.1 |
+| &nbsp;&nbsp;gate | 0.2 | 0.2 | 0.2 |
+| steps after the export | 0.4 | 13.6 | 0.5 |
+| &nbsp;&nbsp;markets | 0.2 | 1.8 | 0.0 |
+| &nbsp;&nbsp;life | 0.0 | 3.7 | 0.0 |
+| &nbsp;&nbsp;doors | 0.0 | 0.0 | 0.3 |
+| &nbsp;&nbsp;graffiti_rule | 0.0 | 5.0 | 0.0 |
+| &nbsp;&nbsp;shade | 0.0 | 2.9 | 0.0 |
+
+preparation by statement (h, over 0.4 s): `3210` if not quays.is_empty: 4.15; `3142` if rw["tracks"]: 3.06; `3793` _art_walls(b, shape, clean_, era_of, read_fronts 1.50; `3387` if not bridge_decks.is_empty: 1.18; `3718` for lm in spans: 1.15; `3469` life, life_stats = streetlife.place(streetlife.l 0.97; `3466` blockers = [g.buffer(0.25) for g in fu.geometry. 0.69; `3730` _, _, bare_ = edges.audit(*edge_args, bank_parap 0.63; `3746` edge_figures, edge_found, _ = edges.audit(*edge_ 0.62; `3679` for rings_ in [*(landmarks.lit_rings(lm) for lm  0.61; `3109` for name in groundcover.ORDER: 0.56; `3750` if book_rows: 0.52; `3093` open_ground = shapely.union_all([pavement, groun 0.47; `2877` for lm in landmarks.load(): 0.43
+
+**paris10** (seconds, median of 3; L = `pipeline.export` then the steps after it; h = a height; d = a door)
+
+| | L | h | d |
+|---|---|---|---|
+| **wait, edit saved to the files right** | 20.7 | 35.9 | 28.2 |
+| the three runs | 20.7 / 20.6 / 20.7 | 35.9 / 35.9 / 35.8 | 28.2 / 28.2 / 28.3 |
+| the runner outside its steps (Python, imports, the plan twice, the report) | 2.4 | 2.9 | 2.7 |
+| steps before the export | 0.0 | 7.7 | 0.3 |
+| &nbsp;&nbsp;eras |  | 0.2 | 0.0 |
+| &nbsp;&nbsp;parks |  | 1.3 | 0.1 |
+| &nbsp;&nbsp;playgrounds |  | 6.0 | 0.0 |
+| the export | 17.7 | 17.6 | 17.6 |
+| &nbsp;&nbsp;preparation | 14.5 | 14.4 | 14.4 |
+| &nbsp;&nbsp;check and make the parts | 2.0 | 2.0 | 2.0 |
+| &nbsp;&nbsp;publish | 0.2 | 0.2 | 0.1 |
+| &nbsp;&nbsp;gate | 0.2 | 0.2 | 0.2 |
+| steps after the export | 0.6 | 7.7 | 7.5 |
+| &nbsp;&nbsp;minimap | 0.3 | 0.3 | 0.3 |
+| &nbsp;&nbsp;markets | 0.2 | 0.0 | 0.0 |
+| &nbsp;&nbsp;graffiti_rule | 0.0 | 7.3 | 7.0 |
+
+preparation by statement (h, over 0.4 s): `3793` _art_walls(b, shape, clean_, era_of, read_fronts 2.58; `3469` life, life_stats = streetlife.place(streetlife.l 1.31; `3142` if rw["tracks"]: 1.06; `3109` for name in groundcover.ORDER: 1.04; `3093` open_ground = shapely.union_all([pavement, groun 0.85; `3538` if door_list.FOOTING.exists(): 0.77; `3466` blockers = [g.buffer(0.25) for g in fu.geometry. 0.77; `2901` shape = (blk.buffer(-roofs.D1, join_style="mitre 0.65; `3477` for o in life: 0.44; `3387` if not bridge_decks.is_empty: 0.40
+
+**paris11** (seconds, median of 3; L = `pipeline.export` then the steps after it; h = a height; d = a door)
+
+| | L | h | d |
+|---|---|---|---|
+| **wait, edit saved to the files right** | 20.2 | 49.4 | 24.1 |
+| the three runs | 20.3 / 20.2 / 20.2 | 49.5 / 49.4 / 49.4 | 24.1 / 24.1 / 24.1 |
+| the runner outside its steps (Python, imports, the plan twice, the report) | 2.2 | 2.5 | 2.5 |
+| steps before the export | 0.0 | 13.6 | 0.2 |
+| &nbsp;&nbsp;eras |  | 0.3 | 0.0 |
+| &nbsp;&nbsp;parks |  | 3.3 | 0.2 |
+| &nbsp;&nbsp;playgrounds |  | 9.9 | 0.0 |
+| the export | 17.5 | 17.7 | 17.5 |
+| &nbsp;&nbsp;preparation | 14.5 | 14.5 | 14.5 |
+| &nbsp;&nbsp;check and make the parts | 1.7 | 1.9 | 1.7 |
+| &nbsp;&nbsp;publish | 0.2 | 0.2 | 0.2 |
+| &nbsp;&nbsp;gate | 0.2 | 0.2 | 0.2 |
+| steps after the export | 0.5 | 15.6 | 3.8 |
+| &nbsp;&nbsp;minimap | 0.2 | 0.2 | 0.2 |
+| &nbsp;&nbsp;markets | 0.2 | 2.7 | 2.7 |
+| &nbsp;&nbsp;life | 0.0 | 0.6 | 0.6 |
+| &nbsp;&nbsp;doors | 0.0 | 0.0 | 0.2 |
+| &nbsp;&nbsp;graffiti_rule | 0.0 | 8.6 | 0.0 |
+| &nbsp;&nbsp;shade | 0.0 | 3.4 | 0.0 |
+| the map's run after it |  | 15.7 | 16.9 |
+| &nbsp;&nbsp;compose |  | 6.0 | 5.6 |
+| &nbsp;&nbsp;doors |  | 0.0 | 1.5 |
+| &nbsp;&nbsp;life |  | 6.1 | 6.1 |
+| &nbsp;&nbsp;minimap |  | 0.8 | 0.7 |
+| &nbsp;&nbsp;osm |  | 0.2 | 0.2 |
+| the viewer's build |  | 0.5 | 0.5 |
+
+preparation by statement (h, over 0.4 s): `3793` _art_walls(b, shape, clean_, era_of, read_fronts 3.89; `3469` life, life_stats = streetlife.place(streetlife.l 1.67; `3109` for name in groundcover.ORDER: 1.52; `3093` open_ground = shapely.union_all([pavement, groun 1.20; `2901` shape = (blk.buffer(-roofs.D1, join_style="mitre 0.56; `3727` edge_rest = ([w_ for v in stair_at.values() for  0.55; `3432` built_all = shapely.union_all(b.geometry.values) 0.55; `3477` for o in life: 0.51; `3466` blockers = [g.buffer(0.25) for g in fu.geometry. 0.49; `3538` if door_list.FOOTING.exists(): 0.41
+
+**The map** by itself: 1.35 + 2.97 + 0.47 = 4.8 s (the mini map 0.9; the street life kept).
+
+| rank | piece | seconds over 8 edits | share |
+|---|---|---|---|
+| 1 | export: prepare | 114.8 | 42 % |
+| 2 | step graffiti_rule | 30.9 | 11 % |
+| 3 | step playgrounds | 21.6 | 8 % |
+| 4 | the runner outside its steps | 20.3 | 7 % |
+| 5 | map: step life | 12.2 | 4 % |
+| 6 | export: parts | 11.8 | 4 % |
+| 7 | map: step compose | 11.6 | 4 % |
+| 8 | step shade | 8.4 | 3 % |
+| 9 | step parks | 7.7 | 3 % |
+| 10 | step markets | 7.5 | 3 % |
+| 11 | step life | 7.1 | 3 % |
+| 12 | map: the runner outside its steps | 5.2 | 2 % |
+| 13 | map: step doors | 1.5 | 1 % |
+| 14 | map: step minimap | 1.5 | 1 % |
+| 15 | step minimap | 1.4 | 1 % |
+| 16 | export: gate | 1.3 | 0 % |
+| | all | 271.8 | |
+
+## The warm process
+
+- *The prototype* (`c_tools/warmproto.py`). One process imported the pipeline once (0.43 s) and made paris11's
+  export five times: with nothing changed, then with the edit h made and taken back twice by another process. It took
+  17.97, 18.10, 17.99, 18.18 and 18.43 s, with the preparation at 14.8 to 15.4 s each time, the same as in a fresh
+  process (14.5 s).
+- *Why warmth alone gives nothing.* The preparation is one function (`export.run_whole` up to the cells). It reads
+  its files and computes everything each time it is called. The four nodes already keep their slow pieces across
+  processes, and Python's start and imports are under a second.
+- *What a warm process would need.* The preparation itself cut into nodes, each kept in memory and in the store under
+  the digests of what it reads. This redesigns a present step, the export's preparation, so it is where this phase
+  stops. An estimate from the breakdown of h:
+  - in the 11th, a height edit needs the frame of buildings and the art walls (3.9 s), the parts (1.7 s), the publish
+    and the gate (0.4 s) and the export's end (1 to 3 s): 7 to 9 s against 17.6. With the art walls made by building,
+    so that only the changed building's walls are redone, 4 to 5 s;
+  - a door edit needs the door list and the wall edges (about 1 s), then the parts and the end: about 4 s against
+    17.5.
+  - In the 4th the quays, the railway and the bridges (9.6 s) are needed by neither edit.
+- *How it would know its memory is stale.*
+  1. Each node's key holds the digests of the files it opened, recorded as `prepare.Opened` and `kept.Watch` do now
+     (a digest taken again only when the size or the time moved), and the digests of the nodes it is made from.
+  2. It watches config/, the area's interim/ and data/raw/areas/<a> (FSEvents, or `stat` every half second). On a
+     change it re-checks only the nodes that read the changed file.
+  3. At every request it compares the code digest (the gate's `code_print`, with the libraries' versions). If the
+     code has moved, the process ends and a new one starts.
+  4. `AREA`, `OLD_EXPORT` and `MAKE_NODES` are fixed when it starts.
+- *Its blind spot.* This is the blind spot of the kept steps: a value held in a module's cache and not re-read from a
+  file (`terrain._GROUND`, `osm.bundle`), which is why those loaders are tapped.
+
+## Before and after: seconds from an edit saved to the viewer's files right
+
+Median of 3, warm. An arrondissement's figure is its run. The map's is paris11's edit, then the map's run, then the
+viewer's build.
+
+| | L before | L after | h before | h after | d before | d after |
+|---|---|---|---|---|---|---|
+| paris3 | 23.0 | 11.3 | 36.6 | 22.7 | 34.6 | 12.0 |
+| paris4 | 43.5 | 25.8 | 80.8 | 45.5 | 77.0 | 26.8 |
+| paris10 | 37.1 | 20.7 | 60.0 | 35.9 | 60.1 | 28.2 |
+| paris11 | 37.5 | 20.2 | 71.5 | 49.4 | 71.4 | 24.1 |
+| the map (paris11's edit + map + viewer) | 15.0 | 4.8 | 95.7 (71.5 + 23.5 + 0.7) | 65.6 (49.4 + 15.7 + 0.5) | 95.0 (71.4 + 23.1 + 0.5) | 41.5 (24.1 + 16.9 + 0.5) |
+
+For the map, L is `make.map` with nothing changed, its steps and the viewer's build.
+
+- *The first run after a change of code* runs every kept step whose code moved, once. It costs about what "before"
+  did, and records what the next run needs.
+- *The edit h in the 11th* is still 49 s: the preparation 14.5, the playgrounds 10.1, the graffiti layer 8.8, the
+  shade 3.6, the parks 3.3 and the markets 2.8.
+
+## What is still open, and what the next gain would take
+
+1. **The preparation (42 % of what remains)**: 7.3 to 21 s for every edit. This needs the export's preparation cut
+   into nodes (the warm process, above), a present step redesigned. It would give 8 to 13 s on an h edit and 13 to
+   17 s on a d edit in the 11th, and the same again in a warm process.
+2. **The graffiti layer (11 %)** redraws the whole layer when one wall moves. It would be local if it drew only the
+   walls whose record changed and kept the other cells' files. That is within the layer, but changes how it keeps its
+   record (`PLACE_VERSION`). It would give 3 to 8 s on an h edit.
+3. **The playgrounds and the parks (11 %)** read `buildings.gpkg` for the footprints alone. A record by column, or an
+   interim file of footprints, would keep them through a height. That is a new interim record (phase 0b's ground). It
+   would give 3 to 13 s on an h edit.
+4. **The map after a one-cell change (16 s)**: compose 5.6 to 6 s (it checks every part's store), the street life over
+   the whole map 6 s, doors 1.5 s.
+5. **The markets** read `cells/index.json` for one key (`ground_model`) and therefore run whenever a cell changes
+   (2.8 s in the 11th). Reading that key from the area's config would keep them, but changes the step.
+
+## Found on the way
+
+- **The alarm `out_written_elsewhere` is raised where nothing was written elsewhere.** `out_stamp` counts the names in
+  out/cells, and the runner removes `out/cells/index.json` before an export whose sources are newer. The stamp
+  therefore differs whenever the runner ran the export, and when the export writes a cell it says "N cell file(s) of
+  out/ were not the store's". This was already so before phase 0c (the baseline's h logs say it). Not fixed: it is
+  the gate's matter.
+- **The graffiti layer's statistics depend on history**: `layer.made` and `_made_from.changed` count the files written
+  by that run. Kept, the layer keeps the counts of the run that made it.
+- **The drawn ground was made by whichever step asked first** (the stairways before the export). A step that is kept,
+  or skipped, moved its cost to the next one. G4 ends that for the arrondissements; the map has no such step.
+
+## What a writer must correct
+
+AGENTS.md:
+- Step 5, "Each step skips work already on disk". Now a step that depends only on its files is left as it is when
+  nothing it read, wrote or runs by changed. The run says `kept: N file(s) read and M written as they were`.
+  `KEPT_OFF=1` runs every step. Removing a step's entry from `data/areas/<a>/interim/kept.json` runs that one step.
+- "Changing the pipeline". A new step that reads the clock, the network or the environment must not be put in
+  `kept.KEPT`. A new loader that keeps what it made for the process must be tapped in `kept.install`.
+- `pipeline.run --skip a,b`: every step but those. `MAKE_TIMING=1`: the preparation's seconds by statement, in
+  `data/store/<a>/last_build.json`.
+- The two 0a fixes:
+  - every file a build writes is written beside itself and moved into place;
+  - every `pipeline.make` command names its area and refuses the wrong kind: variants, cells, capture, shade_local and
+    the exam edits need an arrondissement, and `make.map` needs a map.
+
+docs/PIPELINE.md:
+- The runner. Each step goes through three checks in turn: the record of its work (kept.json), then the rule by time
+  (`rebuild.refresh`, by content for the steps after the export), then the record again.
+- For an arrondissement, every step takes the drawn ground from the export's node.
+- `run.json`'s `kept`.
+- The list of environment switches: `KEPT_OFF`, `MAKE_TIMING`.
+
+The README needs no change: nothing the picture shows moved.
+
+## What went wrong, and what was not done
+
+- *Two proof series ran without the switch.* The argument that picks the switch was read from the wrong place, so
+  those series were the default path on both copies. They were found in the logs ("kept:" lines, no "OLD_EXPORT"
+  line), thrown away and run again (`proof_old`, `proof_old3`).
+- *The warm process* was prototyped only to measure what warmth alone buys (nothing). The preparation was not cut into
+  nodes.
+- *Timings.* None of the gains was timed cold. The edit kinds other than h and d were mapped from the read sets, not
+  timed.
+- *Nothing was made local after the export:* not the graffiti layer, the shade, the street life or the map's steps.
+- *Untouched, as asked:* AGENTS.md, docs/PIPELINE.md, the README, docs/plan/ and docs/architecture/.
+- No push, no merge into main, nothing under data/ committed, the main checkout and its data untouched.
+
+## The commands, to check the figures in the main checkout
+
+First set the dead proxy, a port and the timing:
+`export HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 NO_PROXY= no_proxy= PORT=4441 MAKE_TIMING=1`.
+The exam edits write `interim/buildings.gpkg` and `config/doors.yaml` (a tracked file) until they are taken back, and
+keep their backups in data/exams/edits.
+
+| command | what it shows | here |
+|---|---|---|
+| `for a in paris3 paris4 paris10 paris11 paris; do uv run python -m pipeline.run --area $a --skip review; done` | the first run after the new code: every kept step runs once | as before |
+| `time uv run python -m pipeline.run --area paris11 --skip review` | nothing changed | 4 s |
+| `AREA=paris11 uv run python -m pipeline.make.exams.edits apply h`, then `time uv run python -m pipeline.run --area paris11 --skip review`, then `... revert h` and the run again | a height | 49 s (before 71.5) |
+| the same with `d` | a door | 24 s (before 71.4) |
+| after the edit's run: `time uv run python -m pipeline.run --area paris --skip review; (cd web && time AREA=paris npx vite build --outDir dist-wait)` | the map after a one-cell change | 16 + 0.5 s (before 23.5 + 0.7) |
+| `KEPT_OFF=1` before any of these | every step run, as before the kept steps | |
+| `AREA=paris11 uv run python -m pipeline.make.cells --audit` | every part made again and compared | nothing moved, about 150 s |
