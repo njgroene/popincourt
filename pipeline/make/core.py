@@ -215,6 +215,8 @@ def reach(fn, through_caches: bool = False) -> str:
                     if ins.opname in ("IMPORT_FROM", "IMPORT_NAME") and isinstance(got, (types.FunctionType, type)):
                         v, where = got, fx.__module__
                     prev = v if isinstance(v, types.ModuleType) and v.__name__.startswith("pipeline") else None
+                    if getattr(v, "_kept_tap", False):    # a loader the runner watches (kept.tap): the loader itself, as if unwatched
+                        v = v.__wrapped__
                     if isinstance(v, (types.FunctionType, type)) and getattr(v, "__module__", "").startswith("pipeline"):
                         todo.append(v)
                     elif (through_caches and hasattr(v, "cache_info") and isinstance(getattr(v, "__wrapped__", None), types.FunctionType)

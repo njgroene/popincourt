@@ -114,13 +114,15 @@ if __name__ == "__main__":
         del args[i:i + 2]
     yes, plan_only, again = "--yes" in args, "--plan" in args, "--rebuild" in args
     args = [a for a in args if a not in ("--yes", "--plan", "--rebuild")]
-    from . import area, consent, issues, plan, rebuild
+    from . import area, consent, issues, kept, plan, rebuild
     print(f"area {area.NAME} ({area.TITLE}); arrondissement(s) {area.ARRONDISSEMENTS}; output {area.OUT}"
           + ("; OLD_EXPORT: the whole-cell export and the whole-map compose" if os.environ.get("OLD_EXPORT", "") not in ("", "0") else ""), flush=True)
     if plan_only:
         plan.show(plan.build())
         sys.exit(0)
     issues.new_run()
+    if not kept.OFF:
+        kept.install()                                # what the loaders' caches were filled from (kept.py, tap)
     rebuild.check(force=again)                        # an outline that changed since the area was built: its derived files go
     plan.ensure(yes)
     only = set(args)
@@ -128,8 +130,9 @@ if __name__ == "__main__":
     record_file = INTERIM / "run.json"                    # the last run of each step: read by report.py
     record = json.loads(record_file.read_text()) if record_file.exists() else {}
 
-    def note(mod, t, status, error=""):
-        record[mod] = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "seconds": round(time.time() - t, 1), "status": status, **({"error": error} if error else {})}
+    def note(mod, t, status, error="", kept_=False):
+        record[mod] = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "seconds": round(time.time() - t, 1), "status": status, **({"error": error} if error else {}),
+                       **({"kept": True} if kept_ else {})}
         record_file.parent.mkdir(parents=True, exist_ok=True)
         record_file.write_text(json.dumps(record, indent=1, ensure_ascii=False))
 
@@ -141,16 +144,29 @@ if __name__ == "__main__":
         t = time.time()
         issues.CURRENT = mod
         rebuild.refresh(mod)                              # made from files that changed since: made again
+        ok_, why_ = kept.holds(mod)                       # nothing it read, wrote or runs by changed: left as it is (kept.py)
+        if ok_:
+            note(mod, t, "ok", kept_=True)
+            print(f"{mod:10s} {time.time() - t:7.1f} s  kept: {why_}", flush=True)
+            continue
+        watch = kept.Watch() if mod in kept.KEPT and not kept.OFF else None
         try:
-            getattr(importlib.import_module(f"pipeline.{mod}"), fn)()
+            if watch is not None:
+                with watch:
+                    getattr(importlib.import_module(f"pipeline.{mod}"), fn)()
+            else:
+                getattr(importlib.import_module(f"pipeline.{mod}"), fn)()
         except consent.ConsentNeeded as e:
             note(mod, t, "failed", f"stopped to ask: {e}")
             print(f"\nstopped at step {mod}: {e}", flush=True)
             sys.exit(3)
         except BaseException as e:                        # keep what went wrong where the report finds it, then fail as before
             note(mod, t, "failed", f"{type(e).__name__}: {str(e)[:400]}")
+            kept.forget(mod)
             raise
         note(mod, t, "ok")
+        if watch is not None:
+            kept.remember(mod, watch)
         rebuild.remember(mod)                             # what it was made from, by content (the steps after the export)
         print(f"{mod:10s} {time.time() - t:7.1f} s", flush=True)
         if mod == "test_area":

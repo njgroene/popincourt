@@ -112,7 +112,7 @@ def extent(ext) -> list[str]:
     return moved
 
 
-BOOKKEEPING = {"consent.json", "built_for.json", "issues.json", "run.json", "report.json", "walk.png", "refresh.json"}
+BOOKKEEPING = {"consent.json", "built_for.json", "issues.json", "run.json", "report.json", "walk.png", "refresh.json", "kept.json"}
 # the steps after the export: a source newer than the output but with the content it had when the step last ran leaves the
 # output standing (E23: a file rewritten with the same bytes used to make the step run again)
 BY_CONTENT = {"pathcheck", "viewpoints", "minimap", "transit", "markets", "doors", "shopfronts", "graffiti_rule", "shade"}
