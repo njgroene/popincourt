@@ -123,14 +123,16 @@ def settings_print() -> str:
 
 
 def out_stamp(out: Path | None = None) -> str:
-    """The names, sizes and times of the files of out/cells and out/sides (less the whole-cell path's record): what a
-    build left there, or what something else changed since. `out`: another area's out/ (a map checks its parts')."""
+    """The names, sizes and times of the files of out/cells and out/sides (less the whole-cell path's record, and less the
+    cells' index, which the runner takes away when a file the export reads is newer: that is no other path writing, and
+    gate_holds asks for the index by itself): what a build left there, or what something else changed since. `out`:
+    another area's out/ (a map checks its parts')."""
     from .. import area, memo
     out = out or area.OUT
     rows = []
     for d in (out / "cells", out / "sides"):
         for f in sorted(d.iterdir()) if d.exists() else []:
-            if f.is_file() and not f.name.startswith("_made_from"):
+            if f.is_file() and not f.name.startswith("_made_from") and not (d.name == "cells" and f.name == "index.json"):
                 s = f.stat()
                 rows.append((d.name, f.name, s.st_size, s.st_mtime_ns))
     return memo.digest(rows)
