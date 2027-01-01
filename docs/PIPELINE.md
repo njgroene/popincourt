@@ -78,11 +78,12 @@ it must bring to the person (the download plan, the decision gates, hand models,
    own pictures again (`--dist`, `--port` as for the shop guide). An arrondissement added to `parts` gets its
    page with no code change; one with no entry in `config/arrguide.yaml` is listed with its hand models as sites.
 
-   `config/active_area` names the default for both the pipeline and the viewer: it is the map, `paris`
-   (so far the 3rd, 10th and 11th), which is what a plain `npm run build` holds and `npm run deploy`
-   publishes, and no other. The map is not built: it is put together from its parts, the arrondissements,
-   each an area of its own (`paris3`, `paris10`, `paris11`), as "One map, built by arrondissement" says
-   below. The other configs are small test areas.
+   `config/active_area` names the default for the viewer and for commands such as `pipeline.report`.
+   It is the map, `paris`, which is what a plain `npm run build` holds and `npm run deploy` publishes,
+   and no other. The map is put together from its parts, the arrondissements, each an area of its own
+   (`paris3`, `paris4`, `paris10`, `paris11`), as "One map, built by arrondissement" says below.
+   Name the area for `pipeline.run` (`--area <name>` or `AREA=<name>`, except for `--list`) and for
+   the export and the build by hand (`AREA=<name>`). They take no default.
 
    Every check script reads `web/dist`; `DIST=<folder>` points one at another build (a build made with
    `npx vite build --outDir dist-check`), so that a build can be checked while `dist` is being served.
@@ -181,9 +182,9 @@ for a yes.
   20 kB in all), and says so.
 - **The agreement.** At a terminal the run shows the plan and asks. Otherwise it stops (exit 3):
   `python -m pipeline.plan --area <name>` shows the plan, `--approve` records your agreement to the plan
-  as shown, and `pipeline.run --yes` agrees to it as it stands. One agreement covers the whole plan of
-  one area. It is kept in `data/areas/<name>/interim/consent.json` with the time, the plan's fingerprint
-  and the agreed size per source; no name, no address.
+  as shown, and `pipeline.run --area <name> --yes` agrees to it as it stands. One agreement covers the
+  whole plan of one area. It is kept in `data/areas/<name>/interim/consent.json` with the time, the
+  plan's fingerprint and the agreed size per source; no name, no address.
 - **The gate.** Every request goes through `pipeline/common.py`, which asks `pipeline/consent.py`
   first. A request to a source the plan does not cover is refused. A source that takes more than 1.5
   times what was agreed for it (plus 5 MB and two requests of slack) stops the run, mid-download if
@@ -275,7 +276,10 @@ The city is one frame and one grid. `config/city.json` holds the origin (the mé
 the datum of heights; an area whose config says `grid: city` counts its 150 m cells from there, so a cell
 has the same name, the same place and the same lattice of ground under it whichever build made it. Such an
 area is an arrondissement built by itself. The map (`config/areas/paris.yaml`) lists them under `parts` and
-is put together from them by the `compose` step; nothing is built a second time.
+is put together from their stores by the `compose` step (`pipeline/make/map.py`). For comparison,
+`OLD_EXPORT=1` before the run gives the whole-cell export and the whole-map compose. In the trials
+every mesh and side file of the four arrondissements and all 549 meshes of the map were the
+same byte for byte either way.
 
 - **The ground of an arrondissement** is its outline and 100 m round it (`grid.ground_of`), so that the far
   side of a border street and the fronts that close a view are there. If another area's downloads already
@@ -283,55 +287,67 @@ is put together from them by the `compose` step; nothing is built a second time.
   the area is cut from them and its plan fetches nothing: the 10th was built by itself from what the 10th
   and 11th had fetched together. `fronts: {photos: on_disk}` says the same for street photographs: read
   those there are, fetch none.
-- **A cell is made by itself.** The export gets the area ready once, then makes each cell alone
-  (`export.one`), several at a time (`EXPORT_WORKERS`, by default two fewer than the machine's cores): its
-  mesh, `out/cells/<name>.glb`, and a side file, `out/sides/<name>.json`, with everything else that is the
-  cell's: its buildings, trees, posts and walls for collision, its lamps, its places and their hours, its
-  parks, seats and decks, its counts. What belongs to the area and not to a cell (the start, the bounds, the
+- **A cell is made from its parts.** The export gets the area ready once. `pipeline/make/cells.py`
+  then checks and makes the parts of several cells at a time (`EXPORT_WORKERS`, by default two fewer
+  than the machine's cores). A cell has some fifty parts, one for each building (`bldg`, or
+  `imported` for a mesh from another maker), eighteen of its own (`arcades`, `spread`, `trees`, `furniture`, `life`,
+  `metro`, `play`, `boats`, `stairs`, `parks`, `rail`, `quaymarks`, `bank`, `deckrails`, `ground`, `spans`,
+  `pitches`, `kerbs`), then its mesh (`glb`, `out/cells/<name>.glb`) and a side file
+  (`side`, `out/sides/<name>.json`) with everything else that is the cell's: its buildings,
+  trees, posts and walls for collision, its lamps, its places and their hours, its parks, seats and
+  decks, its counts. What belongs to the area and not to a cell (the start, the bounds, the
   water) is in `out/sides/_area.json`. `pipeline/gather.py` writes the files the viewer reads
   (`cells/index.json`, `collision.json`, `hours.json`, `lamps.json`, `parks.json`, `life/seats.json`) from the side files, the
   same way for one area and for the map. A place is numbered inside its cell and the cell's line of the
   index says where its numbers start (`rows`), so the map has no limit on the number of places.
-- **A cell is made again only when what it is made from changed.** Each cell has a fingerprint of every
-  value its `one` reads, cut to the cell as `one` cuts it: its buildings with all that is known of them,
-  its trees, furniture, places, terraces, stairways, bridges, the pieces of each railing and hedge in it,
-  every class of ground clipped to its square, the heights of the drawn ground at the corners of its
-  squares. `out/sides/_made_from.json` keeps them, with the fingerprint of the code the cells were made by
-  (the export and every module it imports), the libraries' versions and the area's config. When a file
-  the export reads is newer than the cells, the export gets the area ready again, fingerprints every
-  cell and makes only those whose fingerprint changed; the files the viewer reads are gathered again from
-  all the side files and written only where they changed. Every cell is made when the code, the
-  libraries or the config changed, when there is no record, when the last export stopped while writing,
-  and with `--force`; a run whose export finds its index there still compares the record's code with the
-  code of this moment, so cells made by older code (or before there was a record) do not stand. A cell made alone is the same file, byte for byte, as the same cell of a full export:
-  on the 11th, after a gate moved, a door added, a landmark file edited, every one of its 624 files was
-  (but `ground_classes.gpkg`, which carries the date it was written). By hand: `AREA=<name> uv run python
-  -m pipeline.export` (check, and make what changed), `--at X,Y [--radius R]` or `--cells 3_-2,4_-2`
-  (make those, the others are checked at the next export), `--force` (every cell). An object of the
-  street plan is seeded by its own row in the furniture file, not by its place among those left after
-  the cuts: a bin taken out of one gateway does not repaint every bench of the arrondissement.
+- **A part is made again only when what it read or the code it reaches changed.** Each part leaves
+  a trace in `data/store/<area>/records/<rule>/<variant>/<key>.json`. It says what the rule read
+  (the building's row, say, or the trees in that square), the digest of each answer, the rule's
+  version and the fingerprint of the code it reaches by name, and the hash of what it gave. Up to
+  eight traces are kept. Take a change back and an older trace can give the answer straight out of
+  the store. A part made again that gives what it gave before makes nothing else stale. A mesh or
+  a side file is written only when its bytes changed. An object of the street plan is seeded by
+  its own row in the furniture file, not by its place among those left after the cuts: a bin taken
+  out of one gateway does not repaint every bench of the arrondissement.
+- **When to check.** The runner takes away `out/cells/index.json` when a file of `interim/` (less
+  plans and bookkeeping) or a hand file the export reads is more than half a second newer. With the
+  index there, the export does nothing if the last build checked every cell and
+  `data/store/<area>/gate.json` still agrees on the code (the export, its imports and
+  `pipeline/make/*.py`), the libraries, the config, origin and city frame, the variant served and
+  the names, sizes and times in `out/cells` and `out/sides` (less the switch's record). Otherwise
+  it checks every part. By hand,
+  `AREA=<name> uv run python -m pipeline.export` always checks. `--at X,Y [--radius R]` (20 m by
+  default) or `--cells 3_-2,4_-2` makes every part of those cells again, leaving the others to be
+  checked at the next export. `--force` makes every part again.
 - **One ground sheet.** Each area writes the heights of its street sheet at the lattice's corners
   (`out/sides/_ground.npz`). A corner inside an arrondissement's outline takes that arrondissement's
   height, in every area that draws it; past every outline, the first area by name. Two neighbours therefore
-  draw the same ground along the street they share, and `compose` measures it: on the present map the
-  grounds meet to the centimetre on all 30 cell edges where two arrondissements touch. An area whose
-  neighbour's sheet has changed since it was exported is exported again by `compose`.
+  draw the same ground along the street they share, and `compose` measures it: in the trial it
+  checked 48 shared edges, none more than 5 cm apart. The map runs a part's export again in a
+  process of its own if the part drew its margin on an older sheet of a neighbour's, has no build
+  on record or has cell files its store did not leave there.
 - **Who owns a cell.** Along a border both neighbours make the cell. The map takes it whole from one: the
   part whose ground covers most of it, then the one whose outline holds its middle, then the one with more
-  of its outline in it, then the first in `parts`. The mesh is linked, not copied; a part writes each mesh
-  (and its lettering) beside the old one and moves it into place, so the map keeps the mesh it was put
-  together with until `compose` runs again, whatever the parts are rebuilt meanwhile. The heights, the shade
-  picture, the water, the markets, the bridges and the railway are joined from the parts in the same way.
-  The steps that need the whole (path check, mini map, métro, traffic, street life, quarters, review) then
-  run on the map; every other step is a part's, and each part keeps its own report.
-- **What it costs.** On twelve cores: the 3rd from disk in 1.5 minutes, the 10th in 4, the 11th in 5 (the
-  export itself 23, 74 and 59 s, most of it getting the area ready; the cells take 6 to 17 s), and the map
-  in 40 s, of which the path check is 31. A change in one place costs less: on the 11th a gate moved, a
-  door or a landmark file changed takes 28 to 31 s for the steps it goes through, of which the export 22 s
-  (20 getting the area ready, the slowest pieces of it kept on disk under the fingerprint of what they are
-  made from, `memo.py`; 2 to fingerprint the 242 cells and make the one to four the change reached), where
-  the export alone took 60 to 65 s. The three built as one area took 16 minutes, and would have been
-  built again in full for each arrondissement added.
+  of its outline in it, then the first in `parts`. The map reads the owner's store. It takes the
+  cell again when the owner, its refs (the hashes chosen for the mesh and side file) or the tables
+  of shop kinds changed, or the saved side is missing. The mesh is linked where it can be, copied
+  otherwise. The map keeps the heights and seams, the ground classes and the shade picture by the
+  owners and the digests of the files they are made from. It joins the water, markets, bridges and railway.
+  The steps that need the whole (path check, viewpoints, mini map, métro, traffic, street life,
+  quarters, doors, review) then run on the map. Each part keeps its own report.
+- **What it costs.** In the [phase 0a trials](pilot/notes.md#phase-0a-the-build-core-is-the-path-the-pipeline-takes)
+  (`pipeline.run`, the areas already on disk, the stores empty, no downloads), the 3rd, 4th, 10th
+  and 11th took 230, 213, 86 and 261 s, of which the exports took 23.5, 45.8, 43.8 and 48.7 s.
+  The map took 448 s, of which 7.1 s to put it together and 424 s for the review's pictures.
+  A second run with nothing changed took 22, 46, 36, 42 and 19 s in the same order (export 0.2 s,
+  compose 0.0 s). On the 11th a height, a lantern, a door and a garden gate took 28 to 32 s each
+  for the steps they went through, against 38 to 41 s with the switch. Most of the export's 23.5 s
+  still went on getting the whole area ready.
+- **What the store keeps.** Each different answer goes into `objects/` by its hash. A build deletes
+  none. `AREA=<name> uv run python -m pipeline.make.store size` counts them and their bytes, records,
+  traces and refs. In place of `size`, `sweep --dry-run` says what would go and the bytes it would
+  free. `sweep` removes objects no longer named by any trace, ref, variant or map's keep file.
+  Never sweep while a build of that area runs.
 - **What was given up.** A cell on a border is drawn whole from one arrondissement's build, the buildings
   of the neighbour that stand in it too. Each build reads the fronts on its own ground from the photographs
   on disk and may choose other photographs than its neighbour did, and the share of brick among the fronts
@@ -425,8 +441,8 @@ viewer's frame is metres east and north of the origin.
 | `graffiti` | Paris open data, "Dans Ma Rue - Anomalies signalées" (`dans-ma-rue`, ODbL): the reports of the type "Graffitis, tags, affiches et autocollants" in the area's arrondissements, the previous year and this one (only with `graffiti: true`) | `interim/graffiti.json`: `{"years": [...], "points": [{"at_m": [x, y], "wall": n, "shutter": n, "furniture": n}]}`, one entry per place in the viewer's metres, reports within 2 m added up by support; `out/graffiti_stats.json`: reports read, kept by support, left out by reason and by sub-type, the densest places with their address, counts by quarter. `AREA=<name> uv run python -m pipeline.graffiti` prints them; `--answer <csv> [--to <file>]` reads another answer in the same format and writes only to `--to` | **reported** by Parisians and the City's agents: where graffiti was found and cleaned off, on what (a wall, a shop's shutter, street furniture); by rule: which sub-types count as which support, and that posters only, paint on the ground, hateful inscriptions and works of art are left out. It says where graffiti comes back, not what is on the walls today |
 | `landmarks` | IGN BD TOPO (named places, bell towers) + OSM (which railway stations stand in the area) + LiDAR HD + hand files in `config/landmarks/` + the statues of the step before | A model for each church, town hall, museum, big venue and free-standing monument; a railway station where a hand file models it; the statues stood on the ground | which buildings: surveyed; walls and roof shape: measured; what is on the walls: by rule; a hand file overrides the fit |
 | `fronts` | Panoramax: the catalogue's metadata for the area (the weekly GeoParquet export, read remotely by bounding box), then photographs taken all round at 2048 px from the instance each is kept on | For each building it could read: red brick or not (periods 1895 to 1939), which of the period's four washes, which of its four bay widths (`fronts.json`); the share of brick among the read fronts, which the unread ones of those periods then follow | **which photographs: by rule, with no download (4 to 30 m before a front, near square, nothing built in the way, leafless months and few tree crowns first, two views a building, photographs already on disk before new ones, never more new ones than the allowance); the reading: plain image arithmetic on the front set square by the footprint and the roof profile. A front not read keeps its variant by lot. No photograph, crop or sampled colour is shipped** |
-| `export` | all of the above, plus `kerbs` (Paris street plan: pavements, reservations, islands, separators, crossings, cycle tracks) and `metro` (OSM) | The cells (GLB, 150 m grid), each made by itself with a side file, several at a time, and only those whose fingerprint changed (`out/sides/_made_from.json`, above); collision, heightfield, start point, gathered from the side files and written where they changed. The ground is the street sheet (`terrain.py`, under "The railway"): every street of the map at the level of the returns on its own axis, and the ground model drawn again round the stretches it had more than 0.3 m off | see below |
-| `compose` (a map with `parts` only, in place of every step from `bdtopo` to `export`) | the parts' cells and side files, already on disk | The map's cells, each linked from the part that owns it; its index, collision, hours, lamps and parks gathered from their side files; the heights, the shade, the water, the markets, the bridges and the railway joined; `compose.json`: which part gave which cell, what changed since last time (the digest of each mesh and side file), how far apart two parts' grounds are on each shared edge. A part whose neighbour's ground changed is exported again, which makes again only its cells along that neighbour | by rule (who owns a cell: above); a shared edge more than 5 cm apart, or a cell no part made whole, is a fault |
+| `export` | all of the above, plus `kerbs` (Paris street plan: pavements, reservations, islands, separators, crossings, cycle tracks) and `metro` (OSM) | The cells (GLB, 150 m grid), made from their parts through the store (`data/store/<area>/`), several cells at a time. A part is made again only when what it read or its code changed, a mesh or side file written only when its bytes changed. Collision and the index are gathered from the side files, the heightfield and start point written for the area. The ground is the street sheet (`terrain.py`, under "The railway"): every street of the map at the level of the returns on its own axis, and the ground model drawn again round the stretches it had more than 0.3 m off | see below |
+| `compose` (a map with `parts` only, in place of every step from `bdtopo` to `export`) | the parts' stores and their files on disk | The map put together from the parts' stores, each cell linked from the part that owns it; its index, collision, hours, lamps and parks gathered from their side files; the heights, the shade, the water, the markets, the bridges and the railway joined; `compose.json`: which part gave which cell, what changed since last time (the digest of each mesh and side file), how far apart two parts' grounds are on each shared edge. A part whose margin or cell files are out of date is exported again first | by rule (who owns a cell: above); a shared edge more than 5 cm apart, or a cell no part made whole, is a fault |
 | `pathcheck` | the shipped collision | Can the targets be walked to from where the player starts, without crossing a building or open water; is every bridge crossed; is any street cut off or closed off; `walk.png`, the map of it | checked, and repaired where it can be (below) |
 | `viewpoints`, `minimap` | OSM | Six review views; the map, with open water | by rule |
 | `transit` | OSM (stations, stop positions, tracks with the line's number, stairs), the path check | `metro.json`: the lines calling at each station, the stations of each line in order, and for each station a place to come up, at the head of one of its stairs | lines and order surveyed; the place to come up by rule (the walkable spot 2.5 m past the head of the nearest stairs) |
@@ -455,7 +471,7 @@ is `look`. Places are given in the viewer's metres, and the page gives the addre
 |---|---|---|
 | the runner | the outline in the config is not the one the area was built for | clears the area's derived files and builds again (`--rebuild` forces it); downloads are never touched |
 | the plan | the outline has grown past the ground the area's downloads were cut to (`extent.json`) | sets the files cut to the old extent aside in `superseded_<date>/` and lists them as to fetch: the run asks before fetching |
-| the runner | a step's output is older than what it is made from (a hand file edited, landmarks newer than the cells, cells newer than the path check) | removes that output and runs the step again; the export then makes again only the cells whose fingerprint changed |
+| the runner | a step's output is older than what it is made from (a hand file edited, landmarks newer than the cells, cells newer than the path check) | removes that output and runs the step again. The export checks every part and makes those whose reads or code changed. After the export the runner leaves the output in place if all the newer sources have the content they had when the step last ran (`interim/refresh.json`) |
 | every download | a gateway error (502, 503, 504) | asks again after 20 s, then 60 s (never OpenStreetMap, whose queries are sent once) |
 | `parks` | a park with no gate or path mapped on its outline | sets a gate where a pedestrian crossing comes up to its railing, or one on the side nearest a street |
 | `parks` | a garden OpenStreetMap maps with no fence, or only as its planted beds, that the City's register says is fenced | fences it, along the register's outline where OpenStreetMap has none |
@@ -487,8 +503,10 @@ is `look`. Places are given in the viewer's metres, and the page gives the addre
 | `review` | the viewer's tools are not installed, or it could not take its pictures | open: says what is missing |
 | `hours` | an `opening_hours` value that cannot be read (words, holidays only, a rule by the sun) | the place takes the hours of another place of its kind; the report says how many |
 | `hours` | more places in one area than a front can be numbered with (16,383; a map put together from parts has no such limit, its places are numbered cell by cell) | noted: the places beyond keep no hours and are drawn open |
-| `compose` | a part's ground sheet is older than a neighbour's it was drawn from | exports that part again (only its cells whose ground changed), then goes on |
+| `compose` | a part's ground sheet is older than a neighbour's it was drawn from | runs that part's export again, which checks every cell and makes the parts whose ground changed, then goes on |
 | `compose` | two parts' grounds more than 5 cm apart on a shared edge; a cell no part made whole | open: names the cell and the parts |
+| `export` | `out_written_elsewhere`: cell files of `out/` were not the store's (written by the switch or by hand) | repaired, written again from the store |
+| `export` | `one_changed`: `one` in `export.run_whole` changed since the rules were set against it | open: make the same change in `pipeline/make/rules.py`, prove the files equal against the switch, then set `rules.ONE_SEEN` to what `cells.one_print()` gives |
 | `export` | the hours on disk are of another list of places than the shops step gives | noted: every place is drawn open until the hours step has run again |
 | `markets` | a market held on a day for which the register gives no hours | gives it the hours of its other days, or 7:00 to 14:30 |
 | `markets` | a pitch that mostly lies outside the walkable area | leaves the market out, and says so in the report |
@@ -728,9 +746,9 @@ pictures).
   the ground between them, one over each run of a few tables and set back to cover the row behind), planter boxes with tall shrubs and a
   clipped shrub in a tub (walls at all hours), and windscreens of clear glass across the ends, drawn as their
   dark frames and a few glints so that what stands behind shows through (the viewer has no transparent glass).
-  Each entry is in the fingerprint of the cells of its building:
-  changing one makes only those cells again. What was given up: a hand front is drawn, not surveyed (its
-  sizes are estimates off a photograph, its colours words for a wash); a panel is a plain panel in its
+  Each entry is read by its building's part (`bldg`). Changing one makes that part again and,
+  if what it gives changed, the cell's mesh and side file. What was given up: a hand front is drawn,
+  not surveyed (its sizes are estimates off a photograph, its colours words for a wash); a panel is a plain panel in its
   border and a sign a plain board, whatever is painted on it, and nothing is lettered but the name; a front
   is as high as the rule's ground floor (3.55 m unless the entry says `height`); the small awnings over the
   windows above stand at the middle of each bay the viewer lays out, at a height the entry gives, not at the
@@ -1234,15 +1252,15 @@ it with the cell; `?graffiti=0` does not load it. `compose` copies the layer fil
 
 - **What a change costs.** A change to how a work looks (`make_*`, `draw` in `pipeline/graffiti_rule.py`), to
   where works stand (`fill_wall`, `fill_spot`), to `config/graffiti.yaml` or `config/artworks.yaml` runs the
-  `graffiti_rule` step alone (`AREA=<name> uv run python -m pipeline.graffiti_rule`, or `pipeline.run`, which
-  runs it when one of those is newer than its record). The step places and draws the whole layer every time
-  (some 5 s on the 4th, 8 s on the 11th, against 70 s for a full export and as long again to get it ready) and
-  replaces only the files whose bytes changed; it never makes a cell again. On the 11th, a line of drawing code
-  changed: 7.7 s, 4 of 144 layer files written, 0 of 243 cells, 0 side files, collision and hours unchanged; an
-  opacity changed: 7.8 s, all 144 layer files, 0 cells. Each rule carries a version bumped by hand
-  (`DRAW_VERSION`, `PLACE_VERSION`), written in `out/art/_made_from.json` and printed. The export's own record
-  does not hold the layer (`made_from` reads nothing of it, the export does not import `graffiti_rule`), so the
-  layer can never make a cell again; only `wallspans.py`, which both read, is the export's code.
+  `graffiti_rule` step alone (`AREA=<name> uv run python -m pipeline.graffiti_rule`, or
+  `uv run python -m pipeline.run --area <name> graffiti_rule`). The step places and draws the
+  whole layer every time (some 5 s on the 4th, 8 s on the 11th) and replaces only the files whose
+  bytes changed. On the 11th, a line of drawing code changed: 7.7 s, 4 of 144 layer files written,
+  0 of 243 cells, 0 side files, collision and hours unchanged; an opacity changed: 7.8 s, all 144
+  layer files, 0 cells. Each rule carries a version bumped by hand
+  (`DRAW_VERSION`, `PLACE_VERSION`), written in `out/art/_made_from.json` and printed. No rule of the cells
+  reads the layer. No source in `pipeline/make/rules.py` gives it, and neither the export nor the
+  build imports `graffiti_rule`, so the layer can never make a cell again. Both read `wallspans.py`.
 - **What a layer-only change still needs**: a look at the pictures (`node scripts/shot.mjs`, some 6 m from a
   wall), `smoke.mjs` for the load, and the version check of the build; nothing touches collision, the paths, the
   hours or the ground, so the other checks of step 7 do not need running again.
@@ -1365,3 +1383,7 @@ from Google; no photograph and no LiDAR point is shipped; no generative image mo
 or API key; nothing under `data/` is committed; nothing is downloaded that the user has not agreed
 to, and requests go only to the hosts of the open sources; an Overpass question is asked once and never
 again while its answer is on disk.
+
+The build never takes a default area or builds a map as an area. Under `data/areas/` and
+`data/store/` it writes only into the named area's own folders. A map reads its parts' stores
+and leaves each part to write its own files.
