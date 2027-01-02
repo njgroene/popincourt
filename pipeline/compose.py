@@ -3,7 +3,8 @@
 The city is built an arrondissement at a time. Each arrondissement is an area of its own (`grid: city`): it
 has its plan, its agreement, its hand models, its report, and it is built on the one origin and the one grid
 of the whole city (config/city.json), so a cell has the same name and the same square whichever area made it.
-The map is an area too (`parts: [paris3, paris10, ...]`), but it measures and draws nothing. This step:
+The map is an area too (`parts: [paris3, paris10, ...]`), but it measures and draws nothing. This step (make/map.py puts
+it together from the parts' stores; what a map is made of is worked out by the functions here):
 
   - gives every cell to one part. An arrondissement is built 100 m past its outline, so the cells along a
     border are made twice, once by each side, each with everything that stands in the cell. The cell goes to the
@@ -23,23 +24,18 @@ same way: only its cells along that neighbour are made again.
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import shutil
-import subprocess
-import sys
-import time
 
 import numpy as np
 import shapely
-import shapely.affinity
 from PIL import Image
 from shapely.geometry import Polygon
 from shapely.geometry.polygon import orient
 
-from . import area, gather, issues, test_area
-from .common import CELL, INTERIM, OUT, load_origin, own_origin
+from . import area, gather
+from .common import CELL, INTERIM, OUT
 
 AREAS = area.ROOT / "data" / "areas"
 RECORD = INTERIM / "compose.json"
@@ -272,168 +268,14 @@ def _markets(parts, own) -> int:
 
 
 def run() -> dict:
-    """The compose step: by default through the parts' stores (pipeline/make/map.py); with the switch `OLD_EXPORT=1`,
-    the whole-map path below (`run_whole`), which gives the same files."""
+    """The compose step: the map put together through its parts' stores (pipeline/make/map.py)."""
     if not area.PARTS:
         raise SystemExit(f"{area.FILE} names no `parts`: it is an area built by itself (python -m pipeline.run)")
-    if os.environ.get("OLD_EXPORT", "") not in ("", "0"):
-        return run_whole()
     from .make import map as make_map
     return make_map.step()
-
-
-def run_whole() -> dict:
-    import geopandas as gpd
-    if not area.PARTS:
-        raise SystemExit(f"{area.FILE} names no `parts`: it is an area built by itself (python -m pipeline.run)")
-    index_file = OUT / "cells" / "index.json"
-    made_from = [AREAS / n / "out" / f for n in area.PARTS for f in ("cells/index.json", "markets.json", "shade.json")]
-    newest = max((f.stat().st_mtime for f in [*made_from, area.FILE] if f.exists()), default=0)
-    if index_file.exists() and RECORD.exists() and index_file.stat().st_mtime > newest:
-        return json.loads(RECORD.read_text())
-    t0 = time.time()
-    frame = json.loads(area.FRAME.read_text())
-    ox, oy = load_origin()
-    parts = [Part(n, frame) for n in area.PARTS]
-    again = stale(parts)
-    for n in again:                                       # a part is another area: its export runs as its own process
-        print(f"compose: {n} drew its margin before a neighbour's ground was there: exporting again the cells that changed", flush=True)
-        subprocess.run([sys.executable, "-m", "pipeline.export"], cwd=area.ROOT, env={**os.environ, "AREA": n}, check=True)
-    if again:
-        parts = [Part(n, frame) for n in area.PARTS]
-        if stale(parts):
-            raise SystemExit(f"compose: {stale(parts)} still draw their margin on another ground than their neighbours': run the pipeline for each of them")
-    own = owners(parts, ox, oy)
-    walk = test_area.polygon()
-
-    # A new shop kind moves the two trailing hours kinds (terrace, display). Parts
-    # built before it still carry the old numbers. Only hours rows need remapping.
-    kinds = max((p.top["kinds"] for p in parts), key=len)
-    kind_ids = [[kinds.index(kind) for kind in p.top["kinds"]] for p in parts]
-
-    # the cells: each mesh under a second name, each side file as its owner wrote it
-    (OUT / "cells").mkdir(parents=True, exist_ok=True)
-    sides, fresh, kept, built, holes, digests, side_digests = [], 0, set(), {p.name: 0 for p in parts}, [], {}, {}
-    before = json.loads(RECORD.read_text()).get("digests", {}) if RECORD.exists() else {}   # what each mesh was when the map was last put together
-    for (ix, iy), k in sorted(own.items()):
-        p, name = parts[k], gather_name(ix, iy)
-        s = json.loads(p.sides[name].read_text())
-        if p.top["kinds"] != kinds:
-            for row in s["hours"]["rows"]:
-                row[2] = kind_ids[k][row[2]]
-        if s.get("entry"):
-            _link(p.out / "cells" / s["entry"]["file"], OUT / "cells" / s["entry"]["file"])
-            digests[name] = hashlib.sha1((OUT / "cells" / s["entry"]["file"]).read_bytes()).hexdigest()[:16]
-            fresh += before.get(name) != digests[name]
-            kept.add(s["entry"]["file"])
-            s["entry"]["from"] = p.name
-            built[p.name] += 1
-        sides.append(s)
-        side_digests[name] = hashlib.sha1(json.dumps(s, separators=(",", ":")).encode()).hexdigest()[:16]   # what review.py goes by
-        box = shapely.box(ox + ix * CELL, oy + iy * CELL, ox + (ix + 1) * CELL, oy + (iy + 1) * CELL)
-        bare = box.intersection(walk).difference(p.ground.buffer(0.5)).area
-        if bare > 1.0:
-            holes.append({"cell": name, "part": p.name, "m2": round(bare), "at": [round(box.centroid.x - ox), round(box.centroid.y - oy)]})
-    for f in (OUT / "cells").glob("*.glb"):
-        if f.name not in kept:
-            f.unlink()
-    # the layer of what is painted on the walls (graffiti_rule.py), each cell's from the part that owns the cell, as
-    # the cells are: linked, so that only a file that changed is copied
-    art_index, art_new = {}, 0
-    for (ix, iy), k in sorted(own.items()):
-        p, name = parts[k], gather_name(ix, iy)
-        ai = p.art.get(name)
-        if ai:
-            art_new += _link(p.out / "art" / ai["file"], OUT / "art" / ai["file"])
-            art_index[name] = {**ai, "from": p.name}
-    for f in (OUT / "art").glob("*.glb") if (OUT / "art").exists() else []:
-        if f.stem not in art_index:
-            f.unlink()
-    if art_index or (OUT / "art").exists():
-        (OUT / "art").mkdir(parents=True, exist_ok=True)
-        (OUT / "art" / "index.json").write_text(json.dumps({"about": "the layer of what is painted on the walls, each cell's from the part that owns it",
-                                                            "cells": art_index}, indent=1, sort_keys=True))
-
-    field, ground, seams, lower = _heights(parts, own, ox, oy)
-    (OUT / "cells" / "ground.bin").write_bytes(field.astype("<i2").tobytes())
-    if lower is not None:
-        (OUT / "cells" / "low.bin").write_bytes(lower.astype("<i2").tobytes())
-
-    tops = [p.top for p in parts]
-    st = area.get("start") or {}
-    here = shapely.Point(*own_origin())
-    if "x" in st:
-        start = {"x": float(st["x"]), "y": float(st["y"]), "yaw": float(st.get("yaw", 0.0)), "note": "set in the area config"}
-    else:                                                 # the start of the part that starts nearest the map's own origin
-        start = min((t["start"] for t in tops), key=lambda s: np.hypot(s["x"] + ox - here.x, s["y"] + oy - here.y))
-    cells_of = [shapely.union_all([shapely.box(ix * CELL, iy * CELL, (ix + 1) * CELL, (iy + 1) * CELL) for (ix, iy), o in own.items() if o == k] or [Polygon()]) for k in range(len(parts))]
-    # open water and closed railway land: each part's, as far as its own cells go
-    flat = lambda key: [q for k, t in enumerate(tops) for r in t.get(key, []) for q in _polys(_poly(r).intersection(cells_of[k]))]
-    joined = lambda key: [_rings(q) for q in _polys(shapely.union_all(flat(key) or [Polygon()])) if q.area > 4.0]
-    top = {
-        "area": area.NAME, "title": area.TITLE, "origin": {"x": ox, "y": oy, "ground_altitude_ign69": frame["ground_altitude_ign69"]},
-        "cell_size": CELL, "ground_model": tops[0]["ground_model"], "class_6": tops[0]["class_6"], "kinds": kinds,
-        "start": start, "ground": ground, "railway": _tally(tops, "railway"), "streets_sheet": _tally(tops, "streets_sheet"),
-        "gate_leaf": tops[0]["gate_leaf"], "flyover": area.get("flyover") or [],
-        "shops": _tally(tops, "shops"), "life_rows": _tally(tops, "life_rows"),
-        "bounds": [_rings(shapely.affinity.translate(q, -ox, -oy)) for q in _polys(walk)],
-        "water": joined("water"), "closed": joined("closed"), "quays": joined("quays"), "low": joined("low"), "banks": _tally(tops, "banks"),
-        "parts": {p.name: built[p.name] for p in parts},
-    }
-    index = gather.write(OUT, INTERIM, sides, top)
-    os.utime(index_file)                                  # written only if it changed, but made now
-
-    # the ground classes, for the path check, the mini map and the quarters: each part's, as far as its own cells go
-    classes = {}
-    for k, p in enumerate(parts):
-        mine = shapely.affinity.translate(cells_of[k], ox, oy)
-        for r in gpd.read_file(p.out / "ground_classes.gpkg").itertuples():
-            classes.setdefault(r.cls, []).append(r.geometry.intersection(mine))
-    gpd.GeoDataFrame({"cls": list(classes)}, geometry=[shapely.union_all(v) for v in classes.values()], crs=2154).to_file(OUT / "ground_classes.gpkg", driver="GPKG")
-    for p in parts:                                       # one leaf of a park gate and the stroke alphabet are the same in every part
-        if (p.out / "parks" / "leaf.glb").exists():
-            _link(p.out / "parks" / "leaf.glb", OUT / "parks" / "leaf.glb")
-        if (p.out / "lettering.json").exists():
-            _link(p.out / "lettering.json", OUT / "lettering.json")
-    markets = _markets(parts, own)
-    _shade(parts, own, ox, oy)
-    # what the steps after this one read of the steps before it: the bridges (path check) and the railway (mini map)
-    bridges, seen = [], set()
-    for p in parts:
-        f = p.interim / "bridges.json"
-        for b in json.loads(f.read_text()) if f.exists() else []:
-            if b["id"] not in seen:
-                seen.add(b["id"])
-                bridges.append(b)
-    (INTERIM / "bridges.json").write_text(json.dumps(bridges))
-    rail: dict = {}
-    for p in parts:
-        f = p.interim / "railway.json"
-        for key, rows in (json.loads(f.read_text()) if f.exists() else {}).items():
-            had = {json.dumps(r) for r in rail.setdefault(key, [])}
-            rail[key] += [r for r in rows if json.dumps(r) not in had]
-    (INTERIM / "railway.json").write_text(json.dumps(rail))
-
-    issues.clear("compose")
-    wide = sorted((s for s in seams if s["max_m"] > SEAM), key=lambda s: -s["max_m"])
-    if wide:
-        w = wide[0]
-        issues.found("seam_step", f"along {len(wide)} of the {len(seams)} cell edges where two arrondissements meet, their grounds are more than {SEAM * 100:.0f} cm apart "
-                     f"(at most {w['max_m']} m, between {w['parts'][0]} and {w['parts'][1]})", n=len(wide), where=(w["at"][0] + ox, w["at"][1] + oy), step="compose")
-    if holes:
-        h = max(holes, key=lambda h: h["m2"])
-        issues.found("cell_not_whole", f"{len(holes)} cell(s) reach past the ground their arrondissement was built on, {sum(h['m2'] for h in holes)} m2 of the map in all "
-                     f"(most in {h['cell']}, of {h['part']})", n=len(holes), where=(h["at"][0] + ox, h["at"][1] + oy), step="compose")
-    record = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "seconds": round(time.time() - t0, 1), "parts": {p.name: {"cells_made": len(p.sides), "cells_taken": built[p.name]} for p in parts},
-              "cells": len(index["cells"]), "new_or_changed": fresh, "triangles": sum(c["triangles"] for c in index["cells"]), "bytes": sum(c["bytes"] for c in index["cells"]),
-              "exported_again": again, "markets": markets, "art": {"cells": len(art_index), "copied": art_new, "triangles": sum(c["triangles"] for c in art_index.values())}, "seams": {"edges": len(seams), "over_5cm": len(wide), "max_m": max((s["max_m"] for s in seams), default=0.0),
-                                            "mean_m": round(float(np.mean([s["mean_m"] for s in seams])), 3) if seams else 0.0, "widest": wide[:20]},
-              "holes": holes, "digests": digests, "side_digests": side_digests}
-    RECORD.write_text(json.dumps(record, indent=1))
-    return record
 
 
 if __name__ == "__main__":
     r = run()
     print(json.dumps({k: v for k, v in r.items() if k not in ("holes", "digests", "side_digests")}, indent=1)[:3000])
-    print(len(r["holes"]), "cells not whole")
+    print(len(json.loads(RECORD.read_text())["holes"]), "cells not whole")
