@@ -148,14 +148,29 @@ uv run python -m pipeline.run --area <name>
 
 Name the area on every run (`--area <name>` or `AREA=<name>`, except for `--list`). The export makes
 the cells from their parts through the area's store. For a check, put `OLD_EXPORT=1` before the
-command. It gives the same files by the old whole-cell export and whole-map compose. Leave the
-switch off in everyday work.
+command. It gives the same viewer files by the old whole-cell export and whole-map compose. Leave
+the switch off in everyday work. It goes at the end of phase 0, once 0b is proved.
 
 It takes from a few minutes to half an hour, most of it downloading: run it in the background and
-wait for it, do not poll. Each step skips work already on disk, so a run that stopped is simply run
-again. Exit codes: `0` done; `3` stopped to ask for an agreement (step 4); anything else, a step
-failed and the report names it. A first run of an area with bridges stops at `bridges`: that is
+wait for it, do not poll. If it stops, resume with the same command.
+Exit codes: `0` done; `3` stopped to ask for an agreement (step 4); `1` for an audit difference
+or a failed step. A first run of an area with bridges stops at `bridges`: that is
 the bridge rule (below), not a fault.
+
+**What runs again.** Name steps after the area to run just those, or use `--skip a,b` to leave
+those out. The runner watches 18 steps. It leaves a step alone while its code, the files it read
+and wrote and the folders it listed still match `data/areas/<name>/interim/kept.json`. It prints
+`kept: N file(s) read and M written as they were` and marks the step `"kept": true` in
+`interim/run.json`. An edit to the area's config makes them all
+work again. So does a file appearing or going anywhere in `config/` or down one level in the
+area's `interim/` or `out/`, apart from bookkeeping and `.tmp` files.
+
+Without a matching record the step runs. If the runner removes files to stop the step returning
+its old work, it prints `<step>: made again (<why>): <files> taken away first`.
+To make one step work again, remove its entry from `kept.json` and run it. `KEPT_OFF=1` turns off
+the watch. Steps can still return existing files. To check the record, use `--audit` or
+`KEPT_AUDIT=1`. The runner reruns each step it would have kept and compares the files.
+A difference is an open fault (`kept_wrongly`) and the run exits 1.
 
 **The store.** `data/store/<name>/` keeps what each part gave and how it was made (up to eight
 traces a part), so that a change taken back can find the old work there. A build never deletes
@@ -542,14 +557,26 @@ A new area often shows a fault in a rule. When you fix one:
   code; do not write its API from memory.
 - A step before `export` writes its interim files only when their content changed (see the end of
   `pipeline/eras.py`). When a file of `interim/` (less plans and bookkeeping) or a hand file
-  the export reads is newer than `out/cells/index.json`, the export checks every part of every cell
+  the export reads is more than half a second newer than `out/cells/index.json`, the export checks every part
   against its traces. It makes again only the parts whose reads or code changed, and writes a cell
-  file only when its bytes changed. A step after `export` writes nothing into `interim/`. The runner
-  itself keeps `interim/refresh.json` there, like `run.json`, so it can leave a step's work in place
-  when a newer file has the same content.
+  file only when its bytes changed. Write a new cell file beside the old one and move it into
+  place (`gather.whole`). The map may hold a hard link to the old one. Keep new steps after
+  `export` from writing into `interim/`.
+- Put a step in `kept.KEPT` only if its files determine its work. Leave out a step that depends on
+  the clock, the network or the environment. If it uses only a few keys of a JSON file that changes
+  often, use `kept.read_json_keys(path, keys)` and use **no other key** of what it returns.
+- Class a new module cache in `pipeline/caches.py`. Put one that keeps what it read in `KNOWN`
+  with the function that fills it. Otherwise put it in `NOT_FROM_FILES` with the reason. Look into
+  any `cache_untapped` the runner reports.
+- Run the standing exam **on copies only**. It edits code, config and data. Give each copy its own
+  data and no `.git`. Run `uv run python -m pipeline.make.exams.kept <copy> --switch <second-copy>
+  --fresh-store --fault`. This clears the tested areas' stores in the first copy. Read
+  `data/exams/kept/summary.txt` there.
 - Run the steps a local change goes through, as for any change: `uv run python -m pipeline.run
-  --area <name> parks export` (or `landmarks export`, `stairs export`, `export doors`). On the 11th a
-  change to a height, a lantern, a door or a garden gate took 28 to 32 s in all.
+  --area <name> parks export` (or `landmarks export`, `stairs export`, `export doors`). On the 11th
+  a warm run of all steps but `review` took 3.0 s unchanged, 46.6 s after a height change and
+  21.3 s after a door change. `MAKE_TIMING=1` gives the preparation's seconds by statement in
+  `data/store/<name>/last_build.json` under `prepare_lines`.
   The export says `nothing to do` or prints
   `export: N part(s) made {rule: count}, M found in an older trace, K made again unchanged, F fresh; W file(s) written; S s`.
   It finds the place by itself. To make every part there again whatever its traces, use
@@ -587,13 +614,15 @@ A new area often shows a fault in a rule. When you fix one:
   Allow for the runner's bookkeeping, the date in `ground_classes.gpkg`, the graffiti step's times
   in its record and statistics, and the switch's own record. In one copy,
   `AREA=paris11 uv run python -m pipeline.make.cells --audit` checks the drawing against what is
-  on record. Look into anything it lists. For how the build works see
+  on record. It also makes each preparation node afresh and compares the result. Look into
+  differences in `audit_moved` and `audit_nodes`. For how the build works see
   [docs/PIPELINE.md](docs/PIPELINE.md#one-map-built-by-arrondissement) and
   [docs/architecture/index.html](docs/architecture/index.html#parts).
 - The area is read from `AREA` when the package is imported: `AREA=<name> uv run python -m
   pipeline.<step>` runs one step; only `pipeline.run`, `pipeline.plan` and `pipeline.report` take
-  `--area`. Set `AREA` for the export and the commands of `pipeline.make` too. The build takes no
-  default from `config/active_area`.
+  `--area`. Set `AREA` for the export and store commands too. The export, `make.cells`, `make.variants`,
+  `make.capture`, `make.shade_local` and applying or reverting exam edits need an area without
+  `parts`. `make.map` needs a map. The build takes no default from `config/active_area`.
 - A change to the export is tested on one arrondissement (`paris11` is the reference), then `paris` is
   run again. The `compose` line says how many changed and how many it took again through the parts'
   stores. A decision of the review stands while none of its pictures changed (the rules in
