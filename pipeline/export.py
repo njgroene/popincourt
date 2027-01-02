@@ -2605,6 +2605,28 @@ def _art_walls(b, shape, skip, era_of, read_fronts, brick_share, levels, profile
         walls.append({"id": id_, "kind": kind, "a": [R(a_[0]), R(a_[1])], "t": [R(t_[0], 5), R(t_[1], 5)], "n": [R(n_[0], 5), R(n_[1], 5)],
                       "len": R(L_), "foot": [R(f0), R(f1)], "spans": [[R(p) for p in sp[:4]] + [list(sp[4])] for sp in spans],
                       "street": street, "cell": [int(cell_[0]), int(cell_[1])]})
+    # the foot of every edge, read off the ground in one call and not one point at a time (some 170 000 calls of `zfun` on
+    # the 11th were most of this function's time): the same points in the same order as the loop below takes them
+    rings, qx, qy = {}, [], []
+    for i_, r in enumerate(b.itertuples()):
+        if r.bid.startswith("landmark:"):
+            continue
+        rings[i_] = rings_of(r.geometry)[:1]
+        for poly in rings[i_]:
+            v = np.asarray(poly.exterior.coords)[:-1]
+            if len(v) < 3:
+                continue
+            L = _runs(v)[0]
+            for i in range(len(v)):
+                if L[i] < 1.0:
+                    continue
+                a_, b_ = v[i], v[(i + 1) % len(v)]
+                t_ = (b_ - a_) / L[i]
+                n_ = np.array([t_[1], -t_[0]])
+                for p_ in (a_ + n_ * 1.0, b_ + n_ * 1.0):
+                    qx.append(p_[0])
+                    qy.append(p_[1])
+    feet = iter(np.asarray(zfun(np.array(qx, float), np.array(qy, float)), float).tolist()) if qx else iter(())
     for i_, r in enumerate(b.itertuples()):
         if r.bid.startswith("landmark:"):
             continue
@@ -2617,7 +2639,7 @@ def _art_walls(b, shape, skip, era_of, read_fronts, brick_share, levels, profile
         nowhere = r.ix == NOWHERE
         ol = _lines(shapely.clip_by_rect(shape[2], *(np.array(r.geometry.bounds) + [-1, -1, 1, 1])))
         stl = _lines(shapely.clip_by_rect(shape[3], *(np.array(r.geometry.bounds) + [-1, -1, 1, 1])))
-        for ri, poly in enumerate(rings_of(r.geometry)[:1]):
+        for ri, poly in enumerate(rings[i_]):
             v = np.asarray(poly.exterior.coords)[:-1]
             if len(v) < 3:
                 continue
@@ -2630,7 +2652,7 @@ def _art_walls(b, shape, skip, era_of, read_fronts, brick_share, levels, profile
                 a_, b_ = v[i], v[(i + 1) % len(v)]
                 t_ = (b_ - a_) / L[i]
                 n_ = np.array([t_[1], -t_[0]])
-                f0, f1 = float(zfun(*(a_ + n_ * 1.0))) + KERB, float(zfun(*(b_ + n_ * 1.0))) + KERB
+                f0, f1 = next(feet) + KERB, next(feet) + KERB
                 edges.append([a_[0], a_[1], b_[0], b_[1], i_, r.ix, r.iy, f0, f1, tot[i], off[i], H, gf, first, second, era,
                               1.0 if (r.bid in skip or church_) else 0.0, 1.0 if nowhere else 0.0])
                 if church_ or nowhere:
@@ -2820,6 +2842,19 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
         return run_whole(force=force, check=check, only=only)
     from .make import cells as make_cells
     return make_cells.export_step(force=force, check=check, only=only)
+
+
+def _keep_classes(g: gpd.GeoDataFrame) -> None:
+    """out/ground_classes.gpkg written only when its classes changed: the file holds the time it was written, and the
+    steps that read it (the path check, the mini map, the markets, the quarters) would be made again for that alone."""
+    f = OUT / "ground_classes.gpkg"
+    try:
+        old = gpd.read_file(f)
+        if list(old.cls) == list(g.cls) and all(a.equals_exact(b, 0) for a, b in zip(old.geometry, g.geometry)):
+            return
+    except Exception:
+        pass
+    g.to_file(f, driver="GPKG")
 
 
 def run_whole(force: bool = False, check: bool = False, only=None) -> dict:
@@ -4376,8 +4411,7 @@ def run_whole(force: bool = False, check: bool = False, only=None) -> dict:
         write_glb(OUT / "parks" / "_leaf.glb", np.column_stack([pos[:, 0], pos[:, 2], -pos[:, 1]]), np.column_stack([nrm[:, 0], nrm[:, 2], -nrm[:, 1]]), col_, uv0, uv1, idx, {"name": "park gate leaf"})
         meshopt(OUT / "parks" / "_leaf.glb", OUT / "parks" / "leaf.glb")
         (OUT / "parks" / "_leaf.glb").unlink(missing_ok=True)
-    gpd.GeoDataFrame({"cls": ["roadway", "pavement", "ground"]}, geometry=[street_plan, pavement, ground],
-                     crs=2154).to_file(OUT / "ground_classes.gpkg", driver="GPKG")
+    _keep_classes(gpd.GeoDataFrame({"cls": ["roadway", "pavement", "ground"]}, geometry=[street_plan, pavement, ground], crs=2154))
     # what each cell was made from, and by: read by the next export (and by review.py, through the cells it keeps)
     MADE_FROM.write_text(json.dumps({"settings": settings, "code": _code(), "cells": {n: fps[n] for n in sorted(names)},
                                      "unchecked": bool(only) and not why, "made": len(fresh), "why": why, "at": time.strftime("%Y-%m-%dT%H:%M:%S")}, indent=0))

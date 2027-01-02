@@ -1504,8 +1504,9 @@ def run() -> dict:
     ART_RECORD.write_text(json.dumps({"draw_version": DRAW_VERSION, "place_version": PLACE_VERSION, "cells": len(index), "changed": made,
                                       "at": time.strftime("%Y-%m-%dT%H:%M:%S")}, sort_keys=True))
     s["triangles"] = tris_all
-    s["layer"] = {"cells": len(index), "made": made, "seconds": round(time.time() - t0, 1)}
+    s["layer"] = {"cells": len(index)}                  # what was placed, the same for the same walls and config
     _keep(PLACED, json.dumps(s, indent=1))
+    s["layer"] = {"cells": len(index), "made": made, "seconds": round(time.time() - t0, 1)}   # this run's figures: the statistics only
     s["arrondissements"] = list(area.ARRONDISSEMENTS) if hasattr(area, "ARRONDISSEMENTS") else []
     s["kinds"] = {k: sum(s["counts"].get(w, {}).get(k, 0) for w in WALLS) for k in KINDS}
     print(f"graffiti by rule, density from {s['density']}, volume {s['volume']}, {s['writers']} writers")

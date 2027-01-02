@@ -35,6 +35,14 @@ EDITS = {
     "7": "the ground's level at one place: the LiDAR ground model (interim/dtm.npz) raised 0.5 m over 12 x 12 m of rue Oberkampf",
     "10a": "the Cirque d'Hiver's hand file (config/landmarks/cirque_d_hiver.yaml): its lantern 4 m taller and its roof cone steeper",
     "11": "a park's gate: a second gate written by hand for the Jardin May Picqueray (config/parks.yaml), where the rule found one",
+    "h": "any arrondissement (AREA): one building's height in interim/buildings.gpkg, +6 m: the flat-roofed building measured by LiDAR nearest the area's start (phase 0c)",
+    "d": "any arrondissement (AREA): a door added to config/doors.yaml on the longest wall of the second such building (phase 0c)",
+    "bundles": "paris11's config: `bundles: [art]` made `bundles: []` (the artworks go; phase 0c, second round)",
+    "volume": "config/graffiti.yaml: `volume: 1.0` made 0.8 (phase 0c, second round)",
+    "quay": "config/quays.yaml: the first piece's `level` 0.1 m higher (paris4; phase 0c, second round)",
+    "const": "a constant of pipeline/terrain.py: AXIS_R 2.5 made 3.0 (the drawn ground's node; phase 0c, second round)",
+    "osmpark": "the OpenStreetMap base bundle (data/raw/osm/district_buffer100.json): the Jardin May Picqueray's name changed; only in a "
+               "copy whose file is its own (one link; refused otherwise), put back by revert (phase 0c, second round)",
     "10b": "the Cirque d'Hiver's footprint: its porch on the rue Amelot drawn 3 m deeper (config/landmarks/cirque_d_hiver.yaml), some 25 m2 more ground",
 }
 
@@ -54,7 +62,75 @@ def _sub(f: Path, n: str, old: str, new: str, count: int = 1) -> None:
     f.write_text(s.replace(old, new, count))
 
 
+def _near_start(k: int, flat: bool = False) -> str:
+    """The id of the k-th building measured by LiDAR (in the area, over 100 m2) nearest the area's start: a building
+    any arrondissement has, chosen the same way each time. `flat`: one with no roof profile (roofs.json), whose eave is
+    its `height` (a building with a profile is drawn at the profile's eave, and a change of `height` draws nothing new)."""
+    import geopandas as gpd
+    import shapely
+    from ... import area, grid, roofs
+    b = gpd.read_file(area.INTERIM / "buildings.gpkg")
+    b = b[(b.height_source == "lidar").values & b.in_test_area.astype(bool).values & (b.area > 100).values]
+    if flat:
+        prof = roofs.load()
+        b = b[~b.bid.isin(list(prof)).values]
+    d = b.distance(shapely.Point(*grid.own_origin()))
+    return str(b.bid.loc[d.sort_values().index[k]])
+
+
+def _door(n: str, bid: str, at_gpkg: Path, tag: str) -> None:
+    import geopandas as gpd
+    import numpy as np
+    import shapely
+    from pyproj import Transformer
+    b = gpd.read_file(at_gpkg)
+    g = b.geometry[b.bid == bid].iloc[0]
+    g = max(getattr(g, "geoms", [g]), key=lambda x: x.area)
+    c = np.asarray(g.exterior.coords)
+    k = int(np.argmax(np.hypot(*(c[1:] - c[:-1]).T)))          # its longest wall
+    a, e = c[k], c[k + 1]
+    mid, d = (a + e) / 2, (e - a) / np.hypot(*(e - a))
+    nrm = np.array([d[1], -d[0]])
+    if g.contains(shapely.Point(*(mid + nrm * 0.5))):
+        nrm = -nrm
+    faces = float(np.degrees(np.arctan2(nrm[0], nrm[1]))) % 360
+    lon, lat = Transformer.from_crs(2154, 4326, always_xy=True).transform(*mid)
+    f = ROOT / "config" / "doors.yaml"
+    _backup(f, n)
+    f.write_text(f.read_text().rstrip("\n") + f"""
+
+  - id: "{tag}"
+    name: "Exam test door (taken out again)"
+    address: "exam"
+    at: [{lon:.7f}, {lat:.7f}]
+    faces: {faces:.0f}
+    opening: [2.6, 3.8]
+    head: round
+    surround: band
+    paint: green
+    leaves: fields
+    over: wood
+    with: []
+    # Exam edit {n}: no photograph; taken out again after the measurement.
+""")
+
+
 def apply(n: str) -> None:
+    if n in ("h", "d"):
+        from ... import area
+        f = area.INTERIM / "buildings.gpkg"
+        if n == "h":
+            import geopandas as gpd
+            bid = _near_start(0, flat=True)
+            _backup(f, n)
+            b = gpd.read_file(f)
+            b.loc[b.bid == bid, "height"] += 6.0
+            b.to_file(f, driver="GPKG")
+        else:
+            bid = _near_start(1)
+            _door(n, bid, f, f"exam_{area.NAME}")
+        print(f"edit {n} made on {bid}")
+        return
     if n == "1":
         import geopandas as gpd
         import numpy as np
@@ -108,6 +184,30 @@ def apply(n: str) -> None:
         _sub(EXPORT, n, "add_prism(m, p[0], p[1], 0.04, zb, zb + 1.1, 5, col(METAL))", "add_prism(m, p[0], p[1], 0.06, zb, zb + 1.1, 5, col(METAL))")
     elif n == "5a":
         _sub(EXPORT, n, "def add_tree(m: Mesh,", "# (exam edit 5a: a comment, no output change)\ndef add_tree(m: Mesh,")
+    elif n == "bundles":
+        _sub(ROOT / "config" / "areas" / "paris11.yaml", n, "bundles: [art]", "bundles: []   ")
+    elif n == "volume":
+        _sub(ROOT / "config" / "graffiti.yaml", n, "\nvolume: 1.0", "\nvolume: 0.8")
+    elif n == "quay":
+        f = ROOT / "config" / "quays.yaml"
+        s = f.read_text()
+        m = re.search(r"(?m)^(\s+level: )(-?[0-9.]+)", s)
+        _backup(f, n)
+        f.write_text(s[:m.start()] + m.group(1) + str(round(float(m.group(2)) + 0.1, 2)) + s[m.end():])
+    elif n == "const":
+        _sub(ROOT / "pipeline" / "terrain.py", n, "\nAXIS_R = 2.5 ", "\nAXIS_R = 3.0 ")
+    elif n == "osmpark":
+        import os
+        f = ROOT / "data" / "raw" / "osm" / "district_buffer100.json"
+        if f.stat().st_nlink != 1:                        # a hard link may be the main checkout's file under another name
+            raise SystemExit(f"{f} has {f.stat().st_nlink} links: it may be another checkout's file; not touched")
+        d = json.loads(f.read_text())
+        e = next(e for e in d["elements"] if e.get("type") == "way" and e.get("id") == 15459294)
+        _backup(f, n)
+        e["tags"]["name"] = e["tags"]["name"] + " (exam)"
+        tmp = f.with_name(f.name + ".exam.tmp")           # a new file put in its place: never written in place
+        tmp.write_text(json.dumps(d))
+        os.replace(tmp, f)
     elif n == "6":
         _sub(ROOT / "config" / "areas" / "paris11.yaml", n, "title: Paris 11e", "title: Paris 11e arrondissement")
     elif n == "7":
@@ -152,7 +252,9 @@ def revert(n: str) -> None:
     d = BACK / n
     for t in sorted(d.iterdir()) if d.exists() else []:
         f = ROOT / t.name.replace("__", "/")
-        shutil.copyfile(t, f)                             # a new time: what is made from it sees it changed
+        tmp = f.with_name(f.name + ".exam.tmp")           # a new file put in its place (a new time: what is made from it
+        shutil.copyfile(t, tmp)                           # sees it changed), never written in place
+        tmp.replace(f)
         t.unlink()
     print(f"edit {n} taken back")
 
@@ -162,7 +264,7 @@ if __name__ == "__main__":
     if a and a[0] in ("apply", "revert"):                 # an edit is made in one arrondissement's files: named, never a map;
         from .. import store                              # the numbered edits are paris11's
         name = store.arrondissement()
-        if a[1][0].isdigit() and name != "paris11":
+        if (a[1][0].isdigit() or a[1] in ("bundles", "osmpark")) and name != "paris11":
             raise SystemExit(f"edit {a[1]} is made in paris11's files: AREA=paris11 (not {name})")
     if a[0] == "list":
         for k, v in EDITS.items():

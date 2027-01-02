@@ -137,7 +137,10 @@ def _suggest(ext) -> list[str]:
     if "halls" not in seen:                           # ("town_halls", in older files: every hall of the bounding box)
         seen["halls"] = _town_halls(ext)
         f.write_text(json.dumps(seen))
-    hand = {str(yaml.safe_load(p.read_text()).get("match")) for p in (area.CONFIG / "landmarks").glob("*.yaml")}
+    # the landmarks' hand files read by libyaml where it is there (3.9 s of pure-Python parsing for 128 files, twice a run,
+    # against 0.6 s; every file of config/ reads the same by both: phase 0c)
+    load = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+    hand = {str(yaml.load(p.read_text(), Loader=load).get("match")) for p in (area.CONFIG / "landmarks").glob("*.yaml")}
     for name in seen["halls"]:
         if "auto" in area.LANDMARKS and name not in hand:
             out.append(f"IGN names a town hall here ({name}). It will be built from a fit, and the town hall rule will then ask for "

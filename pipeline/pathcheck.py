@@ -190,7 +190,8 @@ def run() -> dict:
     ra = Raster(col)
     f = test_area.facts()
     index_file = OUT / "cells" / "index.json"
-    index = json.loads(index_file.read_text()) if index_file.exists() else {}
+    from . import kept                                    # the start and the decks alone: the index moves with every cell
+    index = kept.read_json_keys(index_file, ["start", "decks"]) if index_file.exists() else {}
 
     # ---- the start: on ground that leads somewhere
     sx, sy, moved = _move_start(ra, index, index_file if index else None)

@@ -5,7 +5,7 @@ This is the export step. `pipeline.run --area <name>` (and `AREA=<name> python -
 
     AREA=<area> uv run python -m pipeline.make.cells                      check every cell, make what is stale, publish into out/
     AREA=<area> uv run python -m pipeline.make.cells --status             what is stale, nothing made or written
-    AREA=<area> uv run python -m pipeline.make.cells --audit [--scope c]  make every part again and list those whose output moved
+    AREA=<area> uv run python -m pipeline.make.cells --audit [--scope c]  make every part again and list those whose output moved, and every node of the preparation made afresh and compared with what it gave
     AREA=<area> uv run python -m pipeline.make.cells --scope cell_3_-2,cell_4_-2 --force   make those cells' parts again, whatever their traces
     AREA=<area> uv run python -m pipeline.make.cells --variant <name>     build on a variant's side of the store (variants.py), nothing published
     AREA=<area> uv run python -m pipeline.make.cells --publish <dir> [--compare <dir>]   publish into a folder (not out/) and compare
@@ -123,14 +123,16 @@ def settings_print() -> str:
 
 
 def out_stamp(out: Path | None = None) -> str:
-    """The names, sizes and times of the files of out/cells and out/sides (less the whole-cell path's record): what a
-    build left there, or what something else changed since. `out`: another area's out/ (a map checks its parts')."""
+    """The names, sizes and times of the files of out/cells and out/sides (less the whole-cell path's record, and less the
+    cells' index, which the runner takes away when a file the export reads is newer: that is no other path writing, and
+    gate_holds asks for the index by itself): what a build left there, or what something else changed since. `out`:
+    another area's out/ (a map checks its parts')."""
     from .. import area, memo
     out = out or area.OUT
     rows = []
     for d in (out / "cells", out / "sides"):
         for f in sorted(d.iterdir()) if d.exists() else []:
-            if f.is_file() and not f.name.startswith("_made_from"):
+            if f.is_file() and not f.name.startswith("_made_from") and not (d.name == "cells" and f.name == "index.json"):
                 s = f.stat()
                 rows.append((d.name, f.name, s.st_size, s.st_mtime_ns))
     return memo.digest(rows)
@@ -252,12 +254,13 @@ def _write_last(rep: dict, keep_counts: bool = False) -> None:
 
 def main(argv) -> dict:
     from .. import area, grid
-    from . import prepare
+    from . import prepare, timing
     S.named()
     if area.PARTS:                                        # a map is put together (map.py), never built: its preparation
         raise SystemExit(f"{area.NAME} is a map of parts: set AREA to one of {area.PARTS}; the map is put together by "
                          f"pipeline.run --area {area.NAME} (pipeline.make.map)")
     rep = {"stages": [], "at": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    prepare.AUDIT["on"] = "--audit" in argv               # the nodes' calls kept, to be made afresh at the end
     stage = lambda name, t: rep["stages"].append([name, round(time.time() - t, 2)])
     stage("start python and import", T0)
     scope = sorted(grid.cells())
@@ -312,6 +315,13 @@ def main(argv) -> dict:
 
     def work(state):
         """The parts made and published; with `tail`, inside the export's run, which then writes the area's own files."""
+        timing.pause()                                    # the parts time themselves (the stages); the watch is on the preparation
+        try:
+            _work_in(state)
+        finally:
+            timing.resume()
+
+    def _work_in(state):
         stage("prepare the area (the export's preparation, its slow pieces kept by what they read)", t_prep)
         from . import rules
         rules.setup(state)
@@ -336,6 +346,10 @@ def main(argv) -> dict:
                         moved.setdefault(r, []).append(core._kname(k))
             stage("audit: every part of the scope made again and compared", t)
             rep["audit_moved"] = moved
+            t = time.time()
+            from . import prepare as prepare_
+            rep["audit_nodes"] = prepare_.audit_nodes()   # each node of the preparation made afresh and compared
+            stage("audit: every node of the preparation made afresh and compared", t)
             done["early"] = True
             return
         t = time.time()
@@ -375,9 +389,13 @@ def main(argv) -> dict:
             t = time.time()
             rep["published"] = publish(st, scope, into, variant)
             stage(f"publish into {into}", t)
+    timing.start()                                        # MAKE_TIMING=1: the preparation's seconds by statement (timing.py)
     state = prepare.prepare(then=work if tail else None)
     if not tail:
         work(state)
+    lines = timing.stop()
+    if lines is not None:
+        rep["prepare_lines"] = lines
     else:
         rep["stages"].append(["the export's own end: the area's heightfields, top, gathered files, gate leaf, ground classes",
                               round(state.get("__tail_s", 0.0), 2)])
@@ -435,7 +453,7 @@ if __name__ == "__main__":
             for x in r[k]:
                 by[x[0]] = by.get(x[0], 0) + 1
             print(f"{k}: {len(r[k])} {by}")
-    for k in ("top_changed", "why", "stale", "compare", "published", "audit_moved", "prepare", "seconds_by_rule"):
+    for k in ("top_changed", "why", "stale", "compare", "published", "audit_moved", "audit_nodes", "prepare", "seconds_by_rule"):
         if r.get(k):
             v = r[k]
             if k == "published":

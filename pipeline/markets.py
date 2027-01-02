@@ -139,7 +139,8 @@ class _Street:
         shapely.prepare(self.roadway)
         self.walkable = test_area.polygon()
         shapely.prepare(self.walkable)
-        index = json.loads((OUT / "cells" / "index.json").read_text())
+        from . import kept                                # its ground model alone: the index moves with every cell
+        index = kept.read_json_keys(OUT / "cells" / "index.json", ["ground_model"])
         if index.get("ground_model") == "lidar-hd":
             from . import terrain
             from .export import _facets
