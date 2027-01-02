@@ -1778,3 +1778,243 @@ keep their backups in data/exams/edits.
 | after the edit's run: `time uv run python -m pipeline.run --area paris --skip review; (cd web && time AREA=paris npx vite build --outDir dist-wait)` | the map after a one-cell change | 16 + 0.5 s (before 23.5 + 0.7) |
 | `KEPT_OFF=1` before any of these | every step run, as before the kept steps | |
 | `AREA=paris11 uv run python -m pipeline.make.cells --audit` | every part made again and compared | nothing moved, about 150 s |
+
+## Phase 0c, second round
+
+The coordinator checked phase 0c and found four faults. Its figures held. Two faults sat under phase 0a and stage 2 on
+main; they are fixed on the branch `phase0/fixes-ground`, and `phase0/the-wait` is rebased on it. The standing exam
+written for the fourth found three more faults. Those are fixed as well. Logs: scratchpad `c_logs/r2/` (the fixes
+of the ground), `c_logs/r2b/` (the rest, with `exam_g2.out` and `exam_g2_logs/` for the final exam) and
+`c_logs/r2_measure2/` (the table of the wait).
+
+### The faults, their causes and their fixes
+
+**1. The stored ground was never made again (phase 0a, on main).** `terrain.ground.json` in every store held one
+trace with `"files": []`. `all([])` is true, so that trace answered for ever. Under `pipeline.run` the stairways
+fill `terrain._GROUND` before the export. The node then found the value in memory, opened no file, and kept a trace
+that named none.
+*Fix* (`phase0/fixes-ground`, d744d66):
+- A node's trace carries a version (2). Traces of version 1, which is everything made before, no longer answer.
+- Before a node is made, every loader of the pipeline that keeps what it read is emptied. These loaders are listed
+  in the new `pipeline/caches.py` (KNOWN).
+- A node that reads files and opens none raises `NodeError`.
+- While a cache that nobody has classed holds something (`caches.held`), the value is made but no trace is kept.
+- A node that reads no file by design (the street life, the blocks) says so (`reads=False`).
+
+**2. A node's key held no code (stage 2, on main).** It was reproduced with `AXIS_R` 2.5 → 3.0 in `terrain.py`:
+"0 part(s) made", with the ground taken from the store (`c_logs/r2/f2_repro.log`).
+*Fix* (1b8f739): the key holds what the node runs, through `core.reach` as a rule's key does, and the digest of the
+area's config. Lru caches of pipeline functions are followed (`through_caches`). A module imported inside a body is
+imported before the print is taken, so the key does not depend on what the process happened to import first
+(the-wait, 5d54d44).
+
+**3. What was read before a step started was in no record (0c).**
+- a. The area's config is read at import.
+- b. The export's import filled the OpenStreetMap bundle before the loaders were tapped.
+- c. The steps that take the ground were not known to list its files.
+- d. The code print did not follow `pipeline/make/` or `importlib.import_module`.
+
+*Fix* (a03130a):
+- `kept.start()` is the first thing the runner does. It comes before any other module of the pipeline is imported.
+- `start()` taps every loader of `caches.KNOWN`. A loader found full at that point is an error. It then imports
+  the kept steps' modules under the watch.
+- What is read outside any step, and outside the runner's own reading (`kept.aside`: the plan, the check of the
+  outline), is counted for every kept step. In every arrondissement this set holds the area's config alone. The
+  128 landmark files read by the plan are not in it.
+- A tap keeps, for its loader, what it read, whatever the loader was asked.
+- At the end of a run, a cache of a pipeline module that holds something and is neither tapped nor classed is an
+  open fault of the run (`cache_untapped`). The first run listed five such caches, all now classed:
+  - `graffiti_rule._EDGES` and `_STROKE` are tables written out in the source. A non-empty display at a module's
+    head counts as a constant.
+  - `kept._OUT` and `kept._SKIP` are the watch's own state.
+  - `make.rules._C` is the export's preparation indexed for the parts.
+
+  None has been found since, in the four arrondissements or the map.
+- The code print follows packages, absolute imports and `import_module` with a constant name. Code is no longer
+  counted as a read.
+
+For 3c, see "Found by the exam" B below.
+
+**4. Nothing could catch a step wrongly kept.**
+*Fix* (f571f06):
+- `KEPT_AUDIT=1` (or `pipeline.run --audit`) runs every step that would be kept, and makes it do its work. First the
+  files it is on record as writing, and those that make it give back what stands, are moved aside. Every file of
+  out/ and interim/ that the run changed, made, took away or did not make again is then compared with what the kept
+  step had left, using an APFS clone taken before. A difference is an open fault (`kept_wrongly`) naming the step
+  and the file, and the run exits 1.
+- `cells --audit` also makes every node of the preparation afresh, with its caches emptied and nothing from the
+  store. It compares the result with what the call was given, pickled at the call: the export changes the street
+  life's list after the call.
+- `pipeline/make/exams/kept.py` is the standing exam (the coordinator's `all.sh`, cleaned). `edits.py` gains the
+  edits it uses: bundles, volume, quay, const and osmpark. It now puts files back by writing a new file into place,
+  never in place. osmpark refuses a file that has more than one link.
+
+**Smaller items.**
+- `out_written_elsewhere` is no longer raised when nothing was written elsewhere (7a1d97f). The stamp of out/ held
+  the cells' index, which the runner takes away. A gate written before this fix fails once: the next export checks
+  every cell and makes nothing.
+- The graffiti layer's seconds and its count of files made moved from `out/graffiti_placed.json` to its statistics
+  (471269a). The viewer does not read that file. The report reads the statistics' kinds, triangles and spots only.
+
+### Found by the exam
+
+The first full exam (`exam_e1.out`) found nine differences. The second (`exam_f1.out`) found five. Both had two
+causes.
+
+**A. A step that gives back what stands was left to the rule by time.** The path check, the shade, the métro, the
+markets and the quarters give back their output when it exists. The rule by time (`rebuild._made_from`) watches a
+few of their sources: the collision map and the cells' index. After the park's name was changed in the OpenStreetMap
+bundle, and after edit 7, the path check ran but gave back its old file. The runner with every step run
+(`KEPT_OFF=1`, the runner's logic before the kept steps) gave the same old file (`c_logs/r2b/stale/`: the park's old
+name stayed in out/pathcheck.json).
+*Fix* (be526c4): a kept step whose record does not hold has those files taken away first (`kept.take_away`; the
+quarters too, which nothing watched). It then works, and its record says what its work reads. The rule by time is
+left to the steps that are not kept. The exam's runs with every step run take the same files away (05c04ab).
+
+**B. Only the first step to take the drawn ground listed its files.** The runner's ground copied the tapped ground's
+mark with `functools.wraps`, so `kept.tap` took it for tapped and left it alone. The shade was kept after edit 7.
+*Fix* (1e2dcd5): the runner's ground is tapped itself. Now the stairways, the markets and the shade all list the LiDAR
+ground model, the railway, the water, the quays' hand file and OpenStreetMap.
+
+Fix A made two costs appear:
+- `out/ground_classes.gpkg` holds the time it was written, so every export that looked made four kept steps work
+  again. It is now written only when its classes change (5687209). This took the steps after an export that looked
+  from 14 s to 1.9 s in the 11th.
+- The path check and the markets read the cells' index, which moves with every cell. On the map that cost 48 s for
+  the path check. They are now put to the keys they use (`kept.read_json_keys`: the start and the decks; the ground
+  model) (b54ae2d).
+
+### The tests
+
+**The fixes of the ground** (`c_logs/r2/`, a copy):
+- The first export made the ground with 10 files. The second found it. The store held `[('2', 10), ('1', 0)]`.
+- `AXIS_R` 3.0 before fix 2: 0 parts made. After it, in the exam: see "const" below.
+- Edit 7 through the runner: the ground was made again and 34 parts were made, the coordinator's figure
+  (`fg_run7.log`).
+
+**The exam** (`uv run python -m pipeline.make.exams.kept <copy> --switch <copy> --fresh-store --fault`; final run
+`exam_g2.out`, code as committed, 0 faults, 2 h 44 min). It used two copies of the data, both APFS clones: the
+default one and the switch's. Both stores were emptied and then built by `pipeline.run`:
+
+| | the 11th | the 4th |
+|---|---|---|
+| first build | 100.6 s | 94.9 s |
+| nothing changed | 3.0 s | 3.1 s |
+| against the switch's copy | 0 files apart | 0 files apart |
+| audit | 18 steps, 0 differences | 18 steps, 0 differences |
+
+Every trace of the ground lists its files: 10 in the 11th, 143 in the 4th. Every trace of the zebras lists 3. The
+street life and the blocks read none, by design. This held after every edit.
+
+For each edit, the default run is compared with the audit's, with every step run with the nodes off (the export
+made to look first: `MAKE_NODES=0 python -m pipeline.export`), and with the switch (G). The edit taken back is
+compared with the baseline. "Files changed" are what the edit changed; 0 is the number of other files apart in
+each comparison (less the runner's bookkeeping and the files that carry a run's time):
+
+| edit | where | files changed | default run | audit | every step, nodes off | the switch | taken back |
+|---|---|---|---|---|---|---|---|
+| h (a height) | 11th | 6 | 46.9 s | 0 | 0 | | 0 |
+| d (a door) | 11th | 8 | 21.1 s | 0 | 0 | | 0 |
+| 6 (the title) | 11th | 2 | 77.6 s | 0 | 0 | | 0 |
+| 10a (the Cirque's lantern) | 11th | 6 | 31.2 s | 0 | 0 | | 0 |
+| 11 (a park's gate) | 11th | 10 | 41.7 s | 0 | 0 | | 0 |
+| graffiti volume 1.0 → 0.8 | 11th | 107 | 19.3 s | 0 | 0 | | 0 |
+| `bundles: [art]` → `[]` | 11th | 1 | 77.4 s | 0 | 0 | | 0 |
+| the OpenStreetMap park's name | 11th | 5 | 59.4 s | 0 | 0 | | 0 |
+| 7 (the ground +0.5 m) (G) | 11th | 18 | 46.9 s | 0 | 0 | 0 | 0 |
+| a quay's level +0.1 m (G) | 4th | 20 | 73.5 s | 0 | 0 | 0 | 0 |
+| `AXIS_R` 2.5 → 3.0 (G) | 11th | 34 | 75.0 s (143 parts made) | 0 | 0 | 0 | 0 (1084 parts found in older traces) |
+
+The OpenStreetMap edit was made in the copy's own file: one link, inode 9688905 against the main checkout's
+4778777. The file was put back and compared byte for byte with the source copy. The main checkout's file still has
+its digest `67c844d5…` (`inodes_g2.txt`).
+
+**A fault made on purpose.** `config/graffiti.yaml` was taken out of the graffiti layer's record by hand, and the
+volume was changed. The layer was kept (wrongly). The audit then found it: 109 files differ, the run exits 1. The
+edit taken back gives the baseline.
+
+**`cells --audit` on the 11th** (g2, after the exam): no part moved. All four nodes came out the same when made
+afresh: roofs.blocks, terrain.ground, kerbs.zebra and streetlife.place. An earlier run found the street life
+"different" because the export changes its list after the call. The audit now keeps what the call was given.
+
+**The other arrondissements and the map** (`g2after/`): KEPT_AUDIT on the 3rd, the 10th and the map found no
+difference. No cache was left untapped.
+
+### The wait, again
+
+The second measurement was taken in copy g2 after the exam (`c_logs/r2_measure2/`, `c_tools/measure2.sh`). Each
+figure is the median of 3, warm, on an idle machine (load 1.3 to 2.6).
+- **N**, a plain run with nothing changed, is the second of two runs in a row. The first (N0, 12 to 27 s) follows
+  the previous arrondissement's door being taken back, which rewrites doors.yaml. That is the export checking its
+  cells by time.
+- **L** is the export made to look, then the steps after it.
+- An arrondissement's h or d is its run.
+- The map's h or d is paris11's edit, then the map's run, then the viewer's build.
+
+| | N | L before 0c | L first round | L now | h before | h first round | h now | d before | d first round | d now |
+|---|---|---|---|---|---|---|---|---|---|---|
+| paris3 | 2.7 | 23.0 | 11.3 | 11.4 (9.7 + 1.7) | 36.6 | 22.7 | 22.4 | 34.6 | 12.0 | 12.1 |
+| paris4 | 3.1 | 43.5 | 25.8 | 25.9 (24.1 + 1.8) | 80.8 | 45.5 | 44.0 | 77.0 | 26.8 | 26.7 |
+| paris10 | 3.4 | 37.1 | 20.7 | 20.5 (18.5 + 2.1) | 60.0 | 35.9 | 39.4 | 60.1 | 28.2 | 28.1 |
+| paris11 | 3.0 | 37.5 | 20.2 | 20.1 (18.2 + 1.9) | 71.5 | 49.4 | 46.6 | 71.4 | 24.1 | 21.3 |
+| the map | 3.2 | 15.0 | 4.8 | 4.9 (1.4 + 3.1 + 0.5) | 95.7 | 65.6 | 58.9 (46.6 + 11.4 + 0.9) | 95.0 | 41.5 | 34.1 (21.3 + 12.4 + 0.5) |
+
+The coordinator measured N at 2.6 to 3.2 s an arrondissement and 3.0 s for the map. Here it is 2.7 to 3.4 s and
+3.2 s.
+
+Against the first round:
+- **h in the 10th is 3.5 s slower**, because the shade now works on a height: 3.4 s. It reads the buildings'
+  heights, and before this round it was given back by the rule by time, with an old picture.
+- **h and d in the 11th are faster**, by 2.8 s each.
+- **The map after one cell is faster** (11.4 to 12.4 s against 15.7 to 16.9 s). The map's steps are kept more often,
+  and the path check is put to the keys it reads.
+- Every other figure is within 0.4 s.
+
+### What a writer must correct
+
+AGENTS.md:
+- Step 5, as corrected after the first round. In addition: a kept step whose record does not hold has the files that
+  would make it give back taken away, and then works. The run says "`<step>`: made again (`<why>`): `<files>` taken
+  away first". `KEPT_AUDIT=1` (or `pipeline.run --audit`) runs every kept step all the same and compares its files.
+  A difference is an open fault, and the run exits 1.
+- "Changing the pipeline":
+  - A new module cache that keeps what it read goes into `pipeline/caches.py`: in KNOWN with the function that fills
+    it, or in NOT_FROM_FILES with the reason. The runner reports one that is in neither.
+  - A step that reads only some keys of a file that changes often can read it with `kept.read_json_keys`, and must
+    then use no other key.
+  - The standing exam of the kept steps is `pipeline/make/exams/kept.py`, run on copies, never on a checkout.
+- `cells --audit` also makes every node afresh and compares it.
+
+docs/PIPELINE.md:
+- The runner. A kept step goes through its record only. The rule by time is for the steps that are not kept.
+- What the runner reads before the steps is counted for every kept step (the area's config).
+- Nodes. Their key holds their code and the area's config. A trace lists the files the node opened, and one that
+  lists none does not exist.
+- The environment switches: `KEPT_AUDIT`.
+
+The README needs no change.
+
+### What is still open
+
+- **An edit to the area's config makes every kept step work**, because the config is read at import and counted
+  for all of them: 77 s in the 11th for the title. Taking the config's keys through a tap, as `read_json_keys` does
+  for a file, would keep the steps that read no changed key.
+- **A file that appears or goes in config/, interim/ or out/ (one level down) makes every kept step work**, through
+  the record's list of names. The graffiti volume taken back (fewer art files) shows it. A step's listings are
+  recorded by the watch, so the list of names could be dropped, but that was not tried.
+- **A change to a shared hand file** (doors.yaml) makes every arrondissement's export check its cells at their next
+  run (9 to 25 s), by time. This is as before.
+- `life` still reads the cells' index whole (0.6 s).
+
+### What went wrong, and what was not done
+
+- **The fixes-ground runner has no `--skip`.** Given `--skip review` in a copy, it ran the review alone. Given an
+  explicit list that held `panoramax` and `coverage`, the consent gate stopped the coverage (dead proxy) and recorded
+  a refusal in that copy's consent.json. The copy's consent.json and plan.json were put back from the source copy.
+  Nothing was fetched.
+- **One commit took every change** when a chained command partly failed. It was undone (`git reset --soft`) and made
+  again as one fix.
+- **The first measurement was stopped** when fix A showed its costs. Its figures are not used.
+- The exam was run three times (e1, f1, g2) because the first two found faults. Only g2 is the proof.
+- Untouched, as asked: AGENTS.md, docs/PIPELINE.md, the README, docs/plan/ and docs/architecture/. No push, no merge,
+  nothing under data/ committed, the main checkout and its data untouched. Phase 0b was not started.
