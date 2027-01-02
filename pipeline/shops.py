@@ -6,7 +6,9 @@ or service can also have a trade (trades.py) and the source of that trade. The n
 Places tagged on a floor other than the ground floor are left out.
 
 After them come the premises the city's survey of shops has and OpenStreetMap has not (pipeline/bdcom.py), and each
-place the two share gets its house number and street from the survey: `source`, `num`, `street`.
+place the two share gets its house number and street from the survey: `source`, `num`, `street`. `survey_id` is the
+premises' own key in the survey (bdcom.survey_id): the identity of a place the survey alone has, and a second name for
+one both have (the records, make/records.py).
 """
 from __future__ import annotations
 
@@ -85,7 +87,8 @@ def load() -> gpd.GeoDataFrame:
     from . import bdcom
     had = json.loads(STATS.read_text()) if OUT.exists() and STATS.exists() else None
     revision = hashlib.sha256(json.dumps([trades.TABLE, trades.OTHER], sort_keys=True).encode()).hexdigest()
-    if had and had.get("trades") == revision and had.get("kinds") == KINDS and bool(had.get("survey")) == bdcom.wanted():
+    keyed = lambda: not bdcom.wanted() or "survey_keys" in had               # written before the survey's premises had keys
+    if had and keyed() and had.get("trades") == revision and had.get("kinds") == KINDS and bool(had.get("survey")) == bdcom.wanted():
         return gpd.read_file(OUT)
     p = osm.pois()
     p["kind"] = [kind(t) for t in p.tags]
@@ -104,7 +107,7 @@ def load() -> gpd.GeoDataFrame:
     inside = p[p.within(area)]
     p.to_file(OUT, driver="GPKG")
     STATS.write_text(json.dumps({
-        "kinds": KINDS, "trades": revision, "survey": survey,
+        "kinds": KINDS, "trades": revision, "survey": survey, **({"survey_keys": int((p.survey_id != "").sum())} if survey else {}),
         "district_buffer": {"places": len(p), **p.kind.value_counts().to_dict()},
         "test_area": {"places": len(inside), "named": int((inside.name != "").sum()), **inside.kind.value_counts().to_dict()},
     }, indent=1))
