@@ -3732,8 +3732,6 @@ def area_ready(make_cells) -> dict:
     for f_ in [*SIDES.glob("cell_*.json"), *CELLS_DIR.glob("*.glb")]:   # a cell the area no longer has
         if f_.stem not in names or (f_.suffix == ".glb" and not names[f_.stem]["entry"]):
             f_.unlink()
-    # the record of the way of building that was retired after phase 0 (docs/pilot/notes.md), left by an older build: nothing reads it
-    (SIDES / "_made_from.json").unlink(missing_ok=True)
 
     # ground heightfield for the viewer (int16 centimetres above the origin's ground altitude); on the city's grid
     # it is read on the grid's own points, so that the fields of two areas lie on each other

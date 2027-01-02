@@ -56,6 +56,10 @@ def stale() -> bool:
 def check(force: bool = False) -> list[str]:
     """Called when a run starts. Clears the derived files when the outline is not the one they were made for
     (or when `force`), and returns what it cleared."""
+    # the record of a way of building that was retired at the end of phase 0 (docs/pilot/notes.md), left by an older export:
+    # nothing reads it. It goes here, before any step is asked whether it holds: a name that goes during a run makes the
+    # steps before it run once more at the next (kept.names_print)
+    (area.OUT / "sides" / "_made_from.json").unlink(missing_ok=True)
     now = fingerprint()
     had = json.loads(STAMP.read_text())["fingerprint"] if STAMP.exists() else None
     cleared: list[str] = []
