@@ -115,6 +115,10 @@ def _same(a, b) -> bool:
             return False
     if hasattr(a, "wkb"):
         return a.wkb == b.wkb
+    if type(a).__name__ == "cKDTree":                     # its pickle is not the same twice: the points are what it says
+        return _same(np.asarray(a.data), np.asarray(b.data))
+    if type(a).__module__.startswith("pipeline.") and hasattr(a, "__dict__"):    # an object of the pipeline's own: by what it holds
+        return _same(vars(a), vars(b))
     try:
         return bool(a == b)
     except Exception:
