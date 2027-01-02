@@ -14,11 +14,9 @@ A facade run is a chain of consecutive footprint edges that turn by less than 20
 from __future__ import annotations
 
 import json
-import multiprocessing
 import os
 import struct
 import subprocess
-import time
 import zlib
 from pathlib import Path
 
@@ -2540,26 +2538,6 @@ def meshopt(src, dst):
 TALLY = {"storeys": STOREYS, "fronts": READ_FRONTS, "shops": SHOP_PLACED, "signs": SIGNS, "blinds": BLINDS, "plaques": PLAQUES, "foot": FOOT, "roof": ROOF_DETAIL,
          "hand": shopfronts.DRAWN}
 LISTS = {"shops": SHOP_AT, "lights": LIGHTS, "fronts": FRONTS, "steep": STEEP, "blind": BLIND_AT, "plaque": PLAQUE_AT, "hand": shopfronts.AT, "hand_miss": shopfronts.MISS}
-_ONE = None
-
-
-def _one(key):
-    return _ONE(key)
-
-
-def _each(one, keys: list) -> list:
-    """`one` of every cell, in the order of `keys`. The cells are made side by side, each in a copy of this process
-    that has the whole area ready in it (EXPORT_WORKERS=1: one after the other, in this one)."""
-    n = int(os.environ.get("EXPORT_WORKERS", 0)) or max(1, min(len(keys), (os.cpu_count() or 2) - 2))
-    if n <= 1 or len(keys) < 2:
-        return [one(k) for k in keys]
-    global _ONE
-    _ONE = one
-    try:
-        with multiprocessing.get_context("fork").Pool(n) as pool:
-            return pool.map(_one, keys, chunksize=1)
-    finally:
-        _ONE = None
 
 
 def _keep(f, text: str) -> None:
@@ -2589,7 +2567,7 @@ def _art_walls(b, shape, skip, era_of, read_fronts, brick_share, levels, profile
             near_eave[i_] = eave(r)
 
     def hs_of(r):
-        """The bytes of a building's front, as `one` makes them (look.ts reads its bays and its door from them)."""
+        """The bytes of a building's front, as the rule `bldg` makes them (make/rules.py; look.ts reads its bays and its door from them)."""
         hsh = zlib.crc32(r.bid.encode())
         era, second, first = era_of.get(r.bid, 0), (hsh >> 8) & 255, hsh & 255
         if era:
@@ -2739,44 +2717,7 @@ def _art_walls(b, shape, skip, era_of, read_fronts, brick_share, levels, profile
     return len(walls), len(edges)
 
 
-# ---------------------------------------------------------------- what each cell is made from
-#
-# A cell is made from what the steps before the export left, through the preparation in `run`. Its fingerprint
-# (`made_from` in `run`) is that of every value its own `one` reads, cut to the cell as `one` cuts it: the buildings,
-# trees, furniture and places that are the cell's, every shape it draws clipped to its square, the ground's heights
-# at the corners of its squares, and so on. A cell whose fingerprint is the one on record is not made again: what
-# it would draw is what it drew. The record is out/sides/_made_from.json, beside the side files.
-#
-# The record also holds what every cell is made BY: the source of this module and of every module of the pipeline
-# it may import, the libraries' versions, the area's config and frame. When any of those differs, or there is no
-# record, or the last run stopped while writing, or `one` reads a value that `made_from` does not know of, every
-# cell is made again. The slowest pieces of the preparation are kept on disk under the fingerprint of what they
-# are made from (memo.py): the streets' ground classes, the parsed hand files.
-#
-# What it costs, on the 11th (242 cells, twelve cores): a full export 65 s, of which 45 getting the area ready
-# (20 of them the ground classes) and 20 the cells; a gate, a door or a landmark changed, 22 s: 20 getting ready
-# (what is left is mostly terrain.ground, the street life and the crossings), 2 to fingerprint every cell and
-# make the few whose fingerprint changed.
-
-MADE_FROM = SIDES / "_made_from.json"
-# what `one` reads from the preparation: `made_from` covers each of these (a name `one` closes over that is not
-# here means the fingerprint does not know of it, and every cell is made again until it does)
-COVERED = {"alone", "arc", "arc_at", "arc_pois", "area", "b", "bands", "bank_faces", "deck_parapets", "deck_z", "bank_low", "bank_near", "bank_parapets", "bank_shore",
-           "bank_under", "bank_walls", "boat_rows", "book_rows", "brick_share", "cells", "covers", "cut", "deck_at", "entrances", "era_of", "fu",
-           "gables", "gates", "shutter_tagged", "ground", "hand_doors", "hand_fronts", "levelled", "levels", "life", "lit_at", "marks", "ox", "oy", "park_at", "park_rows", "pavement",
-           "passage_clear", "pitches", "plain_road", "play_rows", "pois", "profiles", "quay_marks", "quays", "rail_faces", "rail_fences", "rail_mouths", "rail_near",
-           "rail_parapets", "rail_piers", "rail_platforms", "rail_tracks", "rail_walls", "read_fronts", "roadway", "rows", "sh", "shape",
-           "span_wet", "spans", "spread", "spread_low", "stair_at", "stair_shapes", "stair_z", "stock", "stood", "stretches", "tables", "tr",
-           "tracks", "z0", "zbank", "zbed", "zfun", "zlow", "zmax", "zone", "zrim", "zstreet",
-           "rings", "wall_bits"}             # these two are helpers of `run`, code and the origin
-
-
-def _record() -> dict:
-    try:
-        return json.loads(MADE_FROM.read_text())
-    except Exception:
-        return {}
-
+# ---------------------------------------------------------------- the export step
 
 def _code() -> dict:
     """{module: fingerprint of its source} for this module and every module of the pipeline it may import, at the
@@ -2797,27 +2738,6 @@ def _code() -> dict:
     return {f"pipeline.{m}": memo.digest((ROOT / "pipeline" / f"{m}.py").read_bytes()) for m in sorted(seen)}
 
 
-def _settings(ox, oy, z0) -> str:
-    """What every cell is made under besides the code: the libraries, the area's config, its frame."""
-    files = [area_cfg.FILE, area_cfg.ORIGIN] + ([area_cfg.FRAME] if grid.CITY else [])
-    return memo.digest(memo.versions(), [(f.name, f.read_bytes() if f.exists() else b"") for f in files], ox, oy, z0, CELL, SUB, bool(CHURCH))
-
-
-def _why_all(rec: dict, settings: str) -> str:
-    """Why every cell must be made again, or '' when the record can be trusted."""
-    if not rec.get("cells"):
-        return "no record of what the cells were made from"
-    if rec.get("writing"):
-        return "the last export stopped while it wrote its cells"
-    if rec.get("settings") != settings:
-        return "the libraries, the area's config or its frame changed"
-    now, had = _code(), rec.get("code", {})
-    for n in sorted(set(now) | set(had)):
-        if now.get(n) != had.get(n):
-            return f"the code changed ({n})"
-    return ""
-
-
 def cells_at(x: float, y: float, r: float = 20.0) -> list[tuple[int, int]]:
     """The cells within `r` m of the viewer's point (x, y): for `--at`."""
     ox, oy = load_origin()
@@ -2825,25 +2745,18 @@ def cells_at(x: float, y: float, r: float = 20.0) -> list[tuple[int, int]]:
     return sorted(k for k, bx in grid.cells().items() if bx.distance(p) <= r)
 
 
-OLD = os.environ.get("OLD_EXPORT", "") not in ("", "0")   # the switch back to the whole-cell path (below), off by default
-PARTS_TAIL = False                                        # set while the parts' build runs the end of run_whole (make/capture.py)
-
-
 def run(force: bool = False, check: bool = False, only=None) -> dict:
     """The export step: the cells, their side files and what the viewer reads of the area. Returns the index.
 
-    By default the cells are made from their parts through the store (pipeline/make/cells.py): a part is made again
-    only when what it reads or the code it reaches changed, and a cell file is written only when its bytes did.
-    `OLD_EXPORT=1` in the environment throws the switch back to the whole-cell path of `run_whole` (kept until phase 1
-    of docs/plan is done): it gives the same files. Either way a map of parts is never exported (compose.py puts it
-    together), and the area must have been named (AREA or pipeline.run --area)."""
+    The cells are made from their parts through the store (pipeline/make/cells.py): a part is made again only when what
+    it reads or the code it reaches changed, and a cell file is written only when its bytes did. A map of parts is
+    never exported (compose.py puts it together), and the area must have been named (AREA or pipeline.run --area)."""
+    from .make import cells as make_cells, store
+    store.no_switch()
     if not os.environ.get("AREA"):
         raise SystemExit(f"say which area: AREA=<name> (or pipeline.run --area <name>); the export does not take the default area ({area_cfg.NAME})")
     if area_cfg.PARTS:
         raise SystemExit(f"{area_cfg.NAME} is a map of parts ({', '.join(area_cfg.PARTS)}): it is put together by the compose step, never exported")
-    if OLD:
-        return run_whole(force=force, check=check, only=only)
-    from .make import cells as make_cells
     return make_cells.export_step(force=force, check=check, only=only)
 
 
@@ -2860,22 +2773,17 @@ def _keep_classes(g: gpd.GeoDataFrame) -> None:
     g.to_file(f, driver="GPKG")
 
 
-def run_whole(force: bool = False, check: bool = False, only=None) -> dict:
-    """The whole-cell path (the switch, OLD_EXPORT=1; and the preparation the parts are made from, make/capture.py).
-    The cells, their side files and what the viewer reads of the area. Returns the index.
+def area_ready(make_cells) -> dict:
+    """The area made ready for its cells, and what is written once they stand. Returns the index.
 
-    Without `force`, a cell whose fingerprint is on record is kept as it is (see "what each cell is made from"
-    above); `force` makes every cell. `check` runs even when the index is there (the runner removes the index when
-    a file the export reads is newer: rebuild.py). `only`, a list of cells, makes those whatever their
-    fingerprint and leaves the others unchecked until the next export."""
-    index_file = CELLS_DIR / "index.json"
-    rec0 = _record()
-    # the index stands for itself only when the record says what the cells were made by and that is this code: cells
-    # made by older code, or with no record (made before there was one), are checked, as after a change of a source
-    if (index_file.exists() and not force and not check and not only and not rec0.get("unchecked") and rec0.get("cells")
-            and not rec0.get("writing") and rec0.get("code") == _code()):
-        return json.loads(index_file.read_text())
-    t_run = time.time()
+    Everything the cells read is got ready here in one go, for the whole area: the buildings with the landmarks in
+    their place, the drawn ground on its sheets, the street plan's classes, the trees, the furniture, the places, the
+    street life, the walls of the river and of the railway. `make_cells` is then called once with all of it by name,
+    and makes the cells from their parts and publishes them (pipeline/make: rules.py draws them, cells.py makes and
+    publishes them; capture.py is what calls this, with a `make_cells` that may also stop the run there). Nothing of
+    a cell is drawn here. What is the area's and not a cell's is written after that, from the side files as they then
+    stand on disk: the heightfields, `sides/_area.json`, the files the viewer reads (gather.py), the leaf of a park's
+    gate, the ground classes."""
     CELLS_DIR.mkdir(parents=True, exist_ok=True)
     ox, oy = load_origin()
     b = pd.concat([heights.load()[infill.COLS], infill.load()], ignore_index=True)
@@ -3786,15 +3694,6 @@ def run_whole(force: bool = False, check: bool = False, only=None) -> dict:
         issues.found("edge_rule", f"and {len(edge_found) - 40} more stretches of edge where what stops the walker and what is drawn part", step="export",
                      todo="see out/edges.json")
 
-    def wall_bits(g_):
-        """Lines as walls for the viewer: each straight stretch by itself, two points in the area's frame."""
-        out_ = []
-        for ln in ([q_ for q__ in g_ for q_ in _each_line(q__)] if not hasattr(g_, "geom_type") else _each_line(g_)):
-            c_ = np.asarray(ln.coords)[:, :2]
-            out_ += [[[round(float(a_[0] - ox), 2), round(float(a_[1] - oy), 2)], [round(float(b_[0] - ox), 2), round(float(b_[1] - oy), 2)]] for a_, b_ in zip(c_[:-1], c_[1:])
-                     if np.hypot(*(b_ - a_)) > 0.05]
-        return out_
-
     def rings(p):
         p = orient(p, 1.0)
         return [[[round(x - ox, 2), round(y - oy, 2)] for x, y in np.asarray(r.coords)[:-1]]
@@ -3812,543 +3711,29 @@ def run_whole(force: bool = False, check: bool = False, only=None) -> dict:
     # the shops whose rolled-down shutter carries a tag, by their row (g: index + 1 into the shops), for the side files
     shutter_tagged = {i + 1 for i in wallspans.shutter_tags([(g_.x, g_.y) for g_ in sh.geometry.values], ox, oy)}
 
-    def one(key):
-        """One cell, whole without its neighbours: its mesh, written and packed, and what its side file holds (gather.py)."""
-        ix, iy = key
-        box = cells[key]
-        was = {k: dict(v) for k, v in TALLY.items()}, {k: len(v) for k, v in LISTS.items()}
-        mine = [o for o in life if (o["ix"], o["iy"]) == key]
-        here = stood.get(key, [])
-        # the places of this cell are numbered in it, from 1: those of its fronts, of its terraces, and of the tables that stand in it
-        own = {q[4] for bid in b.bid[(b.ix == ix) & (b.iy == iy)] for q in pois.get(bid, ()) if q[4]}
-        own |= {q[4] for k in arc_at.get(key, ()) for q in arc_pois.get(k, ()) if q[4]}
-        used = sorted(own | {o["row"] for o in mine if o.get("row")} | {row for _, row in here if row})
-        loc = {g: k + 1 for k, g in enumerate(used)}
-        def local_places(points):
-            return [(x, y, kind, name, loc.get(row, 0), *stock.get(row, ("", ""))) for x, y, kind, name, row in points]
-
-        placed = lambda bid: local_places(pois[bid]) if bid in pois else None
-        c_posts, c_solids = [], [p for p, _ in here]
-        m = Mesh()
-        sel = b[(b.ix == ix) & (b.iy == iy)]
-        for r in sel.itertuples():
-            ring = np.asarray(r.geometry.exterior.coords)
-            zs = zfun(ring[:, 0], ring[:, 1])
-            g = r.ground_z - z0
-            hsh = zlib.crc32(r.bid.encode())
-            era, second = era_of.get(r.bid, 0), (hsh >> 8) & 255
-            if era and not r.bid.startswith("landmark:"):
-                pr = profiles.get(r.bid)
-                st = _storeys(levels.get(r.bid), pr[0] if pr else r.height, pr[2] - pr[0] if pr else 0.0)
-                second = (second & 15) | (st << 4)
-                STOREYS["from_the_register" if st else "by_rule"] += 1
-            first = hsh & 255
-            if era and r.bid in read_fronts:          # what the fronts step read from photographs picks the period's variant
-                seen = read_fronts[r.bid]
-                first = fronts.first_byte(first, era, seen)
-                READ_FRONTS["read"] += 1
-            elif era in brick_share and not r.bid.startswith("landmark:"):   # not read: brick as often as the read fronts of its period
-                first = fronts.first_byte(first, era, fronts.by_share(first, second, brick_share[era]))
-                READ_FRONTS["brick_by_share"] += 1
-            hs, low = (first, second, era), float(min(zs.min(), g)) - 0.5
-            if CHURCH and r.bid == church.BID:
-                church.add(m, g, low, CLASS_WALL, CLASS_ROOF, _triangulate, _runs)
-                # its east end lies beyond the last cell: a plain apron of paving goes with the church itself
-                apron = church.footprint().buffer(CHURCH_APRON).difference(shapely.union_all(list(cells.values()))).difference(church.footprint().buffer(-0.5))
-                if not apron.is_empty:
-                    ax, ay = apron.bounds[:2]
-                    add_surface(m, apron, shapely.box(ax, ay, ax + CELL, ay + CELL), CLASS_PAVEMENT, KERB, zfun)
-                continue
-            if r.bid.startswith("landmark:"):
-                if r.bid in marks and r.bid not in spread:
-                    landmarks.add(m, marks[r.bid], g, low, CLASS_WALL, CLASS_ROOF, _triangulate, _runs, hs[:2])
-                continue
-            prof = [g + v for v in profiles[r.bid]] if r.bid in profiles else None
-            for gb in gables.get(r.bid, ()):
-                add_gable(m, gb, prof[0] if prof else g + r.height, g, hs, zfun)
-            if not r.geometry.intersects(cut):
-                add_building(m, r.geometry, low, g, g + r.height, hs, prof=prof, shape=shape, pois=placed(r.bid), zfun=zfun, doors=hand_doors.get(r.bid, ()),
-                             hand=hand_fronts.get(r.bid))
-                continue
-            # a passage runs through: the building stands either side of it and bridges it above head height
-            for p in _polys(r.geometry.difference(cut)):
-                add_building(m, p, low, g, g + r.height, hs, prof=prof, shape=shape, pois=placed(r.bid), zfun=zfun, doors=hand_doors.get(r.bid, ()),
-                             hand=hand_fronts.get(r.bid))
-            clear = float(zs.max()) + passage_clear.get(r.bid, PASSAGE_CLEARANCE)
-            if (prof[0] if prof else g + r.height) > clear + 0.5:
-                for p in _polys(r.geometry.intersection(cut)):
-                    add_building(m, p, clear, g, g + r.height, hs, soffit=True, prof=prof, shape=shape)
-        c_solids += shopfronts.SOLIDS                     # an enclosed terrace of a front drawn by hand
-        shopfronts.SOLIDS.clear()
-        for k in arc_at.get(key, ()):                     # the fronts under the arcades of a hand model
-            add_arcade(m, arc[k], local_places(arc_pois.get(k, ())), z0)
-        for bid, by_cell in spread.items():               # a landmark wider than a cell: each cell holds the solids that stand in it
-            if (ix, iy) in by_cell:
-                lm, hsh = marks[bid], zlib.crc32(bid.encode())
-                g = lm["ground"] - z0
-                landmarks.add(m, lm, g, spread_low[bid], CLASS_WALL, CLASS_ROOF, _triangulate, _runs, (hsh & 255, (hsh >> 8) & 255), only=by_cell[(ix, iy)])
-        tsel = tr[(tr.ix == ix) & (tr.iy == iy)]
-        for r in tsel.itertuples():
-            hsh = zlib.crc32(str(r.idbase).encode())
-            add_tree(m, r.geometry.x, r.geometry.y, float(zfun(r.geometry.x, r.geometry.y)) + KERB, r.height, r.crown_r, r.crown_base, r.trunk_r,
-                     (hsh & 255, (hsh >> 8) & 255))
-        seats = []
-
-        def seat(p, face, height, row, covered, toward):
-            # Centre of the seat (including raised decks and high stools), facing, local hours row
-            # (-1 for a bench), shelter, and which side the table or companion is on (+1 left).
-            seats.append([round(p[0] - ox, 2), round(p[1] - oy, 2), round(height, 2),
-                          round(np.degrees(np.arctan2(face[1], face[0])), 1), row, int(covered), toward])
-
-        fsel = fu[(fu.ix == ix) & (fu.iy == iy)]
-        for r in fsel.itertuples():
-            hsh = zlib.crc32(f"f{r.fid}".encode())
-            add_furniture(m, r.kind, r.geometry, float(r.z), r.height, r.radius, (r.road_dx, r.road_dy),
-                          (hsh & 255, (hsh >> 8) & 255), seat)
-            if r.kind == "lamp":   # a tall mast holds its light 1.3 m out over the carriageway
-                arm = np.array([r.road_dx, r.road_dy], float)
-                arm = arm / max(np.hypot(*arm), 1e-6) * (1.3 if r.height > 5.0 else 0.0)
-                LIGHTS.append([r.geometry.x + arm[0], r.geometry.y + arm[1], r.height])
-            for sol in furniture_solids(r.kind, r.geometry, r.radius, (r.road_dx, r.road_dy)):
-                if sol[0] == "post":
-                    c_posts.append([round(sol[1] - ox, 2), round(sol[2] - oy, 2), round(sol[3], 2)])
-                elif not sol[1].is_empty:
-                    c_solids.append(sol[1])
-        for o in mine:
-            streetlife.add(m, o, o["z"], (loc[o["row"]], TIMED_OUT) if o.get("row") else None, seat)
-        for k, e in enumerate(entrances):
-            if box.contains(shapely.Point(e["top"])):
-                hsh = zlib.crc32(f"m{k}".encode())
-                add_metro(m, e, float(zfun(*e["top"])) + KERB, (hsh & 255, (hsh >> 8) & 255))
-        for o_ in play_rows:
-            if box.contains(shapely.Point(o_["c"])):
-                playgrounds.add(m, o_, float(zfun(*o_["c"])) + KERB)
-        for o_ in boat_rows:
-            if box.contains(shapely.Point(o_["c"])):
-                boats.add(m, o_, o_["level"] - z0)
-        for st in stair_at.get(key, []):
-            sh_ = zlib.crc32(f"stairs{st['row']['id']}".encode())
-            zt, zf = stair_z[st["row"]["id"]]
-            under_ = np.asarray(stair_shapes[st["row"]["id"]]["whole"].exterior.coords)
-            stairs.add(m, st["row"], zt, zf, min(zf, float(zlow(under_[:, 0], under_[:, 1]).min()) + KERB) - 0.4, (sh_ & 255, (sh_ >> 8) & 255))
-        for k_, p_ in enumerate(park_rows):
-            ph = zlib.crc32(f"park{k_}".encode())
-            ph = (ph & 255, (ph >> 8) & 255)
-            for f in p_["fence"]:
-                # a garden on a quay wall's top (the square Barye) has its railing over the wall's foot, in plan where the
-                # lower quay's sheet begins: it stands on the street's sheet unless the garden's own ground beside it is quay
-                # (decided part by part, each part of the railing over the quays as a whole, whatever cells it crosses: a
-                # railing that only touches the quays keeps the ground it stands on)
-                fl_ = LineString(f)
-                parts_ = [(ln_, zfun) for ln_ in _each_line(fl_.intersection(box))]
-                if not quays.is_empty and fl_.intersects(quays):
-                    ring_ = Polygon(p_["ring"]).buffer(0)
-                    up_ = [q_ for q_ in _each_line(fl_.intersection(quays))
-                           if (in_ := q_.buffer(1.5).intersection(ring_)).area > 0 and in_.intersection(quays).area < 0.5 * in_.area]
-                    if up_:
-                        up_ = shapely.union_all(up_)
-                        parts_ = [(q_, zfun) for q_ in _each_line(fl_.difference(up_).intersection(box))] \
-                                 + [(q_, zstreet) for q_ in _each_line(up_.intersection(box))]
-                for ln, zf_ in parts_:
-                    if ln.length > 0.2:
-                        add_park_fence(m, ln, zf_, ph, low=p_.get("low", False))
-            for j_, h in enumerate(p_["hedge"]):
-                hp = Polygon(h).buffer(0)
-                c_ = hp.representative_point()
-                if box.contains(c_) and not hp.is_empty:
-                    hz = float(zfun(c_.x, c_.y)) + KERB
-                    if p_.get("low"):      # shrubs, not a clipped hedge: clumps of their own size, most of them above the railing
-                        rng_ = np.random.default_rng(zlib.crc32(f"shrub{k_},{j_}".encode()))
-                        add_slab(m, hp.simplify(0.08), hz - 0.3, hz + 0.45, (CLASS_TREE, ph[0], ph[1], PLANTING))
-                        edge_, x0_, y0_, x1_, y1_ = LineString(p_["ring"]), *hp.bounds
-                        for iy_, gy_ in enumerate(np.arange(y0_ + 0.5, y1_, SHRUB_STEP * 0.87)):
-                            for gx_ in np.arange(x0_ + 0.5 + (SHRUB_STEP / 2 if iy_ % 2 else 0.0), x1_, SHRUB_STEP):
-                                q_ = shapely.Point(gx_ + rng_.uniform(-0.3, 0.3), gy_ + rng_.uniform(-0.3, 0.3))
-                                if hp.contains(q_):
-                                    r_ = min(rng_.uniform(0.95, 1.45), max(0.5, edge_.distance(q_) - 0.08))
-                                    add_shrub(m, q_.x, q_.y, float(zfun(q_.x, q_.y)) + KERB, r_, rng_.uniform(1.25, 2.3) * min(1.0, 0.55 + r_ / 2.0),
-                                              (CLASS_TREE, ph[0], (ph[1] + int(rng_.integers(0, 110))) % 256, PLANTING), rng_)
-                        continue
-                    add_slab(m, hp.buffer(-0.12).simplify(0.05), hz - 0.3, hz + HEDGE_H - 0.12, (CLASS_TREE, ph[0], (ph[1] + 40) % 256, PLANTING))
-                    add_slab(m, hp.simplify(0.05), hz - 0.3, hz + HEDGE_H - 0.3, (CLASS_TREE, ph[0], ph[1], PLANTING))
-            for g_ in p_["gates"]:
-                for e in ("a", "b"):
-                    if box.contains(shapely.Point(g_[e])):
-                        gz = float(zfun(*g_[e])) + KERB
-                        if p_.get("low"):  # a low railing's gate hangs on an iron post, not between stone piers
-                            add_prism(m, g_[e][0], g_[e][1], 0.05, gz - 0.2, gz + LOW_POST, 4, (CLASS_TREE, ph[0], ph[1], PARK_GREEN))
-                            continue
-                        add_slab(m, shapely.Point(g_[e]).buffer(0.2, quad_segs=1), gz - 0.3, gz + PIER_H, (CLASS_TREE, ph[0], ph[1], PALE))
-                        add_slab(m, shapely.Point(g_[e]).buffer(0.26, quad_segs=1), gz + PIER_H, gz + PIER_H + 0.1, (CLASS_TREE, ph[0], ph[1], PALE), bottom=True)
-        if box.intersects(rail_near):
-            rh = zlib.crc32(f"rail{ix},{iy}".encode())
-            rh = (rh & 255, (rh >> 8) & 255)
-            for ln in _each_line(rail_tracks.intersection(box)):
-                add_track(m, ln, zbed, rh)
-            for ln in _each_line(rail_fences.intersection(box)):
-                add_fence(m, ln, zrim, rh)
-            for ln in _each_line(rail_walls.intersection(box)):
-                add_fence(m, ln, zrim, rh, wall=True)
-            for ln in _each_line(rail_parapets.intersection(box)):
-                add_fence(m, ln, zmax, rh, wall=True, high=RIM_H)
-            for ln in _each_line(rail_faces.intersection(box)):
-                add_retaining(m, ln, zbed, zstreet, ox, oy, rh)
-            for ln in _each_line(rail_mouths.intersection(box)):
-                add_mouth(m, ln, zbed, zstreet, zone, rh)
-            for px, py, turn in rail_piers:
-                if box.contains(shapely.Point(px, py)):
-                    pier = shapely.affinity.rotate(shapely.box(px - PIER_W / 2, py - PIER_W / 2, px + PIER_W / 2, py + PIER_W / 2), turn, origin=(px, py))
-                    add_slab(m, pier, float(zbed(px, py)) - 0.25, float(zmax(px, py)) + KERB + RIM_H + 0.15, (CLASS_TREE, rh[0], rh[1], PALE))
-            for p in rail_platforms:
-                add_platform(m, p, box, zbed, rh)
-        low_here = quays.intersection(box) if not quays.is_empty and box.intersects(bank_near) else Polygon()
-        span_here = span_wet.intersection(box) if not span_wet.is_empty and box.intersects(span_wet) else Polygon()
-
-        pav_here = [(p_.intersection(box), code, ang) for p_, code, ang in quay_marks["paving"] if p_.intersects(box)]
-
-        def put(geom, cls, dz, on, alpha):
-            """A class of ground, and on a piece of config/quays.yaml that names its paving, its hard ground in that paving."""
-            # (gravel too: on a quay it is the aerial picture's guess, and the hand file says what the ground is)
-            if pav_here and cls in (CLASS_ROAD, CLASS_PAVEMENT, CLASS_GROUND) and alpha in (255, COVER["gravel"]):
-                geom = geom.intersection(box)
-                for p_, code, ang in pav_here:
-                    add_surface(m, geom.intersection(p_), box, cls, dz, on, 255, (code, ang))
-                    geom = geom.difference(p_)
-            add_surface(m, geom, box, cls, dz, on, alpha)
-
-        def lay(geom, cls, dz, alpha=255, on=zstreet):
-            """A class of ground on its sheet: on a lower quay, the quay's."""
-            if on is zstreet and not span_here.is_empty:  # nothing of the street's under a modelled bridge, over its water
-                geom = geom.intersection(box).difference(span_here)
-            if low_here.is_empty or on is not zstreet:
-                return put(geom, cls, dz, on, alpha)
-            part = geom.intersection(box)
-            put(part.difference(low_here), cls, dz, zstreet, alpha)
-            put(part.intersection(low_here), cls, dz, zlow, alpha)
-        # the stone coping along a kerb line, a hand's breadth proud of the quay, and the bollards on it (quays.marks)
-        for strip, fn_ in quay_marks["coping"]:
-            for p_ in _polys(strip.intersection(box)):
-                for q_ in _polys(shapely.intersection(p_, shapely.MultiPolygon([shapely.box(x_, y_, x_ + 2.0, y_ + 2.0)
-                                                                             for x_ in np.arange(p_.bounds[0], p_.bounds[2], 2.0)
-                                                                             for y_ in np.arange(p_.bounds[1], p_.bounds[3], 2.0)]))):
-                    c_ = q_.representative_point()
-                    zc = float(fn_(np.array([c_.x]), np.array([c_.y]))[0]) - z0 + KERB
-                    add_slab(m, q_, zc - 0.3, zc + 0.06, (CLASS_KERB, 0, 0, 255))
-        for bx_, by_, fn_, kind_ in quay_marks["bollards"]:
-            if box.contains(shapely.Point(bx_, by_)):
-                zc = float(fn_(np.array([bx_]), np.array([by_]))[0]) - z0 + KERB + 0.06
-                if kind_ == "bollard":                    # cast iron, black: a waisted post and its cap
-                    add_prism(m, bx_, by_, 0.11, zc, zc + 0.42, 8, (CLASS_TREE, 9, 9, DARK), taper=0.8)
-                    add_prism(m, bx_, by_, 0.15, zc + 0.42, zc + 0.48, 8, (CLASS_TREE, 9, 9, DARK))
-                else:                                     # a service post, painted pale green, with a darker cap
-                    add_prism(m, bx_, by_, 0.13, zc, zc + 1.05, 8, (CLASS_TREE, 9, 9, METAL))
-                    add_prism(m, bx_, by_, 0.16, zc + 1.05, zc + 1.15, 8, (CLASS_TREE, 9, 9, DARK))
-        for rl_, fn_ in quay_marks["railing"]:           # an iron railing on the coping (quays.marks)
-            for ln in _each_line(rl_.intersection(box)):
-                add_fence(m, ln, lambda x, y, fn_=fn_: fn_(x, y) - z0 + 0.06, (7, 7))
-        if not bank_parapets.is_empty and box.intersects(bank_parapets):
-            bh = zlib.crc32(f"bank{ix},{iy}".encode())
-            shore_here = bank_shore.intersection(box.buffer(1.0)).buffer(0.1)
-            bh = (bh & 255, (bh >> 8) & 255)
-            # (each line as it lies in this cell, turned its own way round: its panels then depend on nothing beyond the
-            # cell, and a wall changed a kilometre down the river does not shift them here)
-            for ln in _each_line(shapely.normalize(_lines_each(bank_parapets, lambda l_: l_.intersection(box).difference(shore_here)))):
-                add_fence(m, ln, zbank, bh, wall=True, high=RIM_H)
-            for ln in _each_line(shapely.normalize(_lines_each(bank_shore, lambda l_: l_.intersection(box)))):       # straight over the water: the street's own level
-                add_fence(m, ln, zstreet, bh, wall=True, high=RIM_H)
-            for ln in _each_line(shapely.normalize(_lines_each(bank_faces, lambda l_: l_.intersection(box)))):
-                add_retaining(m, ln, zlow, zstreet, ox, oy, bh)
-            for o_ in book_rows:                          # the booksellers' boxes on it (bookstalls.py)
-                if box.contains(shapely.Point(o_["p"])):
-                    zb_ = zstreet if shore_here.contains(shapely.Point(o_["p"])) else zbank
-                    bookstalls.add(m, o_, float(zb_(*o_["p"])) + KERB + RIM_H)
-        for ln_, kind_, lid_ in deck_parapets:            # on a deck's wall that has nothing of its model on it (see edges)
-            if box.intersects(ln_):
-                zd_ = (lambda f_: lambda x, y: np.array([f_(a_, b_) if f_(a_, b_) is not None else float(zfun(a_, b_)) for a_, b_ in zip(np.atleast_1d(x), np.atleast_1d(y))]) - KERB)(deck_z[lid_])
-                dh_ = zlib.crc32(f"deck{ix},{iy}".encode())
-                for q_ in _each_line(shapely.normalize(ln_.intersection(box))):
-                    if kind_ == "stone":
-                        add_fence(m, q_, zd_, (dh_ & 255, (dh_ >> 8) & 255), wall=True, high=RIM_H)
-                    else:
-                        add_deck_rail(m, q_, zd_, (dh_ & 255, (dh_ >> 8) & 255))
-        lay(plain_road, CLASS_ROAD, 0.0)
-        lay(tracks, CLASS_ROAD, 0.0, ROAD_TRACK)
-        lay(bands, CLASS_ROAD, 0.035, ROAD_PAINT)
-        lay(pavement, CLASS_PAVEMENT, KERB)
-        lay(ground, CLASS_GROUND, KERB)
-        for name, geom in covers.items():
-            if name == "water":
-                geom = geom.difference(levelled)          # what has no measured level stays painted on the ground
-            lay(geom, CLASS_GROUND, KERB - (0.1 if name == "water" else 0.0), COVER[name], zbed if name == "rail" else zstreet)
-        for geom, lvl, _ in stretches:
-            add_surface(m, geom, box, CLASS_GROUND, 0.0, lambda x, y, lvl=lvl: np.full(np.shape(x), lvl), COVER["water"])
-            add_quay(m, geom, box, lvl, zfun if not low_here.is_empty else zstreet, levelled)
-        for k, (leaf, lo, hi) in enumerate(gates):
-            if box.contains(leaf.representative_point()):
-                add_slab(m, leaf, lo - 0.3, hi, (CLASS_TREE, k, 77, WOOD))
-        for lm in spans:                                  # a bridge's hand model, on the bank's level
-            if box.contains(shapely.Point(lm["at"])):
-                hsh = zlib.crc32(lm["id"].encode())
-                gz = lm["ground"] - z0 + KERB
-                landmarks.add(m, lm, gz, gz, CLASS_WALL, CLASS_ROOF, _triangulate, _runs, (hsh & 255, (hsh >> 8) & 255))
-        for k, p in enumerate(pitches):  # a boules pitch has a low timber edge
-            if box.contains(p.representative_point()):
-                c = np.asarray(p.exterior.simplify(0.2).coords)
-                zp = float(zfun(c[0, 0], c[0, 1])) + KERB
-                for a2, b2 in zip(c[:-1], c[1:]):
-                    add_slab(m, LineString([a2, b2]).buffer(0.06, cap_style="square"), zp - 0.05, zp + 0.12, (CLASS_TREE, k, 77, WOOD))
-        add_kerbs(m, roadway if span_here.is_empty else roadway.intersection(box.buffer(1.0)).difference(span_here.buffer(0.3)), box, zfun if not low_here.is_empty else zstreet)
-        name = grid.cell_name(ix, iy)
-        entry = None
-        if m.n:
-            tmp = CELLS_DIR / f"_raw_{name}.glb"
-            pos, nrm, col, uv0, uv1, idx = m.arrays()
-            uv0 = uv0.astype(np.float64)  # flat surfaces carry Lambert-93 here; shift to local before float32
-            cls = col[:, 0] & 7
-            flat = (cls != CLASS_WALL) & (cls != CLASS_KERB) & (cls != CLASS_TREE)
-            uv0[flat, 0] -= ox; uv0[flat, 1] -= oy
-            # col r holds the class as an integer 0..6, and 8 * the building's period on walls and roofs: the class
-            # is spread over the byte range for a robust decode, and the period (under 20) rides in what is left over
-            col = col.copy(); col[:, 0] = cls * 40 + (col[:, 0] >> 3)
-            gl_pos = np.column_stack([pos[:, 0] - ox, pos[:, 2], -(pos[:, 1] - oy)])
-            gl_nrm = np.column_stack([nrm[:, 0], nrm[:, 2], -nrm[:, 1]])
-            write_glb(tmp, gl_pos, gl_nrm, col, uv0, uv1, idx, {"name": name, "ix": ix, "iy": iy})
-            out = CELLS_DIR / f"{name}.glb"
-            meshopt(tmp, out)
-            lx, ly = box.bounds[0] - ox, box.bounds[1] - oy
-            entry = {"name": name, "ix": ix, "iy": iy, "file": out.name, "bytes": out.stat().st_size,
-                     "bytes_uncompressed": tmp.stat().st_size,
-                     "bounds": [round(lx, 3), round(ly, 3), round(lx + CELL, 3), round(ly + CELL, 3)],
-                     "height": [round(float(gl_pos[:, 1].min()), 2), round(float(gl_pos[:, 1].max()), 2)],
-                     "triangles": int(len(idx) // 3), "vertices": int(m.n), "buildings": int(len(sel)), "trees": int(len(tsel)), "furniture": int(len(fsel)),
-                     "in_test_area_fraction": round(box.intersection(area).area / box.area, 4)}
-            tmp.unlink(missing_ok=True)
-        since = lambda k: LISTS[k][was[1][k]:]
-        front_of = {f[0]: f[1:] for f in since("fronts")}
-        beside = {o["row"]: o["kind"] for o in mine if o.get("row")}
-        tabs, hrows = [], []
-        for g in used:
-            if g <= len(sh):
-                rw, pt = rows[g - 1], sh.geometry.iloc[g - 1]
-                week, assumed, x, y = tables[rw[0]], rw[1], pt.x, pt.y
-                # the tables of a terrace whose café stands in the next cell: a row of their own here, with the café's table
-                kind = shops.KINDS.index(sh.kind.iloc[g - 1]) if g in own else len(shops.KINDS) + (beside.get(g) == "stall")
-            else:
-                a = alone[g - len(sh) - 1]
-                week, assumed, kind, x, y = tables[a[0]], a[1], a[2], a[3] + ox, a[4] + oy
-            x, y, nx, ny = front_of.get(loc[g]) or (x, y, 0, 0)
-            if week not in tabs:
-                tabs.append(week)
-            hrows.append([tabs.index(week), assumed, kind, round(x - ox, 1), round(y - oy, 1), round(nx, 2), round(ny, 2)])
-            if g in own and g in stock:
-                hrows[-1].append(trades.ID[stock[g][0]])
-            if g in own and g in shutter_tagged:          # its shutter, when down, carries a tag (wallspans.shutter_tags)
-                hrows[-1] += [0] * (8 - len(hrows[-1])) + [1]
-        mouths = [e for e in entrances if box.contains(shapely.Point(e["top"]))]
-        return {
-            "cell": [ix, iy], "entry": entry,
-            "buildings": [{"id": r.bid, "rings": rings(p.simplify(0.05))} for r in sel.itertuples()
-                          for p in (_polys(r.geometry.difference(cut)) if r.geometry.intersects(cut) else [r.geometry])],
-            # x, y, trunk and crown radius; then the crown's base and the tree's top over its ground, for the sun's shadows (shade.py)
-            "trees": [[round(r.geometry.x - ox, 2), round(r.geometry.y - oy, 2), round(r.trunk_r, 2), round(r.crown_r, 1), round(r.crown_base, 1), round(r.height, 1)]
-                      for r in tsel.itertuples()],
-            "seats": seats,
-            "posts": c_posts,
-            "solids": [rings(p)[0] for p in c_solids],
-            # [which of `solids`, the place's number in this cell]: the tables of a terrace, which stand there only while the place is open
-            "timed": [[k, loc[row]] for k, (_, row) in enumerate(here) if row],
-            # the two sides of each bridge that is walked on, as walls: it is entered at its ends. With them the walls
-            # of the river's quays and the sides of their stairways. `over`: the sides of a bridge that passes over a
-            # lower quay, walls only to who is on the bridge; `under`: the quay wall and the water's edge under a
-            # bridge, walls only to who is on the quay
-            "walls": [[[round(x - ox, 2), round(y - oy, 2)] for x, y in side] for lm in deck_at.get(key, []) for k_, side in enumerate(lm["walk"]["walls"])
-                      if not LineString(side).intersects(bank_low) or k_ in lm["walk"].get("walls_both", ())]
-                     + wall_bits(bank_walls.intersection(box)) + [w_ for st in stair_at.get(key, []) for w_ in wall_bits(LineString(w__) for w__ in st["walls"])],
-            "over": [[[round(x - ox, 2), round(y - oy, 2)] for x, y in side] for lm in deck_at.get(key, []) for k_, side in enumerate(lm["walk"]["walls"])
-                     if LineString(side).intersects(bank_low) and k_ not in lm["walk"].get("walls_both", ())],
-            "under": wall_bits(bank_under.intersection(box))
-                     + [[[round(x - ox, 2), round(y - oy, 2)] for x, y in side] for lm in deck_at.get(key, []) for side in lm["walk"].get("walls_under", [])],
-            "metro": [[round(e["top"][0] - ox, 2), round(e["top"][1] - oy, 2), e["name"]] for e in mouths],
-            # every light, in decimetres from the origin: street lamps, and one over the mouth of each métro entrance
-            "lamps": [[round((x - ox) * 10), round((y - oy) * 10), round(h * 10)] for x, y, h in [*since("lights"), *([e["top"][0], e["top"][1], 3.4] for e in mouths)]],
-            "hours": {"tables": tabs, "rows": hrows},
-            "parks": park_at.get(key, []),
-            "lit": lit_at.get(key, []),
-            "decks": [{"name": lm["name"], "ring": [[round(x - ox, 2), round(y - oy, 2)] for x, y in pc["ring"]],
-                       "o": [round(pc["o"][0] - ox, 2), round(pc["o"][1] - oy, 2)], "u": [round(v, 5) for v in pc["u"]],
-                       "profile": [[a, round(zz + lm["ground"] - z0 + KERB, 3)] for a, zz in pc["profile"]]} for lm in deck_at.get(key, []) for pc in lm["walk"]["pieces"]]
-                     + [{"name": f"stairs {st['row']['id']}", "ring": [[round(x - ox, 2), round(y - oy, 2)] for x, y in pc["ring"]],
-                         "o": [round(pc["o"][0] - ox, 2), round(pc["o"][1] - oy, 2)], "u": [round(v, 5) for v in pc["u"]], "profile": pc["profile"]}
-                        | ({"from": [round(float(stair_shapes[st["row"]["id"]]["at"][0]) - ox, 2), round(float(stair_shapes[st["row"]["id"]]["at"][1]) - oy, 2)]} if pc is st["pieces"][0] else {})
-                        for st in stair_at.get(key, []) for pc in st["pieces"]],
-            # a tally keyed by what was drawn (the hand fronts, by entry) holds in a worker every key an earlier cell of the
-            # same worker drew: its zeros are left out, or a cell's side file would change with the cells made before it
-            "counts": {k: {kk: d for kk in v if (d := int(v[kk]) - int(was[0][k].get(kk, 0))) or k != "hand"} for k, v in TALLY.items()},
-            "at": {"blind": [[round(x - ox, 1), round(y - oy, 1), round(nx, 2), round(ny, 2), k, kind, row] for x, y, nx, ny, k, kind, row in since("blind")],
-                   "plaque": [[round(x - ox, 1), round(y - oy, 1), round(nx, 2), round(ny, 2), name_] for x, y, nx, ny, name_ in since("plaque")],
-                   "steep": [[d, round(x - ox, 1), round(y - oy, 1), yaw, f, st] for d, x, y, yaw, f, st in since("steep")],
-                   "hand": [[k_, round(x0 - ox, 1), round(y0 - oy, 1), round(x1 - ox, 1), round(y1 - oy, 1), round(nx, 2), round(ny, 2)]
-                            for k_, x0, y0, x1, y1, nx, ny in since("hand")],
-                   "hand_miss": [list(t) for t in since("hand_miss")]},
-        }
-
-    def made_from(key):
-        """The fingerprint of everything `one(key)` reads, cut to the cell as `one` cuts it (memo.Digest: exact to
-        the bit). When `one` is changed to read something more, this must read it too: COVERED is checked."""
-        ix, iy = key
-        box = cells[key]
-        d = memo.Digest()
-        d("cell", key, box.bounds, ox, oy, z0, brick_share)
-        mine = [o for o in life if (o["ix"], o["iy"]) == key]
-        here = stood.get(key, [])
-        own = {q[4] for bid in b.bid[(b.ix == ix) & (b.iy == iy)] for q in pois.get(bid, ()) if q[4]}
-        own |= {q[4] for k in arc_at.get(key, ()) for q in arc_pois.get(k, ()) if q[4]}
-        used = sorted(own | {o["row"] for o in mine if o.get("row")} | {row for _, row in here if row})
-        loc = {g: k + 1 for k, g in enumerate(used)}
-        places = lambda points: [(x, y, kind, name, loc.get(row, 0), *stock.get(row, ("", ""))) for x, y, kind, name, row in points]
-        # the street life, the solids that stood before the furniture, and the places of the cell, by their number in it
-        d("life", [{**o, "row": loc.get(o["row"], 0)} if o.get("row") else o for o in mine])
-        d("stood", [(p, loc.get(row, 0) if row else 0) for p, row in here])
-        beside = {o["row"]: o["kind"] for o in mine if o.get("row")}
-        for g in used:
-            if g <= len(sh):
-                rw = rows[g - 1] if g - 1 < len(rows) else None
-                d("place", rw, tables[rw[0]] if rw else None, sh.geometry.iloc[g - 1], sh.kind.iloc[g - 1], g in own, beside.get(g), stock.get(g))
-            else:
-                a = alone[g - len(sh) - 1]
-                d("alone", a, tables[a[0]], beside.get(g))
-        # the buildings: each with all the export knows of it
-        sel = b[(b.ix == ix) & (b.iy == iy)]
-        x0, y0, x1, y1 = box.bounds
-        for r in sel.itertuples():
-            d("building", r.bid, r.geometry, float(r.ground_z), float(r.height), era_of.get(r.bid, 0), profiles.get(r.bid), levels.get(r.bid),
-              read_fronts.get(r.bid), hand_doors.get(r.bid, ()), places(pois[r.bid]) if r.bid in pois else None, hand_fronts.get(r.bid),
-              marks.get(r.bid), r.bid in spread, bool(CHURCH) and r.bid == church.BID, passage_clear.get(r.bid), gables.get(r.bid, ()))
-            if CHURCH and r.bid == church.BID:
-                d("church", sorted(cells))
-            bx = r.geometry.bounds
-            x0, y0, x1, y1 = min(x0, bx[0] - 10), min(y0, bx[1] - 10), max(x1, bx[2] + 10), max(y1, bx[3] + 10)
-        for k in arc_at.get(key, ()):
-            d("arcade", k, arc[k], places(arc_pois.get(k, ())))
-        for bid, by_cell in spread.items():
-            if key in by_cell:
-                d("spread", bid, marks[bid], spread_low[bid], sorted(by_cell[key]))
-        tsel = tr[(tr.ix == ix) & (tr.iy == iy)]
-        d("trees", [(r.idbase, r.geometry, r.height, r.crown_r, r.crown_base, r.trunk_r) for r in tsel.itertuples()])
-        fsel = fu[(fu.ix == ix) & (fu.iy == iy)]
-        d("furniture", [(r.fid, r.kind, r.geometry, r.z, r.height, r.radius, r.road_dx, r.road_dy) for r in fsel.itertuples()])
-        d("metro", [(k, e) for k, e in enumerate(entrances) if box.contains(shapely.Point(e["top"]))])
-        d("play", [o_ for o_ in play_rows if box.contains(shapely.Point(o_["c"]))])
-        d("boats", [o_ for o_ in boat_rows if box.contains(shapely.Point(o_["c"]))])
-        for st in stair_at.get(key, []):
-            sid = st["row"]["id"]
-            d("stairs", st, stair_z[sid], stair_shapes[sid])
-            sx0, sy0, sx1, sy1 = stair_shapes[sid]["whole"].bounds
-            x0, y0, x1, y1 = min(x0, sx0 - 2), min(y0, sy0 - 2), max(x1, sx1 + 2), max(y1, sy1 + 2)
-        for k_, p_ in enumerate(park_rows):
-            fence = [LineString(f).intersection(box) for f in p_["fence"]]
-            hedge = [(j_, h) for j_, h in enumerate(p_["hedge"]) if box.contains(Polygon(h).buffer(0).representative_point())]
-            gate = [(g_[e], e) for g_ in p_["gates"] for e in ("a", "b") if box.contains(shapely.Point(g_[e]))]
-            if any(not f.is_empty for f in fence) or hedge or gate:
-                d("park", k_, bool(p_.get("low", False)), fence, hedge, gate)
-                for _, h in hedge:
-                    hx0, hy0, hx1, hy1 = Polygon(h).bounds
-                    x0, y0, x1, y1 = min(x0, hx0 - 2), min(y0, hy0 - 2), max(x1, hx1 + 2), max(y1, hy1 + 2)
-        if box.intersects(rail_near):
-            d("rail", [g_.intersection(box) for g_ in (rail_tracks, rail_fences, rail_walls, rail_parapets, rail_faces, rail_mouths)],
-              [q for q in rail_piers if box.contains(shapely.Point(q[0], q[1]))], [p.intersection(box) for p in rail_platforms])
-        near_quays = not quays.is_empty and box.intersects(bank_near)
-        d("low", quays.intersection(box) if near_quays else None, span_wet.intersection(box) if not span_wet.is_empty and box.intersects(span_wet) else None)
-        if not bank_parapets.is_empty and box.intersects(bank_parapets):
-            d("deck_parapets", [(ln_.intersection(box), kind_) for ln_, kind_, _ in deck_parapets if box.intersects(ln_)])
-            d("bank", bank_parapets.intersection(box), bank_shore.intersection(box.buffer(1.0)), bank_shore.intersection(box), bank_faces.intersection(box),
-              [o_ for o_ in book_rows if box.contains(shapely.Point(o_["p"]))])
-        d("ground", [g_.intersection(box) for g_ in (plain_road, tracks, bands, pavement, ground)], [(k, g_.intersection(box)) for k, g_ in covers.items()],
-          levelled.intersection(box.buffer(1.0)))
-        d("water", [(geom, lvl) for geom, lvl, _ in stretches if geom.intersects(box.buffer(1.0))])
-        d("quay_marks", [(p_.intersection(box), c_, a_) for p_, c_, a_ in quay_marks["paving"] if p_.intersects(box)],
-          [(st_.intersection(box), [float(v_) for v_ in fn_(np.array(st_.bounds)[[0, 2, 0, 2]], np.array(st_.bounds)[[1, 1, 3, 3]])])
-           for st_, fn_ in quay_marks["coping"] if st_.intersects(box)],
-          [(bx_, by_, float(fn_(np.array([bx_]), np.array([by_]))[0]), k_) for bx_, by_, fn_, k_ in quay_marks["bollards"] if box.contains(shapely.Point(bx_, by_))],
-          [(rl_.intersection(box), [float(v_) for v_ in fn_(np.array(rl_.bounds)[[0, 2]], np.array(rl_.bounds)[[1, 3]])])
-           for rl_, fn_ in quay_marks["railing"] if rl_.intersects(box)])
-        d("locks", [(k, leaf, lo, hi) for k, (leaf, lo, hi) in enumerate(gates) if box.contains(leaf.representative_point())])
-        d("spans", [lm for lm in spans if box.contains(shapely.Point(lm["at"]))])
-        d("pitches", [(k, p) for k, p in enumerate(pitches) if box.contains(p.representative_point())])
-        d("shutter_tags", sorted(q for q in own if q in shutter_tagged))
-        for p in pitches:
-            if box.contains(p.representative_point()):
-                px0, py0, px1, py1 = p.bounds
-                x0, y0, x1, y1 = min(x0, px0 - 2), min(y0, py0 - 2), max(x1, px1 + 2), max(y1, py1 + 2)
-        d("kerbs", roadway.intersection(box), roadway.intersection(box.buffer(1.0)))
-        d("decks", deck_at.get(key, []), lit_at.get(key, []), park_at.get(key, []), box.intersection(area), bank_walls.intersection(box), bank_under.intersection(box))
-        for lm in deck_at.get(key, []):
-            for side in lm["walk"]["walls"]:
-                wx0, wy0, wx1, wy1 = LineString(side).bounds
-                x0, y0, x1, y1 = min(x0, wx0 - 2), min(y0, wy0 - 2), max(x1, wx1 + 2), max(y1, wy1 + 2)
-        # and what is read anywhere over the ground the cell's things stand on: the shape of the blocks (roofs), the
-        # passages, the carriageway (a blind stops short of it), the lower quays' wall, and the drawn ground itself,
-        # the heights at the corners of its squares on each sheet and where each sheet is the one walked on
-        x0, y0, x1, y1 = x0 - 4, y0 - 4, x1 + 4, y1 + 4
-        clip = lambda g_: shapely.clip_by_rect(g_, x0, y0, x1, y1)
-        d("reach", [clip(g_) for g_ in shape], clip(cut), clip(roadway), clip(bank_low), clip(zone), clip(quays), clip(levelled))
-        st_tree, st_lines, st_names, st_arr = _named_streets()          # what a street plaque on a wall says (add_plaques)
-        if st_tree is not None:
-            d("streets", [(st_lines[int(k)], st_names[int(k)]) for k in sorted(st_tree.query(shapely.box(x0 - 45, y0 - 45, x1 + 45, y1 + 45)))])
-        d("districts", st_arr)                            # whole: a plaque outside them all takes the nearest
-        i0, i1 = int(np.floor((x0 - ox) / SUB)) - 1, int(np.ceil((x1 - ox) / SUB)) + 1
-        j0, j1 = int(np.floor((y0 - oy) / SUB)) - 1, int(np.ceil((y1 - oy) / SUB)) + 1
-        gx, gy = np.meshgrid(ox + np.arange(i0, i1 + 1) * SUB, oy + np.arange(j0, j1 + 1) * SUB)
-        gx, gy = gx.ravel(), gy.ravel()
-        d("heights", *[np.asarray(f_(gx, gy), float) for f_ in (zstreet, zbed, zlow, zfun, zrim, zmax, zbank)])
-        return d.hex()
-
-    t_cells = time.time()
-    # every cell is made when the record cannot be trusted; else those whose fingerprint changed, and those asked for
-    rec = {} if force else _record()
-    settings = _settings(ox, oy, z0)
-    why = "asked for (--force)" if force else _why_all(rec, settings)
-    unknown = sorted(set(one.__code__.co_freevars) - COVERED)
-    if unknown and not why:
-        why = f"a cell reads {', '.join(unknown)}, which its fingerprint does not cover (export.COVERED)"
-    had = {} if why else rec["cells"]
-    asked = {tuple(k) for k in (only or []) if tuple(k) in cells}
-    keys = sorted(cells)
-    if only and not why:                                  # those asked for, and any the area lacks
-        keys = [k for k in keys if k in asked or grid.cell_name(*k) not in had or not (SIDES / f"{grid.cell_name(*k)}.json").exists()]
-    SIDES.mkdir(parents=True, exist_ok=True)
-    MADE_FROM.write_text(json.dumps({**rec, "writing": True}))     # a run that stops from here on leaves a record not to trust
-
-    def cell(key):
-        try:
-            fp = made_from(key)
-        except Exception as e:                            # a value with no fingerprint: the cell is made, now and every time
-            fp = f"none: {type(e).__name__}: {str(e)[:120]}"
-        name = grid.cell_name(*key)
-        side = SIDES / f"{name}.json"
-        if key not in asked and not fp.startswith("none") and had.get(name) == fp and side.exists() and ((CELLS_DIR / f"{name}.glb").exists() or '"entry":null' in side.read_text()):
-            return fp, None
-        return fp, one(key)
-    done = dict(zip(keys, _each(cell, keys)))
-    fps = {**had, **{grid.cell_name(*k): fp for k, (fp, _) in done.items()}}
-    fresh = {k: s_ for k, (_, s_) in done.items() if s_ is not None}
-    blind = sorted({fp for fp, _ in done.values() if fp.startswith("none")})
-    if blind:
-        print(f"export: {sum(fp.startswith('none') for fp, _ in done.values())} cells have no fingerprint and are made every time ({blind[0]}): "
-              "make `made_from` read that value", flush=True)
-    # each side as its file will give it back: what the map's files are made from here is what a map of several areas reads;
-    # a cell kept is read back from its file
-    made = [json.loads(json.dumps(fresh[k], default=lambda v: v.item())) if k in fresh else json.loads((SIDES / f"{grid.cell_name(*k)}.json").read_text())
-            for k in sorted(cells)]
-    if not PARTS_TAIL:                                    # the parts' build says what it made itself (make/cells.py)
-        print(f"export: {len(fresh)} of {len(cells)} cells made" + (f" ({why})" if why else f", {len(keys) - len(fresh)} kept by their fingerprint" + (f", {len(asked)} asked for" if asked else ""))
-              + f", in {time.time() - t_cells:.0f} s, after {t_cells - t_run:.0f} s of getting the area ready", flush=True)
+    # the cells: made and published by `make_cells` from what is ready, each value under the name the parts read it by
+    make_cells(dict(
+        alone=alone, arc=arc, arc_at=arc_at, arc_pois=arc_pois, area=area, b=b, bands=bands, bank_faces=bank_faces, bank_low=bank_low,
+        bank_near=bank_near, bank_parapets=bank_parapets, bank_shore=bank_shore, bank_under=bank_under, bank_walls=bank_walls,
+        boat_rows=boat_rows, book_rows=book_rows, brick_share=brick_share, cells=cells, covers=covers, cut=cut, deck_at=deck_at,
+        deck_parapets=deck_parapets, deck_z=deck_z, entrances=entrances, era_of=era_of, fu=fu, gables=gables, gates=gates, ground=ground,
+        hand_doors=hand_doors, hand_fronts=hand_fronts, levelled=levelled, levels=levels, life=life, lit_at=lit_at, marks=marks, ox=ox,
+        oy=oy, park_at=park_at, park_rows=park_rows, passage_clear=passage_clear, pavement=pavement, pitches=pitches,
+        plain_road=plain_road, play_rows=play_rows, pois=pois, profiles=profiles, quay_marks=quay_marks, quays=quays,
+        rail_faces=rail_faces, rail_fences=rail_fences, rail_mouths=rail_mouths, rail_near=rail_near, rail_parapets=rail_parapets,
+        rail_piers=rail_piers, rail_platforms=rail_platforms, rail_tracks=rail_tracks, rail_walls=rail_walls, read_fronts=read_fronts,
+        roadway=roadway, rows=rows, sh=sh, shape=shape, shutter_tagged=shutter_tagged, span_wet=span_wet, spans=spans, spread=spread,
+        spread_low=spread_low, stair_at=stair_at, stair_shapes=stair_shapes, stair_z=stair_z, stock=stock, stood=stood,
+        stretches=stretches, tables=tables, tr=tr, tracks=tracks, z0=z0, zbank=zbank, zbed=zbed, zfun=zfun, zlow=zlow, zmax=zmax,
+        zone=zone, zrim=zrim, zstreet=zstreet))
+    # each side as its file gives it: what the map's files are made from here is what a map of several areas reads
+    made = [json.loads((SIDES / f"{grid.cell_name(*k)}.json").read_text()) for k in sorted(cells)]
     names = {grid.cell_name(*s["cell"]): s for s in made}
     for f_ in [*SIDES.glob("cell_*.json"), *CELLS_DIR.glob("*.glb")]:   # a cell the area no longer has
         if f_.stem not in names or (f_.suffix == ".glb" and not names[f_.stem]["entry"]):
             f_.unlink()
-    for name, s in names.items():
-        _keep(SIDES / f"{name}.json", json.dumps(s, separators=(",", ":")))
+    # the record of the way of building that was retired after phase 0 (docs/pilot/notes.md), left by an older build: nothing reads it
+    (SIDES / "_made_from.json").unlink(missing_ok=True)
 
     # ground heightfield for the viewer (int16 centimetres above the origin's ground altitude); on the city's grid
     # it is read on the grid's own points, so that the fields of two areas lie on each other
@@ -4407,7 +3792,7 @@ def run_whole(force: bool = False, check: bool = False, only=None) -> dict:
     }
     _keep(SIDES / "_area.json", json.dumps(top, separators=(",", ":")))
     index = gather.write(OUT, shops.STATS.parent, made, top)
-    os.utime(index_file)                                  # written only if it changed, but made now: what the runner goes by
+    os.utime(CELLS_DIR / "index.json")                    # written only if it changed, but made now: what the runner goes by
     if park_rows:
         (OUT / "parks").mkdir(exist_ok=True)
         pos, nrm, col_, uv0, uv1, idx = park_gate_leaf().arrays()
@@ -4416,16 +3801,13 @@ def run_whole(force: bool = False, check: bool = False, only=None) -> dict:
         meshopt(OUT / "parks" / "_leaf.glb", OUT / "parks" / "leaf.glb")
         (OUT / "parks" / "_leaf.glb").unlink(missing_ok=True)
     _keep_classes(gpd.GeoDataFrame({"cls": ["roadway", "pavement", "ground"]}, geometry=[street_plan, pavement, ground], crs=2154))
-    # what each cell was made from, and by: read by the next export (and by review.py, through the cells it keeps)
-    MADE_FROM.write_text(json.dumps({"settings": settings, "code": _code(), "cells": {n: fps[n] for n in sorted(names)},
-                                     "unchecked": bool(only) and not why, "made": len(fresh), "why": why, "at": time.strftime("%Y-%m-%dT%H:%M:%S")}, indent=0))
     return index
 
 
 if __name__ == "__main__":
-    # python -m pipeline.export                       the cells whose fingerprint changed (every cell when it cannot be trusted)
-    # python -m pipeline.export --force               every cell
-    # python -m pipeline.export --cells 3_-2,4_-2     these cells, whatever their fingerprint; the others at the next export
+    # python -m pipeline.export                       every cell checked, the parts whose reads or code changed made
+    # python -m pipeline.export --force               every part of every cell made
+    # python -m pipeline.export --cells 3_-2,4_-2     these cells' parts made, whatever their traces; the others at the next export
     # python -m pipeline.export --at X,Y [--radius R] the cells within R m (20) of the viewer's point X,Y, the same way
     import sys
     a = sys.argv[1:]

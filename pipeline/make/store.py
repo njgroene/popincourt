@@ -21,7 +21,7 @@ making of a part whose output is new (an edit, and its undoing, each leave their
 dropped variant, of a map piece made again); every object a trace still names stays, so a build after a sweep makes
 nothing it would not have made before.
 
-The guards of the build are here too: an area is always named (`named`), a command of one arrondissement refuses a
+The guards of the build are here too: a switch that was retired stops the run (`no_switch`), an area is always named (`named`), a command of one arrondissement refuses a
 map (`arrondissement`), the map's step refuses an arrondissement (`a_map`), and nothing is written into another area's
 folders (`own`). Every `python -m pipeline.make...` command calls one of them before it reads or writes anything of an
 area, or reads none (`checks`, `foreign make`, the exams' drivers, which name the area of each command they run).
@@ -39,10 +39,20 @@ ROOT = Path(__file__).resolve().parents[2]
 HEX = re.compile(r"\b[0-9a-f]{32}\b")
 
 
+def no_switch() -> None:
+    """Stop if the environment still sets OLD_EXPORT. It used to send the export and the map down a second way of drawing
+    everything, to compare the build with; that way is gone (docs/pilot/notes.md, "Phase 0, the switch retired"), and a run
+    that took no notice would pass for a comparison nobody made."""
+    if os.environ.get("OLD_EXPORT", "") not in ("", "0"):
+        raise SystemExit("OLD_EXPORT was retired: there is one way to build now, through the store, and nothing was run; unset it "
+                         "(to check a build against one made afresh: python -m pipeline.make.cells --audit)")
+
+
 def named() -> str:
     """The area, which must have been named (`AREA=<name>` or `pipeline.run --area <name>`): the build never takes the
     default area of config/active_area. Returns its name."""
     from .. import area
+    no_switch()
     if not os.environ.get("AREA"):
         raise SystemExit(f"say which area: AREA=<name> (or pipeline.run --area <name>); the build does not take the default "
                          f"area ({area.NAME}). Areas: {sorted(p.stem for p in area.AREAS.glob('*.yaml'))}")

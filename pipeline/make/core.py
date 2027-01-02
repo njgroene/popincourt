@@ -156,8 +156,7 @@ CONST = (int, float, str, bool, tuple, frozenset, type(None))
 # module globals of plain type that the pipeline sets while it runs: their value says which step or process is running,
 # not what a rule does, so they are left out of the fingerprint (issues.CURRENT is "export" under pipeline.run and ""
 # under python -m pipeline.export: with it, every building's part was "its code changed" at each change of entry point)
-VOLATILE = {"pipeline.issues.CURRENT", "pipeline.export.PARTS_TAIL", "pipeline.export.OLD",
-            "pipeline.common._last_panoramax", "pipeline.common._consecutive_429"}
+VOLATILE = {"pipeline.issues.CURRENT", "pipeline.common._last_panoramax", "pipeline.common._consecutive_429"}
 
 
 def reach(fn, through_caches: bool = False) -> str:

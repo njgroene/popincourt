@@ -16,8 +16,8 @@ A third rule is about time, not place (`refresh`): the later steps are made from
 from the hand files in config/landmarks/ and config/statues.yaml. When one of those is newer than what was made from it, the output
 goes and the step makes it again: a hand file written or edited since the landmarks were stood, landmarks
 or water levels newer than the cells, cells newer than the path check, the mini map or the shadow map. For the
-export that means checking, not making everything: it makes again only the cells whose fingerprint changed
-(export.py, "what each cell is made from"), and writes the files the viewer reads only where they changed, so
+export that means checking, not making everything: it makes again only the parts of cells whose reads changed
+(pipeline/make/cells.py), and writes the files the viewer reads only where they changed, so
 the steps after it run again only when what they read did.
 
 Popincourt keeps its files where they were before areas existed, mixed with other things: there the run
@@ -129,7 +129,7 @@ def _made_from(step: str):
         return sorted((area.ROOT / "config" / "landmarks").glob("*.yaml")) + [I / "statues.json"], [I / "landmarks.json"]
     if step == "export":
         # the steps' files, and the hand files the export reads itself. Its index then goes, and the export makes again
-        # only the cells whose fingerprint changed (export.py, "what each cell is made from")
+        # only the parts of cells whose reads changed (pipeline/make/cells.py)
         made = [f for f in I.iterdir() if f.is_file() and f.name not in BOOKKEEPING and not f.name.startswith("plan")] if I.exists() else []
         hand = [area.FILE] + [area.ROOT / "config" / f for f in ("bridges.yaml", "bookstalls.yaml", "doors.yaml", "houses.yaml", "shopfronts.yaml", "stairs.yaml", "skate.yaml", "shutters.yaml")]
         return made + hand + sorted((area.ROOT / "config" / "landmarks").glob("*.yaml")), [index]
