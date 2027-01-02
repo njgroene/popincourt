@@ -299,6 +299,7 @@ def ground_for_the_run() -> None:
             terrain._GROUND["g"] = f()
         return terrain._GROUND["g"]
     ground._node = True
+    ground._kept_tap = False                              # wraps copied the tapped ground's mark: this one is not tapped yet
     terrain.ground = ground
     from .. import kept
     kept.tap(terrain, "ground")                           # every call, not only the first, puts the files to the step
