@@ -2377,3 +2377,147 @@ The README needs no change.
 Two figures of the section above this one were wrong, and are corrected there:
 - The final exam (g2) took 1 h 2 min, not 2 h 44 min. Its log runs from 03:18 to 04:20.
 - The exam was run four times, not three: e1 (9 faults), f1 (5), g1 (0) and g2 (0, the code as committed).
+
+
+## Phase 0, the switch retired (branch `phase0/retire-switch`, from `main` at ecce4d7)
+
+There is one way to build: the parts, through the store (`pipeline/make`). `OLD_EXPORT` used to send the export and the
+map down a second way of drawing everything. It is gone. Logs: `docs/pilot/bench/logs/switch/` (not committed).
+
+### What went
+
+257 lines added, 1,304 removed, all under `pipeline/`.
+
+- **export.py** (39 added, 659 removed). `one`, the whole drawing of a cell. `made_from`, its fingerprint, with COVERED,
+  `_record`, `_settings`, `_why_all`. The pool over whole cells (`_each`). The record `out/sides/_made_from.json`.
+- **compose.py** (6, 164). The old whole-map compose. The pieces make/map.py is made of stay: Part, owners, seams,
+  heightfield, shadow picture, markets.
+- **make/cells.py**. What watched `one`: `one_print`, the fault `one_changed`, `rules.ONE_SEEN`. What kept the old record
+  honest (`_forget_whole_record`). `compare` no longer leaves zero counts out: only the old path wrote them by chance.
+- **Exams.** `exam2.py` and `exam_map.py` compared with the old path and nothing else. With them went `MAKE_BUMP`, which
+  only `exam2.py` set.
+- **report.py** no longer reads the old record. **review.py never did**: its stamps hash the cells' meshes and side files,
+  and on a map it reads compose.json. The comment in export.py that said otherwise went too. No code of review.py changed.
+
+`removed_names.txt` lists each name with its uses before and after. One name is left: `OLD_EXPORT`, in the guard.
+
+### What took its place
+
+- **`export.area_ready(make_cells)`** is what `run_whole` really was for the build: it gets the area ready, hands 86 values
+  by name to `make_cells`, then writes what is the area's and not a cell's. capture.py used to read those values out of the
+  closure of `one` by replacing `_each`. Now they are passed.
+- **`rules.py` is the only place that draws a cell.** The comments of `one` that say why a thing is drawn as it is were
+  carried over. Less comments and docstrings, its code is unchanged but for ONE_SEEN and the loop
+  that read `MAKE_BUMP`.
+- **The guard** (`store.no_switch`). With `OLD_EXPORT` set (but to 0), the runner, the export, the map step and the commands
+  of `pipeline.make` that work on an area stop with one line and exit 1.
+- **The old record is taken away** as a run starts (`rebuild.check`). It is the only file of `out/` that goes.
+
+### The last comparison, before anything was removed
+
+On `main`'s code, in a copy: the four arrondissements with `OLD_EXPORT=1 python -m pipeline.export --force`, then every
+step of all five areas with `OLD_EXPORT=1 KEPT_OFF=1 MAKE_NODES=0`. The copy had no store. Its `out/` was empty but for each
+part's `_area.json` and `_ground.npz`, which a neighbour's margin is drawn from.
+
+| | files of `out/`, records left out |
+|---|---|
+| by each way | 3,366 |
+| the same | 3,354 |
+| differ | 12: in each arrondissement the old record, `graffiti_rule_stats.json` and `art/_made_from.json` |
+
+The last two hold a run's time and how many files it changed. Every mesh, every side file, the map, the heightfields and the
+shadow pictures are the same to the byte. `a/diff.txt`, `a/bookkeeping.txt`.
+
+### After
+
+- **From empty stores and an empty `out/`** (records included): 5,355 files against `main`'s 5,359. The four missing are
+  the old record. The 8 that differ are the two bookkeeping files of each arrondissement. `b/`.
+- **From what `main` leaves**: one run settles it, then nothing to do. Each part is checked and, its code having changed,
+  made again with the same output: no file of a cell is written.
+
+| seconds | 3rd | 4th | 10th | 11th | the map | all |
+|---|---|---|---|---|---|---|
+| the run that settles | 38 | 68 | 68 | 86 | 67 | 327 |
+| the run after | 3 | 3 | 4 | 3 | 3 | 16 |
+
+  The parts are made again because `core.reach` reads docstrings and comments inside a function, and those had to change.
+  In a first version the export took the old record away in mid-run. The steps before it then ran once more the next time
+  (8 to 22 s): moved to the start of the run. `c_first/`, `c/`.
+- **Edits h, d, 7 and 10a** through the exam, from an empty store, each taken back: 0 faults. The fault made on purpose was
+  found. 20 minutes. `d/exam.out`.
+- **The audits**: `KEPT_AUDIT=1` ran every kept step again, 18 in each arrondissement and 6 on the map: none differs.
+  `cells --audit` on the 11th and the 4th: no part moved, the four nodes the same. `d/results.txt`. The 11th's first audit
+  ran only 2 kept steps, because the exam had just taken files away; the second ran all 18 (`d/audit_paris11_again.log`).
+- **The review's decisions**, in a copy of the 11th. Three periods (1, 2, 4) were accepted there on `main`'s code. After a
+  whole run of the new code all three stand: none of the 25 pictures' stamps changed. Edit h changes 4 pictures: periods 1
+  and 2 lapse, 4 stands. Edit 10a changes 5: period 2 lapses, 1 and 4 stand. Each taken back, all stand again. No run
+  wrote the decisions file. The person's own decisions on the 11th (29 December) had lapsed on `main` already. `e/`.
+- **The viewer**, built on the map. The ten checks ran one at a time, each exit 0 with no FAIL line: smoke (160 s), metro
+  (16), markets (34), life (157), parks (134), quays (1,712), bridges (39), sound (82), clock (47), hours (135). `smoke.mjs`
+  gives no verdict of its own: its figures were read (no sample inside a building or outside the area). `f/`.
+- **A fresh clone with no data**: `pipeline.run --list` works. `--plan` on a new area (the métro station Jourdain) stops on
+  the first request, refused by the dead proxy, and on nothing before it. `g/`.
+
+### What guards the drawing now
+
+- **A part kept although it should not be**: `cells --audit` makes every part again and compares. The exam does it after each
+  edit: its export now runs with `--force`, the nodes off. Before, only the three edits marked G were held against something
+  that did not trust the traces, and that was the switch. Now every edit is.
+- **A node or a step kept wrongly**: as before (`cells --audit`, `KEPT_AUDIT=1`, `MAKE_NODES=0`, `KEPT_OFF=1`).
+- **A change meant to draw nothing new**: build before and after in two copies and compare every file of `out/`. The
+  command `cells --publish <dir> --compare <dir>` does it for the cells alone.
+- **What nothing guards any more**: a rule that draws the wrong thing. Two drawings written apart could disagree. One
+  cannot: it makes the same mistake every time. That is looked at in the viewer.
+
+### What a writer must correct
+
+One list, with what was open from phase 0b. Nothing of it is done yet.
+
+AGENTS.md:
+- Step 5, "For a check, put `OLD_EXPORT=1`…": goes. A check is `AREA=<name> uv run python -m pipeline.make.cells --audit`.
+- "The store" or step 5: the export also writes `out/records/`, and `pipeline.records` prints one. Say when an agent
+  should use it: to find the file and the entry behind something seen in the viewer.
+- "Changing the pipeline":
+  - The exam takes one copy. `--switch <second-copy>` goes.
+  - "Change what a cell draws in `rules.py`": the rest of that passage goes (`one` in `export.run_whole`, `one_changed`,
+    `ONE_SEEN`, `one_print`). The rules are the only drawing. What the area gets ready is in `export.area_ready`.
+  - A value a cell newly needs is added to what `area_ready` hands over, then read through a source.
+  - A new rule goes into `CELL_PARTS`. The order is part of the file, and no longer that "in which `one` draws".
+  - "Prove a change local" with the old export: now a second copy built from an empty store, or `cells --audit`.
+    "The switch's own record" goes.
+  - A docstring or a comment inside a rule, or inside a function a rule reaches, makes its parts again once, with the same
+    output. AGENTS.md says only that a comment outside the functions does not.
+  - A new kind of element needs a record (`pipeline/make/records.py`: a line in KINDS, a function in `ready`), with an id
+    that is not a list position. An `id_collision` is an open fault to settle there.
+- The report table: a row for `id_collision`.
+
+docs/PIPELINE.md:
+- "One map, built by arrondissement": the two sentences on `OLD_EXPORT`.
+- The standing exam: one copy, no `--switch`, no old export. Each edit is held against everything made afresh.
+- The export's gate: "less the index and `_made_from*`" is now "less the index". It also covers `out/records`.
+- The table of faults: `one_changed` goes. `out_written_elsewhere` is no longer "by the switch".
+- The files of `out/`, with `records/` and the fact that the site's build leaves them out. `sides/_made_from.json` is gone.
+  `out/art/_made_from.json` is another file, the graffiti layer's, and stays.
+- The survey of shops has `survey_id`. `parks` writes `parks_open.json`.
+- The map: its records, and that it runs again when only the walls of a part changed.
+
+docs/architecture/index.html:
+- The note "For comparison · `OLD_EXPORT=1`" and the two-way diagram (`OLD_EXPORT=1` beside "normal run").
+- The paragraph "With `OLD_EXPORT=1`, `export.run_whole` uses a fingerprint per cell".
+- The gate, which excluded `_made_from*`.
+- capture.py: it no longer replaces `export._each` nor reads a closure. `area_ready` calls it.
+- "A new input or part": the order of `CELL_PARTS`.
+- "For a full comparison…", the `one_changed` paragraph, the `--switch` of the exam, and `exam2.py` and `exam_map.py`.
+- E13 is history: the zero counts came from the old path.
+
+docs/plan/: 0a says to keep `OLD_EXPORT=1` until the end of phase 0: it is retired. 0b is done. Phase 0 is closed. The
+address search of phase 1 has no data behind it yet.
+
+README.md: no change.
+
+### What did not hold
+
+- The first version needed two runs to settle (above).
+- The settling run is not free: 327 s for the five areas, for comments and docstrings alone.
+- The 11th's decisions of 29 December have lapsed. This change did not do it, and does not bring them back.
+- `npm run screenshots`, the six review viewpoints, was not run: the files the viewer reads are those of `main`.
