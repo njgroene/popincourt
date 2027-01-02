@@ -273,20 +273,20 @@ table{font-size:9pt}
 </section>
 <section id="p0">
 <h2><span>Phase 0 / First milestone</span>Foundations</h2>
-<p class="lead">Put the merged build into everyday use, give each element a lasting identity and measure the wait after an edit.</p>
+<p class="lead">The new build is in everyday use. Work is under way to give each element a lasting identity.</p>
 <h3 id="p0a">0a · Make the new build the default</h3>
-<p class="small">Medium · Builds on the local merge</p>
-<p>A <em>cell</em> is a 150 m square of the map. The new build can remake one building inside it. Route the normal command, <code>pipeline.run</code>, through the new core for both arrondissements and the assembled map. Retire the package name “pilot”, update <code>AGENTS.md</code> and <code>docs/PIPELINE.md</code>, and keep the old whole-cell build available by a switch until phase 1 is complete.</p>
-<p class="test"><strong>Test 0a</strong>Rebuild all four arrondissements and the map. Compare file for file, name every exception and pass all ten viewer checks.</p>
+<p class="small">Done · <code>31dc739</code></p>
+<p>A <em>cell</em> is a 150 m square of the map. The build can remake one building inside it. The normal command, <code>pipeline.run</code>, uses <code>pipeline/make/</code> for the arrondissements and the assembled map. Keep <code>OLD_EXPORT=1</code> for comparison until the end of phase 0. Retire it once 0b is proved.</p>
+<p class="test"><strong>Test 0a passed</strong>Every district mesh and side file and all 549 map meshes matched the old build byte for byte. All ten viewer checks passed.</p>
 <h3>0b · Give every element a record</h3>
-<p class="small">Medium · Uses the build from 0a</p>
+<p class="small">Under way · Uses the build from 0a</p>
 <p>Give each element a stable identifier (ID). For parks, métro entrances, gates and pitches, use the OpenStreetMap ID or a key calculated from the shape. Give survey-only shops their own keys too. Keep the national building identifier (RNB) and position as a fallback if IGN reissues an ID.</p>
 <p>Publish one record per element, grouped by cell. Rewrite only changed cells. A command prints any record given an ID or a point on the map.</p>
 <p class="test"><strong>Test 0b</strong>Look up a building, shop, park, bridge and landmark both ways. Rebuild, then add an unrelated element and rebuild again. All five IDs must hold.</p>
-<h3 id="p0c">0c · Cut the wait before a build</h3>
-<p class="small">Size unknown · Set a time limit and measure first</p>
-<p><em>The preparation</em> is the work across an arrondissement before the build can tell what changed. Time each task to account for the 21 s wait in the 11th and the 51 s of preparation on a cold build in the 4th. Reuse prepared layers while their inputs stay the same, or index them by cell. Report how far the wait fell and whether a local editor would be worth using.</p>
-<p class="test"><strong>Test 0c</strong>Time a build with nothing to do before and after the change in all four arrondissements. Check that the output is unchanged. The result governs <a href="#p5">phase 5</a>.</p>
+<h3 id="p0c">0c · Cut the wait after an edit</h3>
+<p class="small">Done · <code>87ec936</code></p>
+<p>The runner can leave 18 steps alone while their inputs, outputs and code stay the same. In the 11th the wait fell from 71.5 to 46.6 s for a height and from 71.4 to 21.3 s for a door. The <a href="#baseline">measured times</a> inform the decision on <a href="#p5">local editing</a>.</p>
+<p class="test"><strong>Test 0c passed</strong>The audit repeated the work the runner would have kept in all four arrondissements and on the map. The files agreed. When a file read was deliberately left out of the record, the audit caught the error.</p>
 </section>
 <section id="p1">
 <h2><span>Phase 1 / Medium to large</span>The read-only map</h2>
@@ -355,7 +355,7 @@ table{font-size:9pt}
 </section>
 <section id="p5">
 <h2><span>Phase 5 / Medium</span>Local editing</h2>
-<p class="small">Uses phase 2’s requests · Proceed only if <a href="#p0c">0c</a> makes the wait acceptable</p>
+<p class="small">Uses phase 2’s requests · Proceed only if the <a href="#baseline">measured wait</a> is acceptable</p>
 <p class="lead">See how many cells an edit will touch before applying it, then check the rebuilt preview in place.</p>
 <p>The local tool writes a small override file for each element. The 128 hand files contain about 50,600 lines, including comments that record sources and measurements. The pipeline’s YAML library, PyYAML, drops comments when rewriting files. Separate overrides preserve them.</p>
 <p>Applying a change triggers the build and refreshes the preview. Saving makes a commit on a branch. Publication stays with you.</p>
@@ -369,31 +369,25 @@ table{font-size:9pt}
 </section>
 <section id="baseline">
 <h2><span>C / Evidence</span>The starting point</h2>
-<p class="lead">The new build was merged into <code>main</code> locally on 1 January 2027, commit <code>acf466f</code>. It has not been pushed.</p>
-<p>The new core sits in <code>pipeline/pilot/</code> beside the existing export. The normal run still uses the existing export and composer. The new core is absent from <code>pipeline/run.py</code>, <code>AGENTS.md</code> and <code>docs/PIPELINE.md</code>.</p>
-<p>The merged state was verified the same day. All four arrondissements and the map were rebuilt through the normal run, then the ten viewer checks were run on the result.</p>
-<aside><strong>Verification of the merged state: passed.</strong> Of 3,366 built files, 21 changed, and none of them is a mesh or a file the viewer reads: the build’s own records, the dated ground data and the graffiti step’s statistics. All ten viewer checks passed with no failure.</aside>
-<h3>What the earlier trials measured</h3>
-<p>Stage 2 of <code>docs/pilot/notes.md</code> timed the two builds on copies of the same data. Starting with an empty store took about as long as the present export.</p>
-<div class="scroll" tabindex="0" role="region" aria-label="Cold build times by arrondissement, in seconds">
+<p class="lead">A warm run with nothing changed takes about three seconds. The cost of an edit depends on what else uses the changed file.</p>
+<h3>How long before the change appears?</h3>
+<p>Phase 0c timed three warm runs without the review and took the middle time. “Check” asks the export to check every cell, then runs the steps after it. On the map it repeats assembly, the later steps and the viewer build.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Warm runs in seconds, phase 0c">
 <table class="time">
-<thead><tr><th scope="col">District</th><th scope="col">Present<br>cold</th><th scope="col">New<br>cold</th><th scope="col">Of which<br>preparation</th></tr></thead>
+<thead><tr><th scope="col">Area</th><th scope="col">Unchanged</th><th scope="col">Check</th><th scope="col">Height</th><th scope="col">Door</th></tr></thead>
 <tbody>
-<tr><td>3rd</td><td>25.7 s</td><td>26.0 s</td><td>14.6 s</td></tr>
-<tr><td>4th</td><td>69.1 s</td><td>68.5 s</td><td>50.7 s</td></tr>
-<tr><td>10th</td><td>52.2 s</td><td>52.2 s</td><td>31.9 s</td></tr>
-<tr><td>11th</td><td>54.2 s</td><td>55.5 s</td><td>31.8 s</td></tr>
+<tr><td>3rd</td><td>2.7 s</td><td>11.4 s</td><td>22.4 s</td><td>12.1 s</td></tr>
+<tr><td>4th</td><td>3.1 s</td><td>25.9 s</td><td>44.0 s</td><td>26.7 s</td></tr>
+<tr><td>10th</td><td>3.4 s</td><td>20.5 s</td><td>39.4 s</td><td>28.1 s</td></tr>
+<tr><td>11th</td><td>3.0 s</td><td>20.1 s</td><td>46.6 s</td><td>21.3 s</td></tr>
+<tr><td>Map</td><td>3.2 s</td><td>4.9 s</td><td>58.9 s</td><td>34.1 s</td></tr>
 </tbody>
 </table>
 </div>
-<ul>
-<li><strong>An edit in the 11th</strong> took 23 to 33 s against 38 to 59 s. With nothing to make, the new build took 23.3 s, including 20.7 s of preparation.</li>
-<li><strong>One new design</strong> took about 30 s to build. Switching the arrondissement to it or back took under 1 s. On the whole map, building and showing the change took 33.8 s end to end. Going back took 3.2 s.</li>
-<li><strong>Work after the build</strong> still runs across the area. A footprint change in the 11th cost another 28.4 s, including 7.1 s for the graffiti layer alone, which changed no files.</li>
-</ul>
+<p class="small">For a height or door, the map row includes the edit’s run in the 11th, the map’s run and the viewer build. An independent check in the 11th gave 47.0 s for a height, 21.3 s for a door and 3.0 s unchanged.</p>
+<p>A change to the area’s configuration, even its title, makes every watched step work again. So does adding or removing a file anywhere in <code>config/</code> or down one level in the area’s <code>interim/</code> or <code>out/</code>, apart from bookkeeping and temporary files.</p>
 <h3>What matched</h3>
-<p>Every district cell matched file for file. So did all the files the viewer reads across the map’s 549 cells. The four-district comparison still used the old exporter for district-wide files. The new core’s final writes were then tested in the 11th alone.</p>
-<p class="small">The exceptions were issue times and ordering, composition timings and change counts, a date in the ground data and a railway file rewritten by the mini map. Running the same railway update on both sides removed that difference.</p>
+<p>The standing test covered 11 edits on copies. The results are in “Phase 0c, second round” in <code>docs/pilot/notes.md</code>. It compared each result with the audit and with a run that repeated the steps without reusing the preparation. Three edits also went through the old build. All comparisons passed, allowing for bookkeeping and files that carry a run’s time or counts.</p>
 <h3>One choice per arrondissement</h3>
 <p>Each arrondissement can show one alternative at a time. It replaces a single building with a 3D mesh, or changes one landmark’s hand file on the same footprint. Choosing a second building there displaces the first choice. The designs live under <code>data/</code>, outside version control.</p>
 <p>A switch leaves the path check, mini map, transit, markets and doors out of date until a full run (E25). A replacement mesh leaves a landmark’s neighbouring statues where they were (E22).</p>
@@ -409,7 +403,7 @@ table{font-size:9pt}
 <h2><span>D / Limits</span>What could hold it up</h2>
 <dl>
 <dt>The wait may still be too long</dt>
-<dd>Measure first and limit the time spent on 0c. Keep the prompt route if rebuilding is too slow for phase 5.</dd>
+<dd>Allow for the whole trip to the viewer. A height change in the 11th took 58.9 s to show on the map. Keep the prompt route if that wait is too long for phase 5.</dd>
 <dt>The drawing may change</dt>
 <dd>Compare pictures before adding controls. Preserve earlier decisions only for unchanged views. No script tests a real phone. You check the portrait layout and the frame time on yours.</dd>
 <dt>Models may take too long to review</dt>

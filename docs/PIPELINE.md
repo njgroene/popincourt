@@ -25,7 +25,7 @@ it must bring to the person (the download plan, the decision gates, hand models,
 
    ```
    uv run python -m pipeline.run --area <name> --plan   # what it would download, and stop
-   uv run python -m pipeline.run --area <name>     # asks you to agree to that plan, then every step; each skips work already done
+   uv run python -m pipeline.run --area <name>     # asks you to agree to that plan, then runs the area's steps
    cd web && AREA=<name> npm run build              # a build holds that area alone (AREAS=all: every exported area, each at `?area=<name>`)
    AREA=<name> node scripts/smoke.mjs               # walking, collision, touch
    node scripts/metro.mjs <outdir> <name>           # a ride on the métro, from the button to the other station
@@ -270,6 +270,71 @@ arrondissement by itself, then add it to the map's `parts` (below). Every
 request goes through `pipeline/common.py` and is logged in `data/raw/requests.jsonl`. There is no size limit: the
 plan says what a run will fetch and nothing is fetched without an agreement (above).
 
+### What the runner keeps
+
+`pipeline.run --area <name> parks export` takes just the steps named, in the pipeline's order.
+`--skip review` leaves out the review. Give several names to `--skip` with commas and no spaces.
+The map has its own shorter list (`MAP_STEPS` in `pipeline/run.py`).
+
+The runner watches 18 steps (`pipeline/kept.py`). Before the export they are `eras`, `parks`,
+`playgrounds`, `hours`, `artworks`, `graffiti` and `stairs`. After it they are `pathcheck`,
+`viewpoints`, `minimap`, `transit`, `markets`, `life`, `quarters`, `doors`, `shopfronts`,
+`graffiti_rule` and `shade`. Each goes by its record in `interim/kept.json` alone.
+
+- **What it read and wrote.** The record gives the digests of the files read, the names in
+  folders listed and the digests of the files the step left. A file's digest is used again
+  while its size and modification time hold. A loader that gives back a result from memory
+  passes its reads on to the step. The watch starts before the area's config is read. That file
+  counts for every step watched, so even a change of title makes them all work again. The runner
+  sets its own reading for the plan and the outline check aside.
+- **What it runs by.** The code digest covers the step's module, the pipeline modules it imports
+  in turn (including `import_module` with a literal name), `make.prepare` and the library versions.
+- **What came or went.** A step may only have asked whether a file exists. So a name added or
+  lost anywhere under `config/`, or in the area's `interim/` or `out/` and their immediate
+  subfolders, makes every watched step work again. Bookkeeping names (`kept.BOOK`) and files
+  ending in `.tmp` are left out.
+
+If all three checks pass, the run prints
+`kept: N file(s) read and M written as they were` and puts `"kept": true` in `interim/run.json`.
+Otherwise it runs the step, first removing any output that would make it give back its old work.
+When it removes any it prints `<step>: made again (<why>): <files> taken away first`. Removing one
+step's entry from `kept.json` makes it work next time. Only steps outside the watch go through
+the rule by time (`rebuild.refresh`), including the export's check below.
+
+| Switch | What it does |
+|---|---|
+| `KEPT_OFF=1` | Turns off the watch. Every selected step goes through `rebuild.refresh` and is called. It may still return existing work. For some steps after the export, `refresh` compares newer sources by content against `interim/refresh.json`. |
+| `KEPT_AUDIT=1` or `pipeline.run --audit` | Runs each step it would have kept. It copies `interim/` and `out/`, removes recorded outputs and those that would let the step return early, then compares new, changed and missing files with the copy. A difference opens `kept_wrongly` and the run exits 1. |
+| `MAKE_NODES=0` | Turns off reuse of the preparation nodes below. To make the export check the cells too, call `pipeline.export` directly with `AREA=<name>`. |
+| `MAKE_TIMING=1` | Times the export's preparation by statement. See `prepare_lines` in `data/store/<name>/last_build.json`. |
+
+The audit leaves out bookkeeping and temporary files. In `out/art/_made_from.json` it sets aside
+`at` and `changed`, and in `out/graffiti_rule_stats.json` the `layer` figures. It writes the
+step's new work in place. The review and its decisions are separate.
+
+**Changing a step.** Keep steps that depend on the clock, the network or the environment out of
+`kept.KEPT`. Class a new module cache in `pipeline/caches.py`. In `KNOWN` give the module, the
+cache and the function that fills it, so the watch sees its reads. For a cache that keeps no
+such reading give the reason in `NOT_FROM_FILES`. For a JSON file that changes often,
+`kept.read_json_keys(path, keys)` returns the whole file but records only the named keys. Use
+**no other key**. Of `cells/index.json`, the path check takes `start` and `decks`, the markets
+`ground_model`.
+
+**The standing exam edits its copies.** Give it a copy of the repository without `.git` and
+with its own data. For `--switch` give it a second such copy. Never use a checkout or hard-link
+the copies to one.
+
+```
+uv run python -m pipeline.make.exams.kept <copy> --switch <second-copy> --fresh-store --fault
+```
+
+`--fresh-store` empties the first copy's stores for the areas tested. The exam checks edits
+against the audit, a run with the watch and nodes off, and for three edits the old export in
+the second copy. Taking each edit back must restore the baseline, allowing for bookkeeping and
+files carrying times or counts. `--fault` removes a read
+from the graffiti layer's record to test the audit. See `data/exams/kept/summary.txt` and the
+logs beside it in the first copy.
+
 ### One map, built by arrondissement
 
 The city is one frame and one grid. `config/city.json` holds the origin (the métro station République) and
@@ -279,7 +344,22 @@ area is an arrondissement built by itself. The map (`config/areas/paris.yaml`) l
 is put together from their stores by the `compose` step (`pipeline/make/map.py`). For comparison,
 `OLD_EXPORT=1` before the run gives the whole-cell export and the whole-map compose. In the trials
 every mesh and side file of the four arrondissements and all 549 meshes of the map were the
-same byte for byte either way.
+same byte for byte either way. The switch goes at the end of phase 0, once 0b is proved.
+
+- **The preparation.** Four pieces of the export's work are kept as nodes in the store
+  (`pipeline/make/prepare.py`). The key covers the node's name, its arguments (the footprints
+  alone for `roofs.blocks`), its code and the functions and constants it reaches by name
+  (`core.reach`), and the digest of the area's config. A trace lists the files opened under
+  `config/` and `data/` (less stores and caches) and their digests. Only a version 2 trace
+  with matching key and files and its result still in the store can answer.
+  Before making a node the build empties the known loaders. If it finds an unclassified cache
+  holding something it makes the value without keeping a new trace.
+  `terrain.ground` and `kerbs.zebra` must open files or raise `NodeError`. `streetlife.place`
+  and `roofs.blocks` take their inputs as arguments (`reads=False`) and may list none.
+  In an ordinary arrondissement run every step takes the drawn ground through the same node.
+  Its files count as reads even when the answer comes from the store.
+  `AREA=paris11 uv run python -m pipeline.make.cells --audit` checks the parts and repeats each
+  node call with empty loaders and no stored result. It compares the answers (`audit_nodes`).
 
 - **The ground of an arrondissement** is its outline and 100 m round it (`grid.ground_of`), so that the far
   side of a border street and the fronts that close a view are there. If another area's downloads already
@@ -306,7 +386,9 @@ same byte for byte either way.
   version and the fingerprint of the code it reaches by name, and the hash of what it gave. Up to
   eight traces are kept. Take a change back and an older trace can give the answer straight out of
   the store. A part made again that gives what it gave before makes nothing else stale. A mesh or
-  a side file is written only when its bytes changed. An object of the street plan is seeded by
+  a side file is written only when its bytes changed. Each is written beside the old file and
+  moved into place, so a hard link on the map still gives the old file until the next compose.
+  An object of the street plan is seeded by
   its own row in the furniture file, not by its place among those left after the cuts: a bin taken
   out of one gateway does not repaint every bench of the arrondissement.
 - **When to check.** The runner takes away `out/cells/index.json` when a file of `interim/` (less
@@ -314,7 +396,7 @@ same byte for byte either way.
   index there, the export does nothing if the last build checked every cell and
   `data/store/<area>/gate.json` still agrees on the code (the export, its imports and
   `pipeline/make/*.py`), the libraries, the config, origin and city frame, the variant served and
-  the names, sizes and times in `out/cells` and `out/sides` (less the switch's record). Otherwise
+  the names, sizes and times in `out/cells` and `out/sides` (less the index and `_made_from*`). Otherwise
   it checks every part. By hand,
   `AREA=<name> uv run python -m pipeline.export` always checks. `--at X,Y [--radius R]` (20 m by
   default) or `--cells 3_-2,4_-2` makes every part of those cells again, leaving the others to be
@@ -339,10 +421,22 @@ same byte for byte either way.
   (`pipeline.run`, the areas already on disk, the stores empty, no downloads), the 3rd, 4th, 10th
   and 11th took 230, 213, 86 and 261 s, of which the exports took 23.5, 45.8, 43.8 and 48.7 s.
   The map took 448 s, of which 7.1 s to put it together and 424 s for the review's pictures.
-  A second run with nothing changed took 22, 46, 36, 42 and 19 s in the same order (export 0.2 s,
-  compose 0.0 s). On the 11th a height, a lantern, a door and a garden gate took 28 to 32 s each
-  for the steps they went through, against 38 to 41 s with the switch. Most of the export's 23.5 s
-  still went on getting the whole area ready.
+  The [warm runs](pilot/notes.md#the-wait-again) below leave out `review`. Figures are seconds,
+  the middle of three runs. “Check” calls the export directly, then runs the steps after it.
+  For the map that is `make.map`, its later steps and the viewer build. The map's edit times
+  include the 11th's run, the map's run and the viewer build.
+
+  | Area | Unchanged | Check | Height | Door |
+  |---|---:|---:|---:|---:|
+  | 3rd | 2.7 | 11.4 | 22.4 | 12.1 |
+  | 4th | 3.1 | 25.9 | 44.0 | 26.7 |
+  | 10th | 3.4 | 20.5 | 39.4 | 28.1 |
+  | 11th | 3.0 | 20.1 | 46.6 | 21.3 |
+  | Map | 3.2 | 4.9 | 58.9 | 34.1 |
+
+  An independent check on the 11th gave 47.0 s for a height and 21.3 s for a door. With nothing
+  changed it took 3.0 s there, 2.8 to 3.4 s across the arrondissements and 3.2 s on the map.
+
 - **What the store keeps.** Each different answer goes into `objects/` by its hash. A build deletes
   none. `AREA=<name> uv run python -m pipeline.make.store size` counts them and their bytes, records,
   traces and refs. In place of `size`, `sweep --dry-run` says what would go and the bytes it would
@@ -471,7 +565,9 @@ is `look`. Places are given in the viewer's metres, and the page gives the addre
 |---|---|---|
 | the runner | the outline in the config is not the one the area was built for | clears the area's derived files and builds again (`--rebuild` forces it); downloads are never touched |
 | the plan | the outline has grown past the ground the area's downloads were cut to (`extent.json`) | sets the files cut to the old extent aside in `superseded_<date>/` and lists them as to fetch: the run asks before fetching |
-| the runner | a step's output is older than what it is made from (a hand file edited, landmarks newer than the cells, cells newer than the path check) | removes that output and runs the step again. The export checks every part and makes those whose reads or code changed. After the export the runner leaves the output in place if all the newer sources have the content they had when the step last ran (`interim/refresh.json`) |
+| the runner | `out_of_date` under the rule by time (landmarks newer than the cells, for instance) | removes the old output. The export checks every part and makes those whose reads or code changed. Watched steps go by [their records](#what-the-runner-keeps) instead. |
+| the runner | `cache_untapped` | open. Class the cache named at the end of the run in `pipeline/caches.py`. |
+| the runner | `kept_wrongly` | open. The audit names the step and file. Find the missing read and record it. The run exits 1. |
 | every download | a gateway error (502, 503, 504) | asks again after 20 s, then 60 s (never OpenStreetMap, whose queries are sent once) |
 | `parks` | a park with no gate or path mapped on its outline | sets a gate where a pedestrian crossing comes up to its railing, or one on the side nearest a street |
 | `parks` | a garden OpenStreetMap maps with no fence, or only as its planted beds, that the City's register says is fenced | fences it, along the register's outline where OpenStreetMap has none |
@@ -1253,8 +1349,8 @@ it with the cell; `?graffiti=0` does not load it. `compose` copies the layer fil
 - **What a change costs.** A change to how a work looks (`make_*`, `draw` in `pipeline/graffiti_rule.py`), to
   where works stand (`fill_wall`, `fill_spot`), to `config/graffiti.yaml` or `config/artworks.yaml` runs the
   `graffiti_rule` step alone (`AREA=<name> uv run python -m pipeline.graffiti_rule`, or
-  `uv run python -m pipeline.run --area <name> graffiti_rule`). The step places and draws the
-  whole layer every time (some 5 s on the 4th, 8 s on the 11th) and replaces only the files whose
+  `uv run python -m pipeline.run --area <name> graffiti_rule`). The runner can keep the layer.
+  When the step works it draws the whole layer (some 5 s on the 4th, 8 s on the 11th) and replaces only the files whose
   bytes changed. On the 11th, a line of drawing code changed: 7.7 s, 4 of 144 layer files written,
   0 of 243 cells, 0 side files, collision and hours unchanged; an opacity changed: 7.8 s, all 144
   layer files, 0 cells. Each rule carries a version bumped by hand
