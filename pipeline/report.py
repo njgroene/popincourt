@@ -26,7 +26,6 @@ from __future__ import annotations
 import base64
 import html as html_
 import json
-import os
 import sys
 import time
 
@@ -313,9 +312,7 @@ def steps() -> list[dict]:
         made = f"{len(c)} cells, {sum(x['triangles'] for x in c):,} triangles, {_mb(sum(x['bytes'] for x in c))}; start {i['start']['note']}"
         lb_file = area.ROOT / "data" / "store" / area.NAME / "last_build.json"
         lb = _json(lb_file) if lb_file.exists() else {}
-        mf = _json(OUT / "sides" / "_made_from.json") if (OUT / "sides" / "_made_from.json").exists() else {}
-        whole = os.environ.get("OLD_EXPORT", "") not in ("", "0")
-        if lb and not (whole and mf and mf.get("at", "") > lb.get("at", "")):   # the last build through the store (make/cells.py)
+        if lb:                                            # the last build through the store (make/cells.py)
             last = lb.get("last_run") or {}
             by = {}
             for x in lb.get("made", []):
@@ -327,9 +324,6 @@ def steps() -> list[dict]:
                      f"{len(wr)} file(s) of {lb.get('cells', '?')} cells written")
             if last.get("nothing_to_do"):
                 made += f"; the run of {last['at']} had nothing to do"
-        elif mf:                                          # the switch's path (OLD_EXPORT=1): what its last export made again
-            made += (f"; the last whole-cell export made {mf['made']} of them" + (f" ({mf['why']})" if mf.get("why") else ", the others kept by their fingerprint")
-                     + ("; the others not checked yet (--cells or --at)" if mf.get("unchecked") else ""))
         st = i.get("storeys") or {}
         if st.get("from_the_register"):
             made += f"; floors from IGN's count of levels on {st['from_the_register']} buildings, by the rule of their period on {st['by_rule']}"

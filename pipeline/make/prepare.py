@@ -1,8 +1,8 @@
 """The area made ready for the parts (rules.py): the export's own preparation (capture.py), with one change.
 
 (Stage 1 also stood in for the area's graffiti, placed here by cell, and kept the streets' ground classes by what they
-read. Since main's 7ece496 the graffiti are a layer outside the cells, and the ground classes' key is the present
-export's own, export.py: see notes, E3.)
+read. Since main's 7ece496 the graffiti are a layer outside the cells, and the ground classes' key is the export's
+own, export.py: see notes, E3.)
 
 The slow pieces of the preparation are nodes: each is kept in the store under the digest of what it is called with
    and of the files it opens, and is not made again while those are the same (NODES below; `MAKE_NODES=0` turns
@@ -248,7 +248,7 @@ def prepare(then=None) -> dict:
         # the blocks of touching buildings (1.3 to 2.2 s: a union of every footprint, buffered out and in), by the footprints
         # themselves: a height, a period, a door or a gate leaves them as they were (phase 0c)
         patched.append((roofs, "blocks", _node("roofs.blocks", roofs.blocks, lambda b: [_geoms(b)], reads=False)))
-        # config/quays.yaml, parsed 16 times by the present preparation (2.7 s): once for its text
+        # config/quays.yaml, parsed 16 times by the preparation (2.7 s): once for its text
         patched.append((quays_hand, "config", _once_per_text(quays_hand.config, area.ROOT / "config" / "quays.yaml")))
     keep = [(m, n, getattr(m, n)) for m, n, _ in patched]
     for m, n, v in patched:

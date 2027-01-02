@@ -1,7 +1,7 @@
 """Where the seconds of the export's preparation go, statement by statement (phase 0c of docs/plan: the wait after an edit).
 
 `MAKE_TIMING=1` in the environment of an export through the store (`pipeline.run`, `python -m pipeline.export`,
-`python -m pipeline.make.cells`) watches the body of `export.run_whole`, and only it, with Python's own monitoring
+`python -m pipeline.make.cells`) watches the body of `export.area_ready`, and only it, with Python's own monitoring
 (`sys.monitoring`, PEP 669: a callback on each line of that one function, none anywhere else, so what it calls runs at
 full speed). The time from one line to the next is put to the statement of the function's body that holds the line:
 a call to `terrain.ground()`, a loop over the parks. The parts' own work (checked, made, published: make/cells.py
@@ -27,10 +27,10 @@ ROOT = Path(__file__).resolve().parents[2]
 class Lines:
     def __init__(self):
         from .. import export
-        self.code = export.run_whole.__code__
+        self.code = export.area_ready.__code__
         src = (ROOT / "pipeline" / "export.py").read_text()
         lines = src.splitlines()
-        fn = next(n for n in ast.walk(ast.parse(src)) if isinstance(n, ast.FunctionDef) and n.name == "run_whole")
+        fn = next(n for n in ast.walk(ast.parse(src)) if isinstance(n, ast.FunctionDef) and n.name == "area_ready")
         body = [s for s in fn.body if not (isinstance(s, ast.Expr) and isinstance(getattr(s, "value", None), ast.Constant))]
         self.starts = [s.lineno for s in body]
         self.ends = [s.end_lineno for s in body]

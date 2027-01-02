@@ -2,9 +2,9 @@
 
     core.py       rules, sources, the store (objects, traces, refs) and the check of a part against its traces
     rules.py      the rules of a cell: a building, the trees, the furniture, ... the cell's mesh and its side file
-    prepare.py    the export's preparation, its slow pieces kept as nodes; capture.py runs it up to the cells
-    cells.py      the export step through the store (export.run comes here unless OLD_EXPORT=1)
-    map.py        the compose step of a map through its parts' stores (compose.run comes here unless OLD_EXPORT=1)
+    prepare.py    the export's preparation (export.area_ready), its slow pieces kept as nodes; capture.py calls it
+    cells.py      the export step through the store (export.run comes here)
+    map.py        the compose step of a map through its parts' stores (compose.run comes here)
     variants.py   another model of one building or landmark, built, served and dropped beside main
     shade_local.py, foreign.py, checks.py   the shadow over a window, meshes from another maker, the checks a change needs
     store.py      where the store is, the guards (an area named, only its own folders), and its upkeep (size, sweep)

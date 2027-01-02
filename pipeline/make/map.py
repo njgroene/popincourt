@@ -1,24 +1,24 @@
-"""The map put together from its parts' stores: the compose step of a map (`pipeline.run --area paris`), unless the
-switch `OLD_EXPORT=1` sends it down the whole-map path (compose.py `run_whole`).
+"""The map put together from its parts' stores: the compose step of a map (`pipeline.run --area paris`, through
+`compose.run`). What a map is, and the pieces this step is made of (the owners, the seams, the heightfield, the shadow
+picture, the markets), are in compose.py.
 
     AREA=paris uv run python -m pipeline.make.map            put the map together; prints what was taken again
     AREA=paris uv run python -m pipeline.make.map --force    every piece made again
 
-The whole-map path reads every part's files each time: it hashes all 549 meshes (some 440 MB), reads every side file,
-and makes the heightfield, the shadow picture and the ground classes again. Here each part says what it serves through
-its store's refs (`glb.<variant>`, `side.<variant>`, the variant from the part's `served.json`), and:
+To read every part's files each time would be to hash all 549 meshes (some 440 MB), read every side file, and make the
+heightfield, the shadow picture and the ground classes again. Each part says what it serves through its store's refs
+(`glb.<variant>`, `side.<variant>`, the variant from the part's `served.json`), and:
 
   - the owners are kept by what decides them (each part's outline, ground and list of cells);
-  - a map cell is taken again only when its owner or its owner's refs changed: its mesh linked (as compose.py links
-    it) and its side file remapped to the map's kinds and kept in the map's store; the others come from there;
+  - a map cell is taken again only when its owner or its owner's refs changed: its mesh linked (a second
+    name, no copy) and its side file remapped to the map's kinds and kept in the map's store; the others come from there;
   - the heightfield and the seams, the shadow picture and the ground classes are kept by the digests of the parts'
     files they are made from (and the owners): made again only when one of those changed;
-  - what is cheap and the map's single files are written as compose.py writes them (gather.write keeps a file that
-    did not change), so that the map's files are those of the whole-map path, byte for byte.
+  - what is cheap and the map's single files are written each time (gather.write keeps a file that did not change).
 
-Whether to put it together at all: as compose.py, when the map's index is older than a part's index, markets or shadow
-file, or than the map's config; and also when a part's out/ is not what its last build of the store left there (the
-switch's path wrote it): such a part is built again first (its export, `python -m pipeline.export`, in a process of its
+Whether to put it together at all: when the map's index is older than a part's index, markets or shadow file, or than
+the map's config; and also when a part's out/ is not what its last build of the store left there (something else wrote
+it, or it was never built): such a part is built again first (its export, `python -m pipeline.export`, in a process of its
 own with AREA set to it), as is a part that drew its margin on an older sheet of a neighbour's (compose.stale). The map
 writes only into its own folders; it reads its parts' stores and never writes into them.
 
@@ -36,6 +36,7 @@ from pathlib import Path
 
 import numpy as np
 import shapely
+import shapely.affinity
 
 from .. import area, compose as C, gather, issues, test_area
 from ..common import CELL, INTERIM, OUT, load_origin, own_origin
@@ -69,7 +70,7 @@ def not_the_stores(names) -> list[str]:
 
 
 def up_to_date() -> bool:
-    """compose.py's test (the map's index newer than every part's index, markets and shadow file, and the map's config),
+    """The map's index newer than every part's index, markets and shadow file, and the map's config,
     the same of what is painted on the parts' walls and of the records (a change of config/graffiti.yaml alone writes
     those and no cell), and every part's out/ its store's."""
     index_file = OUT / "cells" / "index.json"
@@ -109,11 +110,11 @@ def run(force: bool = False) -> dict:
     frame = json.loads(area.FRAME.read_text())
     ox, oy = load_origin()
     elsewhere = not_the_stores(area.PARTS)
-    for n in elsewhere:                                   # a part whose out/ the switch's path wrote: its store is behind it
+    for n in elsewhere:                                   # a part whose out/ is not its store's: built again
         _export_again(n, "has an out/ its store did not write (or no build of the store)")
     parts = [C.Part(n, frame) for n in area.PARTS]
     again = C.stale(parts)
-    for n in again:                                       # as compose.py exports such a part again (E26)
+    for n in again:                                       # its margin is a neighbour's old ground (E26)
         _export_again(n, "drew its margin before a neighbour's sheet changed")
     if again:
         parts = [C.Part(n, frame) for n in area.PARTS]
@@ -133,6 +134,8 @@ def run(force: bool = False) -> dict:
         keep["owners"] = {"key": own_key, "own": {f"{ix}_{iy}": o for (ix, iy), o in own.items()}}
         took["owners"] = "made"
     walk = test_area.polygon()
+    # a new shop kind moves the two trailing hours kinds (terrace, display): parts built before it still carry the old
+    # numbers, and only their hours rows need remapping
     kinds = max((p.top["kinds"] for p in parts), key=len)
     kind_ids = [[kinds.index(kind) for kind in p.top["kinds"]] for p in parts]
     stage(f"owners ({took['owners']})", t)
@@ -195,7 +198,7 @@ def run(force: bool = False) -> dict:
     took["records"] = {k: v for k, v in recs.items() if k != "twice"}
     stage(f"records: {recs['records']} elements, {recs['files_changed']} file(s) changed", t)
 
-    # the layer of what is painted on the walls: as compose.py (links; only a file that changed is copied)
+    # the layer of what is painted on the walls: linked, as the meshes, so that only a file that changed is copied
     t = time.time()
     art_index, art_new = {}, 0
     for (ix, iy), k in sorted(own.items()):
@@ -237,8 +240,9 @@ def run(force: bool = False) -> dict:
     here = shapely.Point(*own_origin())
     if "x" in stt:
         start = {"x": float(stt["x"]), "y": float(stt["y"]), "yaw": float(stt.get("yaw", 0.0)), "note": "set in the area config"}
-    else:
+    else:                                                 # the start of the part that starts nearest the map's own origin
         start = min((tt["start"] for tt in tops), key=lambda s: np.hypot(s["x"] + ox - here.x, s["y"] + oy - here.y))
+    # open water and closed railway land, the quays: each part's, as far as its own cells go
     ck_ = core.digest([keep["owners"]["key"], [[tt.get(k) for k in ("water", "closed", "quays", "low")] for tt in tops]])
     if keep.get("joined", {}).get("key") == ck_:
         jn = keep["joined"]["v"]
@@ -262,7 +266,8 @@ def run(force: bool = False) -> dict:
     os.utime(OUT / "cells" / "index.json")
     stage("the map's top and its single files (gather.write, each written only if it changed)", t)
 
-    # the ground classes: kept by the parts' files
+    # the ground classes, for the path check, the mini map and the quarters, each part's as far as its own cells go: kept
+    # by the parts' files
     t = time.time()
     gkey = core.digest([keep["owners"]["key"], [_fd(p.out / "ground_classes.gpkg") for p in parts]])
     if keep.get("classes") != gkey or not (OUT / "ground_classes.gpkg").exists():
@@ -282,7 +287,7 @@ def run(force: bool = False) -> dict:
         took["classes"] = "made"
     else:
         took["classes"] = "kept"
-    for p in parts:
+    for p in parts:                                       # one leaf of a park gate and the stroke alphabet are the same in every part
         if (p.out / "parks" / "leaf.glb").exists():
             C._link(p.out / "parks" / "leaf.glb", OUT / "parks" / "leaf.glb")
         if (p.out / "lettering.json").exists():
@@ -308,8 +313,8 @@ def run(force: bool = False) -> dict:
         took["shade"] = "made"
     stage(f"shadow picture ({took['shade']})", t)
 
-    t = time.time()
-    bridges, seen = [], set()
+    t = time.time()                                       # what the steps after this one read of the steps before it: the
+    bridges, seen = [], set()                             # bridges (path check) and the railway (mini map)
     for p in parts:
         f = p.interim / "bridges.json"
         for b in json.loads(f.read_text()) if f.exists() else []:
@@ -354,7 +359,6 @@ def run(force: bool = False) -> dict:
 
 
 if __name__ == "__main__":
-    import shapely.affinity  # noqa: F401  (compose.py's translate)
     S.a_map()
     r = run(force="--force" in sys.argv)
     for name, s in r["stages"]:

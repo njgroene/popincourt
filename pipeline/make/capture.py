@@ -1,18 +1,17 @@
-"""The present export's preparation, run up to the cells and stopped there: what `one` reads, by name.
+"""The export's preparation called for the parts: what the cells read, by name, and the export's end run after them.
 
-`export.run_whole` gets the area ready in one function and then hands each cell to `_each`. Here `_each` is replaced, for
-the length of one call, by a function that takes the closure of `one` (every value the preparation left for the cells,
-by the name `one` reads it under) and stops the run. Nothing in export.py is changed. The record of what the cells were
-made from (`out/sides/_made_from.json`) is not touched: the run is pointed at a scratch copy of it.
+`export.area_ready` gets the area ready and hands all of it, by name, to the function it is given; that function makes the
+cells, and the export then writes what is the area's and not a cell's. Here it is called in one of two ways (`prepare`):
+with `then`, which makes and publishes the cells (cells.py), so that the whole export runs; or without, and the run is
+stopped at the cells, for what only looks (`cells --status`, `--audit`, a build published elsewhere).
 
 What the preparation writes on the way (it is not a pure function): interim/issues.json (the export's faults),
-interim/streetlife_placed.json, interim/streetlife_objects.json, out/lettering.json, the graffiti step's placed file
-and, by a river, banks.gpkg. Each is written with the same content as by the present export.
+interim/streetlife_placed.json, interim/streetlife_objects.json, out/lettering.json, out/edges.json, the walls for the
+graffiti layer (out/art_walls.json, out/art_edges.npy) and, by a river, banks.gpkg.
 """
 from __future__ import annotations
 
 import time
-from pathlib import Path
 
 
 class _Got(Exception):
@@ -20,31 +19,22 @@ class _Got(Exception):
 
 
 def prepare(profile: bool = False, then=None) -> dict:
-    """{name: value} of everything `one` reads, plus `__one` and `__made_from` (the present functions, for comparison),
-    and `__seconds`.
+    """{name: value} of everything the cells read, and `__seconds`, `__tail_s`.
 
     With `then`, the run is not stopped at the cells: `then(state)` makes and publishes them (the parts of rules.py), and the
-    export goes on to its end as if every cell had been kept by its fingerprint: it reads the side files back from disk
-    and writes what is the area's and not a cell's (the heightfields, `sides/_area.json` with the start and the ground
-    read from the neighbours, the viewer's gathered files, the park gate's leaf, the ground classes), as it always does."""
+    export goes on to its end: it reads the side files back from disk and writes what is the area's and not a cell's (the
+    heightfields, `sides/_area.json` with the start and the ground read from the neighbours, the viewer's gathered files,
+    the park gate's leaf, the ground classes)."""
     from .. import export
     state: dict = {}
 
-    def grab(cell, keys):
-        fv = dict(zip(cell.__code__.co_freevars, [c.cell_contents for c in cell.__closure__]))
-        one, mf = fv["one"], fv["made_from"]
-        state.update(dict(zip(one.__code__.co_freevars, [c.cell_contents for c in one.__closure__])))
-        state["__one"], state["__made_from"], state["__keys"] = one, mf, keys
+    def grab(values):
+        state.update(values)
         if then is None:
             raise _Got
         state["__seconds"] = time.time() - t
         then(state)
-        return [("parts", None) for _ in keys]            # each cell as if kept: its side file is read back from disk
 
-    keep_each, keep_mf = export._each, export.MADE_FROM
-    export._each = grab
-    export.PARTS_TAIL = then is not None
-    export.MADE_FROM = Path(export.SIDES) / "_made_from.parts-scratch.json"
     t = time.time()
     prof = None
     if profile:
@@ -52,14 +42,12 @@ def prepare(profile: bool = False, then=None) -> dict:
         prof = cProfile.Profile()
         prof.enable()
     try:
-        export.run_whole(check=True)
+        export.area_ready(grab)
     except _Got:
         pass
     finally:
         if prof:
             prof.disable()
-        export._each, export.MADE_FROM, export.PARTS_TAIL = keep_each, keep_mf, False
-        Path(export.SIDES, "_made_from.parts-scratch.json").unlink(missing_ok=True)
     state.setdefault("__seconds", time.time() - t)
     state["__tail_s"] = time.time() - t - state["__seconds"]
     state["__profile"] = prof

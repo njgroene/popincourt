@@ -1,8 +1,9 @@
-"""A cell of the present export, cut into parts, each made by a rule that reads through the recording handle.
+"""What a cell draws, cut into parts, each made by a rule that reads through the recording handle. This is the one
+place that says what stands in a cell: nothing else in the pipeline draws one.
 
-The drawing code is the export's own (`export.add_building`, `add_tree`, ...), called as `export.run_whole.<locals>.one`
-calls it, in the same order, so that the cell put together from its parts is the cell `one` makes, to the byte. What
-changes is who makes what and from what:
+The drawing code is the export's (`export.add_building`, `add_tree`, ...); a rule calls it with what it reads. The cell
+is its parts one after the other, in the order of CELL_PARTS: the order is part of what the file is, to the byte. Who
+makes what and from what:
 
   part                 key            reads (each recorded with the digest of what it gave)
   bldg                 a building     its row (footprint, ground, height, period, profile, storeys, photo reading, doors and
@@ -13,13 +14,13 @@ changes is who makes what and from what:
   trees, furniture     a cell         its trees / its furniture, the ground's heights in the cell
   life                 a cell         its street life, its places' numbers
   metro, play, boats, stairs, parks, rail, quaymarks, bank, ground, spans, pitches, kerbs
-                       a cell         the cell's slice of what each draws (as `made_from` cuts it), the heights
+                       a cell         the cell's slice of what each draws, the heights
   deckrails            a cell         the parapets and railings drawn on a deck's bare walls (edges.py), the deck's heights
   (the graffiti are no longer in the cells: since main's 7ece496 they are a layer of their own, out/art/)
   glb                  a cell         every part of the cell: the mesh put together and packed (gltfpack)
   side                 a cell         the glb's entry and the parts' lists, and the cell's slice of what the side file says
 
-`setup(state)` takes what the present preparation left (capture.py, or prepare.py's cached version of it).
+`setup(state)` takes what the export's preparation left (export.area_ready, through prepare.py and capture.py).
 """
 from __future__ import annotations
 
@@ -34,19 +35,13 @@ from shapely.geometry import LineString, Polygon
 from .. import export as E
 from . import core
 
-S: dict = {}                      # the prepared layers, by the name `one` reads them under
+S: dict = {}                      # the prepared layers, by the name export.area_ready gives them
 VARIANT: dict = {"name": "main", "marks": {}, "meshes": {}}   # what the variant being built changes (variants.py)
 _C: dict = {}                     # what is worked out once per process from S (indexes, places' numbers)
 VERSION = {"bldg": 1, "arcades": 1, "spread": 1, "trees": 1, "furniture": 1, "life": 1, "metro": 1, "play": 1, "boats": 1, "stairs": 1,
            "parks": 1, "rail": 1, "quaymarks": 1, "bank": 1, "ground": 1, "spans": 1, "pitches": 1, "kerbs": 1, "deckrails": 1,
            "glb": 4, "side": 5}             # glb 4: main 7ece496 (no graffiti part, deck rails, shutter tags); side 5: swaps (collision, lit)
-# MAKE_BUMP=bldg:2,trees:2 bumps rules for an exam run without editing this file
-import os as _os
-for _kv in filter(None, _os.environ.get("MAKE_BUMP", "").split(",")):
-    VERSION[_kv.split(":")[0]] = int(_kv.split(":")[1])
-# the digest of export.run_whole's `one` (what a cell draws in the whole-cell path) that these rules were last set against
-# and proved equal to (cells.one_print): a change to `one` since then makes the build say so, until it is made here too
-ONE_SEEN = "c8d243b45f672447ad29"
+# the parts of a cell after its buildings, in the order they are put together
 CELL_PARTS = ["arcades", "spread", "trees", "furniture", "life", "metro", "play", "boats", "stairs", "parks", "rail", "quaymarks", "bank",
               "deckrails", "ground", "spans", "pitches", "kerbs"]
 
@@ -94,7 +89,8 @@ def cell_bids(ix, iy) -> list:
 
 
 def _loc(key):
-    """The places of a cell numbered in it, from 1, as `one` numbers them; and the pieces it needs."""
+    """The places of a cell numbered in it, from 1 (those of its fronts, of its terraces, and of the tables that stand in
+    it), and the pieces they are numbered from."""
     if ("loc", key) not in _C:
         ix, iy = key
         pois, arc_at, arc_pois, life, stood = S["pois"], S["arc_at"], S["arc_pois"], S["life"], S["stood"]
@@ -137,7 +133,7 @@ def _brick():
 
 @core.source("building")
 def _building(bid):
-    """A building's row and all the export knows of it (as `made_from` lists it)."""
+    """A building's row and all the export knows of it."""
     r = _rows()[bid]
     g = S
     mark, height = g["marks"].get(bid), float(r.height)
@@ -166,7 +162,7 @@ def _cells_all():
 
 @core.source("reach")
 def _reach(ix, iy):
-    """What the buildings of a cell read round them, cut as `made_from` cuts it: the blocks' shape, the passages, the
+    """What the buildings of a cell read round them, cut to the ground they stand on: the blocks' shape, the passages, the
     carriageway, the lower quays, the railway's zone, the levelled water, the street names within 45 m, the districts,
     the ground's heights. The value is the whole layers (the drawing code takes them whole)."""
     if ("reach", ix, iy) not in _C:
@@ -241,6 +237,8 @@ def _seat_fn(cap):
     ox, oy = S["ox"], S["oy"]
 
     def seat(p, face, height, row, covered, toward):
+        # centre of the seat (including raised decks and high stools), facing, the place's number in the cell
+        # (-1 for a bench), shelter, and which side the table or companion is on (+1 left)
         cap.seats.append([round(p[0] - ox, 2), round(p[1] - oy, 2), round(height, 2), round(np.degrees(np.arctan2(face[1], face[0])), 1), row, int(covered), toward])
     return seat
 
@@ -249,7 +247,7 @@ def _seat_fn(cap):
 
 @core.rule("bldg", version=VERSION["bldg"])
 def bldg(ctx, bid):
-    """One building (or a landmark's footprint, or the church), as `one` draws it in its cell."""
+    """One building (or a landmark's footprint, or the church)."""
     r = ctx.read("building", bid).value
     ox, oy, z0 = ctx.read("frame")
     rc = ctx.read("reach", r.ix, r.iy).value
@@ -268,9 +266,10 @@ def bldg(ctx, bid):
             second = (second & 15) | (st << 4)
             E.STOREYS["from_the_register" if st else "by_rule"] += 1
         first = hsh & 255
-        if era and r.read is not None:
+        if era and r.read is not None:                    # what the fronts step read from photographs picks the period's variant
             first = E.fronts.first_byte(first, era, r.read)
             E.READ_FRONTS["read"] += 1
+        # not read: brick as often as the read fronts of its period
         elif not r.bid.startswith("landmark:") and era in (bs := ctx.read("brick_share")):
             first = E.fronts.first_byte(first, era, E.fronts.by_share(first, second, bs[era]))
             E.READ_FRONTS["brick_by_share"] += 1
@@ -279,6 +278,7 @@ def bldg(ctx, bid):
             E.church.add(m, g, low, E.CLASS_WALL, E.CLASS_ROOF, E._triangulate, E._runs)
             cells = S["cells"]
             ctx.read("cells_all")
+            # its east end lies beyond the last cell: a plain apron of paving goes with the church itself
             apron = E.church.footprint().buffer(E.CHURCH_APRON).difference(shapely.union_all(list(cells.values()))).difference(E.church.footprint().buffer(-0.5))
             if not apron.is_empty:
                 ax, ay = apron.bounds[:2]
@@ -292,7 +292,7 @@ def bldg(ctx, bid):
                 E.add_gable(m, gb, prof[0] if prof else g + r.height, g, hs, zfun)
             if not r.geometry.intersects(cut):
                 E.add_building(m, r.geometry, low, g, g + r.height, hs, prof=prof, shape=shape, pois=placed, zfun=zfun, doors=r.doors, hand=r.hand)
-            else:
+            else:                                         # a passage runs through: the building stands either side of it and bridges it above head height
                 for p in E._polys(r.geometry.difference(cut)):
                     E.add_building(m, p, low, g, g + r.height, hs, prof=prof, shape=shape, pois=placed, zfun=zfun, doors=r.doors, hand=r.hand)
                 clear = float(zs.max()) + (r.clear if r.clear is not None else E.PASSAGE_CLEARANCE)
@@ -316,6 +316,7 @@ def _arcades_of(ix, iy):
 
 @core.rule("arcades", version=VERSION["arcades"])
 def arcades(ctx, key):
+    """The fronts under the arcades of a hand model."""
     ox, oy, z0 = ctx.read("frame")
     m = E.Mesh()
     with Capture() as cap:
@@ -331,6 +332,7 @@ def _spread_of(ix, iy):
 
 @core.rule("spread", version=VERSION["spread"])
 def spread(ctx, key):
+    """A landmark wider than a cell: each cell holds the solids that stand in it."""
     ox, oy, z0 = ctx.read("frame")
     m = E.Mesh()
     with Capture() as cap:
@@ -358,6 +360,7 @@ def trees(ctx, key):
         for idbase, geom, height, crown_r, crown_base, trunk_r in rows:
             hsh = zlib.crc32(str(idbase).encode())
             E.add_tree(m, geom.x, geom.y, float(zfun(geom.x, geom.y)) + E.KERB, height, crown_r, crown_base, trunk_r, (hsh & 255, (hsh >> 8) & 255))
+    # x, y, trunk and crown radius; then the crown's base and the tree's top over its ground, for the sun's shadows (shade.py)
     return pack(m, cap, {"trees": [[round(geom.x - ox, 2), round(geom.y - oy, 2), round(trunk_r, 2), round(crown_r, 1), round(crown_base, 1), round(height, 1)]
                                    for _, geom, height, crown_r, crown_base, trunk_r in rows]})
 
@@ -378,7 +381,7 @@ def furniture(ctx, key):
         for fid, kind, geom, z, height, radius, rdx, rdy in ctx.read("furniture_of", *key):
             hsh = zlib.crc32(f"f{fid}".encode())
             E.add_furniture(m, kind, geom, float(z), height, radius, (rdx, rdy), (hsh & 255, (hsh >> 8) & 255), seat)
-            if kind == "lamp":
+            if kind == "lamp":                            # a tall mast holds its light 1.3 m out over the carriageway
                 arm = np.array([rdx, rdy], float)
                 arm = arm / max(np.hypot(*arm), 1e-6) * (1.3 if height > 5.0 else 0.0)
                 E.LIGHTS.append([geom.x + arm[0], geom.y + arm[1], height])
@@ -503,6 +506,10 @@ def parks(ctx, key):
             ph = zlib.crc32(f"park{k_}".encode())
             ph = (ph & 255, (ph >> 8) & 255)
             for f in p_["fence"]:
+                # a garden on a quay wall's top (the square Barye) has its railing over the wall's foot, in plan where the
+                # lower quay's sheet begins: it stands on the street's sheet unless the garden's own ground beside it is quay
+                # (decided part by part, each part of the railing over the quays as a whole, whatever cells it crosses: a
+                # railing that only touches the quays keeps the ground it stands on)
                 fl_ = LineString(f)
                 parts_ = [(ln_, zfun) for ln_ in E._each_line(fl_.intersection(box))]
                 if not quays.is_empty and fl_.intersects(quays):
@@ -521,7 +528,7 @@ def parks(ctx, key):
                 c_ = hp.representative_point()
                 if box.contains(c_) and not hp.is_empty:
                     hzz = float(zfun(c_.x, c_.y)) + E.KERB
-                    if p_.get("low"):
+                    if p_.get("low"):      # shrubs, not a clipped hedge: clumps of their own size, most of them above the railing
                         rng_ = np.random.default_rng(zlib.crc32(f"shrub{k_},{j_}".encode()))
                         E.add_slab(m, hp.simplify(0.08), hzz - 0.3, hzz + 0.45, (E.CLASS_TREE, ph[0], ph[1], E.PLANTING))
                         edge_, x0_, y0_, x1_, y1_ = LineString(p_["ring"]), *hp.bounds
@@ -539,7 +546,7 @@ def parks(ctx, key):
                 for e in ("a", "b"):
                     if box.contains(shapely.Point(g_[e])):
                         gz = float(zfun(*g_[e])) + E.KERB
-                        if p_.get("low"):
+                        if p_.get("low"):  # a low railing's gate hangs on an iron post, not between stone piers
                             E.add_prism(m, g_[e][0], g_[e][1], 0.05, gz - 0.2, gz + E.LOW_POST, 4, (E.CLASS_TREE, ph[0], ph[1], E.PARK_GREEN))
                             continue
                         E.add_slab(m, shapely.Point(g_[e]).buffer(0.2, quad_segs=1), gz - 0.3, gz + E.PIER_H, (E.CLASS_TREE, ph[0], ph[1], E.PALE))
@@ -603,6 +610,8 @@ def _quaymarks_of(ix, iy):
 
 @core.rule("quaymarks", version=VERSION["quaymarks"])
 def quaymarks(ctx, key):
+    """The stone coping along a kerb line, a hand's breadth proud of the quay, the bollards on it and its iron railing
+    (quays.marks)."""
     box = _box(*key)
     qm = ctx.read("quaymarks_of", *key).value
     ox, oy, z0 = ctx.read("frame")
@@ -619,10 +628,10 @@ def quaymarks(ctx, key):
         for bx_, by_, fn_, kind_ in qm["bollards"]:
             if box.contains(shapely.Point(bx_, by_)):
                 zc = float(fn_(np.array([bx_]), np.array([by_]))[0]) - z0 + E.KERB + 0.06
-                if kind_ == "bollard":
+                if kind_ == "bollard":                    # cast iron, black: a waisted post and its cap
                     E.add_prism(m, bx_, by_, 0.11, zc, zc + 0.42, 8, (E.CLASS_TREE, 9, 9, E.DARK), taper=0.8)
                     E.add_prism(m, bx_, by_, 0.15, zc + 0.42, zc + 0.48, 8, (E.CLASS_TREE, 9, 9, E.DARK))
-                else:
+                else:                                     # a service post, painted pale green, with a darker cap
                     E.add_prism(m, bx_, by_, 0.13, zc, zc + 1.05, 8, (E.CLASS_TREE, 9, 9, E.METAL))
                     E.add_prism(m, bx_, by_, 0.16, zc + 1.05, zc + 1.15, 8, (E.CLASS_TREE, 9, 9, E.DARK))
         for rl_, fn_ in qm["railing"]:
@@ -654,13 +663,15 @@ def bank(ctx, key):
             bh = zlib.crc32(f"bank{ix},{iy}".encode())
             shore_here = g["bank_shore"].intersection(box.buffer(1.0)).buffer(0.1)
             bh = (bh & 255, (bh >> 8) & 255)
+            # (each line as it lies in this cell, turned its own way round: its panels then depend on nothing beyond the
+            # cell, and a wall changed a kilometre down the river does not shift them here)
             for ln in E._each_line(shapely.normalize(E._lines_each(g["bank_parapets"], lambda l_: l_.intersection(box).difference(shore_here)))):
                 E.add_fence(m, ln, hz.zbank, bh, wall=True, high=E.RIM_H)
-            for ln in E._each_line(shapely.normalize(E._lines_each(g["bank_shore"], lambda l_: l_.intersection(box)))):
+            for ln in E._each_line(shapely.normalize(E._lines_each(g["bank_shore"], lambda l_: l_.intersection(box)))):   # straight over the water: the street's own level
                 E.add_fence(m, ln, hz.zstreet, bh, wall=True, high=E.RIM_H)
             for ln in E._each_line(shapely.normalize(E._lines_each(g["bank_faces"], lambda l_: l_.intersection(box)))):
                 E.add_retaining(m, ln, hz.zlow, hz.zstreet, ox, oy, bh)
-            for o_ in g["book_rows"]:
+            for o_ in g["book_rows"]:                     # the booksellers' boxes on it (bookstalls.py)
                 if box.contains(shapely.Point(o_["p"])):
                     zb_ = hz.zstreet if shore_here.contains(shapely.Point(o_["p"])) else hz.zbank
                     E.bookstalls.add(m, o_, float(zb_(*o_["p"])) + E.KERB + E.RIM_H)
@@ -677,7 +688,7 @@ def _deckrails_of(ix, iy):
 
 @core.rule("deckrails", version=VERSION["deckrails"])
 def deckrails(ctx, key):
-    """On a deck's wall that has nothing of its model on it: a stone parapet or a railing (as `one` draws them)."""
+    """On a deck's wall that has nothing of its model on it: a stone parapet or a railing (edges.py)."""
     ix, iy = key
     box = _box(ix, iy)
     ctx.read("deckrails_of", ix, iy)
@@ -701,7 +712,7 @@ def deckrails(ctx, key):
 
 @core.source("ground_of")
 def _ground_of(ix, iy):
-    """The cell's ground classes, covers, water and lower quays, cut as `made_from` cuts them."""
+    """The cell's ground classes, covers, water and lower quays, cut to the cell."""
     box, g = _box(ix, iy), S
     near_quays = not g["quays"].is_empty and box.intersects(g["bank_near"])
     basis = [[g_.intersection(box) for g_ in (g["plain_road"], g["tracks"], g["bands"], g["pavement"], g["ground"])],
@@ -732,6 +743,8 @@ def ground(ctx, key):
         pav_here = [(p_.intersection(box), code, ang) for p_, code, ang in g["quay_marks"]["paving"] if p_.intersects(box)]
 
         def put(geom, cls, dz, on, alpha):
+            """A class of ground, and on a piece of config/quays.yaml that names its paving, its hard ground in that paving."""
+            # (gravel too: on a quay it is the aerial picture's guess, and the hand file says what the ground is)
             if pav_here and cls in (E.CLASS_ROAD, E.CLASS_PAVEMENT, E.CLASS_GROUND) and alpha in (255, E.COVER["gravel"]):
                 geom = geom.intersection(box)
                 for p_, code, ang in pav_here:
@@ -740,7 +753,8 @@ def ground(ctx, key):
             E.add_surface(m, geom, box, cls, dz, on, alpha)
 
         def lay(geom, cls, dz, alpha=255, on=zstreet):
-            if on is zstreet and not span_here.is_empty:
+            """A class of ground on its sheet: on a lower quay, the quay's."""
+            if on is zstreet and not span_here.is_empty:  # nothing of the street's under a modelled bridge, over its water
                 geom = geom.intersection(box).difference(span_here)
             if low_here.is_empty or on is not zstreet:
                 return put(geom, cls, dz, on, alpha)
@@ -754,7 +768,7 @@ def ground(ctx, key):
         lay(g["ground"], E.CLASS_GROUND, E.KERB)
         for name, geom in g["covers"].items():
             if name == "water":
-                geom = geom.difference(g["levelled"])
+                geom = geom.difference(g["levelled"])     # what has no measured level stays painted on the ground
             lay(geom, E.CLASS_GROUND, E.KERB - (0.1 if name == "water" else 0.0), E.COVER[name], zbed if name == "rail" else zstreet)
         for geom, lvl, _ in g["stretches"]:
             E.add_surface(m, geom, box, E.CLASS_GROUND, 0.0, lambda x, y, lvl=lvl: np.full(np.shape(x), lvl), E.COVER["water"])
@@ -773,6 +787,7 @@ def _spans_of(ix, iy):
 
 @core.rule("spans", version=VERSION["spans"])
 def spans(ctx, key):
+    """A bridge's hand model, on the bank's level."""
     ox, oy, z0 = ctx.read("frame")
     m = E.Mesh()
     with Capture() as cap:
@@ -791,6 +806,7 @@ def _pitches_of(ix, iy):
 
 @core.rule("pitches", version=VERSION["pitches"])
 def pitches(ctx, key):
+    """A boules pitch has a low timber edge."""
     pl = ctx.read("pitches_of", *key)
     m = E.Mesh()
     with Capture() as cap:
@@ -847,7 +863,7 @@ def _entry_of(ix, iy):
 
 
 def cell_parts(ctx, key):
-    """Every part of a cell, in the order `one` draws them: [(name, value)]. A building that has a part from another maker
+    """Every part of a cell, in the order they are put together: [(name, value)]. A building that has a part from another maker
     (foreign.py) takes that one."""
     bids = ctx.read("bids_of", *key)
     fo = ctx.read("foreign_in", *key)
@@ -888,7 +904,7 @@ def _landmark_id(bid):
 @core.source("swapped_near")
 def _swapped_near(ix, iy):
     """The landmarks whose part comes from another maker and which have a piece in this cell, or whose floodlit ground
-    has its middle in it: {landmark id: [its bids in the cell], its lit rings here as the present export rounds them}."""
+    has its middle in it: {landmark id: [its bids in the cell], its lit rings here as the export rounds them (export.area_ready, `lit_at`)}."""
     out = {}
     for bid in _foreign():
         lid = _landmark_id(bid)
@@ -986,7 +1002,7 @@ def imported(ctx, bid):
 
 @core.rule("glb", version=VERSION["glb"])
 def glb(ctx, key):
-    """The cell's mesh, written and packed as `one` writes it."""
+    """The cell's mesh, written and packed, and its line of the index."""
     import tempfile
     from pathlib import Path
     ix, iy = key
@@ -998,10 +1014,12 @@ def glb(ctx, key):
     from .. import grid
     name = grid.cell_name(ix, iy)
     pos, nrm, col, uv0, uv1, idx = arr
-    uv0 = uv0.astype(np.float64)
+    uv0 = uv0.astype(np.float64)                          # flat surfaces carry Lambert-93 here; shifted to local before float32
     cls = col[:, 0] & 7
     flat = (cls != E.CLASS_WALL) & (cls != E.CLASS_KERB) & (cls != E.CLASS_TREE)
     uv0[flat, 0] -= ox; uv0[flat, 1] -= oy
+    # col r holds the class as an integer 0..6, and 8 * the building's period on walls and roofs: the class is spread over
+    # the byte range for a robust decode, and the period (under 20) rides in what is left over
     col = col.copy(); col[:, 0] = cls * 40 + (col[:, 0] >> 3)
     gl_pos = np.column_stack([pos[:, 0] - ox, pos[:, 2], -(pos[:, 1] - oy)])
     gl_nrm = np.column_stack([nrm[:, 0], nrm[:, 2], -nrm[:, 1]])
@@ -1051,7 +1069,7 @@ def shapes_kind(sh, gg, own, beside):
 
 @core.rule("side", version=VERSION["side"])
 def side(ctx, key):
-    """The cell's side file (gather.py), as `one` returns it."""
+    """The cell's side file: what the viewer is told of the cell besides its mesh (gather.py puts the area's together)."""
     ix, iy = key
     ox, oy, z0 = ctx.read("frame")
     gl = ctx.need("glb", key)
@@ -1065,6 +1083,7 @@ def side(ctx, key):
         return [[[round(x - ox, 2), round(y - oy, 2)] for x, y in np.asarray(r.coords)[:-1]] for r in [p.exterior, *p.interiors]]
 
     def wall_bits(g_):
+        """Lines as walls for the viewer: each straight stretch by itself, two points in the area's frame."""
         out_ = []
         for ln in ([q_ for q__ in g_ for q_ in E._each_line(q__)] if not hasattr(g_, "geom_type") else E._each_line(g_)):
             c_ = np.asarray(ln.coords)[:, :2]
@@ -1108,7 +1127,12 @@ def side(ctx, key):
         "seats": [s_ for n in ("furniture", "life") for nn, v in parts if nn == n for s_ in v.get("seats", [])],
         "posts": [p_ for n, v in parts if n == "furniture" for p_ in v.get("posts", [])],
         "solids": [rings(p)[0] for p in solids],
+        # [which of `solids`, the place's number in this cell]: the tables of a terrace, which stand there only while the place is open
         "timed": sd["timed"],
+        # the two sides of each bridge that is walked on, as walls: it is entered at its ends. With them the walls of the
+        # river's quays and the sides of their stairways. `over`: the sides of a bridge that passes over a lower quay, walls
+        # only to who is on the bridge; `under`: the quay wall and the water's edge under a bridge, walls only to who is on
+        # the quay
         "walls": [[r2(q) for q in side_] for lm in sd["decks"] for k_, side_ in enumerate(lm["walk"]["walls"])
                   if not LineString(side_).intersects(bank_low) or k_ in lm["walk"].get("walls_both", ())]
                  + wall_bits(sd["bank_walls"]) + [w_ for st, _ in sd["stairs"] for w_ in wall_bits(LineString(w__) for w__ in st["walls"])],
@@ -1116,6 +1140,7 @@ def side(ctx, key):
                  if LineString(side_).intersects(bank_low) and k_ not in lm["walk"].get("walls_both", ())],
         "under": wall_bits(sd["bank_under"]) + [[r2(q) for q in side_] for lm in sd["decks"] for side_ in lm["walk"].get("walls_under", [])],
         "metro": [[round(e["top"][0] - ox, 2), round(e["top"][1] - oy, 2), e["name"]] for e in mouths],
+        # every light, in decimetres from the origin: street lamps, and one over the mouth of each métro entrance
         "lamps": [[round((x - ox) * 10), round((y - oy) * 10), round(h * 10)] for x, y, h in [*lists["lights"], *([e["top"][0], e["top"][1], 3.4] for e in mouths)]],
         "hours": {"tables": tabs, "rows": hrows},
         "parks": sd["parks"], "lit": lit,

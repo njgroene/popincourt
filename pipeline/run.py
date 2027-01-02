@@ -15,9 +15,7 @@ An area with `parts:` in its config is a map made of other areas' cells: it runs
 (compose.py). Its parts are built first, each by itself, with this same command.
 
 The export step makes an arrondissement's cells from their parts through the store (pipeline/make/cells.py), and the
-compose step puts a map together from its parts' stores (pipeline/make/map.py). `OLD_EXPORT=1` in the environment
-throws the switch back to the whole-cell export and the whole-map compose, which give the same files (kept until phase 1
-of docs/plan is done).
+compose step puts a map together from its parts' stores (pipeline/make/map.py).
 
 A run looks after itself where it can. It notices an outline that changed since the area was built and builds
 again (rebuild.py); each step records the faults it finds and what it did about them (issues.py); and when
@@ -97,6 +95,8 @@ def mine(mod: str) -> bool:
 
 if __name__ == "__main__":
     args = sys.argv[1:]
+    from .make.store import no_switch
+    no_switch()                                           # OLD_EXPORT, retired: nothing runs under it
     if "--area" in args:
         i = args.index("--area")
         os.environ["AREA"] = args[i + 1]
@@ -119,8 +119,7 @@ if __name__ == "__main__":
     from . import kept                                    # the watch first: before any other module of the pipeline
     kept.start()                                          # is imported, every known loader tapped (kept.py; KEPT_OFF=1: no)
     from . import area, consent, issues, plan, rebuild
-    print(f"area {area.NAME} ({area.TITLE}); arrondissement(s) {area.ARRONDISSEMENTS}; output {area.OUT}"
-          + ("; OLD_EXPORT: the whole-cell export and the whole-map compose" if os.environ.get("OLD_EXPORT", "") not in ("", "0") else ""), flush=True)
+    print(f"area {area.NAME} ({area.TITLE}); arrondissement(s) {area.ARRONDISSEMENTS}; output {area.OUT}", flush=True)
     if plan_only:
         with kept.aside():
             plan.show(plan.build())

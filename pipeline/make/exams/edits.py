@@ -1,5 +1,5 @@
-"""The exam edits: each made in a copy of the repository and taken back, the same for the build through the store and
-for the switch's whole-cell path (stages 1 and 2 of docs/pilot/notes.md, phase 0a).
+"""The exam edits: each made in a copy of the repository and taken back (docs/pilot/notes.md; kept.py is the exam that
+makes them).
 
     AREA=paris11 uv run python -m pipeline.make.exams.edits apply <n>     make edit n (a backup of each file it touches is kept)
     AREA=paris11 uv run python -m pipeline.make.exams.edits revert <n>    put every file back from its backup
@@ -173,7 +173,7 @@ def apply(n: str) -> None:
         b.to_file(f, driver="GPKG")
     elif n == "3":
         _sub(EXPORT, n, "rad = np.array([crown_r * sh, crown_r * sh, rz * sv])", "rad = np.array([crown_r * sh * 1.05, crown_r * sh * 1.05, rz * sv])")
-    elif n == "4a":                                       # the present pipeline cannot be told "here": the street is in the code
+    elif n == "4a":                                       # the edit cannot be told "here": the street is in the code
         _sub(EXPORT, n, "add_slab(m, _rect(p, t, inward, 1.05, back, (0, 0.16 + back / 2)), eave + 0.05, eave + ht, roofc)",
              "add_slab(m, _rect(p, t, inward, 1.25 if poly.intersects(EXAM_STREET) else 1.05, back, (0, 0.16 + back / 2)), eave + 0.05, eave + ht, roofc)")
         _sub(EXPORT, n, "\ndef add_roof_detail(", "\nEXAM_STREET = shapely.from_wkt(\"POLYGON ((653598.7 6862737.1, 653765.9 6862835.3, 653880 6862908.1, 653899.1 6862909.5, 653913.6 6862896.9, 653916.2 6862885, 653911.5 6862871.3, 653877.7 6862846.5, 653791.9 6862792.6, 653625.9 6862695.2, 653614.2 6862691.8, 653602.3 6862694.3, 653589.7 6862708.7, 653590.9 6862727.8, 653598.7 6862737.1))\")   # exam edit 4a: rue Oberkampf in the region\n\n\ndef add_roof_detail(")

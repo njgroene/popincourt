@@ -1,7 +1,7 @@
 """An arrondissement's cells made from their parts (rules.py) through the store, and published into out/.
 
 This is the export step. `pipeline.run --area <name>` (and `AREA=<name> python -m pipeline.export`) comes here through
-`export.run`, unless the switch `OLD_EXPORT=1` sends it down the whole-cell path (`export.run_whole`).
+`export.run`. It is the only way a cell is made.
 
     AREA=<area> uv run python -m pipeline.make.cells                      check every cell, make what is stale, publish into out/
     AREA=<area> uv run python -m pipeline.make.cells --status             what is stale, nothing made or written
@@ -13,14 +13,13 @@ This is the export step. `pipeline.run --area <name>` (and `AREA=<name> python -
 Prints one line per stage with its seconds, then the parts made, found back and unchanged. Writes
 data/store/<area>/last_build.json (read by the report).
 
-How the export step decides whether to build at all (`export_step`): it does nothing, as the whole-cell path did,
-when the index is on disk, nothing asked for a check, and `gate.json` (written by the last build) still describes what
-is there: the same code (the export, every module it imports, this package), the same libraries and area config, the
+How the export step decides whether to build at all (`export_step`): it does nothing when the index is on disk,
+nothing asked for a check, and `gate.json` (written by the last build) still describes what is there: the same code (the export, every module it imports, this package), the same libraries and area config, the
 same variant served, and the cells' and side files' names, sizes and times as that build left them. The runner
 removes the index when a file the export reads is newer than it (rebuild.py), so an edit in interim/ or a hand file
-is always checked; a file of out/cells or out/sides touched by anything else (the switch's path) is checked too.
+is always checked; a file of out/cells or out/sides touched by anything else is checked too.
 Otherwise it runs the export's preparation (prepare.py), checks every part of every cell against its traces in the
-store, makes those whose reads or code changed, in a pool of processes (`EXPORT_WORKERS`, as the whole-cell path: default cores - 2), writes a
+store, makes those whose reads or code changed, in a pool of processes (`EXPORT_WORKERS`: default cores - 2), writes a
 cell's mesh and side file only where its bytes changed, and lets the export write the area's own files (capture.py).
 """
 from __future__ import annotations
@@ -78,16 +77,8 @@ def publish(st: core.Store, keys, into: Path, variant: str = "main") -> dict:
     return {"written": written, "kept": kept, "records": had}
 
 
-def _norm_counts(s):
-    s = json.loads(json.dumps(s))
-    s["counts"] = {k: {kk: v for kk, v in d.items() if v} for k, d in s.get("counts", {}).items()}
-    s["counts"] = {k: d for k, d in s["counts"].items() if d}
-    return s
-
-
 def compare(a: Path, b: Path, keys) -> dict:
-    """Cell by cell: the meshes byte for byte; the side files as data (the counts with their zeros left out: the
-    whole-cell path's carry zeros that depend on which cells a worker made before)."""
+    """Cell by cell: the meshes byte for byte; the side files as data."""
     from .. import grid
     out = {"glb_same": 0, "glb_diff": [], "side_same": 0, "side_diff": []}
     for k in keys:
@@ -99,10 +90,10 @@ def compare(a: Path, b: Path, keys) -> dict:
             out["glb_diff"].append(name)
         sa, sb = a / "sides" / f"{name}.json", b / "sides" / f"{name}.json"
         ja, jb = json.loads(sa.read_text()), json.loads(sb.read_text())
-        if _norm_counts(ja) == _norm_counts(jb):
+        if ja == jb:
             out["side_same"] += 1
         else:
-            out["side_diff"].append([name, sorted(k_ for k_ in set(ja) | set(jb) if _norm_counts(ja).get(k_) != _norm_counts(jb).get(k_))])
+            out["side_diff"].append([name, sorted(k_ for k_ in set(ja) | set(jb) if ja.get(k_) != jb.get(k_))])
     return out
 
 
@@ -130,37 +121,21 @@ def settings_print() -> str:
 
 def out_stamp(out: Path | None = None) -> str:
     """The names, sizes and times of the files of out/cells, out/sides and out/records (less the records of what is painted
-    on the walls, which another step writes; less the whole-cell path's record, and less the
-    cells' index, which the runner takes away when a file the export reads is newer: that is no other path writing, and
-    gate_holds asks for the index by itself): what a build left there, or what something else changed since. `out`:
-    another area's out/ (a map checks its parts')."""
+    on the walls, which another step writes; and less the cells' index, which the runner takes away when a file the
+    export reads is newer: gate_holds asks for the index by itself): what a build left there, or what something else
+    changed since. `out`: another area's out/ (a map checks its parts')."""
     from .. import area, memo
     out = out or area.OUT
     rows = []
     for d in (out / "cells", out / "sides", out / "records"):
         for f in sorted(d.iterdir()) if d.exists() else []:
-            if f.is_file() and not f.name.startswith("_made_from") and not f.name.endswith(".walls.json") and not (d.name == "cells" and f.name == "index.json"):
+            if f.is_file() and not f.name.endswith(".walls.json") and not (d.name == "cells" and f.name == "index.json"):
                 s = f.stat()
                 rows.append((d.name, f.name, s.st_size, s.st_mtime_ns))
     return memo.digest(rows)
 
 
 GATE = lambda: S.home() / "gate.json"
-
-
-def one_print() -> str:
-    """The digest of what a cell draws in the whole-cell path: the body of `one` inside export.run_whole, as the parser
-    reads it (comments and spacing do not count). rules.ONE_SEEN holds the digest the rules were last set against: when
-    they differ, `one` was changed and the parts may not draw what it now draws (the build says so)."""
-    import ast
-    from .. import memo
-    t = ast.parse((ROOT / "pipeline" / "export.py").read_text())
-    for n in ast.walk(t):
-        if isinstance(n, ast.FunctionDef) and n.name == "run_whole":
-            for m in ast.walk(n):
-                if isinstance(m, ast.FunctionDef) and m.name == "one":
-                    return memo.digest(ast.unparse(m))
-    return ""
 
 
 def gate_holds() -> tuple[bool, str]:
@@ -181,29 +156,8 @@ def gate_holds() -> tuple[bool, str]:
     if g.get("settings") != settings_print():
         return False, "the libraries or the area's config changed"
     if g.get("out") != out_stamp():
-        return False, "out/cells, out/sides or out/records changed since the last build (another path wrote there)"
+        return False, "out/cells, out/sides or out/records changed since the last build (something else wrote there)"
     return True, ""
-
-
-def _forget_whole_record(written: list[str]) -> int:
-    """The whole-cell path's record (out/sides/_made_from.json) says what each cell was made from when IT made it: a
-    cell written here since is no longer that, so its line goes, and the switch's path makes that cell again if it is
-    thrown. Returns how many lines went."""
-    from .. import export
-    f = export.MADE_FROM
-    if not f.exists():
-        return 0
-    names = {n.rsplit(".", 1)[0] for n in written}
-    try:
-        rec = json.loads(f.read_text())
-    except Exception:
-        return 0
-    gone = [n for n in rec.get("cells", {}) if n in names]
-    if gone:
-        for n in gone:
-            del rec["cells"][n]
-        whole(f, json.dumps(rec, indent=0))
-    return len(gone)
 
 
 def export_step(force: bool = False, check: bool = False, only=None) -> dict:
@@ -234,7 +188,7 @@ def export_step(force: bool = False, check: bool = False, only=None) -> dict:
     rep = main(argv)
     written = rep.get("published", {}).get("written", [])
     if stale_out and written:
-        issues.found("out_written_elsewhere", f"{len(written)} cell file(s) of out/ were not the store's (written by the whole-cell path, or by hand, since the last build)",
+        issues.found("out_written_elsewhere", f"{len(written)} cell file(s) of out/ were not the store's (written by something else, or by hand, since the last build)",
                      fixed="written again from the store", step="export")
     _write_last(rep)
     made = {}
@@ -304,19 +258,7 @@ def main(argv) -> dict:
         rep["total_s"] = round(time.time() - T0, 2)
         return rep
     tail = into == area.OUT and "--status" not in argv and "--audit" not in argv
-    from . import rules as rules_
     from .. import issues
-    if tail:
-        issues.clear("export", "one_changed")
-    if one_print() != rules_.ONE_SEEN:                    # the whole-cell path's `one` changed since the rules were set against it
-        msg = ("export.run_whole's `one` (what a cell draws) is not the one rules.py was last set against: a change made there "
-               "is not drawn by the parts until it is made in rules.py too")
-        print(f"export: {msg}", flush=True)
-        rep["one_changed"] = True
-        if tail:
-            issues.found("one_changed", msg, step="export",
-                         todo="make the same change in pipeline/make/rules.py (a source for what it reads, the rule that draws it), prove it with "
-                              "OLD_EXPORT=1 against the default path (the same files), then set rules.ONE_SEEN to cells.one_print()")
     done: dict = {}
     t_prep = time.time()
 
@@ -375,7 +317,7 @@ def main(argv) -> dict:
             for k in scope:
                 for r_ in ("glb", "side", "records"):
                     b.make(r_, k)
-        else:                                                 # a pool over the cells, as the whole-cell path's _each: each
+        else:                                                 # a pool over the cells: each
             global _POOL_ARGS                                 # worker a copy of this process, the area ready in it; the
             _POOL_ARGS = (st.root, variant, "--log" in argv, force)   # objects and records are per part, the refs handed back
             rules._rows()                                     # the index of the rows, made once before the fork
@@ -417,9 +359,8 @@ def main(argv) -> dict:
         rep["stages"].append(["the export's own end: the area's heightfields, top, gathered files, gate leaf, ground classes",
                               round(state.get("__tail_s", 0.0), 2)])
     rep["prepare"] = state.get("__nodes", {})             # known only once the preparation has returned
-    if tail and not done.get("early"):                    # what out/ now is: the gate of the next export, and the whole-cell
-        t = time.time()                                   # path's record cleared of the cells written here
-        rep["whole_record_lines_dropped"] = _forget_whole_record(rep.get("published", {}).get("written", []))
+    if tail and not done.get("early"):                    # what out/ now is: the gate of the next export
+        t = time.time()
         whole(GATE(), json.dumps({"code": code_print(), "settings": settings_print(), "variant": served(), "out": out_stamp(),
                                       "unchecked": len(scope) != len(grid.cells()) or variant != served(),
                                       "at": time.strftime("%Y-%m-%dT%H:%M:%S")}))
