@@ -195,7 +195,7 @@ def _landmarks():
             if what == "hand":
                 fr["place"] = fr["model"]
         fit, ign = lm.get("parts") or [], [] if kind == "statue" else lm.get("bids", [])
-        out.append(_rec(id_, kind, q.x, q.y, (int(r.ix), int(r.iy)), name=lm.get("name", ""), alt={"pieces": bids, "ign": ign, "rnb": sorted({v for i in ign for v in _rnb(i)})},
+        out.append(_rec(id_, kind, q.x, q.y, (int(r.ix), int(r.iy)), name=lm.get("name", ""), alt={"pieces": bids, "ign": sorted(ign), "rnb": sorted({v for i in ign for v in _rnb(i)})},
                         drawn={"nature": lm.get("nature"), "detail": lm.get("detail"), "model": "by hand" if hand else "stand-in" if kind == "statue" else "fitted to the LiDAR",
                                "solids": len(lm.get("hand") or []) or len(fit), "top_m": round(float(E.landmarks.top(lm)), 2), "ground": round(float(lm["ground"]), 2),
                                "stone": lm.get("stone"), "floodlit": bool(E.landmarks.lit(lm)) or None, "arcades": len(lm.get("galleries") or []) or None},
@@ -276,11 +276,12 @@ def _by_hand():
 def _parks():
     """The parks and their gates. A park's place is a point of its whole outline as the source has it, not of what lies in
     this area: two arrondissements that share a park must put it in one cell."""
-    out, whole = [], {}
-    rows = S["park_rows"]
-    if not rows:
+    from ..parks import BARE
+    out, whole, rows = [], {}, S["park_rows"]
+    bare = json.loads(BARE.read_text()) if BARE.exists() else []
+    ids = {p["osm"] for p in [*rows, *bare]}
+    if not ids:
         return out
-    ids = {p["osm"] for p in rows}
     green = lambda t: t.get("leisure") in ("park", "garden")
     w = E.osm.ways(green)
     for r in w[w.closed].itertuples():
@@ -293,11 +294,20 @@ def _parks():
         from .. import greens
         for r in greens.load().itertuples():
             whole[f"green {r.id}"] = r.geometry
-    fixes = E.memo.yaml(E.ROOT / "config" / "parks.yaml") or {} if (E.ROOT / "config" / "parks.yaml").exists() else {}
-    for p in rows:
+    def place(p):
         g = whole.get(p["osm"])
         g = Polygon(p["ring"]).buffer(0) if g is None or g.is_empty else g
-        q = max(getattr(g, "geoms", [g]), key=lambda v: v.area).representative_point()
+        return max(getattr(g, "geoms", [g]), key=lambda v: v.area).representative_point()
+
+    for p in bare:                                        # open ground: a garden all the same, with nothing of its own to draw
+        q, key = place(p), p["osm"].replace(" ", "/")
+        hand, register = "config/parks.yaml" in p["why"], "register says" in p["why"]
+        out.append(_rec(f"park:{key}", "park", q.x, q.y, name=p["name"], alt={"osm" if not key.startswith("green") else "register": key}, ring=[_xy(*v) for v in p["ring"]],
+                        drawn={"area_m2": p["area_m2"], "railing": "none", "why": p["why"]},
+                        **{"from": {"fence": _entry("parks.yaml", p["osm"]) if hand else "source:paris-green" if register else "rule:pipeline/parks.py"}}))
+    fixes = E.memo.yaml(E.ROOT / "config" / "parks.yaml") or {} if (E.ROOT / "config" / "parks.yaml").exists() else {}
+    for p in rows:
+        q = place(p)
         key, hand = p["osm"].replace(" ", "/"), fixes.get(p["osm"]) or {}
         fr = {}
         if p["osm"].startswith("green"):
