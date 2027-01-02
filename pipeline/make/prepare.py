@@ -86,41 +86,76 @@ def _fhash(p: str) -> str | None:
     return _FH[p][1]
 
 
-def _node(name: str, fn, key_of):
-    """`fn` kept in the store: under the digest of its arguments (`key_of`) and of every file it opened when it was made
-    (recorded, not declared). A call whose arguments and files are those of a trace on record gives back its output."""
+VERSION = "2"      # of a node's trace: only traces of this version answer (1: phase 0a and stage 2, whose ground could hold no file)
+
+
+class NodeError(RuntimeError):
+    pass
+
+
+def _node(name: str, fn, key_of, reads: bool = True):
+    """`fn` kept in the store: under the digest of its arguments (`key_of`), of its code (core.reach: its source and that
+    of every function of the pipeline it reaches, with the plain constants they read), of the area's config, and of
+    every file it opened when it was made (recorded, not declared). A call whose key and files are those of a trace on
+    record gives back its output.
+
+    `reads`: the work reads files (the ground, the zebras). Made, it must have opened at least one: a node that reads files
+    and records none found its value in memory, and its trace would hold for ever (`all([])`): that is an error, not a
+    trace. Before it is made, every loader of the pipeline that keeps what it read is emptied (caches.KNOWN); while a
+    cache nobody has classed holds something (caches.held), the value is made but no trace is kept."""
+    from .. import caches
+    inner = fn
+    while getattr(inner, "__wrapped__", None) is not None and not hasattr(inner, "__code__"):
+        inner = inner.__wrapped__
+    code = core.reach(inner, through_caches=True)     # the code it runs, and what that reaches by name (as a rule's)
+
     @functools.wraps(fn)
     def wrapped(*a, **kw):
         st = store.of()
         t = time.time()
         try:
-            ka = core.digest([name, key_of(*a, **kw)])
+            ka = core.digest([name, key_of(*a, **kw), code, _config()])
         except Exception as e:                            # what it is made from has no digest: made, and said so
             NODE_LOG[name] = {"made": True, "why": f"no key: {type(e).__name__}: {e}"[:200], "s": 0.0}
             return fn(*a, **kw)
         from .. import area
         here = lambda f: f if os.path.isabs(f) and not f.startswith("config/") and not f.startswith("data/") else str(area.ROOT / f)
         for tr in st.traces("node", name):                # files are kept relative to the repository (a store moves with it)
-            if tr["args"] == ka and tr.get("rel") and all(_fhash(here(f)) == h for f, h in tr["files"]) and st.has(tr["out"]):
+            if (tr.get("version") == VERSION and tr["args"] == ka and tr.get("rel") and (tr["files"] or not reads)
+                    and all(_fhash(here(f)) == h for f, h in tr["files"]) and st.has(tr["out"])):
                 v = pickle.loads(st.get(tr["out"]))
                 NODE_LOG[name] = {"made": False, "files": len(tr["files"]), "s": round(time.time() - t, 2)}
                 return v
-        # what the process holds already in memory would not be opened again, and its file would go unrecorded: the few
-        # caches of the pipeline's loaders are emptied first (osm, the grid's ground, the street names)
-        from .. import export as E, grid, osm
-        osm.bundle.cache_clear(); osm._elements.cache_clear(); grid._ground.cache_clear(); E._NAMED.clear()
+        # what the process holds already in memory would not be opened again, and its file would go unrecorded: every
+        # loader of the pipeline that keeps what it read is emptied first (caches.KNOWN: OpenStreetMap, the grid's
+        # ground, the shared folders, the drawn ground, the street names, the artworks' footprints)
+        caches.empty()
+        unknown = caches.held()
         with Opened() as op:
             v = fn(*a, **kw)
+        if reads and not op.files:
+            raise NodeError(f"node {name} read no file: its value came from memory (a cache not emptied?), and a trace "
+                            f"without files would answer for ever. Caches holding something: {caches.known_full() + unknown}")
+        if unknown:
+            NODE_LOG[name] = {"made": True, "files": sorted(Path(f).name for f in op.files), "s": round(time.time() - t, 2),
+                              "not kept": f"caches nobody has classed held something: {unknown} (pipeline/caches.py)"}
+            return v
         try:
             out = st.put(pickle.dumps(v, protocol=pickle.HIGHEST_PROTOCOL))
             root = str(area.ROOT) + os.sep
             st.keep("node", name, "main", {"args": ka, "files": sorted((f[len(root):] if f.startswith(root) else f, _fhash(f)) for f in op.files),
-                                           "out": out, "version": "1", "rel": True})
+                                           "out": out, "version": VERSION, "rel": True})
         except Exception as e:
             NODE_LOG[name + " (not kept)"] = f"{type(e).__name__}: {e}"[:200]
         NODE_LOG[name] = {"made": True, "files": sorted(Path(f).name for f in op.files), "s": round(time.time() - t, 2)}
         return v
     return wrapped
+
+
+def _config() -> str:
+    """The area's config file, as a node reads its settings through `area` (which read it when it was imported)."""
+    from .. import area
+    return core.h(Path(area.FILE).read_bytes()) if Path(area.FILE).exists() else "-"
 
 
 def core_root():
@@ -140,7 +175,7 @@ def prepare(then=None) -> dict:
         # street plan's kerbs and OpenStreetMap, the water, the railway, the hand file of the quays
         patched.append((terrain, "ground", _node("terrain.ground", terrain.ground, lambda: [])))
         # the street life placed round what stands in the street (3 s): its arguments say it all
-        patched.append((streetlife, "place", _node("streetlife.place", streetlife.place, lambda *a, **kw: [a, sorted(kw.items())])))
+        patched.append((streetlife, "place", _node("streetlife.place", streetlife.place, lambda *a, **kw: [a, sorted(kw.items())], reads=False)))
         # the zebra crossings (2.7 s)
         patched.append((kerbs, "zebra", _node("kerbs.zebra", kerbs.zebra, lambda *a, **kw: [a, sorted(kw.items())])))
         # config/quays.yaml, parsed 16 times by the present preparation (2.7 s): once for its text
