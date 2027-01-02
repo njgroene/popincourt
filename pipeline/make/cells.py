@@ -44,9 +44,10 @@ def store() -> core.Store:
 
 
 def publish(st: core.Store, keys, into: Path, variant: str = "main") -> dict:
-    """Write each cell's mesh and side file where the viewer (or the comparison) reads them: from the refs, a file only
-    when its bytes changed. Returns {written, kept}."""
+    """Write each cell's mesh and side file where the viewer (or the comparison) reads them, and its records
+    (records.py) beside them: from the refs, a file only when its bytes changed. Returns {written, kept, records}."""
     from .. import grid
+    from ..records import publish as publish_records
     S.own(into)
     cells, sides = into / "cells", into / "sides"
     cells.mkdir(parents=True, exist_ok=True)
@@ -70,7 +71,11 @@ def publish(st: core.Store, keys, into: Path, variant: str = "main") -> dict:
                 continue
             whole(f, data)                                # beside it and moved into place: the map holds the mesh as a hard link
             written.append(f.name)
-    return {"written": written, "kept": kept}
+    rc = st.refs("records", variant)
+    from . import records
+    had = publish_records(into, {grid.cell_name(*k): st.get(rc[core._kname(k)]) for k in keys if core._kname(k) in rc},
+                          [grid.cell_name(*k) for k in grid.cells()], records.about() if records.S else None)
+    return {"written": written, "kept": kept, "records": had}
 
 
 def _norm_counts(s):
@@ -113,6 +118,7 @@ def code_print() -> str:
     """The code the cells are made by: the export and every pipeline module it imports (export._code), and this package."""
     from .. import export, memo
     mine = {f"pipeline.make.{f.stem}": memo.digest(f.read_bytes()) for f in sorted(Path(__file__).parent.glob("*.py"))}
+    mine["pipeline.records"] = memo.digest((Path(__file__).parents[1] / "records.py").read_bytes())
     return memo.digest(export._code(), mine)
 
 
@@ -123,16 +129,17 @@ def settings_print() -> str:
 
 
 def out_stamp(out: Path | None = None) -> str:
-    """The names, sizes and times of the files of out/cells and out/sides (less the whole-cell path's record, and less the
+    """The names, sizes and times of the files of out/cells, out/sides and out/records (less the records of what is painted
+    on the walls, which another step writes; less the whole-cell path's record, and less the
     cells' index, which the runner takes away when a file the export reads is newer: that is no other path writing, and
     gate_holds asks for the index by itself): what a build left there, or what something else changed since. `out`:
     another area's out/ (a map checks its parts')."""
     from .. import area, memo
     out = out or area.OUT
     rows = []
-    for d in (out / "cells", out / "sides"):
+    for d in (out / "cells", out / "sides", out / "records"):
         for f in sorted(d.iterdir()) if d.exists() else []:
-            if f.is_file() and not f.name.startswith("_made_from") and not (d.name == "cells" and f.name == "index.json"):
+            if f.is_file() and not f.name.startswith("_made_from") and not f.name.endswith(".walls.json") and not (d.name == "cells" and f.name == "index.json"):
                 s = f.stat()
                 rows.append((d.name, f.name, s.st_size, s.st_mtime_ns))
     return memo.digest(rows)
@@ -174,7 +181,7 @@ def gate_holds() -> tuple[bool, str]:
     if g.get("settings") != settings_print():
         return False, "the libraries or the area's config changed"
     if g.get("out") != out_stamp():
-        return False, "out/cells or out/sides changed since the last build (another path wrote there)"
+        return False, "out/cells, out/sides or out/records changed since the last build (another path wrote there)"
     return True, ""
 
 
@@ -323,14 +330,14 @@ def main(argv) -> dict:
 
     def _work_in(state):
         stage("prepare the area (the export's preparation, its slow pieces kept by what they read)", t_prep)
-        from . import rules
+        from . import records, rules
         rules.setup(state)
         rules.load_variant(variant)
         st = store()
         b = core.Build(st, variant=variant, log="--log" in argv, force=force)
         if "--status" in argv:
             t = time.time()
-            rep["stale"] = {r: b.status(r, scope) for r in ("glb", "side")}
+            rep["stale"] = {r: b.status(r, scope) for r in ("glb", "side", "records")}
             stage("status (nothing made)", t)
             done["early"] = True
             return
@@ -341,7 +348,7 @@ def main(argv) -> dict:
                 for bid in rules.cell_bids(*k):
                     if b.audit("bldg", [bid]):
                         moved.setdefault("bldg", []).append(bid)
-                for r in rules.CELL_PARTS + ["glb", "side"]:
+                for r in rules.CELL_PARTS + ["glb", "side", "records"]:
                     if b.audit(r, [k]):
                         moved.setdefault(r, []).append(core._kname(k))
             stage("audit: every part of the scope made again and compared", t)
@@ -353,11 +360,21 @@ def main(argv) -> dict:
             done["early"] = True
             return
         t = time.time()
+        rec = records.ready()                             # every element named and put to its cell, once, before the fork
+        records._ign()
+        rep["elements"] = {"named_twice": rec["clash"], "listed_twice_alike": rec["twins"], "left_to_neighbours": rec["beyond"]}
+        if tail:
+            issues.clear("export", "id_collision")
+            if rec["clash"]:
+                issues.found("id_collision", f"{len(rec['clash'])} id(s) are shared by two different elements: " + ", ".join(rec["clash"][:8]), n=len(rec["clash"]), step="export",
+                             todo="both are in out/records, the second as `<id>~2`: give that kind of element a key that tells them apart (pipeline/make/records.py)")
+        stage("name every element and put it to its cell (records.py)", t)
+        t = time.time()
         n = int(os.environ.get("EXPORT_WORKERS", 0)) or max(1, min(len(scope), (os.cpu_count() or 2) - 2))
         if n <= 1 or len(scope) < 2:
             for k in scope:
-                b.make("glb", k)
-                b.make("side", k)
+                for r_ in ("glb", "side", "records"):
+                    b.make(r_, k)
         else:                                                 # a pool over the cells, as the whole-cell path's _each: each
             global _POOL_ARGS                                 # worker a copy of this process, the area ready in it; the
             _POOL_ARGS = (st.root, variant, "--log" in argv, force)   # objects and records are per part, the refs handed back
@@ -427,8 +444,8 @@ def _work(key) -> dict:
     root, variant, log, force = _POOL_ARGS
     st = core.Store(root)
     b = core.Build(st, variant=variant, log=log, force=force)
-    b.make("glb", key)
-    b.make("side", key)
+    for r_ in ("glb", "side", "records"):
+        b.make(r_, key)
     return {"touched": st.touched, "made": b.made, "same": b.same, "back": b.back, "fresh": b.fresh, "seconds": b.seconds}
 
 

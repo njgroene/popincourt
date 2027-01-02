@@ -1893,7 +1893,7 @@ Fix A made two costs appear:
   (`fg_run7.log`).
 
 **The exam** (`uv run python -m pipeline.make.exams.kept <copy> --switch <copy> --fresh-store --fault`; final run
-`exam_g2.out`, code as committed, 0 faults, 2 h 44 min). It used two copies of the data, both APFS clones: the
+`exam_g2.out`, code as committed, 0 faults, 1 h 2 min). It used two copies of the data, both APFS clones: the
 default one and the switch's. Both stores were emptied and then built by `pipeline.run`:
 
 | | the 11th | the 4th |
@@ -2015,6 +2015,365 @@ The README needs no change.
 - **One commit took every change** when a chained command partly failed. It was undone (`git reset --soft`) and made
   again as one fix.
 - **The first measurement was stopped** when fix A showed its costs. Its figures are not used.
-- The exam was run three times (e1, f1, g2) because the first two found faults. Only g2 is the proof.
+- The exam was run four times: e1 (9 faults), f1 (5), g1 (0), g2 (0, the code as committed). Only g2 is the proof.
 - Untouched, as asked: AGENTS.md, docs/PIPELINE.md, the README, docs/plan/ and docs/architecture/. No push, no merge,
   nothing under data/ committed, the main checkout and its data untouched. Phase 0b was not started.
+
+## Phase 0b: stable ids and a record for every element (branch `phase0/records`, from `main` at 87ec936)
+
+Every element the build draws has an id that does not come from its place in a list, and a record: what it is, where
+it stands, what was drawn, and where each value came from. The export writes the records by cell, as a part like any
+other. `python -m pipeline.records` prints one by id or by point. Nothing that was drawn before has changed.
+
+Code: `pipeline/make/records.py` (the rule and the elements), `pipeline/records.py` (ids, publication, the command).
+Logs: `bench/logs/0b/` (not committed), named below.
+
+### The files
+
+    out/records/about.json               the sources with their licences; each kind's usual origins and what to edit
+    out/records/<cell>.json              the export's elements, one a line
+    out/records/<cell>.walls.json        the works on the walls, by the graffiti_rule step (a layer apart from the cells)
+    data/areas/<area>/retired.json       building ids that left the records: RNB ids, place, day (beside out/, not in it)
+
+The map's files are hard links to those of the part that owns the cell, as its meshes are.
+
+### A record
+
+| Key | What it says |
+|---|---|
+| `id`, `kind`, `name` | what it is |
+| `alt` | its other names: `rnb`, `osm`, `survey`, `register`; for a landmark `ign` (the buildings it replaces) and `pieces` (its footprints in collision.json) |
+| `at` | a point of it, in the viewer's metres. For a building it is also the second way to find it |
+| `on`, `of` | the building it stands on; the element it belongs to (a gate's park, a terrace's shop) |
+| `faces`, `ring`, `line` | which way its wall looks; its outline; its line |
+| `drawn` | its features as drawn |
+| `from` | where a feature came from, if not from its kind's usual origin |
+
+An origin is `source:<key>`, `rule:<file>` or `hand:<file>#<entry>`. What a kind's records have in common is said once,
+in about.json. The command writes it all out, with the licence of each source and the line of each entry. The line is
+looked up when asked for. Kept in the record, it would change with every entry added above it.
+
+A building's or model's outline is not repeated: collision.json has it, under the same id. The cell is the file's.
+
+### The ids
+
+| Kind | Id | Before |
+|---|---|---|
+| building | IGN's, with the piece (`BATIMENT…_0`); `VB…` for an infill from the City's volumes | the same |
+| landmark, statue | `landmark:hand:<file>`, `landmark:<IGN id>`, `landmark:statue:<Wikidata id>` | the same, by footprint |
+| Wallace fountain | `landmark:wallace:@x,y` | `wallace:<k>`, a place in a list |
+| bridge, stairway | `bridge:<way>`, `stairs:<way>` | the same |
+| quay piece | `quay:<entry>/<piece>` | no id |
+| shop | `shop:node/…`, `shop:way/…` | the same |
+| shop of the survey alone | `shop:bdcom:<key>`, the key a print of its address, trade code and sign | none |
+| front, door, house, mural by hand | `front:`, `door:`, `house:`, `art:` and the entry's id | the same |
+| park | `park:way/…`, `park:relation/…`, `park:green/…` (the City's register alone) | its place in a list |
+| park gate | `parkgate:<park>@x,y` | its place in a list |
+| métro entrance | `metro:node/…` | its place in a list |
+| lock gate | `lockgate:node/…`; `lockgate:@x,y` where OpenStreetMap maps none | its place in a list |
+| boules pitch | `pitch:way/…` | its place in a list |
+| piece of a playground | `play:way/…:<piece>@x,y` | its place in a list |
+| tree | `tree:<the City's number>`; `tree:@x,y` where the LiDAR alone has it | `L<k>` for the latter |
+| furniture | `furniture:<kind>@x,y`, and a print of the shape for a line or an outline | its row |
+| street life, boat, bookstall | `life:<kind>@x,y`, `boat:<kind>@x,y`, `bookstall:@x,y` | none |
+| work on a wall, by rule | `art:<kind>@x,y,z` | a seed that two works can share |
+
+`@x,y` is Lambert-93, to the centimetre.
+
+Two different elements with one id are an open fault, `id_collision`, on the step that wrote them (export,
+graffiti_rule, or compose for the map). Both are kept, the second as `<id>~2`. Rows that are alike in everything are
+numbered too, with no fault: the source lists one thing twice. The map has no fault of this kind and 34 such
+twins: 12 bins and 4 planters of the 10th and a lawn edge of the 4th, and 17 works on walls that the export lists twice.
+The first version did report faults: two planters, or two lawn edges, round one middle. A print of the shape was added
+to their ids.
+
+### One real example of each kind
+
+Outlines are cut short here (`…`).
+
+**boat** (243 on the map)
+
+    {"id": "boat:cruiser@653564.72,6861175.49", "kind": "boat", "at": [241.95, -2078.41], "drawn": {"is": "cruiser", "length_m": 9.7, "beam_m": 3.12}}
+
+**bookstall** (647 on the map)
+
+    {"id": "bookstall:@652273.77,6862010.74", "kind": "bookstall", "at": [-1049.0, -1243.16], "drawn": {"open": false}}
+
+**bridge** (64 on the map)
+
+    {"id": "bridge:78327546", "kind": "bridge", "name": "Pont d'Arcole", "alt": {"osm": "way/78327546"}, "at": [-974.52, -1337.72], "ring": [[-993.14, -1379.6], [-996.7, -1377.79], …], "drawn": {"model": "by hand", "over": "water", "structure": "arch", "length_m": 91.6, "width_m": 35.5}, "from": {"model": "hand:config/landmarks/pont_d_arcole.yaml"}}
+
+**building** (19,405 on the map)
+
+    {"id": "BATIMENT0000000000153606_0", "kind": "building", "alt": {"rnb": ["F69TFK58A7YK"]}, "at": [-947.05, 1807.2], "drawn": {"ground": 57.85, "height_m": 13.66, "period": "faubourg", "dated": true, "front": {"wash": 2, "bay_m": 2.02, "chosen": "read off photographs: the wash"}, "photographs": "read", "area_m2": 1169}, "from": {"front": "source:panoramax", "roof": "rule:pipeline/export.py", "period": "source:ign-bdtopo", "floors": "rule:web/src/look.ts"}}
+
+**furniture** (99,437 on the map)
+
+    {"id": "furniture:bollard@653016.65,6862205.83", "kind": "furniture", "at": [-306.12, -1048.07], "drawn": {"is": "bollard", "height_m": 1.05}}
+
+**shop** (15,307 on the map)
+
+    {"id": "shop:node/697571359", "kind": "shop", "name": "Les Acrobates", "alt": {"osm": "node/697571359", "survey": "bdcom:3b042501c955"}, "at": [-809.93, -890.04], "on": "BATIMENT0000000245158050_0", "drawn": {"kind": "cafe", "address": "20 RUE RENARD", "hours": "mapped", "front": "by rule"}}
+    {"id": "shop:bdcom:0078e0ddf4cc", "kind": "shop", "name": "CHICHA & CO", "alt": {"survey": "bdcom:0078e0ddf4cc"}, "at": [-1011.54, 1465.97], "on": "BATIMENT0000000245196373_0", "drawn": {"kind": "shop", "address": "157 RUE FAUBOURG POISSONNIERE", "hours": "typical", "front": "by rule"}, "from": {"place": "source:apur-bdcom", "name": "source:apur-bdcom", "trade": "source:apur-bdcom"}}
+
+**stairway** (55 on the map)
+
+    {"id": "stairs:55407765", "kind": "stairway", "alt": {"osm": "way/55407765"}, "at": [-778.88, -1651.13], "line": [[-778.88, -1651.13], [-777.99, -1659.58]], "drawn": {"width_m": 2.4, "rise_m": 6.05, "sides": ["wall", "parapet"], "draft": true}, "from": {"line": "hand:config/stairs.yaml#way 55407765"}}
+
+**street life** (27,070 on the map)
+
+    {"id": "life:dock@653580.58,6865051.80", "kind": "street life", "at": [257.81, 1797.9], "drawn": {"is": "dock", "bicycles": 1}}
+
+**tree** (20,800 on the map)
+
+    {"id": "tree:223354", "kind": "tree", "name": "Orme de Sibérie", "at": [367.44, -1423.81], "drawn": {"species": "Zelkova serrata", "height_m": 13.6, "crown_m": 3.5, "crown_from_m": 2.9}}
+
+**work on a wall** (2,299 on the map)
+
+    {"id": "art:piece@652669.16,6861762.86,-4.79", "kind": "work on a wall", "at": [-653.61, -1491.04], "faces": 31.1, "drawn": {"is": "piece", "wall": "quay", "width_m": 3.1, "height_m": 1.71, "foot": -4.79, "opacity": 0.8}}
+    {"id": "art:boulenger_paradis", "kind": "work on a wall", "at": [-722.37, 798.73], "faces": 198.6, "drawn": {"is": "mosaic", "wall": "hand", "width_m": 1.6, "height_m": 3.9, "foot": -0.65, "opacity": 1.0}, "from": {"drawing": "hand:config/artworks.yaml#boulenger_paradis", "how many": "hand:config/artworks.yaml#boulenger_paradis", "place": "source:osm"}, "alt": {"osm": "node/10600528225"}}
+
+**metro entrance** (196 on the map)
+
+    {"id": "metro:node/10099270353", "kind": "metro entrance", "name": "Rue de la Coutellerie", "alt": {"osm": "node/10099270353"}, "at": [-947.72, -1111.97], "drawn": {"ref": "3", "surround": "plain", "depth_m": 3.2}}
+
+**landmark** (131 on the map)
+
+    {"id": "landmark:hand:hotel_de_chenizot", "kind": "landmark", "name": "Hôtel de Chenizot", "alt": {"pieces": ["landmark:hand:hotel_de_chenizot:0"], "ign": ["BATIMENT0000000245184267_0"], "rnb": ["XCZPBXY5JCWQ"]}, "at": [-638.9, -1740.33], "drawn": {"nature": "Monument", "model": "by hand", "solids": 859, "top_m": 23.46, "ground": 35.47, "stone": "cream"}, "from": {"model": "hand:config/landmarks/hotel_de_chenizot.yaml", "place": "hand:config/landmarks/hotel_de_chenizot.yaml"}}
+
+**door** (76 on the map)
+
+    {"id": "door:6396", "kind": "door", "name": "Immeuble · 23 rue des Rosiers", "at": [-365.31, -1130.66], "on": "BATIMENT0000000245157538_0", "faces": 30.1, "drawn": {"address": "23 rue des Rosiers (4e)", "head": "round", "surround": "channelled", "paint": "teal", "leaves": "round", "over": "wood", "opening_m": [2.7, 4.0]}, "from": {"all": "hand:config/doors.yaml#6396"}}
+
+**play** (323 on the map)
+
+    {"id": "play:way/259358398:boules@655041.58,6862560.28", "kind": "play", "at": [1718.81, -693.62], "of": "way/259358398", "drawn": {"piece": "boules"}}
+
+**park** (118 on the map)
+
+    {"id": "park:way/1339594473", "kind": "park", "name": "Jardin du Clos des Blancs-Manteaux - Francesca Dandolo", "alt": {"osm": "way/1339594473"}, "at": [-539.51, -1002.29], "ring": [[-518.44, -973.29], [-516.36, -974.57], …], "drawn": {"area_m2": 995, "railing": "tall", "fence_m": 41, "hedges": 4, "gates": 1, "hours": "the hours the City posts for 2026-10-25 to 2027-02-28; outside them the City's usual hours, by rule", "fenced_by": "the City's register"}, "from": {"fence": "source:paris-green", "hours": "source:paris-green"}}
+
+**quay** (50 on the map)
+
+    {"id": "quay:Port Henri IV/quay", "kind": "quay", "name": "quay", "at": [-61.85, -2197.11], "ring": [[-17.7, -2210.8], [-11.4, -2212.7], …], "drawn": {"of": "Port Henri IV", "level": 30.63, "paving": "setts", "area_m2": 3574}, "from": {"all": "hand:config/quays.yaml#Port Henri IV/quay"}}
+
+**statue** (39 on the map)
+
+    {"id": "landmark:statue:Q3127515", "kind": "statue", "name": "Harmonie", "alt": {"pieces": ["landmark:statue:Q3127515:0"]}, "at": [-517.62, -220.6], "drawn": {"nature": "Statue", "model": "stand-in", "solids": 9, "top_m": 3.6, "ground": 34.14}}
+
+**front** (12 on the map)
+
+    {"id": "front:boulangerie_malher", "kind": "front", "name": "Boulangerie (ancienne), 13 rue Malher", "at": [-191.82, -1256.06], "on": "BATIMENT0000000245185696_0", "from": {"front": "hand:config/shopfronts.yaml#boulangerie_malher"}, "drawn": {"front": "by hand"}}
+
+**park gate** (256 on the map)
+
+    {"id": "parkgate:way/118651574@655541.64,6861782.14", "kind": "park gate", "name": "Jardin Damia", "at": [2218.87, -1471.76], "of": "park:way/118651574", "drawn": {"width_m": 2.73}}
+
+**lock gate** (6 on the map)
+
+    {"id": "lockgate:node/1151224107", "kind": "lock gate", "alt": {"osm": "node/1151224107"}, "at": [163.09, -2277.22], "ring": [[164.23, -2280.65], [164.19, -2280.68], …], "drawn": {"foot": 28.44, "top": 30.79}}
+
+**house** (6 on the map)
+
+    {"id": "house:miron-13", "kind": "house", "name": "Maison à l'enseigne du Mouton · 13 rue François-Miron", "at": [-510.96, -1310.53], "on": "BATIMENT0000000245184753_0", "faces": 196.4, "drawn": {"as": "timber", "address": "13 rue François-Miron, corner of rue Cloche-Perce (4e)", "width": 5.4, "ground": 3.7, "storeys": 4, "eave": 0, "windows": 2, "pattern": "saltires-and-braces", "timber": "dark-brown", "infill": "buff", "jetty": 0.15, "gable": 4.0, "over": "none"}, "from": {"all": "hand:config/houses.yaml#miron-13"}}
+
+**pitch** (19 on the map)
+
+    {"id": "pitch:way/627264268", "kind": "pitch", "alt": {"osm": "way/627264268"}, "at": [299.4, -2044.76], "ring": [[290.52, -2064.13], [302.94, -2023.76], …], "drawn": {"game": "boules", "area_m2": 236}}
+
+### The command
+
+    AREA=paris uv run python -m pipeline.records bridge:78327546
+    AREA=paris uv run python -m pipeline.records --at -947.7,-1111.9 --n 3 [--kind shop]
+    AREA=paris uv run python -m pipeline.records <an id that is gone> [--near X,Y] [--rnb <RNB id>]
+    AREA=paris uv run python -m pipeline.records --count
+
+An id is also found by its other names: an OpenStreetMap `way/…`, a bare way number, an RNB id, the survey's key, a
+footprint of a landmark, an IGN building a landmark replaced. The answer says which. For a point, what it lies in comes
+first, the smaller before the larger, then the nearest, each with its distance.
+
+### When IGN reissues an id
+
+The RNB id was on disk already, in IGN's own file (`identifiants_rnb`): nothing was downloaded. Buildings without one:
+40 of 3,963 in the 3rd, 63 of 3,511 in the 4th, 99 of 5,446 in the 10th, 151 of 8,054 in the 11th, and every infill.
+58, 91, 91 and 150 have several. 27, 42, 82 and 190 share theirs with another footprint: then the nearest to where the
+old one stood is given.
+
+When a building id leaves the records, its RNB ids and place go into `retired.json`. Looking the old id up tries its
+RNB id, then its position (the footprint there, or one within 6 m), and says which it used. **This knows only what was
+built on this machine.** An id from elsewhere needs `--rnb` or `--near`, so the issues of phase 2 should carry the RNB
+id and the position beside the id.
+
+### Seeds that still come from a list position
+
+The new ids seed nothing. These draws still take their lot from a position, because changing it would repaint them:
+
+- the métro entrances (`m<k>`), the parks (`park<k>`) and their shrubs (`shrub<k>,<j>`);
+- the colour byte of the lock gates and the boules pitches;
+- the street furniture (`f<row>` of furniture.gpkg);
+- the Wallace fountains (`landmark:wallace:<k>:0`) and the trees found by the LiDAR alone (`L<k>`). Two arrondissements
+  can give one number to two different ones;
+- the pieces of playgrounds and skate parks (the count of pieces so far).
+
+An element added before them in the source still changes how they are painted, though not their ids. To end it, seed
+by the new id, once, and accept one repaint. That choice is the person's.
+
+### The records and the build
+
+- The rule `records` is keyed by cell. It reads its elements through one source and, for the shops, asks the parts
+  that drew the buildings whether each got a front. No mesh or side file reads a record.
+- The elements are named once a run, before the pool starts: 0.4 to 0.7 s.
+- Every element has one owning cell: a building's or model's is the cell that draws it, a shop's its building's, and
+  any other's the cell of its point. A park's point is taken from its whole outline in the source, so that
+  two arrondissements put it in the same cell.
+- `cells --status`, `--audit` and the gate know the records. So does the map: it takes a part's export again when that
+  part has no records, and runs again when only the walls or the records changed. Before, a change of
+  config/graffiti.yaml alone reached it only through another file's time: in the two cases tried, the part's shade.json
+  or markets.json happened to be written again.
+- **The switch writes no records** (`OLD_EXPORT=1`), and leaves those it finds as they were. They go stale until the
+  next default run. The exam compares the two paths without them.
+- The viewer does not load them, and `vite build` does not copy them: `FILES` in web/vite.config.ts names what it
+  copies. The dev server does serve them, at `/data/<area>/records/`.
+- No photograph, no link to one and no person's name from a source's free text is in a record. Whether a building was
+  photographed is (`read`, `seen, not read`, `none`). An artwork carries its maker's name, as OpenStreetMap has it.
+
+Sizes, as written: 6.0 MB for the 3rd, 6.6 for the 4th, 9.8 for the 10th, 14.0 for the 11th. The map has 186,559
+records in 934 files, 32.3 MB (5.3 MB compressed). A cell's file is 24 kB in the middle and 129 kB at most. Most of it
+is small things: 99,437 pieces of furniture and 27,070 of street life.
+
+### Proof
+
+Everything ran in scratch copies behind a dead proxy, nothing downloaded. Copy g2, the last one of phase 0c, is what
+`main` gives.
+
+**a. From an empty store, the four arrondissements and the map** (`b_logs/a/`). Every file of g2's out/ is there with
+the same bytes, but two that carry the last run's own count or time in the 10th (`graffiti_rule_stats.json`,
+`art/_made_from.json`). New: out/records, and `interim/parks_open.json`. The runs took 46, 102, 89, 104 and 72 s.
+In interim/, `shops.gpkg` has the new column. Records against what other files say was drawn:
+
+| Kind | 3rd | 4th | 10th | 11th | Against |
+|---|---|---|---|---|---|
+| building | 4,041 / 4,041 | 3,495 / 3,495 | 5,756 / 5,756 | 8,471 / 8,462 | the ids in collision.json. The 9 more in the 11th stand wholly over a passage: drawn, with no wall at the foot |
+| landmark and statue | 52 | 83 | 32 | 44 | every landmark footprint in collision.json (573, 534, 69, 47) is named by one record |
+| shop | 4,113 / 4,411 | 3,400 / 3,550 | 5,273 / 10,881 | 5,913 / 5,913 | shops.gpkg. The others lie past the area's cells |
+| shop and front with a front drawn | 2,928 / 2,932 | 2,301 / 2,306 | 4,191 / 4,195 | 5,269 / 5,275 | the export's count. It counts twice a place whose building a passage cuts in two and that has a front on both pieces |
+| tree, street life | all | all | all | all | collision.json; streetlife_objects.json |
+| furniture | 18,302 / 18,776 | 19,843 / 21,561 | 30,219 / 31,925 | 42,986 / 44,379 | furniture.gpkg and the export's lawn edges. The export takes the others away: on a road or a deck, in a stairwell, a gateway or the water |
+| park | 18 + 3 | 24 + 10 | 22 + 3 | 37 + 14 | parks.json + parks_open.json. The 10th's file has one more, whose cell is the 11th's |
+| park gate, métro entrance, bridge, boat, piece of play | all | all | all | all | their own files |
+| stairway | 0 | 55 / 77 | 0 | 0 | stairs.json. The 22 others are not drawn; the report's `water` line names them |
+| work on a wall | 345 | 593 | 894 | 550 | graffiti_placed.json: all |
+| door, house | 46, 1 | 45, 5 | 0 | 2, 0 | the doors step counts 43, 36, 0 and 1 doors, in the area proper; the others are on its margin |
+
+Bookstalls, quay pieces, pitches and lock gates have no second count to compare with.
+
+**b. Ids through a change of the sources** (`b_logs/b4.out`), in the 4th, which has every kind. An unrelated element was
+put at the head of each list: a shop, a garden with its fence and gate, a pitch, a métro entrance with its steps and a
+private footbridge in OpenStreetMap; a premises of the survey; a building; a landmark's hand file. What the steps keep
+was worked out again. **No id went, none moved to another cell, and the new elements alone were added.** In what the
+records say, two pitches' outlines start at another corner.
+
+Then every list was turned end to end: OpenStreetMap, the survey, the buildings, the trees, the furniture. The building,
+the shop, the park, the bridge, the landmark, the shop of the survey alone, the métro entrance, the gate, the pitch,
+the lock gate, a Wallace fountain, a LiDAR tree and a door were each found by id and by point before, after the
+addition and after the turn: 39 lookups by id, 39 by point. What did change is under "What did not hold".
+
+**c. A reissued IGN id** (`b_logs/c/`), three buildings of the 11th: one found by its RNB id, one that has none by its
+position, one whose RNB id was changed too by its position. Each answer says so, on the map as well:
+
+    BATIMENT0000000240741912_0 is not in the records now: found by its RNB id NCX6XYS3E6Y8, 0.0 m from where it stood
+
+Without `retired.json` the same building is found with `--rnb` and with `--near`, and by nothing else.
+
+**d. One height, one door**: the edit rewrote one record file in each of the four arrondissements, that of the
+building's cell (`c_logs/b_m2/*.build.json`; the exam for the files themselves, in the 11th). Taken back, the baseline.
+
+**e. Records that do not depend on how they were made**: with the stores emptied, the nodes off, `KEPT_OFF=1` and the
+give-back files taken away, all 1,993 record files of the five areas are the same (`b_logs/e/result.txt`). They are also
+the same after three rounds of edits made and taken back. `KEPT_AUDIT` found nothing in the four arrondissements and
+on the map. `cells --audit` moved no part in the four. The exam with edits h, d and 7, the last against the switch:
+0 faults (`exam_j2.out`).
+
+**f. Borders** (`b_logs/f.txt`): no id comes twice in the map's 186,559 records. 134 elements with an outline lie in
+more than one cell and have one record each. 20,717 are known to two or more arrondissements. The square Louis-XIII,
+between the 3rd and the 4th and over four cells, is in cell 0_-9 for both and once on the map. The pont d'Arcole lies in
+two cells and is in -7_-9.
+
+**g. The wait** (`c_logs/b_m2/`), median of 3, warm, idle machine, seconds; in brackets the change against phase 0c:
+
+| | nothing changed | made to look | a height | a door |
+|---|---|---|---|---|
+| 3rd | 2.8 (+0.1) | 12.1 (+0.7) | 23.2 (+0.8) | 12.8 (+0.7) |
+| 4th | 3.1 (0) | 26.7 (+0.8) | 45.0 (+1.0) | 27.7 (+1.0) |
+| 10th | 3.4 (0) | 21.2 (+0.7) | 40.1 (+0.7) | 29.7 (+1.6) |
+| 11th | 3.0 (0) | 21.2 (+1.1) | 48.0 (+1.4) | 22.6 (+1.4) |
+| map (an edit in the 11th, the map, the viewer's build) | 3.2 (0) | 4.7 (+0.3) | 60.7 (+1.7) | 35.7 (+1.6) |
+
+It stays under 2 s. Naming the elements takes 0.4 to 0.7 s of it; the rest is the check of one more part a cell, the
+publication, and on the map the reading of every record file to look for an id that comes twice.
+
+The first run after the merge makes every building once more, unchanged (the code of the shop bays changed), and
+works the survey's shops out again: 14 to 31 s an arrondissement for the export. No file of the drawing is written.
+
+**One change came after the exam and the timings:** how `cells --audit` compares the ground's
+search tree. It called the tree different in the 4th and the 10th, on `main` too, where nothing is wrong. The audits
+and proof e were run with it.
+
+### Where the plan and the code differ
+
+- The plan and E11 name parks, métro entrances, gates and pitches. The LiDAR's trees, the Wallace fountains, the
+  furniture and the playgrounds' pieces came from a list position too, and have ids now.
+- Phase 1 wants a search by address. **No building's address is in the data**: only shops and hand entries have one.
+  Phase 1 needs the City's address register (a new source, to be agreed), or searches the shops' addresses.
+- Phase 1's card shows open faults. They are not in the records: each run writes them anew, and the records would be
+  rewritten with them. `interim/issues.json` has a place for many of them, so the card can join them by distance.
+- Gardens with no railing were known only by name. The parks step now writes their outlines (`interim/parks_open.json`)
+  so that a tap on one has an answer.
+
+### What has no record
+
+- Open-air markets, métro stations, the ground, kerbs, tracks, banks and railings of the railway: not single elements.
+- Stairways and artworks that are listed but not drawn.
+- Parks, shops and furniture that lie beyond an area's cells: the neighbour's.
+
+### What did not hold, and limits
+
+- **Things set out by rule are named by their place, so they are new when the rule moves them.** With every list turned
+  end to end, 35 of the 4th's 243 boats and 66 of its 218 lawn edges were placed elsewhere. An id of this kind that is gone is
+  looked for within 3 m, among its kind. The same holds for graffiti when its volume or its walls change.
+- **Two shops of the survey changed identity when the survey was turned.** Two premises at one address compete for one
+  unnamed shop of OpenStreetMap, and the first in the list wins it; the other is drawn. Neither record is lost: the
+  survey's key is kept on OpenStreetMap's shop, and finds it.
+- **A survey shop that changes its sign, trade or address has a new id.** It has nothing steadier of its own: the survey's
+  OBJECTID is numbered again at each edition.
+- **The fallback needs a memory** (above): a fresh checkout knows no old id.
+- A point inside a park's outline in the source can lie a metre or two outside the outline drawn (one of the 4th's: 1.6 m).
+- A change of `data/raw/areas/<area>/fronts/choice.json` alone does not reopen the export, so `photographs` can be late.
+- On the map's own edge a few things are in a part and not on the map, because the part that owns the cell does not
+  reach them (20 buildings, 24 shops). They are not drawn there either.
+- Not done: the viewer's checks were not run, since no file the viewer reads has changed.
+
+### What a writer must correct
+
+AGENTS.md:
+- "The store" or step 5: the export also writes `out/records/`, and `pipeline.records` prints one. Say when an agent
+  should use it: to find the file and the entry behind something seen in the viewer.
+- "Changing the pipeline": a new kind of element needs a record (`pipeline/make/records.py`: a line in KINDS, a
+  function in `ready`), with an id that is not a list position. An `id_collision` is an open fault to settle there.
+- The report table: a row for `id_collision`.
+
+docs/PIPELINE.md:
+- The files of `out/`, with `records/` and the fact that the site's build leaves them out.
+- The survey of shops has `survey_id`. `parks` writes `parks_open.json`.
+- The map: its records, and that it runs again when only the walls of a part changed.
+- The switch writes no records.
+
+docs/plan/: 0b is done but for the coordinator's check. The address search of phase 1 has no data behind it yet.
+
+The README needs no change.
+
+### Corrections to the notes of phase 0c
+
+Two figures of the section above this one were wrong, and are corrected there:
+- The final exam (g2) took 1 h 2 min, not 2 h 44 min. Its log runs from 03:18 to 04:20.
+- The exam was run four times, not three: e1 (9 faults), f1 (5), g1 (0) and g2 (0, the code as committed).

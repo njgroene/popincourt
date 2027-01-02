@@ -63,16 +63,18 @@ def not_the_stores(names) -> list[str]:
     out = []
     for n in names:
         g = S.home(n) / "gate.json"
-        if not g.exists() or json.loads(g.read_text()).get("out") != cells.out_stamp(C.AREAS / n / "out"):
+        if not (C.AREAS / n / "out" / "records" / "about.json").exists() or not g.exists() or json.loads(g.read_text()).get("out") != cells.out_stamp(C.AREAS / n / "out"):
             out.append(n)
     return out
 
 
 def up_to_date() -> bool:
     """compose.py's test (the map's index newer than every part's index, markets and shadow file, and the map's config),
-    and every part's out/ its store's."""
+    the same of what is painted on the parts' walls and of the records (a change of config/graffiti.yaml alone writes
+    those and no cell), and every part's out/ its store's."""
     index_file = OUT / "cells" / "index.json"
     made_from = [C.AREAS / n / "out" / f for n in area.PARTS for f in ("cells/index.json", "markets.json", "shade.json")]
+    made_from += [f for n in area.PARTS for d in ("art", "records") for f in (C.AREAS / n / "out" / d).glob("*") if not f.name.startswith("_made_from")]
     newest = max((f.stat().st_mtime for f in [*made_from, area.FILE] if f.exists()), default=0)
     return index_file.exists() and C.RECORD.exists() and index_file.stat().st_mtime > newest and not not_the_stores(area.PARTS)
 
@@ -185,6 +187,13 @@ def run(force: bool = False) -> dict:
             f.unlink()
     took["cells_taken_again"] = taken
     stage(f"cells: {len(taken)} of {len(own)} taken again from their parts' refs", t)
+
+    # the records of the elements (records.py): each cell's, and its walls', from the part that owns the cell
+    t = time.time()
+    from ..records import publish_map
+    recs = publish_map(OUT, {C.gather_name(ix, iy): parts[k].out for (ix, iy), k in sorted(own.items())})
+    took["records"] = {k: v for k, v in recs.items() if k != "twice"}
+    stage(f"records: {recs['records']} elements, {recs['files_changed']} file(s) changed", t)
 
     # the layer of what is painted on the walls: as compose.py (links; only a file that changed is copied)
     t = time.time()
@@ -317,6 +326,9 @@ def run(force: bool = False) -> dict:
     gather._keep(INTERIM / "railway.json", json.dumps(rail))
 
     issues.clear("compose")
+    if recs["twice"]:
+        issues.found("id_collision", f"{len(recs['twice'])} id(s) come in the records of two cells of the map: " + ", ".join(recs["twice"][:8]), n=len(recs["twice"]), step="compose",
+                     todo="an element stands in one cell: its place must be the same in every part that draws it (pipeline/make/records.py)")
     wide = sorted((s for s in seams if s["max_m"] > C.SEAM), key=lambda s: -s["max_m"])
     if wide:
         w = wide[0]
@@ -331,7 +343,7 @@ def run(force: bool = False) -> dict:
               "exported_again": again, "markets": markets, "art": {"cells": len(art_index), "copied": art_new, "triangles": sum(c["triangles"] for c in art_index.values())}, "seams": {"edges": len(seams), "over_5cm": len(wide), "max_m": max((s["max_m"] for s in seams), default=0.0),
                                             "mean_m": round(float(np.mean([s["mean_m"] for s in seams])), 3) if seams else 0.0, "widest": wide[:20]},
               "holes": holes, "digests": digests, "side_digests": side_digests,
-              "path": "store", "taken_again": len(taken), "pieces": {k: took.get(k) for k in ("owners", "heights", "classes", "shade")}}
+              "path": "store", "taken_again": len(taken), "records": took["records"], "pieces": {k: took.get(k) for k in ("owners", "heights", "classes", "shade")}}
     whole(C.RECORD, json.dumps(record, indent=1))
     S.own(HOME).mkdir(parents=True, exist_ok=True)
     whole(KEEP, json.dumps(keep, separators=(",", ":")))

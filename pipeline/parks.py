@@ -58,6 +58,7 @@ from . import greens, grid, heights, issues, lidar, osm
 from .common import INTERIM, TO_L93
 
 RESULT, STATS = INTERIM / "parks.json", INTERIM / "parks_stats.json"
+BARE = INTERIM / "parks_open.json"     # the gardens that get no railing, and why
 FENCED_FROM = 250.0     # m2: a smaller patch of green is a planted corner, not a garden with a gate
 EVIDENCE = 0.25         # share of the open outline along which a barrier is mapped, from which the park counts as fenced
 ALONG = 2.5             # m: a mapped barrier or gate this near the outline belongs to it
@@ -214,11 +215,12 @@ def run() -> list[dict]:
     from . import area
     f = area.ROOT / "config" / "parks.yaml"
     fixes = (yaml.safe_load(f.read_text()) or {}) if f.exists() else {}
-    out, left, pend = [], [], []
+    out, left, pend, bare = [], [], [], []
     for g, t, ident in kept:
         name = t.get("name", "")
         ring = g.exterior
         fix = fixes.get(ident) or {}
+        bare.append((ident, name, g, len(left)))
         if fix.get("leave"):
             left.append((name or ident, "left out by config/parks.yaml: " + str(fix["leave"])))
             continue
@@ -369,6 +371,14 @@ def run() -> list[dict]:
     text = json.dumps(out)
     if not RESULT.exists() or RESULT.read_text() != text:    # the export is made again only when something changed
         RESULT.write_text(text)
+    # the gardens that get no railing (open ground, walled in, left out by hand), with their outlines: nothing is drawn from
+    # them, they are for the elements' records (make/records.py)
+    drawn_ = {p["osm"] for p in out}
+    ends = [*(k for *_, k in bare[1:]), len(left)]
+    text = json.dumps([{"osm": i_, "name": n_, "area_m2": round(g_.area), "ring": [[round(x, 2), round(y, 2)] for x, y in g_.exterior.coords], "why": left[k][1]}
+                       for (i_, n_, g_, k), e_ in zip(bare, ends) if e_ > k and i_ not in drawn_])
+    if not BARE.exists() or BARE.read_text() != text:
+        BARE.write_text(text)
     stats = {"parks": len(out), "fence_m": round(sum(LineString(f).length for p in out for f in p["fence"])), "gates": sum(len(p["gates"]) for p in out),
              "gate_by_rule": [p["name"] or p["osm"] for p in out if p["gate_by_rule"]], "hedge_m2": round(sum(Polygon(h).area for p in out for h in p["hedge"])),
              "always": [p["name"] or p["osm"] for p in out if p["always"]], "no_gate": [p["name"] or p["osm"] for p in out if not p["gates"]],

@@ -49,7 +49,7 @@ def load() -> list[dict]:
             depth = float(w.tags["step_count"]) * STEP_RISE
         except (KeyError, ValueError):
             depth = DEPTH
-        out.append({"name": n.tags.get("name", ""), "ref": n.tags.get("ref", ""), "top": top.tolist(), "bottom": bottom.tolist(),
+        out.append({"osm": f"node/{n.osm_id}", "name": n.tags.get("name", ""), "ref": n.tags.get("ref", ""), "top": top.tolist(), "bottom": bottom.tolist(),
                     "depth": float(np.clip(depth, 2.4, 4.0)),
                     "guimard": bool(_guimard(n.tags) or (len(listed) and listed.distance(w.geometry).min() < GUIMARD_NEAR)), "in_test_area": bool(n.geometry.within(ta))})
     load.missing = missing

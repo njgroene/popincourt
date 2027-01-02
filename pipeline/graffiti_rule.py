@@ -1389,6 +1389,7 @@ def place() -> dict:
         its = fill_spot(sp, w_, counts, holes)
         for it in its:
             it["op"] = opacity(cfg, it["kind"], it["seed"], sp)
+            it["spot"] = sp["name"]                        # for its record
         out.setdefault(w_["cell"], []).extend(its)
         a_, t_, n_, s_ = np.array(w_["a"]), np.array(w_["t"]), np.array(w_["n"]), w_["s"]
         spots.append({"name": sp["name"], "placed": True, "items": len(its), "holes": len(holes), "at_m": [round(float(a_[0] + t_[0] * s_ - ox), 1), round(float(a_[1] + t_[1] * s_ - oy), 1)],
@@ -1460,6 +1461,42 @@ def _draw_cell(name: str, its: list, ox: float, oy: float) -> tuple:
     return tris, changed
 
 
+def records(out: dict, ox: float, oy: float) -> dict:
+    """{cell: its file of records}: one for each work of the layer (pipeline/make/records.py has the layout). A work by hand
+    is named by its entry; one by rule by its kind and its place on the wall, which is all that tells it from another."""
+    from . import grid
+    from .records import file_of, number, place_key
+    aw = area.INTERIM / "artworks.json"
+    known = {w["osm"]: w for w in json.loads(aw.read_text()).get("works", [])} if aw.exists() else {}
+    rows = []
+    for cell, its in out.items():
+        for it in its:
+            X, Y = (it["a"][i] + it["t"][i] * (it["s"] + it["w"] / 2) for i in (0, 1))
+            d = {"is": it["kind"], "wall": it["wall"], "width_m": round(float(it["w"]), 2), "height_m": round(float(it["h"]), 2), "foot": round(float(it["z"]), 2),
+                 "opacity": it["op"]}
+            r = {"id": f"art:{it['kind']}{place_key(X, Y, it['z'])}", "kind": "work on a wall", "at": [round(X - ox, 2), round(Y - oy, 2)],
+                 "faces": round(float(np.degrees(np.arctan2(it["n"][0], it["n"][1])) % 360), 1), "drawn": d, "cell": list(cell)}
+            if it["wall"] == "hand":
+                e, hand = it["entry"], f"hand:config/artworks.yaml#{it['entry']['id']}"
+                w = known.get(e.get("osm"), {})
+                d["is"] = e.get("kind", "mural")
+                r["id"] = f"art:{e['id']}"
+                r["from"] = {"drawing": hand, "how many": hand, **({"place": "source:osm"} if w and not e.get("at") else {"place": hand})}
+                r.update({k: v for k, v in (("name", w.get("name")), ("alt", {"osm": e["osm"]} if e.get("osm") else None)) if v})
+                d.update({k: w[k] for k in ("artist", "year") if w.get(k)})
+            elif it["wall"] == "spot":
+                d["spot"] = it["spot"]
+                r["from"] = {"place": "hand:config/graffiti.yaml", "how many": "hand:config/graffiti.yaml"}
+            elif it["wall"] in ("front", "gable"):
+                r["on"] = it["seed"].split(":")[0]
+            rows.append(r)
+    rows, clash, _ = number(rows)
+    by: dict = {}
+    for r in sorted(rows, key=lambda r: r["id"]):
+        by.setdefault(tuple(r.pop("cell")), []).append(r)
+    return {grid.cell_name(*c): file_of(c, rs) for c, rs in by.items()}, clash
+
+
 def table(s: dict) -> str:
     """How many of each kind on each kind of wall, and the triangles they cost."""
     rows = [f"{'wall':9}" + "".join(f"{k:>10}" for k in KINDS) + f"{'triangles':>11}"]
@@ -1501,6 +1538,9 @@ def run() -> dict:
     from .export import _keep
     _keep(ART / "index.json", json.dumps({"about": "the layer of what is painted on the walls (graffiti_rule.py): one mesh a cell that has any, "
                                           "loaded and dropped with the cell, drawn with its own opacity (?graffiti=)", "cells": index}, indent=1, sort_keys=True))
+    from .records import publish_walls
+    recs, clash = records(out, ox, oy)
+    publish_walls(area.OUT, recs)
     ART_RECORD.write_text(json.dumps({"draw_version": DRAW_VERSION, "place_version": PLACE_VERSION, "cells": len(index), "changed": made,
                                       "at": time.strftime("%Y-%m-%dT%H:%M:%S")}, sort_keys=True))
     s["triangles"] = tris_all
@@ -1517,6 +1557,9 @@ def run() -> dict:
     for h in s.get("hand", []):
         print(f"  hand {h['id']}: {h['kind']} {h['size'][0]} by {h['size'][1]} m at {h['at_m']}, facing {h['faces']}°")
     issues.clear("graffiti_rule")
+    if clash:
+        issues.found("id_collision", f"{len(clash)} id(s) are shared by two different works on the walls: " + ", ".join(clash[:8]), n=len(clash), step="graffiti_rule",
+                     todo="both are in out/records, the second as `<id>~2`: give them a key that tells them apart (graffiti_rule.records)")
     lost = [sp["name"] for sp in s.get("spots", []) if not sp.get("placed")]   # a spot of another area is simply not here
     if lost:
         issues.found("graffiti_spot_without_wall", f"{len(lost)} spot(s) of {FILE.name} found no wall within 25 m: " + ", ".join(lost),

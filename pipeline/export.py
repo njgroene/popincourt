@@ -491,6 +491,7 @@ def _knots(U, Z, tol=0.05):
             keep.add(a + 1 + k); stack += [(a, a + 1 + k), (a + 1 + k, b)]
     return sorted(keep)
 SHOP_PLACED = {"placed": 0, "by_hand": 0, "trade_osm": 0, "trade_bdcom": 0, "no_front": 0, "low_or_short": 0, "same_bay": 0, "at_a_door": 0, "arcade_houses": 0, "under_arcades": 0}
+SHOP_AT: list = []     # (x, y, kind, name, why not): every place put to a building's fronts, "" where it got one (make/records.py)
 SIGN_TWO = 0.235                  # a name smaller than this on one line is set on two, at most this high
 SIGN_CAP, SIGN_MIN = 0.32, 0.17   # height of a capital on a fascia, and the least it may shrink to
 SIGN_LIGHT, SIGN_DARK, SIGN_GILT = 212, 222, 217  # COLOR_0 alpha of lettering (class 6): pale, dark and gilt letters
@@ -638,6 +639,7 @@ def _shop_bays(rings, pois, hq, hsh, doors=(), hand=None):
                     cand.append((d + (0 if street[i] else COURT_PENALTY), ri, i, off[i] + t * L[i]))
         if not cand:
             SHOP_PLACED["no_front"] += 1
+            SHOP_AT.append((x, y, kind, name, "no front of its building within reach"))
             if ent:
                 shopfronts.MISS.append((str(ent["id"]), "no front of its building within reach"))
             continue
@@ -674,6 +676,7 @@ def _shop_bays(rings, pois, hq, hsh, doors=(), hand=None):
             slot[bay] = (kind, name, row, trade, source, ent)
             why = ""
             break
+        SHOP_AT.append((x, y, kind, name, why))
         if why:
             SHOP_PLACED["at_a_door" if "door drawn" in why else "same_bay" if "another" in why else "low_or_short"] += 1
             if ent:
@@ -2536,7 +2539,7 @@ def meshopt(src, dst):
 # what the export counts and lists while it draws: a cell's share of each goes into its side file
 TALLY = {"storeys": STOREYS, "fronts": READ_FRONTS, "shops": SHOP_PLACED, "signs": SIGNS, "blinds": BLINDS, "plaques": PLAQUES, "foot": FOOT, "roof": ROOF_DETAIL,
          "hand": shopfronts.DRAWN}
-LISTS = {"lights": LIGHTS, "fronts": FRONTS, "steep": STEEP, "blind": BLIND_AT, "plaque": PLAQUE_AT, "hand": shopfronts.AT, "hand_miss": shopfronts.MISS}
+LISTS = {"shops": SHOP_AT, "lights": LIGHTS, "fronts": FRONTS, "steep": STEEP, "blind": BLIND_AT, "plaque": PLAQUE_AT, "hand": shopfronts.AT, "hand_miss": shopfronts.MISS}
 _ONE = None
 
 
@@ -3010,6 +3013,7 @@ def run_whole(force: bool = False, check: bool = False, only=None) -> dict:
     # each object's own name, which seeds its two hash bytes: its row in the furniture step's file, not its place in
     # what is left after the cuts below, so that a cut in one garden does not repaint the bins of the whole area
     fu["fid"] = [str(i) for i in fu.index]
+    fu["src"] = fu.geometry                               # where the survey has it, before the cuts below: the key of its record (make/records.py)
     fu = fu[~fu.geometry.representative_point().within(zone)].copy() if not zone.is_empty else fu
     fc = fu.geometry.representative_point()
     fu["ix"] = np.floor((fc.x - ox) / CELL).astype(int)
@@ -3641,7 +3645,7 @@ def run_whole(force: bool = False, check: bool = False, only=None) -> dict:
     for d_ in (BLINDS, PLAQUES):
         for k in d_:
             d_[k] = 0
-    BLIND_AT.clear(); PLAQUE_AT.clear()
+    BLIND_AT.clear(); PLAQUE_AT.clear(); SHOP_AT.clear()
     shopfronts.DRAWN.clear(); shopfronts.AT.clear(); shopfronts.MISS.clear()
     FOOT.update(runs=0, moved_over_30cm=0, sloping=0, sloping_followed=0)
     STEEP.clear()

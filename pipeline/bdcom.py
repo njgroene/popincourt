@@ -18,6 +18,7 @@ data/raw/areas/<name>/bdcom. An area can leave it out with `bdcom: false` in its
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
@@ -145,6 +146,13 @@ def kind(code: str, typ: str, sit: str, name: str) -> str | None:
     return "shop"
 
 
+def survey_id(num: str, street: str, code: str, name: str) -> str:
+    """A premises' own key, from what the survey itself says of it (its address, its coded trade, its sign) and not
+    from its place in the list, nor from the layer's OBJECTID, which a new edition numbers again. `places` keeps one
+    premises for each such four, so no two share a key."""
+    return "bdcom:" + hashlib.blake2b("\x1f".join((num, street, code, name)).encode(), digest_size=6).hexdigest()
+
+
 def _name(v) -> str:
     v = (v or "").strip()
     return "" if not v or UNNAMED in v else v
@@ -167,9 +175,10 @@ def places() -> gpd.GeoDataFrame:
             continue
         seen.add(key)
         rows.append({"kind": k, "name": name, "num": num, "street": street, "code": a.get("codact") or "",
+                     "survey_id": survey_id(num, street, a.get("codact") or "", name),
                      "corner": a.get("sit") == "A", "geometry": Point(g["x"], g["y"])})
     return gpd.GeoDataFrame(rows, geometry="geometry", crs=2154) if rows else gpd.GeoDataFrame(
-        {"kind": [], "name": [], "num": [], "street": [], "code": [], "corner": []}, geometry=[], crs=2154)
+        {"kind": [], "name": [], "num": [], "street": [], "code": [], "survey_id": [], "corner": []}, geometry=[], crs=2154)
 
 
 def _words(name) -> set[str]:
@@ -187,7 +196,7 @@ def merge(p: gpd.GeoDataFrame) -> tuple[gpd.GeoDataFrame, dict]:
     import pandas as pd
     b = places()
     p = p.copy()
-    p["source"], p["num"], p["street"] = "osm", "", ""
+    p["source"], p["num"], p["street"], p["survey_id"] = "osm", "", "", ""     # survey_id: the premises of the survey a place is
     stats = {"premises": len(b), "same_as_osm": 0, "added": 0, "held_back": 0, "second_doors": 0, "added_by_kind": {}, "addresses_given": 0}
     if not len(b):
         return p, stats
@@ -215,6 +224,7 @@ def merge(p: gpd.GeoDataFrame) -> tuple[gpd.GeoDataFrame, dict]:
                     break
             if best is not None:
                 same[i], taken[best] = True, True
+                p.at[p.index[best], "survey_id"] = b.survey_id.iloc[i]
                 if b.trade.iloc[i] and p.unspecified.iloc[best] and p.kind.iloc[best] in trades.GENERIC:
                     p.at[p.index[best], "trade"] = b.trade.iloc[i]
                     p.at[p.index[best], "trade_source"] = "bdcom"

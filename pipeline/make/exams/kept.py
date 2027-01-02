@@ -22,7 +22,7 @@ nothing, and every trace of a node that reads files must list them. `--fault`: a
 hand (config/graffiti.yaml from graffiti_rule's), the graffiti volume changed: the step is kept wrongly, and the audit must
 say so and exit non-zero.
 
-Compared: every file of out/ and interim/ but the runner's bookkeeping, and the files that carry a run's time (STAMPED).
+Against the switch out/records is left out, less the walls' own (the switch writes none). Compared: every file of out/ and interim/ but the runner's bookkeeping, and the files that carry a run's time (STAMPED).
 Writes data/exams/kept/summary.txt and a log per run in the default copy.
 """
 from __future__ import annotations
@@ -101,7 +101,9 @@ class Exam:
                     out[os.path.relpath(p, base)] = h.hexdigest()
         return out
 
-    def cmp(self, a: dict, b: dict, label: str, must_be_same: bool = True) -> int:
+    def cmp(self, a: dict, b: dict, label: str, must_be_same: bool = True, switch: bool = False) -> int:
+        if switch:                                        # the switch writes no records of its own (make/records.py), and leaves those it finds
+            a, b = ({p: h for p, h in d.items() if not p.startswith("out/records/") or p.endswith(".walls.json")} for d in (a, b))
         def kind(p):
             n = os.path.basename(p)
             if n in BOOK and p.startswith("interim/"):
@@ -190,7 +192,7 @@ def main(argv: list[str]) -> int:
             x.give_back(a, switch)
             x.run(f"settle_switch_{a}", a, switch, OLD_EXPORT="1", KEPT_OFF="1")
             base_s[a] = x.snap(switch, a)
-            x.cmp(base[a], base_s[a], f"{a}: the baseline, the default copy against the switch's")
+            x.cmp(base[a], base_s[a], f"{a}: the baseline, the default copy against the switch's", switch=True)
         x.audit(f"audit0_{a}", a)
     for n, a, g in edits:
         x.say(f"--- {time.strftime('%H:%M')} edit {n} in {a}" + (" (G)" if g else ""))
@@ -211,7 +213,7 @@ def main(argv: list[str]) -> int:
             x.edits("apply", n, a, switch)
             x.give_back(a, switch)
             x.run(f"e_{n}_switch", a, switch, OLD_EXPORT="1", KEPT_OFF="1")
-            x.cmp(A, x.snap(switch, a), f"{n}: the default run against the switch's")
+            x.cmp(A, x.snap(switch, a), f"{n}: the default run against the switch's", switch=True)
         x.edits("revert", n, a, root)
         x.run(f"e_{n}_back", a)
         x.cmp(base[a], x.snap(root, a), f"{n} taken back: the baseline against the default run")
