@@ -304,13 +304,15 @@ def _names(rel: str) -> str:
 
 
 def names_print() -> str:
-    """The names of the files in config/ and in the area's interim/ and out/ (out/ to one level down), less bookkeeping."""
+    """The names of the files in config/ and in the area's interim/ and out/ (out/ to one level down), less bookkeeping
+    and less out/records: no step reads the elements' records, and a cell's first work on a wall must not run them all."""
     from . import area
     rows = []
     for d, deep in ((area.CONFIG, True), (area.INTERIM, False), (area.OUT, False)):
         if not d.exists():
             continue
-        it = d.rglob("*") if deep else [*d.iterdir(), *(q for p in d.iterdir() if p.is_dir() for q in p.iterdir())]
+        here = [p for p in d.iterdir() if not (d == area.OUT and p.name == "records")]
+        it = d.rglob("*") if deep else [*here, *(q for p in here if p.is_dir() for q in p.iterdir())]
         rows += sorted(str(p.relative_to(ROOT)) for p in it if p.name not in BOOK and not p.name.endswith(".tmp"))
     return hashlib.blake2b("\n".join(rows).encode(), digest_size=16).hexdigest()
 
