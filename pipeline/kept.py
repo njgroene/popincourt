@@ -102,7 +102,7 @@ class Watch:
 
     @staticmethod
     def _note(path, kind):
-        if not isinstance(path, (str, bytes, os.PathLike)):
+        if _QUIET["n"] or not isinstance(path, (str, bytes, os.PathLike)):
             return
         if not Watch.stack:                               # outside any step: counted for every kept step (OUTSIDE)
             if _OUT["on"] and not _OUT["aside"] and kind in ("r", "l"):
@@ -142,6 +142,37 @@ class Watch:
             Watch._note(args[0], "l")
         elif event == "glob.glob" and args:
             Watch._note(os.path.dirname(os.fsdecode(args[0])) or ".", "l")
+
+
+# ---------------------------------------------------------------- a file read for some of its keys
+
+_QUIET = {"n": 0}
+
+
+def read_json_keys(path, keys: list[str]) -> dict:
+    """A JSON file read whole, but put to the step being watched for the keys it uses alone ("<file>#<k1>,<k2>", whose
+    state is the digest of those keys' values): the path check takes the start and the decks from the cells' index, the
+    markets its ground model, and the index changes with every cell. The caller must use no other key."""
+    _QUIET["n"] += 1
+    try:
+        d = json.loads(Path(path).read_text())
+    finally:
+        _QUIET["n"] -= 1
+    rel = _ours(str(path))
+    if rel is not None:
+        for w in Watch.stack:
+            w.read.add(f"{rel}#{','.join(keys)}")
+    return d
+
+
+def _keys_state(rel: str):
+    base, ks = rel.split("#", 1)
+    try:
+        d = json.loads((ROOT / base).read_text())
+    except (OSError, ValueError):
+        return ABSENT
+    v = json.dumps([d.get(k) for k in ks.split(",")], sort_keys=True, default=str).encode()
+    return ["keys", 0, hashlib.blake2b(v, digest_size=16).hexdigest()]
 
 
 # ---------------------------------------------------------------- what is read outside a step
@@ -250,6 +281,8 @@ ABSENT = ["absent", 0, "absent"]
 def _state(rel: str, had=None):
     """[size, mtime_ns, digest] of a file (ABSENT if it is not there: a step that tried to read it, and found none, runs
     again when one comes); the digest taken again only if size or time moved."""
+    if "#" in rel:
+        return _keys_state(rel)
     f = ROOT / rel
     try:
         st = f.stat()
