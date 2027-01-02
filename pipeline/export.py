@@ -2844,6 +2844,19 @@ def run(force: bool = False, check: bool = False, only=None) -> dict:
     return make_cells.export_step(force=force, check=check, only=only)
 
 
+def _keep_classes(g: gpd.GeoDataFrame) -> None:
+    """out/ground_classes.gpkg written only when its classes changed: the file holds the time it was written, and the
+    steps that read it (the path check, the mini map, the markets, the quarters) would be made again for that alone."""
+    f = OUT / "ground_classes.gpkg"
+    try:
+        old = gpd.read_file(f)
+        if list(old.cls) == list(g.cls) and all(a.equals_exact(b, 0) for a, b in zip(old.geometry, g.geometry)):
+            return
+    except Exception:
+        pass
+    g.to_file(f, driver="GPKG")
+
+
 def run_whole(force: bool = False, check: bool = False, only=None) -> dict:
     """The whole-cell path (the switch, OLD_EXPORT=1; and the preparation the parts are made from, make/capture.py).
     The cells, their side files and what the viewer reads of the area. Returns the index.
@@ -4398,8 +4411,7 @@ def run_whole(force: bool = False, check: bool = False, only=None) -> dict:
         write_glb(OUT / "parks" / "_leaf.glb", np.column_stack([pos[:, 0], pos[:, 2], -pos[:, 1]]), np.column_stack([nrm[:, 0], nrm[:, 2], -nrm[:, 1]]), col_, uv0, uv1, idx, {"name": "park gate leaf"})
         meshopt(OUT / "parks" / "_leaf.glb", OUT / "parks" / "leaf.glb")
         (OUT / "parks" / "_leaf.glb").unlink(missing_ok=True)
-    gpd.GeoDataFrame({"cls": ["roadway", "pavement", "ground"]}, geometry=[street_plan, pavement, ground],
-                     crs=2154).to_file(OUT / "ground_classes.gpkg", driver="GPKG")
+    _keep_classes(gpd.GeoDataFrame({"cls": ["roadway", "pavement", "ground"]}, geometry=[street_plan, pavement, ground], crs=2154))
     # what each cell was made from, and by: read by the next export (and by review.py, through the cells it keeps)
     MADE_FROM.write_text(json.dumps({"settings": settings, "code": _code(), "cells": {n: fps[n] for n in sorted(names)},
                                      "unchecked": bool(only) and not why, "made": len(fresh), "why": why, "at": time.strftime("%Y-%m-%dT%H:%M:%S")}, indent=0))
