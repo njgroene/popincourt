@@ -128,8 +128,9 @@ The project's map is `paris` (`config/areas/paris.yaml`): it is not built, it is
    the map itself reads; if it lists more, stop and say so rather than ask the person to pay twice. The
    `compose` step (`pipeline/make/map.py`) reads the parts' stores and takes each cell from the part
    that owns it. It runs a part's export again by itself if a neighbour's ground along the border
-   changed, if the part has no build on record yet (allow 50 to 70 s a part), or if anything else
-   has written its cells since the last build.
+   changed, if the part lacks a build record or `out/records/about.json`, or if its files no longer
+   match its store's stamp. Allow 50 to 70 s a part. A change to wall paint or records alone also
+   makes the map run again.
 4. Read the `compose` line of the report: every shared edge must be 0 cm apart and no cell left
    unmade. Then walk across each border street in the viewer, and run the checks of step 7 on `paris`.
 5. Remake the guides: `uv run python -m pipeline.catalogue`, `uv run python -m pipeline.shopguide`, then
@@ -146,10 +147,9 @@ for each one added.
 uv run python -m pipeline.run --area <name>
 ```
 
-Name the area on every run (`--area <name>` or `AREA=<name>`, except for `--list`). The export makes
-the cells from their parts through the area's store. For a check, put `OLD_EXPORT=1` before the
-command. It gives the same viewer files by the old whole-cell export and whole-map compose. Leave
-the switch off in everyday work. It goes at the end of phase 0, once 0b is proved.
+Name the area on every run (`--area <name>` or `AREA=<name>`, except for `--list`). There is one way
+to build, through the store. Unset `OLD_EXPORT`. Any value except `0` or the empty string stops
+the run. To check a built arrondissement, run `AREA=<name> uv run python -m pipeline.make.cells --audit`.
 
 It takes from a few minutes to half an hour, most of it downloading: run it in the background and
 wait for it, do not poll. If it stops, resume with the same command.
@@ -171,6 +171,21 @@ To make one step work again, remove its entry from `kept.json` and run it. `KEPT
 the watch. Steps can still return existing files. To check the record, use `--audit` or
 `KEPT_AUDIT=1`. The runner reruns each step it would have kept and compares the files.
 A difference is an open fault (`kept_wrongly`) and the run exits 1.
+
+**Find what you saw in the viewer.** Use the element's id or the viewer's `x,y` in metres to
+find the rule or the hand file and entry to change. These examples use the Paris map.
+
+```
+AREA=paris uv run python -m pipeline.records bridge:78327546
+AREA=paris uv run python -m pipeline.records --at -947.7,-1111.9 --n 3
+```
+
+Every element has a lasting id and a record in `out/records/`. The export writes `<cell>.json`,
+`graffiti_rule` writes `<cell>.walls.json` and `about.json` gives the sources and licences.
+The site's build leaves these files out. An element named by its place gets a new id if the rule
+moves it. So does a shop known only from the City's survey if its sign, trade or address changes.
+For a reissued building id the command knows only what was built here. Give it `--rnb <id>` or `--near X,Y`
+if the old id came from elsewhere. Some colours still depend on list order.
 
 **The store.** `data/store/<name>/` keeps what each part gave and how it was made (up to eight
 traces a part), so that a change taken back can find the old work there. A build never deletes
@@ -469,6 +484,7 @@ found. Give the person the whole table, not a summary of it, then deal with each
 | a fault **repaired** | nothing; mention it |
 | a fault **noted** | nothing; it is a limit of the data |
 | a fault **open** with a place | look at it in the viewer (`?x=..&y=..`, or a picture: `node scripts/shot.mjs`), then fix the cause if it is in the config or the code, or describe it to the person |
+| `id_collision` in `export`, `graffiti_rule` or `compose` | give different elements distinct ids and make sure both neighbours put the same element in the same cell |
 | `bridges` failed: a bridge has no hand model | write it: "Bridges" below. The run goes no further until each has one |
 | `bridges`: a model is still a draft | look at that bridge in the viewer, correct its file, take `draft: true` out |
 | `bridges`: a bridge left a plain deck, with its reason | nothing; pass the list on |
@@ -568,14 +584,15 @@ A new area often shows a fault in a rule. When you fix one:
 - Class a new module cache in `pipeline/caches.py`. Put one that keeps what it read in `KNOWN`
   with the function that fills it. Otherwise put it in `NOT_FROM_FILES` with the reason. Look into
   any `cache_untapped` the runner reports.
-- Run the standing exam **on copies only**. It edits code, config and data. Give each copy its own
-  data and no `.git`. Run `uv run python -m pipeline.make.exams.kept <copy> --switch <second-copy>
-  --fresh-store --fault`. This clears the tested areas' stores in the first copy. Read
-  `data/exams/kept/summary.txt` there.
+- Run the standing exam **on a scratch copy only**. It edits code, config and data. Give the
+  copy its own data and no `.git`. Run `uv run python -m pipeline.make.exams.kept <copy> --fresh-store --fault`.
+  This empties the tested areas' stores, checks each edit against the audit and a fresh build,
+  takes it back and tests that the audit catches a missed read. Read `data/exams/kept/summary.txt`
+  in the copy.
 - Run the steps a local change goes through, as for any change: `uv run python -m pipeline.run
   --area <name> parks export` (or `landmarks export`, `stairs export`, `export doors`). On the 11th
-  a warm run of all steps but `review` took 3.0 s unchanged, 46.6 s after a height change and
-  21.3 s after a door change. `MAKE_TIMING=1` gives the preparation's seconds by statement in
+  a warm run of all steps but `review` took 3.0 s unchanged, 48.0 s after a height change and
+  22.6 s after a door change. `MAKE_TIMING=1` gives the preparation's seconds by statement in
   `data/store/<name>/last_build.json` under `prepare_lines`.
   The export says `nothing to do` or prints
   `export: N part(s) made {rule: count}, M found in an older trace, K made again unchanged, F fresh; W file(s) written; S s`.
@@ -584,8 +601,8 @@ A new area often shows a fault in a rule. When you fix one:
   by default) or `--cells 3_-2,4_-2`. Only those cells are checked, the others at the next export.
 - What is painted **on** the walls (graffiti, the murals and mosaics drawn by hand) is a layer; what is **of** the
   city (a wall, a window, a shutter, a door) is the cell. A rule of the layer lives in `pipeline/graffiti_rule.py`
-  and writes `out/art/`, never a cell: the export only lists the walls (`out/art_walls.json`,
-  `out/art_edges.npy`), and must not import the layer's code. Bump `DRAW_VERSION` when you change how a work looks,
+  and writes `out/art/` and `out/records/<cell>.walls.json`, never a cell mesh. The export only lists the walls
+  (`out/art_walls.json`, `out/art_edges.npy`) and must not import the layer's code. Bump `DRAW_VERSION` when you change how a work looks,
   `PLACE_VERSION` when you change where works stand. A layer-only change needs the pictures, `smoke.mjs` and the
   version check, not the other checks of step 7. Something new on the walls goes into the layer the same way.
 - A step that checks its own work records what it finds with `pipeline/issues.py` (`fixed=` when it
@@ -595,28 +612,26 @@ A new area often shows a fault in a rule. When you fix one:
   export checks every cell. `AREA=<name> uv run python -m pipeline.export` always checks them all.
   Add `--force` to make every part again. A change to a drawing helper (`add_tree`, say) needs nothing
   more. The build checks the code and plain constants each rule reaches by name. A comment outside
-  the functions, or a function no rule reaches, makes nothing again. Put a global set as the run
+  the functions, or a function no rule reaches, makes nothing again. A comment or docstring
+  inside a rule or a function it reaches makes its parts again once. Put a global set as the run
   goes on, like `issues.CURRENT`, in `core.VOLATILE` if a rule reaches it and it says nothing about
   the drawing. Otherwise a change of command alone can make every building again.
-- Change what a cell draws in `pipeline/make/rules.py`. While the switch is kept, make the same
-  change in `one` inside `export.run_whole`. The open fault `one_changed` says `one` has moved since
-  the rules were set against it. Prove the two give the same files (below) before setting
-  `rules.ONE_SEEN` to what `cells.one_print()` gives. A change to the rules alone gives no warning.
-- When a cell reads something new from the preparation, write a source (`@core.source(name)` in
-  `rules.py`) that gives just what the key asks for, the cell's slice or the building's row.
-  Read it with `ctx.read(name, key)`. A value read any other way can change without the build
-  knowing it.
-- For a new kind of thing in a cell, write a rule (`@core.rule(name, version)`) and put its name
-  in `CELL_PARTS` in the order `one` draws. That way `glb` and `side` ask for it through `ctx.need`.
-  Bump its version when what it gives changes for a reason its code and reads do not show.
-- Prove a change local on `paris11`. Run the export after it, then in a copy with the same inputs
-  run `OLD_EXPORT=1 AREA=paris11 uv run python -m pipeline.export --force`. Compare every file.
-  Allow for the runner's bookkeeping, the date in `ground_classes.gpkg`, the graffiti step's times
-  in its record and statistics, and the switch's own record. In one copy,
-  `AREA=paris11 uv run python -m pipeline.make.cells --audit` checks the drawing against what is
-  on record. It also makes each preparation node afresh and compares the result. Look into
-  differences in `audit_moved` and `audit_nodes`. For how the build works see
-  [docs/PIPELINE.md](docs/PIPELINE.md#one-map-built-by-arrondissement) and
+- Change what a cell draws in `pipeline/make/rules.py`. If a cell needs a new value, add it to
+  what `export.area_ready` hands to `make_cells`. Write a source (`@core.source(name)`) for just
+  the cell's slice or the building's row. Read it with `ctx.read` so the build sees the change.
+- Register a new drawing rule with `@core.rule(name, version)` and add it to `CELL_PARTS`.
+  `glb` and `side` ask for the parts through `ctx.need` in `CELL_PARTS` order. That order affects the
+  file's bytes. Bump the version for changes the code and reads do not show.
+- Give every new kind of element a record and an id independent of list position. Add the kind
+  to `KINDS` and its function to `ready` in `pipeline/make/records.py`. Settle any `id_collision`.
+- Prove a change local on `paris11`. Check which files changed, then run
+  `AREA=paris11 uv run python -m pipeline.make.cells --audit`. Look into differences in
+  `audit_moved` (parts) and `audit_nodes` (preparation). For a full comparison use a second
+  copy with the same inputs and an empty store. Run
+  `MAKE_NODES=0 AREA=paris11 uv run python -m pipeline.export --force` there and compare
+  the outputs, allowing for bookkeeping, dated ground data and graffiti timings and counts.
+  Look at the result in the viewer. A wrong drawing rule can give the same wrong answer twice.
+  See [docs/PIPELINE.md](docs/PIPELINE.md#one-map-built-by-arrondissement) and
   [docs/architecture/index.html](docs/architecture/index.html#parts).
 - The area is read from `AREA` when the package is imported: `AREA=<name> uv run python -m
   pipeline.<step>` runs one step; only `pipeline.run`, `pipeline.plan` and `pipeline.report` take

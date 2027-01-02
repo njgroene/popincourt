@@ -320,20 +320,23 @@ such reading give the reason in `NOT_FROM_FILES`. For a JSON file that changes o
 **no other key**. Of `cells/index.json`, the path check takes `start` and `decks`, the markets
 `ground_model`.
 
-**The standing exam edits its copies.** Give it a copy of the repository without `.git` and
-with its own data. For `--switch` give it a second such copy. Never use a checkout or hard-link
-the copies to one.
+**The standing exam edits its copy.** Give it one scratch copy of the repository without
+`.git`, with its own data. Never use a checkout or hard-link the copy to one.
 
 ```
-uv run python -m pipeline.make.exams.kept <copy> --switch <second-copy> --fresh-store --fault
+uv run python -m pipeline.make.exams.kept <copy> --fresh-store --fault
 ```
 
-`--fresh-store` empties the first copy's stores for the areas tested. The exam checks edits
-against the audit, a run with the watch and nodes off, and for three edits the old export in
-the second copy. Taking each edit back must restore the baseline, allowing for bookkeeping and
-files carrying times or counts. `--fault` removes a read
-from the graffiti layer's record to test the audit. See `data/exams/kept/summary.txt` and the
-logs beside it in the first copy.
+`--fresh-store` empties the tested areas' stores before the baseline run. For each edit the
+exam compares the ordinary run with the audit, then with everything made afresh. It runs
+`MAKE_NODES=0 AREA=<name> uv run python -m pipeline.export --force`, removes files that let
+steps return early, then runs the area with `KEPT_OFF=1 MAKE_NODES=0`. Runs omit `review`.
+Taking the edit back must restore the baseline, allowing for bookkeeping and files carrying
+times or counts. `--fault` hides a read of the graffiti config to test the audit. See
+`data/exams/kept/summary.txt` and the logs beside it in the copy.
+
+Look at the drawing in the viewer too. A rule that draws the wrong thing can repeat its
+mistake in every build.
 
 ### One map, built by arrondissement
 
@@ -341,10 +344,8 @@ The city is one frame and one grid. `config/city.json` holds the origin (the mé
 the datum of heights; an area whose config says `grid: city` counts its 150 m cells from there, so a cell
 has the same name, the same place and the same lattice of ground under it whichever build made it. Such an
 area is an arrondissement built by itself. The map (`config/areas/paris.yaml`) lists them under `parts` and
-is put together from their stores by the `compose` step (`pipeline/make/map.py`). For comparison,
-`OLD_EXPORT=1` before the run gives the whole-cell export and the whole-map compose. In the trials
-every mesh and side file of the four arrondissements and all 549 meshes of the map were the
-same byte for byte either way. The switch goes at the end of phase 0, once 0b is proved.
+is put together from their stores by the `compose` step (`pipeline/make/map.py`). Both the export and
+the map build through the store. A non-empty `OLD_EXPORT` other than `0` stops the run.
 
 - **The preparation.** Four pieces of the export's work are kept as nodes in the store
   (`pipeline/make/prepare.py`). The key covers the node's name, its arguments (the footprints
@@ -359,7 +360,8 @@ same byte for byte either way. The switch goes at the end of phase 0, once 0b is
   In an ordinary arrondissement run every step takes the drawn ground through the same node.
   Its files count as reads even when the answer comes from the store.
   `AREA=paris11 uv run python -m pipeline.make.cells --audit` checks the parts and repeats each
-  node call with empty loaders and no stored result. It compares the answers (`audit_nodes`).
+  node call with empty loaders and no stored result. Look for changes in `audit_moved`
+  (parts, including records) and `audit_nodes` (preparation).
 
 - **The ground of an arrondissement** is its outline and 100 m round it (`grid.ground_of`), so that the far
   side of a border street and the fronts that close a view are there. If another area's downloads already
@@ -367,16 +369,17 @@ same byte for byte either way. The switch goes at the end of phase 0, once 0b is
   the area is cut from them and its plan fetches nothing: the 10th was built by itself from what the 10th
   and 11th had fetched together. `fronts: {photos: on_disk}` says the same for street photographs: read
   those there are, fetch none.
-- **A cell is made from its parts.** The export gets the area ready once. `pipeline/make/cells.py`
-  then checks and makes the parts of several cells at a time (`EXPORT_WORKERS`, by default two fewer
-  than the machine's cores). A cell has some fifty parts, one for each building (`bldg`, or
+- **A cell is made from its parts.** `export.area_ready` passes the prepared values by name to
+  `make_cells`. `pipeline/make/cells.py` checks and makes the parts of several cells at a time
+  (`EXPORT_WORKERS`, by default two fewer than the machine's cores). A cell has some fifty parts, one for each building (`bldg`, or
   `imported` for a mesh from another maker), eighteen of its own (`arcades`, `spread`, `trees`, `furniture`, `life`,
   `metro`, `play`, `boats`, `stairs`, `parks`, `rail`, `quaymarks`, `bank`, `deckrails`, `ground`, `spans`,
   `pitches`, `kerbs`), then its mesh (`glb`, `out/cells/<name>.glb`) and a side file
-  (`side`, `out/sides/<name>.json`) with everything else that is the cell's: its buildings,
-  trees, posts and walls for collision, its lamps, its places and their hours, its parks, seats and
-  decks, its counts. What belongs to the area and not to a cell (the start, the bounds, the
-  water) is in `out/sides/_area.json`. `pipeline/gather.py` writes the files the viewer reads
+  (`side`, `out/sides/<name>.json`) with its buildings, trees, posts and walls
+  for collision, its lamps, its places and their hours, its parks, seats,
+  decks and counts. A third output, `records`, describes the [elements of the cell](#finding-an-element).
+  Neither the mesh nor the side file reads it. The start, bounds and water belong
+  to the area and go in `out/sides/_area.json`. `pipeline/gather.py` writes the files the viewer reads
   (`cells/index.json`, `collision.json`, `hours.json`, `lamps.json`, `parks.json`, `life/seats.json`) from the side files, the
   same way for one area and for the map. A place is numbered inside its cell and the cell's line of the
   index says where its numbers start (`rows`), so the map has no limit on the number of places.
@@ -385,8 +388,8 @@ same byte for byte either way. The switch goes at the end of phase 0, once 0b is
   (the building's row, say, or the trees in that square), the digest of each answer, the rule's
   version and the fingerprint of the code it reaches by name, and the hash of what it gave. Up to
   eight traces are kept. Take a change back and an older trace can give the answer straight out of
-  the store. A part made again that gives what it gave before makes nothing else stale. A mesh or
-  a side file is written only when its bytes changed. Each is written beside the old file and
+  the store. A part made again that gives what it gave before makes nothing else stale. A mesh, side file
+  or record file is written only when its bytes changed. Each is written beside the old file and
   moved into place, so a hard link on the map still gives the old file until the next compose.
   An object of the street plan is seeded by
   its own row in the furniture file, not by its place among those left after the cuts: a bin taken
@@ -396,8 +399,9 @@ same byte for byte either way. The switch goes at the end of phase 0, once 0b is
   index there, the export does nothing if the last build checked every cell and
   `data/store/<area>/gate.json` still agrees on the code (the export, its imports and
   `pipeline/make/*.py`), the libraries, the config, origin and city frame, the variant served and
-  the names, sizes and times in `out/cells` and `out/sides` (less the index and `_made_from*`). Otherwise
-  it checks every part. By hand,
+  the names, sizes and times in `out/cells`, `out/sides` and `out/records`. The index is checked
+  separately and `*.walls.json` belongs to `graffiti_rule`, so both are left out of that stamp.
+  Otherwise the export checks every part. By hand,
   `AREA=<name> uv run python -m pipeline.export` always checks. `--at X,Y [--radius R]` (20 m by
   default) or `--cells 3_-2,4_-2` makes every part of those cells again, leaving the others to be
   checked at the next export. `--force` makes every part again.
@@ -407,35 +411,31 @@ same byte for byte either way. The switch goes at the end of phase 0, once 0b is
   draw the same ground along the street they share, and `compose` measures it: in the trial it
   checked 48 shared edges, none more than 5 cm apart. The map runs a part's export again in a
   process of its own if the part drew its margin on an older sheet of a neighbour's, has no build
-  on record or has cell files its store did not leave there.
+  on record, lacks `out/records/about.json` or has files that no longer match its store's stamp.
 - **Who owns a cell.** Along a border both neighbours make the cell. The map takes it whole from one: the
   part whose ground covers most of it, then the one whose outline holds its middle, then the one with more
   of its outline in it, then the first in `parts`. The map reads the owner's store. It takes the
   cell again when the owner, its refs (the hashes chosen for the mesh and side file) or the tables
   of shop kinds changed, or the saved side is missing. The mesh is linked where it can be, copied
-  otherwise. The map keeps the heights and seams, the ground classes and the shade picture by the
+  otherwise. The map links the owner's records, including those of the walls, the same way.
+  Newer files in a part's `out/art/` or `out/records/` reopen composition even if no mesh or
+  side file changed. The layer's `_made_from.json` is left out of this check.
+  The map keeps the heights and seams, the ground classes and the shade picture by the
   owners and the digests of the files they are made from. It joins the water, markets, bridges and railway.
   The steps that need the whole (path check, viewpoints, mini map, métro, traffic, street life,
   quarters, doors, review) then run on the map. Each part keeps its own report.
-- **What it costs.** In the [phase 0a trials](pilot/notes.md#phase-0a-the-build-core-is-the-path-the-pipeline-takes)
-  (`pipeline.run`, the areas already on disk, the stores empty, no downloads), the 3rd, 4th, 10th
-  and 11th took 230, 213, 86 and 261 s, of which the exports took 23.5, 45.8, 43.8 and 48.7 s.
-  The map took 448 s, of which 7.1 s to put it together and 424 s for the review's pictures.
-  The [warm runs](pilot/notes.md#the-wait-again) below leave out `review`. Figures are seconds,
-  the middle of three runs. “Check” calls the export directly, then runs the steps after it.
-  For the map that is `make.map`, its later steps and the viewer build. The map's edit times
-  include the 11th's run, the map's run and the viewer build.
+- **What it costs.** The [warm runs with records](pilot/notes.md#proof) leave out `review`.
+  Figures are seconds, the middle of three runs. “Check” calls the export directly, then runs
+  the steps after it. For the map that is `make.map`, its later steps and the viewer build.
+  The map's edit times include the 11th's run, the map's run and the viewer build.
 
   | Area | Unchanged | Check | Height | Door |
   |---|---:|---:|---:|---:|
-  | 3rd | 2.7 | 11.4 | 22.4 | 12.1 |
-  | 4th | 3.1 | 25.9 | 44.0 | 26.7 |
-  | 10th | 3.4 | 20.5 | 39.4 | 28.1 |
-  | 11th | 3.0 | 20.1 | 46.6 | 21.3 |
-  | Map | 3.2 | 4.9 | 58.9 | 34.1 |
-
-  An independent check on the 11th gave 47.0 s for a height and 21.3 s for a door. With nothing
-  changed it took 3.0 s there, 2.8 to 3.4 s across the arrondissements and 3.2 s on the map.
+  | 3rd | 2.8 | 12.1 | 23.2 | 12.8 |
+  | 4th | 3.1 | 26.7 | 45.0 | 27.7 |
+  | 10th | 3.4 | 21.2 | 40.1 | 29.7 |
+  | 11th | 3.0 | 21.2 | 48.0 | 22.6 |
+  | Map | 3.2 | 4.7 | 60.7 | 35.7 |
 
 - **What the store keeps.** Each different answer goes into `objects/` by its hash. A build deletes
   none. `AREA=<name> uv run python -m pipeline.make.store size` counts them and their bytes, records,
@@ -457,6 +457,51 @@ To add an arrondissement: write `config/areas/paris<N>.yaml` with `outline: {kin
 `grid: city`, get its plan agreed, run it, check it by itself (the viewer and every check script take
 `AREA=paris<N>`), write its bridges and stations, then add its name to `parts` and its number to
 `arrondissements` in `config/areas/paris.yaml` and run `paris`.
+
+### Finding an element
+
+Every element has a lasting id and one record in the cell that owns it. To find the file and
+entry behind something seen in the viewer, give its id or a point in the viewer's metres
+(`?x=…&y=…`). These examples use the Paris map.
+
+```
+AREA=paris uv run python -m pipeline.records bridge:78327546
+AREA=paris uv run python -m pipeline.records --at -947.7,-1111.9 --n 3
+```
+
+A point gives the nearest elements with distances and prints the first one's record. Outlines
+containing the point come first, smaller ones before larger ones. Add `--kind shop` to narrow
+the search. The command gives the source and licence, the drawing rule or the hand file and
+entry for each feature. It looks up the line when asked. `--json` leaves the origins in their short form.
+Use `--count` for totals by kind and the size on disk.
+
+| Under `out/records/` | What it holds |
+|---|---|
+| `about.json` | Sources and licences, each kind's usual origins and what to edit |
+| `<cell>.json` | The export's `cell` pair and `records` array, one element per line |
+| `<cell>.walls.json` | The same for works on walls, where `graffiti_rule` placed any |
+
+A record gives `id`, `kind`, `at` and, where known, `name` and other ids (`alt`). `drawn` says
+what was drawn and `from` gives exceptions to the kind's usual origins. `on` names a building,
+`of` the element this one belongs to. Building and model footprints come from `collision.json`.
+Continuous ground and tracks have no individual records. Faults stay in `interim/issues.json`.
+The viewer does not load the records and the site's build leaves them out.
+
+- A building keeps IGN's id with its piece number. If IGN reissues it, look up the old id.
+  The command tries the national building id (RNB), then looks within 6 m of the old position.
+  `data/areas/<name>/retired.json` covers only what was built on this machine. For an id from
+  elsewhere give `--rnb <id>` or `--near X,Y`. The answer says how it found the building.
+- A shop keeps its OpenStreetMap id where it has one. The City's survey key (`survey_id` in
+  `shops.gpkg`) is a second name for a match. A shop known only from the survey gets a new
+  id if its sign, trade code or address changes.
+- An element placed by rule and named by its place (`@x,y` in Lambert-93, to the centimetre)
+  gets a new id if the rule moves it. The command looks within 3 m for a possible match.
+  List order can still change the paint on a bench, a park or a métro entrance.
+
+For a new kind, add its entry in `KINDS` and its function in `ready` in `pipeline/make/records.py`.
+Choose an id independent of list position and settle any `id_collision`. For works on walls
+the keys come from `graffiti_rule.records`. When two different elements share a key the step
+keeps both, numbering the second `~2`. On the map `compose` reports repeated ids across cells.
 
 ## The area config
 
@@ -498,8 +543,9 @@ photographs, the OpenStreetMap extract of an arrondissement, the request ledger)
 area's bounding box, its own OpenStreetMap answers among them (`osm/<bundle>_<fingerprint>.json`, and
 `osm/reach.json`, the shape they were asked for); `data/areas/<name>/interim` and `.../out` hold the
 rest, with the plan, the agreement (`consent.json`), the runner's record of each step (`run.json`) and
-the report in `interim`. Under `out`, `cells/` holds the meshes and `sides/` what each cell holds besides
-(above, "One map, built by arrondissement"). The origin is written
+the report in `interim`. Under `out`, `cells/` holds the meshes, `sides/` the lists and counts gathered
+for the area, `art/` the paint on walls and `records/` the [element records](#finding-an-element)
+by cell. The site's build leaves out `sides/` and `records/`. The origin is written
 to `config/areas/<name>.origin.json`; the city's is `config/city.json`. Nothing under `data/` is committed.
 
 ## The steps
@@ -522,12 +568,12 @@ viewer's frame is metres east and north of the origin.
 | `trees` | Paris tree register + LiDAR HD | Position and genus; height and crown | position surveyed, size measured |
 | `furniture` | Paris street plan, lighting register | Bollards, benches, bins, kiosks, shelters, lamps | position surveyed; **type guessed from the size of the plan symbol** |
 | `groundcover` | OSM, LiDAR HD, IGN orthophotos | Lawns, beds, sand, water, play surfaces | mapped where OSM has it, otherwise classified |
-| `parks` | OSM (parks, gardens, barriers, gates, paths, pedestrian crossings), the City's register of green spaces (`espaces_verts`: fenced or not, open day and night or not, the outline), its register of the gardens' posted hours (`ilots-de-fraicheur-espaces-verts-frais`: each day of the week, for the season it names), IGN footprints, the LiDAR's low vegetation | Every public park and garden of 250 m² or more behind a fence: where the fence runs (its outline, less where a building is the boundary), a hedge behind it, its gates, its hours. A garden the register says is fenced is fenced, whatever OpenStreetMap maps; one it says has no fence is left open unless OpenStreetMap maps the fence; one it says is open day and night keeps its railing, and its gates stand open. Where OpenStreetMap maps only the planted beds of a garden (the squares down the middle of the boulevard Richard-Lenoir), the register's outline is the railing. Round a promenade or a mall (the register's category) the railing is the low one, to the waist, on a kerb, and what stands behind it is the shrubbery as the LiDAR has it: masses of shrubs where there is vegetation between 0.5 and 2.5 m above the ground within 6 m of the railing, each mass its own height, none where the survey has none. In the cells: railings on a stone foot, the hedge, two piers a gate; the gate's leaves are the viewer's, open by day and drawn shut at closing, when the opening is closed to the walker too (a park one stands in stays open until one has walked out) and nobody of the street life goes in. Corrections by hand in `config/parks.yaml`, by OpenStreetMap id: `leave` for a garden mapped as public that is a house's own (no fence, no gate), `gates` for the real ways into a garden reached through the doors of a hand model, in place of those found by rule, `railing: low` or `high` against the rule. `greens: false` in the area's config leaves both registers out. **The check** (the garden rule): every garden is set against the register, and `audit` in `parks_stats.json` and the step's line of the report list the gardens fenced or left open on the register's word, those the register has that the map does not draw, those the model fences that the register does not know, and those whose gates were set by rule; `python -m pipeline.parks look "<name>"` sets the street photographs taken along one garden's railing on a sheet (at each gate by rule and every 40 m of fence, the nearest photograph already on disk, turned towards the railing; kept under `data/raw/areas/<area>/parks/look/`, never shipped), from which the real gates are read and written into `config/parks.yaml` | the outline, the barriers and the gates are mapped; a gate is also set wherever a mapped path crosses the outline; where none is mapped, **by rule** where a pedestrian crossing comes up to the railing (two that come up to the corners of one end share a gate in the middle of that end), moved to the nearest break in the shrubbery within 10 m, and failing a crossing one gate on the side nearest a street: the register has no gates, so these are likely places and not surveyed ones (`gates` in `config/parks.yaml` gives the real ones); that a promenade's railing is the low one is a rule drawn from the photographs of one boulevard; a named square, jardin or parc is fenced whether or not OpenStreetMap maps the fence, since in Paris they all are; the hedge is by rule; **the hours are the City's where its register has the garden**, for the season the register names (a few months: the file on disk is the season of the day it was fetched, and the viewer uses it only while the map's date lies in it); outside that season, and for a garden it does not list, they are **by rule**: open at 8 (9 at the weekend), shut at an hour that follows the sun, month by month (17:00 in December, 21:30 in midsummer), which is the City's usual timetable and not each park's own |
+| `parks` | OSM (parks, gardens, barriers, gates, paths, pedestrian crossings), the City's register of green spaces (`espaces_verts`: fenced or not, open day and night or not, the outline), its register of the gardens' posted hours (`ilots-de-fraicheur-espaces-verts-frais`: each day of the week, for the season it names), IGN footprints, the LiDAR's low vegetation | Every public park and garden of 250 m² or more behind a fence: where the fence runs (its outline, less where a building is the boundary), a hedge behind it, its gates, its hours. `interim/parks_open.json` gives the outlines of gardens without a railing and why they have none. A garden the register says is fenced is fenced, whatever OpenStreetMap maps; one it says has no fence is left open unless OpenStreetMap maps the fence; one it says is open day and night keeps its railing, and its gates stand open. Where OpenStreetMap maps only the planted beds of a garden (the squares down the middle of the boulevard Richard-Lenoir), the register's outline is the railing. Round a promenade or a mall (the register's category) the railing is the low one, to the waist, on a kerb, and what stands behind it is the shrubbery as the LiDAR has it: masses of shrubs where there is vegetation between 0.5 and 2.5 m above the ground within 6 m of the railing, each mass its own height, none where the survey has none. In the cells: railings on a stone foot, the hedge, two piers a gate; the gate's leaves are the viewer's, open by day and drawn shut at closing, when the opening is closed to the walker too (a park one stands in stays open until one has walked out) and nobody of the street life goes in. Corrections by hand in `config/parks.yaml`, by OpenStreetMap id: `leave` for a garden mapped as public that is a house's own (no fence, no gate), `gates` for the real ways into a garden reached through the doors of a hand model, in place of those found by rule, `railing: low` or `high` against the rule. `greens: false` in the area's config leaves both registers out. **The check** (the garden rule): every garden is set against the register, and `audit` in `parks_stats.json` and the step's line of the report list the gardens fenced or left open on the register's word, those the register has that the map does not draw, those the model fences that the register does not know, and those whose gates were set by rule; `python -m pipeline.parks look "<name>"` sets the street photographs taken along one garden's railing on a sheet (at each gate by rule and every 40 m of fence, the nearest photograph already on disk, turned towards the railing; kept under `data/raw/areas/<area>/parks/look/`, never shipped), from which the real gates are read and written into `config/parks.yaml` | the outline, the barriers and the gates are mapped; a gate is also set wherever a mapped path crosses the outline; where none is mapped, **by rule** where a pedestrian crossing comes up to the railing (two that come up to the corners of one end share a gate in the middle of that end), moved to the nearest break in the shrubbery within 10 m, and failing a crossing one gate on the side nearest a street: the register has no gates, so these are likely places and not surveyed ones (`gates` in `config/parks.yaml` gives the real ones); that a promenade's railing is the low one is a rule drawn from the photographs of one boulevard; a named square, jardin or parc is fenced whether or not OpenStreetMap maps the fence, since in Paris they all are; the hedge is by rule; **the hours are the City's where its register has the garden**, for the season the register names (a few months: the file on disk is the season of the day it was fetched, and the viewer uses it only while the map's date lies in it); outside that season, and for a garden it does not list, they are **by rule**: open at 8 (9 at the weekend), shut at an hour that follows the sun, month by month (17:00 in December, 21:30 in midsummer), which is the City's usual timetable and not each park's own |
 | `playgrounds` | OSM, already on disk (`leisure=playground`, `leisure=pitch` with its `sport`, `leisure=fitness_station`, `playground=sandpit`), the trees, the street furniture, IGN footprints | What stands on each playground and games ground: spring riders, a slide, a swing, a climbing frame with its tower, a seesaw, a roundabout, by the playground's size; the plank border of a boules ground; a post, a board and a ring at each end of a basketball court; table-tennis tables; small goals; pull-up frames; the low border of a sandpit; on a skate ground (`sport=skateboard`), a flat rail on a pad, low granite blocks, a slab and steps by lot, or the pieces a hand layout in `config/skate.yaml` names for that ground (`pipeline/skate.py`: a pyramid, a star block, curved ledges, a long bench, a stepped platform, each placed in the ground's own frame). Each piece is drawn in its cell and closed to the walker (`pipeline/playgrounds.py`) | **the ground is mapped; every piece, its place, its turn and its colours are by rule and by lot** (seeded with the ground's OpenStreetMap id, so a piece stays where it is from one run to the next): the City has no register of play equipment, and OpenStreetMap maps a swing or a slide one by one in few places. No maker's model is copied |
 | `water` | groundcover + LiDAR HD | The level of each stretch of open water (a basin, a lock chamber) | measured on the water where the survey has returns off it, else on a dry floor (a drained lock, an empty basin), else set between the stretches beside it, else 0.15 m under its bank (a pond, a water mirror) |
 | `railway` | OSM, already on disk (`railway=rail` not in a tunnel and not below ground, `landuse=railway`, `railway=platform`, mapped walls) | The tracks above ground, the land they lie on and the platforms beside them: `railway.json`. Near it the export draws the ground on two levels (`terrain.py`): the streets on their sheet, level to the edge, and the tracks on their bed, with ballast, two rails and sleepers along each track and a low slab for each platform; a retaining wall with a parapet where the two meet, a dark mouth where a track runs in under a street; the bed closed to the walker | mapped; the gauge, the sleepers, the fence and a platform's height are by rule |
 | `bridges` | OSM (`man_made=bridge` outlines; roads and paths tagged `bridge` that no outline covers) + hand files in `config/landmarks/` | Each bridge of the area with its name, kind, length and width; which have a hand model, which are left out and why | found by rule; **the hard rule is a hand model for every bridge: the step fails while one has none**, see below |
-| `shops` | OSM; Apur's BDCOM 2023, the survey on foot of every ground-floor premises with a shop window (`pipeline/bdcom.py`) | OpenStreetMap's places first; then the survey's premises it has not got (the same place when the two are within 30 m and share a word of their names, or at the same door with the same kind of trade; no more places at an address than the survey counted there, so that a shop that changed hands since 2023 is not drawn twice), and for each place the two share its house number and street. Each place with one of twelve front types and a name (the viewer draws bakeries and galleries from tables of twenty and sixteen designs respectively, chosen by the shop's hash and the building's period). Ordinary shops, food shops and services also keep their trade and its source when known (twenty-four trades with three fronts each, below). The export hangs a blind (the canvas awning of a café) over the fronts of cafés, restaurants, bars and food shops: its roller in a box on the wall, the canvas with the place's name on its valance, out while the place is open and rolled up when it shuts; at a street corner a café's blind goes on round the corner. And it sets the street's name on the wall at each corner of two named streets: a blue enamel plaque in a green frame, the arrondissement in its cap. **Under an arcade**: the houses round a square with arcades are a hand model, which has no fronts of its own, so the wall at the back of each of its `galleries` is drawn as a ground floor of the oldest period, one front per house (`house: <arches>` in the gallery's line; `clear`, the height under the vault, 4.2 m; `fronts: false` leaves a gallery bare), and the places that stand behind it take their bays there as on any street front (`export.add_arcade`) | position and name mapped; front type by rule; **which places have a blind, its depth and its colour are by lot; a plaque's name is that of the nearest named street running along the wall (OSM), its place on the wall by rule** |
+| `shops` | OSM; Apur's BDCOM 2023, the survey on foot of every ground-floor premises with a shop window (`pipeline/bdcom.py`) | OpenStreetMap's places first; then the survey's premises it has not got (the same place when the two are within 30 m and share a word of their names, or at the same door with the same kind of trade; no more places at an address than the survey counted there, so that a shop that changed hands since 2023 is not drawn twice), and for each place the two share its house number and street. `interim/shops.gpkg` keeps the survey key in `survey_id`. Each place with one of twelve front types and a name (the viewer draws bakeries and galleries from tables of twenty and sixteen designs respectively, chosen by the shop's hash and the building's period). Ordinary shops, food shops and services also keep their trade and its source when known (twenty-four trades with three fronts each, below). The export hangs a blind (the canvas awning of a café) over the fronts of cafés, restaurants, bars and food shops: its roller in a box on the wall, the canvas with the place's name on its valance, out while the place is open and rolled up when it shuts; at a street corner a café's blind goes on round the corner. And it sets the street's name on the wall at each corner of two named streets: a blue enamel plaque in a green frame, the arrondissement in its cap. **Under an arcade**: the houses round a square with arcades are a hand model, which has no fronts of its own, so the wall at the back of each of its `galleries` is drawn as a ground floor of the oldest period, one front per house (`house: <arches>` in the gallery's line; `clear`, the height under the vault, 4.2 m; `fronts: false` leaves a gallery bare), and the places that stand behind it take their bays there as on any street front (`export.add_arcade`) | position and name mapped; front type by rule; **which places have a blind, its depth and its colour are by lot; a plaque's name is that of the nearest named street running along the wall (OSM), its place on the wall by rule** |
 | `hours` | OSM (`opening_hours` of the places the shops step keeps; nothing is downloaded) | A weekly table for each place; the export numbers each front, name and terrace with its place and writes `hours.json` (tables, places) and, in `collision.json`, which outlines are terrace tables (`timed`) | **hours mapped for about half the places; the others take the hours of another place of their kind, and are marked `assumed`**; a terrace's place: the nearest café within 15 m, by rule |
 | `streetlife` | Paris terrace permits, on-street parking register | Terraces, bicycle racks, parked cars | **permit address and size from the register, nine layouts by street geometry, eight furniture sets weighted by nearby shops, parking occupancy drawn by lot**. Closed terraces are omitted. A front of `config/shopfronts.yaml` may lay its place's terrace out by hand instead, its permits then left out ("Shop fronts by hand"). Under an arcade the ground is the houses' own and the register stops at the arches: a hand file may give its `galleries` (each the line of its arches, the gallery on the left of the line, its `depth`, its `arches` counted between the end piers), and a café or restaurant that OpenStreetMap gives `outdoor_seating=yes` and that stands behind one (12 m at most; further, it opens onto a court) has its tables under the vault, on the arches of one house: a row at the wall, a row behind the piers, the walk between them free, a row under parasols outside where the pavement has the room, cloths to the ground, a valance in each arch, bay trees in tubs, a lantern under the vault. **Which arches, and all the furniture, are by rule; only the place and its seats outside are mapped** (`config/landmarks/place_des_vosges.yaml` is the example) |
 | `statues` | Wikidata (public sculptures with a position: three small SPARQL questions per area) + Paris drinking-fountain register (Wallace fountains) + optional corrections in `config/statues.yaml` | A stand-in for each statue, bust and Wallace fountain: a pedestal and a plain figure in one of a few poses | **position and what it is: from the registers; every size, most poses and the way it faces: by rule** |
@@ -535,7 +581,7 @@ viewer's frame is metres east and north of the origin.
 | `graffiti` | Paris open data, "Dans Ma Rue - Anomalies signalées" (`dans-ma-rue`, ODbL): the reports of the type "Graffitis, tags, affiches et autocollants" in the area's arrondissements, the previous year and this one (only with `graffiti: true`) | `interim/graffiti.json`: `{"years": [...], "points": [{"at_m": [x, y], "wall": n, "shutter": n, "furniture": n}]}`, one entry per place in the viewer's metres, reports within 2 m added up by support; `out/graffiti_stats.json`: reports read, kept by support, left out by reason and by sub-type, the densest places with their address, counts by quarter. `AREA=<name> uv run python -m pipeline.graffiti` prints them; `--answer <csv> [--to <file>]` reads another answer in the same format and writes only to `--to` | **reported** by Parisians and the City's agents: where graffiti was found and cleaned off, on what (a wall, a shop's shutter, street furniture); by rule: which sub-types count as which support, and that posters only, paint on the ground, hateful inscriptions and works of art are left out. It says where graffiti comes back, not what is on the walls today |
 | `landmarks` | IGN BD TOPO (named places, bell towers) + OSM (which railway stations stand in the area) + LiDAR HD + hand files in `config/landmarks/` + the statues of the step before | A model for each church, town hall, museum, big venue and free-standing monument; a railway station where a hand file models it; the statues stood on the ground | which buildings: surveyed; walls and roof shape: measured; what is on the walls: by rule; a hand file overrides the fit |
 | `fronts` | Panoramax: the catalogue's metadata for the area (the weekly GeoParquet export, read remotely by bounding box), then photographs taken all round at 2048 px from the instance each is kept on | For each building it could read: red brick or not (periods 1895 to 1939), which of the period's four washes, which of its four bay widths (`fronts.json`); the share of brick among the read fronts, which the unread ones of those periods then follow | **which photographs: by rule, with no download (4 to 30 m before a front, near square, nothing built in the way, leafless months and few tree crowns first, two views a building, photographs already on disk before new ones, never more new ones than the allowance); the reading: plain image arithmetic on the front set square by the footprint and the roof profile. A front not read keeps its variant by lot. No photograph, crop or sampled colour is shipped** |
-| `export` | all of the above, plus `kerbs` (Paris street plan: pavements, reservations, islands, separators, crossings, cycle tracks) and `metro` (OSM) | The cells (GLB, 150 m grid), made from their parts through the store (`data/store/<area>/`), several cells at a time. A part is made again only when what it read or its code changed, a mesh or side file written only when its bytes changed. Collision and the index are gathered from the side files, the heightfield and start point written for the area. The ground is the street sheet (`terrain.py`, under "The railway"): every street of the map at the level of the returns on its own axis, and the ground model drawn again round the stretches it had more than 0.3 m off | see below |
+| `export` | all of the above, plus `kerbs` (Paris street plan: pavements, reservations, islands, separators, crossings, cycle tracks) and `metro` (OSM) | The cells (GLB, 150 m grid), made from their parts through the store (`data/store/<area>/`), several cells at a time. A part is made again only when what it read or its code changed, a mesh, side file or element record file written only when its bytes changed. Collision and the index are gathered from the side files, the heightfield and start point written for the area. The ground is the street sheet (`terrain.py`, under "The railway"): every street of the map at the level of the returns on its own axis, and the ground model drawn again round the stretches it had more than 0.3 m off | see below |
 | `compose` (a map with `parts` only, in place of every step from `bdtopo` to `export`) | the parts' stores and their files on disk | The map put together from the parts' stores, each cell linked from the part that owns it; its index, collision, hours, lamps and parks gathered from their side files; the heights, the shade, the water, the markets, the bridges and the railway joined; `compose.json`: which part gave which cell, what changed since last time (the digest of each mesh and side file), how far apart two parts' grounds are on each shared edge. A part whose margin or cell files are out of date is exported again first | by rule (who owns a cell: above); a shared edge more than 5 cm apart, or a cell no part made whole, is a fault |
 | `pathcheck` | the shipped collision | Can the targets be walked to from where the player starts, without crossing a building or open water; is every bridge crossed; is any street cut off or closed off; `walk.png`, the map of it | checked, and repaired where it can be (below) |
 | `viewpoints`, `minimap` | OSM | Six review views; the map, with open water | by rule |
@@ -546,7 +592,7 @@ viewer's frame is metres east and north of the origin.
 | `quarters` | Paris open data (`quartier_paris`) | The quarters lying inside the area, each with an outline and a starting point | outline surveyed; start by rule (pavement nearest the métro station closest to the middle) |
 | `doors` (after the export, which has already kept the shops clear of them, cut the passages of the gates that stand open and stood the gables of the timber houses) | `config/doors.yaml` and `config/houses.yaml` (hand files), the shipped collision, OpenStreetMap (the ways of a gate that stands open) | `doors.json`: each street door the hand file lists, set into its wall: the middle of its threshold, the way the wall faces, and what it is made of in the words the drawing has (its head, its surround, its paint, its leaves, what fills the head, what goes with it). Its place is the side of a building footprint nearest the City's address plaque that faces the way the entry says, within 16 m, with the door moved along it until it stands clear of the wall's ends; a gate that stands open (`open: true`) stands where its passage's way crosses the line of the front. With them, `kind: "house"`, the timber-framed fronts and the entresol rows of `config/houses.yaml`, each on the wall facing its way, moved along it until its width fits. A door or a house whose wall is not found is left out and named in the report | the address and the way the wall faces are looked up by hand; **what the door looks like was read off photographs by whoever wrote the entry, and is drawn, not surveyed**: its place along the wall is right to a few metres, its sizes are estimates |
 | `shopfronts` (after the export, which has drawn them) | `config/shopfronts.yaml` (a hand file), `interim/shops_placed.json`, the shops | `shopfronts_stats.json`: which fronts of the hand file lie in the area, which were drawn in place of the rule's, which name a place the shops step does not have, which found no wall, and which are described but tied to no place yet (`untied`) | **what a front looks like was read off photographs by whoever wrote the entry, and is drawn, not surveyed** |
-| `graffiti_rule` (after the export, which lists the walls) | `out/art_walls.json` and `out/art_edges.npy` (the export), `interim/graffiti.json` (the `graffiti` step: the City's reports of graffiti cleaned off), `interim/artworks.json`, `config/graffiti.yaml`, `config/artworks.yaml` | the layer: `out/art/<cell>.glb` and `out/art/index.json`, written only where they changed, never a cell ("Graffiti", below); `out/graffiti_rule_stats.json`: how many of each kind stand on each kind of wall, their triangles, the spots and the hand works and where each went; `out/graffiti_placed.json`; `AREA=<name> uv run python -m pipeline.graffiti_rule` prints the table | **all invented and placed by rule; how much where: a likelihood from the City's reports, not a census; the hand works: drawn from photographs looked at, on the wall OpenStreetMap's point lies on** |
+| `graffiti_rule` (after the export, which lists the walls) | `out/art_walls.json` and `out/art_edges.npy` (the export), `interim/graffiti.json` (the `graffiti` step: the City's reports of graffiti cleaned off), `interim/artworks.json`, `config/graffiti.yaml`, `config/artworks.yaml` | the layer: `out/art/<cell>.glb` and `out/art/index.json`, written only where they changed, never a cell ("Graffiti", below); `out/graffiti_rule_stats.json`: how many of each kind stand on each kind of wall, their triangles, the spots and the hand works and where each went; `out/graffiti_placed.json` and `out/records/<cell>.walls.json`; `AREA=<name> uv run python -m pipeline.graffiti_rule` prints the table | **all invented and placed by rule; how much where: a likelihood from the City's reports, not a census; the hand works: drawn from photographs looked at, on the wall OpenStreetMap's point lies on** |
 | `shade` | heights, infill, roofs, landmarks, trees, ground model | `shade.png`: the height of the ground and of every roof on a 2 m grid, seen from above; `shade.json`: its place and scale, and the trees. The viewer works out the sun's shadows from it | heights as in the model; a landmark as a stack of its outlines; nothing thinner than 2.6 m |
 | `review` (last; with `audits: [reference]`) | the reference photographs, the viewer (`web/scripts/review.mjs`, which serves the source and the cells as they are on disk) | A page setting each photograph beside the viewer's picture from the same place and heading, period by period (`data/raw/.../reference/review/index.html`, never shipped); `config/areas/<name>.review.json`, the decisions | **decides nothing itself: each period waits for a person's `accepted` or `refine` with a note (`AREA=<name> python -m pipeline.review --accept 2`, `--refine 2 "..."`; asked at a terminal). The step is "to look at" until every period is accepted. A decision is kept with the stamp of the pictures it was made on: each picture's stamp is that of the rules (`look.ts`), the photograph, and what the viewer loads round the camera (every cell within its load radius, mesh and side file, and there the shade picture, the heightfield, the decks, the hand-drawn doors, the markets; the lettering). A decision lapses when one of its pictures' stamps changes, and only the pictures whose stamp changed are taken again: a change of `look.ts` opens every period, a gate moved opens only the periods with a picture near it. What moves by itself (the street life, the clock) and the viewer's other source are not in the stamp, as before** |
 
@@ -601,8 +647,8 @@ is `look`. Places are given in the viewer's metres, and the page gives the addre
 | `hours` | more places in one area than a front can be numbered with (16,383; a map put together from parts has no such limit, its places are numbered cell by cell) | noted: the places beyond keep no hours and are drawn open |
 | `compose` | a part's ground sheet is older than a neighbour's it was drawn from | runs that part's export again, which checks every cell and makes the parts whose ground changed, then goes on |
 | `compose` | two parts' grounds more than 5 cm apart on a shared edge; a cell no part made whole | open: names the cell and the parts |
-| `export` | `out_written_elsewhere`: cell files of `out/` were not the store's (written by the switch or by hand) | repaired, written again from the store |
-| `export` | `one_changed`: `one` in `export.run_whole` changed since the rules were set against it | open: make the same change in `pipeline/make/rules.py`, prove the files equal against the switch, then set `rules.ONE_SEEN` to what `cells.one_print()` gives |
+| `export` | `out_written_elsewhere`: the stamp changed and a mesh or side file differed from the store's | repaired, written again from the store |
+| `export`, `graffiti_rule`, `compose` | `id_collision`: two different elements share an id or an id occurs twice on the map | open. Correct the key or the owning cell so neighbours agree. Identical source rows numbered `~2`, `~3` within a part raise no fault. |
 | `export` | the hours on disk are of another list of places than the shops step gives | noted: every place is drawn open until the hours step has run again |
 | `markets` | a market held on a day for which the register gives no hours | gives it the hours of its other days, or 7:00 to 14:30 |
 | `markets` | a pitch that mostly lies outside the walkable area | leaves the market out, and says so in the report |

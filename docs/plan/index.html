@@ -182,8 +182,8 @@ table{font-size:9pt}
 </svg>
 </div>
 <div class="compare">
-<div><strong>First milestone · Phases 0–2</strong>On your phone, find an address, check its sources, compare day and night and walk there. Turn that selection into an agent prompt or GitHub issue without looking up a file or ID.</div>
-<div><strong>No decision needed now</strong>Phases 0–2 can proceed as proposed. After each phase, review the test report and decide whether to go ahead. <a href="#decisions">See the seven decisions</a>.</div>
+<div><strong>First milestone · Phases 0–2</strong>On your phone, find a place, check its sources, compare day and night and walk there. Turn that selection into an agent prompt or GitHub issue without looking up a file or ID.</div>
+<div><strong>Phase 0 complete · 2 January 2027</strong>The <a href="#p1">read-only 2D map</a> is next. Work has yet to start. After each phase, review the test report and decide whether to go ahead. <a href="#decisions">See the seven decisions</a>.</div>
 </div>
 </header>
 <div class="layout">
@@ -210,7 +210,7 @@ table{font-size:9pt}
 <div class="split">
 <div>
 <h3>Order of work</h3>
-<p>Each element gets a <em>record</em> of what stands there, its sources and any faults. The map uses that record to show the place and prepare a request.</p>
+<p>Each element has a <em>record</em> of what stands there and its sources. The map will use the record to show the place and prepare a request.</p>
 <p>A <em>design</em> is one version of a building. Choosing between designs comes later.</p>
 <p>Phase sizes are estimates. The <a href="#baseline">build times</a> are measured. Each report covers the test, any gaps and what can go ahead.</p>
 </div>
@@ -229,7 +229,7 @@ table{font-size:9pt}
 <text x="48" y="195">Models</text><text x="48" y="242">Façade rules</text><text x="48" y="289">Local editing</text><text x="48" y="336">Reuse</text></g>
 <path d="M196 29H204V117H196M204 73H215" class="edge"/>
 <g class="key" text-anchor="middle"><text x="270" y="70">First</text><text x="270" y="88">milestone</text></g>
-<g class="sub"><text x="190" y="166">Needs</text><text x="190" y="195">Decisions 1–4</text><text x="190" y="242">Decision 5</text><text x="190" y="289">0c timings + phase 2</text><text x="190" y="336">3 + 4 and decision 7</text></g>
+<g class="sub"><text x="190" y="166">Needs</text><text x="190" y="195">Decisions 1–4</text><text x="190" y="242">Decision 5</text><text x="190" y="289">Timings + phase 2</text><text x="190" y="336">3 + 4 and decision 7</text></g>
 </svg>
 <figcaption><b>Fig. 01</b>Read down for the proposed order. If local editing has to wait, reuse can still go ahead.</figcaption>
 </figure>
@@ -273,28 +273,23 @@ table{font-size:9pt}
 </section>
 <section id="p0">
 <h2><span>Phase 0 / First milestone</span>Foundations</h2>
-<p class="lead">The new build is in everyday use. Work is under way to give each element a lasting identity.</p>
-<h3 id="p0a">0a · Make the new build the default</h3>
-<p class="small">Done · <code>31dc739</code></p>
-<p>A <em>cell</em> is a 150 m square of the map. The build can remake one building inside it. The normal command, <code>pipeline.run</code>, uses <code>pipeline/make/</code> for the arrondissements and the assembled map. Keep <code>OLD_EXPORT=1</code> for comparison until the end of phase 0. Retire it once 0b is proved.</p>
-<p class="test"><strong>Test 0a passed</strong>Every district mesh and side file and all 549 map meshes matched the old build byte for byte. All ten viewer checks passed.</p>
-<h3>0b · Give every element a record</h3>
-<p class="small">Under way · Uses the build from 0a</p>
-<p>Give each element a stable identifier (ID). For parks, métro entrances, gates and pitches, use the OpenStreetMap ID or a key calculated from the shape. Give survey-only shops their own keys too. Keep the national building identifier (RNB) and position as a fallback if IGN reissues an ID.</p>
-<p>Publish one record per element, grouped by cell. Rewrite only changed cells. A command prints any record given an ID or a point on the map.</p>
-<p class="test"><strong>Test 0b</strong>Look up a building, shop, park, bridge and landmark both ways. Rebuild, then add an unrelated element and rebuild again. All five IDs must hold.</p>
+<p class="lead">Done · 1–2 January 2027. The store supplies both the districts and the map. Every element has a lasting ID and a record.</p>
+<h3 id="p0a">0a · Build through the store</h3>
+<p>1 January · <code>31dc739</code> · The build can remake one building in a 150 m square, or <em>cell</em>. Every district mesh and side file and all 549 map meshes matched the previous build byte for byte.</p>
+<h3 id="p0b">0b · Give every element a record</h3>
+<p>2 January · <code>ecce4d7</code> · The map has 186,559 records, each ID present once. Adding unrelated elements left existing IDs and their cells intact.</p>
 <h3 id="p0c">0c · Cut the wait after an edit</h3>
-<p class="small">Done · <code>87ec936</code></p>
-<p>The runner can leave 18 steps alone while their inputs, outputs and code stay the same. In the 11th the wait fell from 71.5 to 46.6 s for a height and from 71.4 to 21.3 s for a door. The <a href="#baseline">measured times</a> inform the decision on <a href="#p5">local editing</a>.</p>
-<p class="test"><strong>Test 0c passed</strong>The audit repeated the work the runner would have kept in all four arrondissements and on the map. The files agreed. When a file read was deliberately left out of the record, the audit caught the error.</p>
+<p>2 January · <code>87ec936</code> · The runner can reuse 18 steps. With records, the 11th takes <a href="#baseline">3 s unchanged, 48 s for a height and 22.6 s for a door</a>.</p>
+<p class="test"><strong>Phase 0 closed · 2 January · <code>eac7c78</code></strong>The second build path is gone. The audits agreed, the exam caught the planted fault and all ten viewer checks passed.</p>
 </section>
 <section id="p1">
 <h2><span>Phase 1 / Medium to large</span>The read-only map</h2>
-<p class="small">Uses phase 0’s records · <a href="#d6">Decision 6</a> only if you want the photograph link</p>
-<p class="lead">Find an address, tap a building and see the evidence for the front you’re looking at.</p>
-<p>Add a flat map to the published site. Search by address, name or ID. Every building, shop, park, bridge, landmark, door and work on a wall has a link and opens a card with its record, sources, current design and open faults.</p>
+<p class="small">Next · Not started · <a href="#d6">Decision 6</a> only if you want the photograph link</p>
+<p class="lead">Find a place on a 2D map, tap a building and see the evidence for its front.</p>
+<p>Search by name, ID or shop address using the data on hand. <strong>No building address is in the data.</strong> Search by building address needs a new source, such as the City’s address register, and your agreement to the source and download plan.</p>
+<p>Add the map and records to the published site. Give each element a link and a card with its record, sources and current design. Show nearby open faults from <code>interim/issues.json</code> separately.</p>
 <p>Preview the spot in the 3D viewer by day and by night, then choose “Walk here”. Switch on layers for unresolved faults, pending reviews and buildings with no photograph or no usable reading. Load records only for the cells in view.</p>
-<p class="test"><strong>Test on a phone held upright</strong>Find a named address, read the card, compare the previews and walk there. Check that every kind of element answers a tap.</p>
+<p class="test"><strong>Test on a phone held upright</strong>Find a shop by address, read the card, compare the previews and walk there. Check that every kind of element answers a tap.</p>
 </section>
 <section id="p2">
 <h2><span>Phase 2 / Small</span>Prompts and issues</h2>
@@ -304,7 +299,7 @@ table{font-size:9pt}
 <div>
 <h3>A short, fixed list for each kind of place</h3>
 <p>For a building, choose “The front looks wrong”, “Wrong height”, “Wrong period” or “Replace with a model”. The same request can cover the entire selection.</p>
-<p>Copy the agent prompt, or open a prefilled GitHub issue. The issue carries the ID and the request. When work starts, a command uses the ID to rebuild the full prompt from current records. This keeps the link short and instructions current.</p>
+<p>Copy the agent prompt, or open a prefilled GitHub issue. The issue carries the ID and the request. For a building, include its position and national building identifier (RNB) where known. When work starts, a command uses the ID to rebuild the full prompt from current records. This keeps the link short and instructions current.</p>
 <p class="small">There is no <code>.github/</code> directory or issue template in the repository today.</p>
 </div>
 <figure>
@@ -371,29 +366,29 @@ table{font-size:9pt}
 <h2><span>C / Evidence</span>The starting point</h2>
 <p class="lead">A warm run with nothing changed takes about three seconds. The cost of an edit depends on what else uses the changed file.</p>
 <h3>How long before the change appears?</h3>
-<p>Phase 0c timed three warm runs without the review and took the middle time. “Check” asks the export to check every cell, then runs the steps after it. On the map it repeats assembly, the later steps and the viewer build.</p>
-<div class="scroll" tabindex="0" role="region" aria-label="Warm runs in seconds, phase 0c">
+<p>The table gives the middle of three warm runs with records, without review. “Check” asks the export to check every cell, then runs the steps after it. On the map it repeats assembly, the later steps and the viewer build.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Warm runs in seconds with element records">
 <table class="time">
 <thead><tr><th scope="col">Area</th><th scope="col">Unchanged</th><th scope="col">Check</th><th scope="col">Height</th><th scope="col">Door</th></tr></thead>
 <tbody>
-<tr><td>3rd</td><td>2.7 s</td><td>11.4 s</td><td>22.4 s</td><td>12.1 s</td></tr>
-<tr><td>4th</td><td>3.1 s</td><td>25.9 s</td><td>44.0 s</td><td>26.7 s</td></tr>
-<tr><td>10th</td><td>3.4 s</td><td>20.5 s</td><td>39.4 s</td><td>28.1 s</td></tr>
-<tr><td>11th</td><td>3.0 s</td><td>20.1 s</td><td>46.6 s</td><td>21.3 s</td></tr>
-<tr><td>Map</td><td>3.2 s</td><td>4.9 s</td><td>58.9 s</td><td>34.1 s</td></tr>
+<tr><td>3rd</td><td>2.8 s</td><td>12.1 s</td><td>23.2 s</td><td>12.8 s</td></tr>
+<tr><td>4th</td><td>3.1 s</td><td>26.7 s</td><td>45.0 s</td><td>27.7 s</td></tr>
+<tr><td>10th</td><td>3.4 s</td><td>21.2 s</td><td>40.1 s</td><td>29.7 s</td></tr>
+<tr><td>11th</td><td>3.0 s</td><td>21.2 s</td><td>48.0 s</td><td>22.6 s</td></tr>
+<tr><td>Map</td><td>3.2 s</td><td>4.7 s</td><td>60.7 s</td><td>35.7 s</td></tr>
 </tbody>
 </table>
 </div>
-<p class="small">For a height or door, the map row includes the edit’s run in the 11th, the map’s run and the viewer build. An independent check in the 11th gave 47.0 s for a height, 21.3 s for a door and 3.0 s unchanged.</p>
+<p class="small">For a height or door, the map row includes the edit’s run in the 11th, the map’s run and the viewer build.</p>
 <p>A change to the area’s configuration, even its title, makes every watched step work again. So does adding or removing a file anywhere in <code>config/</code> or down one level in the area’s <code>interim/</code> or <code>out/</code>, apart from bookkeeping and temporary files.</p>
 <h3>What matched</h3>
-<p>The standing test covered 11 edits on copies. The results are in “Phase 0c, second round” in <code>docs/pilot/notes.md</code>. It compared each result with the audit and with a run that repeated the steps without reusing the preparation. Three edits also went through the old build. All comparisons passed, allowing for bookkeeping and files that carry a run’s time or counts.</p>
+<p>The final exam checked four edits against fresh builds. Taking each one back restored the baseline. The audit repeated 18 steps per district and six on the map without a difference. A drawing rule can repeat the same mistake on every run, so inspect the result in the viewer too.</p>
 <h3>One choice per arrondissement</h3>
 <p>Each arrondissement can show one alternative at a time. It replaces a single building with a 3D mesh, or changes one landmark’s hand file on the same footprint. Choosing a second building there displaces the first choice. The designs live under <code>data/</code>, outside version control.</p>
 <p>A switch leaves the path check, mini map, transit, markets and doors out of date until a full run (E25). A replacement mesh leaves a landmark’s neighbouring statues where they were (E22).</p>
 <h3>What a tap can find</h3>
-<p>Ordinary IGN building IDs include a piece number. Landmarks, bridges, quay stairways, hand-listed entries and OpenStreetMap shops already have stable IDs in the pipeline. Shops added solely from the city survey lack one. Parks, métro entrances, gates and pitches depend on list position (E11).</p>
-<p>The viewer already receives 20,340 building outlines with IDs, 4.7 MB of the 15 MB in <code>collision.json</code>. A tap can find the building without changing the mesh. Shops arrive as rows without their OpenStreetMap IDs. Parks can be identified by name and outline, with gates and hours attached.</p>
+<p>Look up an ID or a point with <code>pipeline.records</code>. The assembled map’s records take 32.3 MB in <code>out/records/</code>. The site leaves them out today. Building outlines are already in <code>collision.json</code>.</p>
+<p>A boat placed by rule gets a new ID if the rule moves it. A shop known only from the City’s survey gets a new ID if its sign, trade or address changes. List order can still affect paint even when IDs hold.</p>
 <p>In the 11th, <code>fronts</code> matched 1,759 Panoramax photographs to 1,724 of 6,444 buildings with street fronts. It could read 1,014 fronts. The links between views and buildings stay under <code>data/raw</code>. Neither those links nor the photographs ship.</p>
 <h3>Why some changes need a rebuild</h3>
 <p>The cell’s mesh stores the period, upper floor count and façade choices (bay width, wash and brick) in the colour channel of its vertices. These points carry no usable building ID. Changing those values on one building means rebuilding its cell, so a slider cannot do it live today.</p>
@@ -403,13 +398,13 @@ table{font-size:9pt}
 <h2><span>D / Limits</span>What could hold it up</h2>
 <dl>
 <dt>The wait may still be too long</dt>
-<dd>Allow for the whole trip to the viewer. A height change in the 11th took 58.9 s to show on the map. Keep the prompt route if that wait is too long for phase 5.</dd>
+<dd>Allow for the whole trip to the viewer. A height change in the 11th took 60.7 s to show on the map. Keep the prompt route if that wait is too long for phase 5.</dd>
 <dt>The drawing may change</dt>
 <dd>Compare pictures before adding controls. Preserve earlier decisions only for unchanged views. No script tests a real phone. You check the portrait layout and the frame time on yours.</dd>
 <dt>Models may take too long to review</dt>
 <dd>Limit the formats and check each file automatically before you review the pictures. Hold the footprint fixed at first.</dd>
 <dt>Records may drift or grow too large</dt>
-<dd>Keep a second way to locate a building if IGN changes its ID. Load records by cell from the start, even with only four arrondissements.</dd>
+<dd>If IGN reissues a building ID, the fallback knows only what was built on this machine unless given the RNB ID or position. Load records by cell from the start, even with only four arrondissements.</dd>
 <dt>The whole city exceeds the present host</dt>
 <dd>The 3rd, 4th, 10th and 11th cover roughly 9 km² of Paris’s 105 km². The latest local copy of the GitHub Pages site totals about 494 MB, including 470 MB of map data. Pages allows about 1 GB. Choose a larger static host before the full city or phase 6.</dd>
 </dl>

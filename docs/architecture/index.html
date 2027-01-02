@@ -163,8 +163,8 @@ pre{color:var(--ink);border:1px solid var(--line)}
 <g transform="translate(57.25 142.34)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><g transform="translate(76.5 150.92)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><g transform="translate(99.25 161.06)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><g transform="translate(125.5 172.76)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><g transform="translate(148.25 182.9)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><g transform="translate(241 179)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><g transform="translate(218.25 189.14)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><g transform="translate(195.5 199.28)"><path d="M1 0v-17" stroke-width="1.8"/><path d="M0 -9C-11 -9 -9 -28 0 -29C8 -30 12 -9 0 -9Z" fill="#acc6af"/><path d="M1 -8v-9l3 -4m-3 7l-4 -5" fill="none"/></g><polyline points="386.25,142.34 405.5,150.92" fill="none" opacity=".6"/><polyline points="211.25,220.34 230.5,228.92" fill="none" opacity=".6"/><polyline points="398.5,147.8 223.5,225.8" fill="none" stroke="#99451f"/></g><text x="311" y="200" transform="rotate(-24 311 200)" fill="#99451f" text-anchor="middle" class="key">150 m</text></svg>
 </div>
 <div class="compare">
-<div><strong>Normal run since <code>31dc739</code></strong>On 1 January 2027 the build core became the normal path. Each district makes its 150 m squares, or <em>cells</em>, from parts kept in a store. A single building can change without redrawing its neighbours. The map reads the districts’ stores.</div>
-<div><strong>For comparison · <code>OLD_EXPORT=1</code></strong>Set this before the run to use the former whole-cell export and whole-map composition. The switch is off by default and due to retire at the end of phase 0, once 0b is proved. Both paths give the browser the same files.</div>
+<div><strong>One build through the store</strong>Each district makes its 150 m squares, or <em>cells</em>, from parts kept in a store. A single building can change without redrawing its neighbours. The map reads the districts’ stores.</div>
+<div><strong>From the street back to the source</strong>Every element has a lasting ID. Look up its <a href="#records">record</a> by ID or by a point in the viewer to find what was drawn and where to change it.</div>
 </div>
 </header>
 <div class="layout">
@@ -208,19 +208,14 @@ pre{color:var(--ink);border:1px solid var(--line)}
 <rect x="30" y="85" width="276" height="51" rx="4" class="box "/>
 <text x="168" y="106.5" text-anchor="middle" class="">Python steps</text>
 <text x="168" y="125.5" text-anchor="middle" class="sub">one district → interim/</text>
-<path class="edge" d="M168 136V150H82V163" marker-end="url(#m1)"/>
-<path class="edge" d="M168 150H254V163" marker-end="url(#m1)"/>
-<rect x="3" y="164" width="158" height="56" rx="4" class="box "/>
-<text x="82" y="188" text-anchor="middle" class="key ">OLD_EXPORT=1</text>
-<text x="82" y="207" text-anchor="middle" class="sub">cell fingerprints</text>
-<rect x="175" y="164" width="158" height="56" rx="4" class="box active"/>
-<text x="254" y="188" text-anchor="middle" class="key ">normal run</text>
-<text x="254" y="207" text-anchor="middle" class="sub">cells.py · parts + store</text>
-<path class="edge" d="M82 220V234H254V220"/>
-<path class="edge" d="M168 234V247" marker-end="url(#m1)"/>
+<path class="edge" d="M168 136V163" marker-end="url(#m1)"/>
+<rect x="30" y="164" width="276" height="56" rx="4" class="box active"/>
+<text x="168" y="188" text-anchor="middle" class="key">Build district cells</text>
+<text x="168" y="207" text-anchor="middle" class="sub">cells.py · parts through the store</text>
+<path class="edge" d="M168 220V247" marker-end="url(#m1)"/>
 <rect x="30" y="248" width="276" height="51" rx="4" class="box "/>
 <text x="168" y="269.5" text-anchor="middle" class="">District files</text>
-<text x="168" y="288.5" text-anchor="middle" class="sub">cells + side files → area data</text>
+<text x="168" y="288.5" text-anchor="middle" class="sub">meshes · side files · records</text>
 <path class="edge" d="M168 299V317" marker-end="url(#m1)"/>
 <rect x="30" y="318" width="276" height="46" rx="4" class="box "/>
 <text x="168" y="337" text-anchor="middle" class="">Compose Paris</text>
@@ -232,19 +227,19 @@ pre{color:var(--ink);border:1px solid var(--line)}
 <rect x="175" y="390" width="158" height="42" rx="4" class="box "/>
 <text x="254" y="416" text-anchor="middle" class="">Report + checks</text>
 </svg>
-<figcaption><b>Fig. 01</b>Each build path has its own composer. Both produce the same inputs for the viewer and its checks.</figcaption>
+<figcaption><b>Fig. 01</b>The map takes each cell from one district. The viewer loads the drawing. Element records stay local.</figcaption>
 </figure>
 <div>
 <h3>One map, four builds</h3>
 <p>An <em>arrondissement</em> is a Paris administrative district. The 3rd, 4th, 10th and 11th are built separately on a common grid. Where they overlap, one district supplies the entire cell. The assembled map has <strong>549 cells</strong>.</p>
-<p>A cell has a binary glTF mesh (<code>.glb</code>) and a <em>side file</em>, the JSON record of everything else the build needs from that square. A tree, for instance, contributes both visible triangles and a trunk that blocks movement.</p>
+<p>A cell has a binary glTF mesh (<code>.glb</code>) and a <em>side file</em>, which supplies the area’s lists and counts. A tree, for instance, contributes both visible triangles and a trunk that blocks movement.</p>
 <p><code>pipeline/gather.py</code> combines side files into area-wide files. The browser can therefore test movement against a trunk even while it waits for the tree to appear.</p>
 </div>
 </div>
 <h3>Follow one façade</h3>
 <p>IGN supplies the footprint, building date and levels. Laser returns supply the roof profile. A street photograph can narrow the choice of wall finish and window spacing. The exporter writes dimensions and material codes into the mesh. In <code>web/src/look.ts</code> those codes choose a façade pattern. A final pass finds edges in the rendered surfaces and draws the ink.</p>
 <p>The MIT licence covers the code. Each source retains its own terms. A coding agent runs the pipeline under <code>AGENTS.md</code>, records problems and repairs what it can. A person approves downloads, decides visual reviews and authorises publication.</p>
-<aside><strong>What changes with one edit?</strong> In the 11th a warm run without review took 3.0 s with nothing changed, 21.3 s after a door edit and 46.6 s after a height edit. <a href="#evidence">See the measurements and their scope</a>.</aside>
+<aside><strong>What changes with one edit?</strong> In the 11th a warm run without review took 3.0 s with nothing changed, 22.6 s after a door edit and 48.0 s after a height edit. <a href="#evidence">See the measurements and their scope</a>.</aside>
 
 <a class="return" href="#contents">↑ Contents</a>
 </section>
@@ -288,6 +283,7 @@ cell name = cell_{ix}_{iy}</code></pre>
 <h2><span>03 / Overview</span>Before the build</h2>
 <p class="lead"><code>pipeline/run.py</code> defines the order. Name steps to run only those, or use <code>--skip review</code> to leave one out. Separate several names after <code>--skip</code> with commas.</p>
 <p>Name the area with <code>--area</code> or <code>AREA</code>. Only <code>--list</code> works without an area. The viewer can use <code>config/active_area</code> as a default. Set <code>AREA</code> for direct export and store commands. The export, <code>make.cells</code>, <code>make.variants</code>, <code>make.capture</code>, <code>make.shade_local</code> and applying or reverting exam edits require a district or neighbourhood. <code>pipeline.make.map</code> requires a map with <code>parts</code>.</p>
+<p>Leave <code>OLD_EXPORT</code> unset. The runner stops if it has any value except <code>0</code> or the empty string.</p>
 <h3 id="kept">When the runner keeps a step</h3>
 <p>The runner watches 18 steps. Seven come before export (<code>eras</code>, <code>parks</code>, <code>playgrounds</code>, <code>hours</code>, <code>artworks</code>, <code>graffiti</code> and <code>stairs</code>). Eleven come <a href="#after">after the build</a>. For each, <code>kept.py</code> checks the record of its work in <code>interim/kept.json</code>.</p>
 <ul>
@@ -316,10 +312,10 @@ cell name = cell_{ix}_{iy}</code></pre>
 <tr><td><code>roofs</code></td><td>Building points → eave, break and upper heights in <code>roofs.json</code>.</td></tr>
 <tr><td><code>trees</code> · <code>furniture</code></td><td>Tree register and laser returns → <code>trees.gpkg</code>. Street symbols and lighting register → <code>furniture.gpkg</code>. Some types are inferred from symbol size.</td></tr>
 <tr><td><code>groundcover</code></td><td>OSM, aerial imagery and laser data → mapped or classified surfaces in <code>groundcover.gpkg</code>.</td></tr>
-<tr><td><code>parks</code> · <code>playgrounds</code></td><td>OSM, City green-space and hours registers, vegetation and obstacles → <code>parks.json</code> with fences, gates and hours, then <code>playgrounds.json</code> with equipment placed by rule.</td></tr>
+<tr><td><code>parks</code> · <code>playgrounds</code></td><td>OSM, City green-space and hours registers, vegetation and obstacles → <code>parks.json</code> with fences, gates and hours, <code>parks_open.json</code> with outlines of gardens without railings, then <code>playgrounds.json</code> with equipment placed by rule.</td></tr>
 <tr><td><code>water</code> · <code>railway</code></td><td>Surface polygons and returns → levels in <code>water.json</code>. OSM → track beds, platforms and lines in <code>railway.json</code>.</td></tr>
 <tr><td><code>bridges</code></td><td>Mapped spans and hand models → <code>bridges.json</code>. An eligible bridge without a model stops the run.</td></tr>
-<tr><td><code>shops</code> · <code>hours</code></td><td>OSM and BDCOM → deduplicated <code>shops.gpkg</code>. Opening tags → weekly tables in <code>hours.json</code>, with inferred schedules marked.</td></tr>
+<tr><td><code>shops</code> · <code>hours</code></td><td>OSM and BDCOM → deduplicated <code>shops.gpkg</code> with the survey key in <code>survey_id</code> where known. Opening tags → weekly tables in <code>hours.json</code>, with inferred schedules marked.</td></tr>
 <tr><td><code>streetlife</code></td><td>Permits and parking records → <code>streetlife.gpkg</code> for terraces, racks and parked vehicles.</td></tr>
 <tr><td><code>statues</code> · <code>landmarks</code></td><td>Wikidata and fountains → <code>statues.json</code>. IGN, OSM, returns, statues and hand models → fitted or overridden <code>landmarks.json</code>.</td></tr>
 <tr><td><code>artworks</code> · <code>graffiti</code></td><td>Optional art bundle → inventory and candidate walls in <code>artworks.json</code>. Dans Ma Rue reports → <code>graffiti.json</code>, a density of past reports about removed graffiti.</td></tr>
@@ -349,9 +345,8 @@ cell name = cell_{ix}_{iy}</code></pre>
 <ol>
 <li><code>rebuild.refresh</code> checks the district’s working files and the hand files the export reads. It ignores plans and bookkeeping in <code>interim/</code>. If an input is more than half a second newer than <code>out/cells/index.json</code>, it removes that index.</li>
 <li><code>export.run</code> calls <code>pipeline/make/cells.py</code>. Its <code>gate_holds</code> requires the index and a <code>gate.json</code> in the area’s store from a build that checked every cell. The export, its pipeline imports and <code>pipeline/make/*.py</code> must match, as must library versions, config, origin, city frame where used and the variant being served.</li>
-<li>The gate also compares names, sizes and modification times in <code>out/cells/</code> and <code>out/sides/</code>, excluding <code>_made_from*</code> and the separately checked <code>cells/index.json</code>. If all tests pass, the export prints <code>nothing to do</code>. Otherwise it prepares the district and checks each part against its <a href="#reuse">traces</a>. A change to an unused function can trigger a check without remaking anything.</li>
+<li>The gate also compares names, sizes and modification times in <code>out/cells/</code>, <code>out/sides/</code> and <code>out/records/</code>. It leaves out <code>cells/index.json</code>, checked separately, and <code>*.walls.json</code>, written by the wall layer. If all tests pass, the export prints <code>nothing to do</code>. Otherwise it prepares the district and checks each part against its <a href="#reuse">traces</a>. A change to an unused function can trigger a check without remaking anything.</li>
 </ol>
-<p>With <code>OLD_EXPORT=1</code>, <code>export.run_whole</code> uses a fingerprint per cell. When the normal export writes a cell it drops that cell from the whole-cell record. In the other direction, a write by the switch changes the file stamp and prompts a check on the next normal run.</p>
 <h3>The unit of work</h3>
 <p>In <code>pipeline/make/core.py</code> a <em>rule</em> is a function <code>f(ctx, key)</code> registered with <code>@core.rule(name, version)</code>. A <em>part</em> is one rule at one key. Its output can be stored and reused. A <em>variant</em> names a parallel set of results for an alternative design. The default set is called <code>main</code>.</p>
 <div class="split">
@@ -397,7 +392,7 @@ cell name = cell_{ix}_{iy}</code></pre>
 <h3>Two kinds of key</h3>
 <p><code>bldg</code> takes a building ID. A landmark can have several pieces, each with a key of the form <code>landmark:&lt;id&gt;:&lt;k&gt;</code>. An external mesh selects <code>imported</code> for that ID.</p>
 <p>The other rules take the cell pair <code>(ix, iy)</code>. For example, <code>trees</code> reads <code>trees_of</code>, the local height function and the frame. It returns drawing arrays and a list of positions, trunk radii and crown dimensions.</p>
-<p><code>rules.py</code> defines 34 sources and 22 rules. It calls the existing drawing functions in export order so the result can be compared directly.</p>
+<p><code>pipeline/make/rules.py</code> defines what a cell draws. Its rules call the drawing functions in <code>export.py</code>. The order of the parts determines the bytes of the packed file.</p>
 </div>
 </div>
 <p><code>cell_parts</code> reads the cell’s building IDs and mesh overrides, resolves each building, then requests these 18 entries in <code>CELL_PARTS</code> order.</p>
@@ -406,6 +401,20 @@ metro     play       boats   stairs      parks
 rail      quaymarks  bank    deckrails   ground
 spans     pitches    kerbs</code></pre>
 <p><code>merge</code> concatenates positions, normals, colours and texture coordinates and offsets triangle indices. <code>glb</code> converts axes, writes glTF and packs it with <code>gltfpack</code>. Its result contains both bytes and an index entry. <code>side</code> also needs the underlying lists, <code>side_of</code> and nearby substitutions. It collects collision rings, walls, deck profiles, lights, shops, seats, parks and counts. Changing only those facts can leave the mesh untouched.</p>
+<h3 id="records">Find the element you saw</h3>
+<p>Give <code>pipeline.records</code> an ID or the viewer’s coordinates in metres. A point lists nearby elements by distance and prints the first record. The answer gives the source and licence, the drawing rule or the hand file and entry to edit. It looks up line numbers when asked.</p>
+<pre><code>AREA=paris uv run python -m pipeline.records bridge:78327546
+AREA=paris uv run python -m pipeline.records --at -947.7,-1111.9 --n 3</code></pre>
+<p>The <code>records</code> rule in <code>pipeline/make/records.py</code> reads <code>records_of</code> for the cell. For a shop it also asks the building or arcade whether it drew a front. Neither the mesh nor the side file reads the result.</p>
+<ul>
+<li><code>out/records/&lt;cell&gt;.json</code> holds the cell coordinates and an array of records, one per line. Each gives an ID, kind, position and features as drawn. A record can name other IDs and the element it belongs to.</li>
+<li><code>&lt;cell&gt;.walls.json</code> holds the works on its walls. The <code>graffiti_rule</code> step writes it separately.</li>
+<li><code>about.json</code> gives licences, the usual origins of each kind’s features and where to edit them. A record’s <code>from</code> gives exceptions.</li>
+</ul>
+<p>The viewer reads no element records. Vite leaves them out of the site. The <code>records/</code> directory inside the <a href="#reuse">store</a> serves a separate purpose. It holds build traces.</p>
+<h3>How long an ID lasts</h3>
+<p>A source ID or a hand entry usually supplies the key. If IGN reissues a building ID, the command tries the national building identifier (RNB), then the old position within 6 m. The area’s <code>retired.json</code> beside <code>out/</code> covers only what was built on this machine. Supply <code>--rnb &lt;id&gt;</code> or <code>--near X,Y</code> for an old ID from elsewhere.</p>
+<p>A shop known only from the City’s survey gets a new ID if its sign, trade or address changes. An element named by its position gets a new ID if a rule moves it. For a missing position-based ID the command looks for a match within 3 m. Some paint still depends on list order.</p>
 
 <a class="return" href="#contents">↑ Contents</a>
 </section>
@@ -425,7 +434,7 @@ gl = ctx.need("glb", key)</code></pre>
 <h3>When a trace holds</h3>
 <ol>
 <li>Find the traces for the rule, key and variant, newest first. Only if the variant has none does it try the default design’s traces.</li>
-<li>Require the same declared version and code fingerprint, and an output object that still exists. <code>core.reach</code> follows Python names through pipeline functions, classes and plain constants recursively. It fingerprints source text and constant values. A comment outside a reached function need not invalidate it.</li>
+<li>Require the same declared version and code fingerprint, and an output object that still exists. <code>core.reach</code> follows Python names through pipeline functions, classes and plain constants recursively. It fingerprints source text and constant values. A comment or docstring inside a rule or a function it reaches makes the affected parts run again once.</li>
 <li>Replay each source and dependency. Every digest must match. A match with the design’s latest trace is <code>fresh</code>. An older match or a match borrowed from the default design is promoted and counted as <code>back</code>. Undo can therefore avoid rerunning the rule.</li>
 <li>When no trace holds, execute the rule, store its output and record <code>version</code>, <code>variant</code>, <code>reads</code>, <code>out</code>, <code>code</code>, <code>why</code> and <code>at</code>. Select the resulting hash for the key.</li>
 </ol>
@@ -466,7 +475,7 @@ gl = ctx.need("glb", key)</code></pre>
 <p><code>pipeline/make/store.py</code> locates the store in the repository running the command. There is no folder override. <code>store.own</code> checks publication and store paths under <code>data/areas/</code> and <code>data/store/</code> against the named area. The map opens district stores for reading with <code>store.reader</code>.</p>
 <p>The ground-class cache is separate. <code>export.ground_classes</code> keys it on inputs, reached code and kerb code and keeps the last four keys in <code>data/areas/&lt;area&gt;/cache/</code>. An empty store can still find a warm ground cache.</p>
 <h3>Store upkeep</h3>
-<p>In phase 0a the four district stores and the map’s store occupied 3.4 GB after the first build and 3.7 GB after the trials. When a ninth trace displaces the oldest one, its object stays on disk. Dropping a variant can also leave objects behind.</p>
+<p>When a ninth trace displaces the oldest one, its object stays on disk. Dropping a variant can also leave objects behind.</p>
 <pre><code>AREA=paris11 uv run python -m pipeline.make.store size
 AREA=paris11 uv run python -m pipeline.make.store sweep --dry-run
 AREA=paris11 uv run python -m pipeline.make.store sweep</code></pre>
@@ -479,7 +488,7 @@ AREA=paris11 uv run python -m pipeline.make.store sweep</code></pre>
 <h2><span>06 / Build core</span>An edit in the 11th</h2>
 <p class="lead">Start with a prepared district. Run the steps your change goes through, including the export. For a hand model under <code>config/landmarks/</code>, one command updates the landmark record and publishes the district.</p>
 <pre><code>uv run python -m pipeline.run --area paris11 landmarks export</code></pre>
-<p>In the phase 0c exam, changing the Cirque d’Hiver’s lantern took 31.2 s for the full district run without review. In the earlier test of just the two steps above, the export reported one changed building part, one mesh and one side, with four other parts remade unchanged. It wrote two cell files. Taking the edit back recovered all seven parts from older traces.</p>
+<p>For a change to the Cirque d’Hiver’s lantern, the building rule reads the new model. The cell’s mesh, side file and records can each change independently. Undo the edit and the build can recover earlier results from their traces.</p>
 <div class="split">
 <figure>
 <svg viewBox="0 0 336 419" role="img" aria-labelledby="d4">
@@ -514,12 +523,12 @@ AREA=paris11 uv run python -m pipeline.make.store sweep</code></pre>
 <text x="256" y="370" text-anchor="middle" class="sub">keep JSON</text>
 <text x="168" y="407" text-anchor="middle" class="sub">Compose → one changed map mesh</text>
 </svg>
-<figcaption><b>Fig. 04</b>Stage 2, edit 2. The map kept every side digest. A different height edit could also change the index entry.</figcaption>
+<figcaption><b>Fig. 04</b>A height edit can change one mesh and leave the side file intact. The building’s record changes in the same cell.</figcaption>
 </figure>
 <div>
 <h3>Prepare once</h3>
 <p><code>export.run</code> and <code>cells.main</code> refuse a map with <code>parts:</code>. They require a named district or neighbourhood. The default scope is the whole area. With <code>pipeline.make.cells</code>, use <code>--scope cell_1_-4</code> to limit a test to one cell.</p>
-<p><code>capture.py</code> temporarily replaces <code>export._each</code>. When <code>export.run_whole</code> reaches the cells, the replacement captures the variables closed over by <code>one</code>. For this call it redirects the fingerprint record to a scratch file. It restores the original functions afterwards.</p>
+<p><code>capture.prepare</code> calls <code>export.area_ready(make_cells)</code>. Once the district is ready, <code>area_ready</code> passes 86 values by name to the callback in <code>capture.py</code>. For an export the callback builds and publishes the cells. For status, audit or a separate output directory it returns the prepared values to <code>cells.py</code> and stops the export there.</p>
 <p>Street unions, building buffers and door placement still run across the area when the export checks the cells.</p>
 </div>
 </div>
@@ -532,14 +541,14 @@ AREA=paris11 uv run python -m pipeline.make.store sweep</code></pre>
 </ul>
 <p><code>MAKE_NODES=0</code> bypasses node reuse. <code>MAKE_TIMING=1</code> records seconds by statement in <code>prepare_lines</code> in the store’s <code>last_build.json</code>. Use a direct export to make sure the preparation runs.</p>
 <h3>Fork after preparation</h3>
-<p><code>rules.setup</code> installs the captured state. <code>load_variant</code> adds any overrides. Before forking, the parent indexes building rows and calculates rule fingerprints. The pool normally uses the CPU count minus two, bounded by the scope and at least one. <code>EXPORT_WORKERS</code> overrides it. A single cell or worker runs inline.</p>
-<p>Each task resolves <code>glb</code> and then <code>side</code> for one cell. Workers have separate store handles over the same files. They return touched refs and statistics. The parent combines them with <code>Store.take</code> and flushes the refs.</p>
+<p><code>rules.setup</code> installs the prepared values. <code>load_variant</code> adds any overrides. Before forking, the parent indexes building rows, groups elements by cell and calculates rule fingerprints. The pool normally uses the CPU count minus two, bounded by the scope and at least one. <code>EXPORT_WORKERS</code> overrides it. A single cell or worker runs inline.</p>
+<p>Each task resolves <code>glb</code>, <code>side</code> and <code>records</code> for one cell. Workers have separate store handles over the same files. They return touched refs and statistics. The parent combines them with <code>Store.take</code> and flushes the refs.</p>
 <h3>Publish and finish the export</h3>
-<p><code>publish</code> reads the chosen objects and compares bytes before writing <code>out/cells/cell_1_-4.glb</code> and <code>out/sides/cell_1_-4.json</code>, for example. It writes changed files beside the originals and moves them into place so a hard link on the map keeps the previous version until composition. It removes an old mesh if the new result is empty. The export passes <code>--publish out</code> so this happens inside the captured call. The original exporter then treats the cells as kept, reads back their side files and completes the area.</p>
+<p><code>publish</code> compares the chosen mesh, side file and element records with the files on disk. It writes changed files beside the originals and moves them into place so hard links on the map keep the previous version until composition. It removes an old mesh if the new result is empty. When the callback returns, <code>area_ready</code> reads back the sides and finishes the area.</p>
 <ul>
 <li><code>cells/ground.bin</code> and optional <code>cells/low.bin</code> hold surface heights. <code>sides/_area.json</code> records the start, bounds, water, railway land, quays and neighbouring ground used.</li>
 <li><code>gather.write</code> builds <code>cells/index.json</code>, <code>collision.json</code>, <code>hours.json</code>, <code>lamps.json</code>, <code>lit.json</code>, <code>parks.json</code> and <code>life/seats.json</code>. It translates cell-local shop numbers into area rows, including timed obstacles and seats.</li>
-<li>The export also writes the park gate leaf. It replaces <code>ground_classes.gpkg</code> only when the classes change. An alternate publish directory receives only scoped meshes and side files. Status and audit also stop short of the export’s final writes. Preparation itself can still write files.</li>
+<li>The export also writes the park gate leaf. It replaces <code>ground_classes.gpkg</code> only when the classes change. An alternate publish directory receives scoped meshes, side files and records. Status and audit also stop short of the export’s final writes. Preparation itself can still write files.</li>
 </ul>
 <p>For the full map, refresh affected <a href="#after">district steps</a>, then <a href="#map">compose Paris</a> and refresh its own steps. Rebuild the static viewer or reload a development build. The two steps above stop at the district’s output.</p>
 <a class="return" href="#contents">↑ Contents</a>
@@ -594,7 +603,7 @@ unset AREA</code></pre>
 <section id="map">
 <h2><span>08 / Map and viewer</span>Assembling Paris</h2>
 <p class="lead">Each map cell has exactly one owner. That choice keeps a building, its collision outline and the paint on its walls together at a district boundary.</p>
-<p>In <code>config/areas/paris.yaml</code>, <code>parts:</code> means the contributing areas <code>paris3</code>, <code>paris4</code>, <code>paris10</code> and <code>paris11</code>. This use of “part” predates the rule results inside a build. <code>compose.run</code> calls <code>pipeline/make/map.py</code>, which uses the geometry functions in <code>compose.py</code>. A config without parts cannot be composed. <code>OLD_EXPORT=1</code> selects <code>compose.run_whole</code>.</p>
+<p>In <code>config/areas/paris.yaml</code>, <code>parts:</code> means the contributing areas <code>paris3</code>, <code>paris4</code>, <code>paris10</code> and <code>paris11</code>. <code>compose.run</code> calls <code>pipeline/make/map.py</code>, which uses the geometry functions in <code>compose.py</code>. A config without parts cannot be composed.</p>
 <pre><code><i># All the map’s steps, or just composition</i>
 uv run python -m pipeline.run --area paris
 uv run python -m pipeline.run --area paris compose
@@ -602,16 +611,17 @@ uv run python -m pipeline.run --area paris compose
 AREA=paris uv run python -m pipeline.make.map
 <i># Ignore the saved map pieces as well</i>
 AREA=paris uv run python -m pipeline.make.map --force</code></pre>
-<p>The compose step skips assembly when <code>interim/compose.json</code> exists, the map index is newer than its config and every district’s index, <code>markets.json</code> and <code>shade.json</code>, and each district’s cell and side files match the stamp in its <code>gate.json</code>. The direct command prints stage times, cells taken again, seams and art counts.</p>
+<p>Composition can skip work when <code>interim/compose.json</code> exists, every district has records and matches its export stamp, and the map index is newer than its inputs. These include the map config and each district’s index, <code>markets.json</code>, <code>shade.json</code>, art and records. A change to wall paint or records alone reopens composition. The check ignores <code>art/_made_from.json</code>.</p>
 <ol>
-<li><strong>Check the frame and margins.</strong> A missing district gate or a different file stamp triggers <code>pipeline.export</code> in a separate process with <code>AREA</code> set to that district. Read each <code>_area.json</code>, list of sides and heightfield. <code>compose.stale</code> compares recorded neighbour states with the current street-height sheets in <code>sides/_ground.npz</code>. Export districts with stale margins the same way and stop if they still disagree.</li>
+<li><strong>Check the frame and margins.</strong> A missing district gate, missing <code>records/about.json</code> or a different file stamp triggers <code>pipeline.export</code> in a separate process with <code>AREA</code> set to that district. Read each <code>_area.json</code>, list of sides and heightfield. <code>compose.stale</code> compares recorded neighbour states with the current street-height sheets in <code>sides/_ground.npz</code>. Export districts with stale margins the same way and stop if they still disagree.</li>
 <li><strong>Choose owners.</strong> <code>compose.owners</code> prefers most ground coverage, then an outline containing the centre, then most outline area, then the earliest district in the list. Reuse this assignment while names, outlines, built ground and cell lists match.</li>
 <li><strong>Select each cell.</strong> Read the owner’s served design, defaulting to <code>main</code>. The owner, mesh and side refs, and shop type tables identify the selection. On a miss, read the published side JSON, remap shop type indices and cache the result in the map store. Link the published mesh, copying if hard links fail. A write in place can change a hard-linked mesh before the map’s index and side data catch up.</li>
+<li><strong>Take the owner’s records.</strong> Link each cell’s records and wall records, copying if necessary. Check all IDs across the map. A repeated ID opens <code>id_collision</code>.</li>
 <li><strong>Join the ground.</strong> Keep heightfields and seam checks, water and closed railway land, lower quays, ground classes and the shadow image by their inputs. <code>data/store/paris/compose_keep.json</code> records the inputs and saved pieces in the map’s store.</li>
 <li><strong>Gather and inspect.</strong> Build the single viewer files, combine markets, bridges and railway records, then write <code>interim/compose.json</code>. Check <code>holes</code>, <code>seams</code>, mesh and side digests. The report distinguishes cells taken again from meshes whose bytes changed. The code flags edges over 5 cm. The project calls for zero separation and no unfinished cell.</li>
 </ol>
 <h3>Paint is a separate layer</h3>
-<p>The export lists suitable wall spans and edges in <code>out/art_walls.json</code> and <code>out/art_edges.npy</code>. <code>pipeline/graffiti_rule.py</code> reads them, the reports, placements and hand drawings. It creates seeded marks and selected murals or mosaics in <code>out/art/&lt;cell&gt;.glb</code> with a separate index. Both composers link each owner’s art. The base cell never imports the drawing rule.</p>
+<p>The export lists suitable wall spans and edges in <code>out/art_walls.json</code> and <code>out/art_edges.npy</code>. <code>pipeline/graffiti_rule.py</code> reads them, the reports, placements and hand drawings. It creates seeded marks and selected murals or mosaics in <code>out/art/&lt;cell&gt;.glb</code> with a separate index. The map links each owner’s art. The base cell never imports the drawing rule.</p>
 <p>Change <code>PLACE_VERSION</code> for placement logic or <code>DRAW_VERSION</code> for drawing logic. Rebuild the layer, compose and inspect. Shutter tags follow a different route through the cell’s hours rows and the façade shader.</p>
 
 <a class="return" href="#contents">↑ Contents</a>
@@ -634,7 +644,7 @@ AREA=paris uv run python -m pipeline.make.map --force</code></pre>
 <tr><td><code>quarters</code></td><td>Both</td><td>Quarter boundaries and start points → <code>quarters.json</code>.</td></tr>
 <tr><td><code>doors</code></td><td>Both</td><td>Places hand doors and house fronts against walls in <code>doors.json</code>. The export itself handles passage cuts.</td></tr>
 <tr><td><code>shopfronts</code></td><td>District</td><td>Reports the hand fronts drawn during export and explains unmatched entries in <code>shopfronts_stats.json</code>.</td></tr>
-<tr><td><code>graffiti_rule</code></td><td>District</td><td>Draws the independent wall layer. The map links it.</td></tr>
+<tr><td><code>graffiti_rule</code></td><td>District</td><td>Draws the wall layer and writes its records. The map links both.</td></tr>
 <tr><td><code>shade</code></td><td>District</td><td>Rasterises ground and roofs into <code>shade.png</code>. <code>shade.json</code> gives scale, bounds and tree crowns. Composition combines these.</td></tr>
 <tr><td><code>review</code></td><td>Both</td><td>With the reference audit enabled, renders the matching views and prepares the <a href="#checks">human decision sheet</a>.</td></tr>
 </tbody>
@@ -710,21 +720,21 @@ do
   node "scripts/$check.mjs" "checkshots/$check" paris || break
 done
 AREA=paris npm run screenshots</code></pre>
-<p>All ten scripts exited successfully with zero <code>FAIL</code> lines on the pilot map and again on the map built through the normal run in phase 0a. The last column gives the earlier results from <code>docs/pilot/notes.md</code>, stage 2 C.</p>
+<p>All ten scripts exited successfully with no <code>FAIL</code> lines on the assembled map. Read the figures from <code>smoke.mjs</code> yourself. The script gives no verdict. In this run no sample fell inside a building or outside the area.</p>
 <div class="scroll" tabindex="0" role="region" aria-label="Script table">
 <table class="wide">
-<thead><tr><th scope="col">Script</th><th scope="col">Behaviour exercised</th><th scope="col">Recorded result</th></tr></thead>
+<thead><tr><th scope="col">Script</th><th scope="col">Behaviour exercised</th><th scope="col">Run time</th></tr></thead>
 <tbody>
-<tr><td><code>smoke.mjs</code></td><td>Walking and running, boundaries and buildings, controls, touch, streaming and unloading.</td><td>JSON report, no failure</td></tr>
-<tr><td><code>quays.mjs</code></td><td>Stairs both ways, walls, walking beneath bridges, named routes and moving people on the lower level.</td><td>15/15, including 31/31 stairways and 6/6 passages</td></tr>
-<tr><td><code>life.mjs</code></td><td>Movement, overlaps, yielding, time and rain, seated guests and empty streets.</td><td>26/26</td></tr>
-<tr><td><code>parks.mjs</code></td><td>Fences, gate hours, collision, leaving after closing and excluding simulated walkers.</td><td>12/12</td></tr>
-<tr><td><code>hours.mjs</code></td><td>Opening tables, lit and dark shops, timed terrace furniture and picture defaults.</td><td>11 OK lines</td></tr>
-<tr><td><code>metro.mjs</code></td><td>Boarding at stairs, line and stop selection, travel and arrival.</td><td>16 OK lines</td></tr>
-<tr><td><code>markets.mjs</code></td><td>Timed stalls, overrides, pitch display and collision.</td><td>25 OK lines</td></tr>
-<tr><td><code>sound.mjs</code></td><td>Gesture start, vehicles, rain, birds, bells, mute and persistence.</td><td>18/18</td></tr>
-<tr><td><code>clock.mjs</code></td><td>Paris time, sun, markets, menu changes, pinned time and fixed pictures.</td><td>24 OK lines</td></tr>
-<tr><td><code>bridges.mjs</code></td><td>Outward walks along bridge and quay edges, then a comparison of visible edges with barriers.</td><td>Zero flagged stretches. 1.8 m open in stretches under a metre.</td></tr>
+<tr><td><code>smoke.mjs</code></td><td>Walking and running, boundaries and buildings, controls, touch, streaming and unloading.</td><td>160 s</td></tr>
+<tr><td><code>quays.mjs</code></td><td>Stairs both ways, walls, walking beneath bridges, named routes and moving people on the lower level.</td><td>1,712 s</td></tr>
+<tr><td><code>life.mjs</code></td><td>Movement, overlaps, yielding, time and rain, seated guests and empty streets.</td><td>157 s</td></tr>
+<tr><td><code>parks.mjs</code></td><td>Fences, gate hours, collision, leaving after closing and excluding simulated walkers.</td><td>134 s</td></tr>
+<tr><td><code>hours.mjs</code></td><td>Opening tables, lit and dark shops, timed terrace furniture and picture defaults.</td><td>135 s</td></tr>
+<tr><td><code>metro.mjs</code></td><td>Boarding at stairs, line and stop selection, travel and arrival.</td><td>16 s</td></tr>
+<tr><td><code>markets.mjs</code></td><td>Timed stalls, overrides, pitch display and collision.</td><td>34 s</td></tr>
+<tr><td><code>sound.mjs</code></td><td>Gesture start, vehicles, rain, birds, bells, mute and persistence.</td><td>82 s</td></tr>
+<tr><td><code>clock.mjs</code></td><td>Paris time, sun, markets, menu changes, pinned time and fixed pictures.</td><td>47 s</td></tr>
+<tr><td><code>bridges.mjs</code></td><td>Outward walks along bridge and quay edges, then a comparison of visible edges with barriers.</td><td>39 s</td></tr>
 </tbody>
 </table>
 </div>
@@ -742,81 +752,25 @@ AREA=paris uv run python -m pipeline.review --refine 2 "balconies too heavy"</co
 
 <section id="evidence">
 <h2><span>12 / Verification</span>Measured results</h2>
-<p class="lead">In phase 0c the 11th’s run after a height change fell from 71.5 to 46.6 s. A door change fell from 71.4 to 21.3 s.</p>
+<p class="lead">With element records, a warm run in the 11th takes 3 s unchanged, 48 s for a height and 22.6 s for a door.</p>
 <p>These are medians of three warm runs without review. “Unchanged” is a normal run. “Check” calls the export directly and runs the later steps. On the map it calls <code>make.map</code>, runs the later steps and builds the viewer. The map’s two edit times include the 11th’s run, the map’s run and the viewer build.</p>
-<div class="scroll" tabindex="0" role="region" aria-label="Warm runs in seconds, phase 0c">
+<div class="scroll" tabindex="0" role="region" aria-label="Warm runs in seconds with element records">
 <table class="num">
 <thead><tr><th scope="col">Area</th><th scope="col">Unchanged</th><th scope="col">Check</th><th scope="col">Height</th><th scope="col">Door</th></tr></thead>
 <tbody>
-<tr><td>3rd</td><td>2.7 s</td><td>11.4 s</td><td>22.4 s</td><td>12.1 s</td></tr>
-<tr><td>4th</td><td>3.1 s</td><td>25.9 s</td><td>44.0 s</td><td>26.7 s</td></tr>
-<tr><td>10th</td><td>3.4 s</td><td>20.5 s</td><td>39.4 s</td><td>28.1 s</td></tr>
-<tr><td>11th</td><td>3.0 s</td><td>20.1 s</td><td>46.6 s</td><td>21.3 s</td></tr>
-<tr><td>Map</td><td>3.2 s</td><td>4.9 s</td><td>58.9 s</td><td>34.1 s</td></tr>
+<tr><td>3rd</td><td>2.8 s</td><td>12.1 s</td><td>23.2 s</td><td>12.8 s</td></tr>
+<tr><td>4th</td><td>3.1 s</td><td>26.7 s</td><td>45.0 s</td><td>27.7 s</td></tr>
+<tr><td>10th</td><td>3.4 s</td><td>21.2 s</td><td>40.1 s</td><td>29.7 s</td></tr>
+<tr><td>11th</td><td>3.0 s</td><td>21.2 s</td><td>48.0 s</td><td>22.6 s</td></tr>
+<tr><td>Map</td><td>3.2 s</td><td>4.7 s</td><td>60.7 s</td><td>35.7 s</td></tr>
 </tbody>
 </table>
 </div>
-<p>An independent check gave 47.0 s for a height and 21.3 s for a door in the 11th. With nothing changed it took 3.0 s there, 2.8 to 3.4 s across the districts and 3.2 s on the map.</p>
-<p>The standing exam found no differences across 11 edits after allowing for bookkeeping and files carrying times or counts. The runner’s audit passed in all four districts and on the map. With a read deliberately removed from the graffiti layer’s record, it found 109 different files and exited 1.</p>
-<h3>Earlier comparisons</h3>
-<p>Phase 0a covered all four districts and the 549-cell map through <code>pipeline.run</code>. Every district mesh and side file and every map mesh matched the whole-cell path byte for byte. With data on disk and empty stores the 3rd, 4th, 10th and 11th took 229.8, 212.5, 86.0 and 260.6 s. The map took 448.0 s including review.</p>
-<p>In a separate check on <code>main</code>, 17 of 3,366 built files differed from the previous build. The differences were dates in the ground data and the graffiti step’s statistics and record. No file read by the viewer differed.</p>
-<p class="small">The tables below preserve the earlier trials in <code>docs/pilot/notes.md</code>, before <code>31dc739</code>. “Existing” was the whole-cell path and “Pilot” the build through the store. Cold builds took about the same time. The trials used cloned data and measured wall seconds. An empty store could still find the export’s separate ground cache. Stage 2 logs were kept outside the repository.</p>
-<h3>Cold district exports</h3>
-<p class="small">Stage 2 A · <code>arr/present_cold_*.log</code>, <code>arr/pilot_cold_*.log</code> and the two sets of file hashes. Preparation is included in the pilot total.</p>
-<div class="scroll" tabindex="0" role="region" aria-label="District table">
-<table class="wide num">
-<thead><tr><th scope="col">District</th><th scope="col">Cells</th><th scope="col">Existing s</th><th scope="col">Pilot s</th><th scope="col">Pilot prep s</th><th scope="col">Files hashed</th><th scope="col">Cell files written</th></tr></thead>
-<tbody>
-<tr><td>3rd</td><td>94</td><td>25.7</td><td>26.0</td><td>14.6</td><td>443</td><td>0 / 188</td></tr>
-<tr><td>4th</td><td>125</td><td>69.1</td><td>68.5</td><td>50.7</td><td>539</td><td>0 / 250</td></tr>
-<tr><td>10th</td><td>190</td><td>52.2</td><td>52.2</td><td>31.9</td><td>709</td><td>0 / 380</td></tr>
-<tr><td>11th</td><td>242</td><td>54.2</td><td>55.5</td><td>31.8</td><td>835</td><td>0 / 484</td></tr>
-</tbody>
-</table>
-</div>
-
-<p><strong>Cell equality.</strong> Every mesh and side comparison passed. <code>cells.compare</code> compares GLB bytes and parsed sides after removing zero counts (E13). A separate publication over existing output wrote zero cell files, a stricter byte check. Across <code>out/</code> and <code>interim/</code> only <code>interim/issues.json</code> differed, in time and order, with the same 37 issues.</p>
-<aside><strong>Scope of the proof.</strong> The four comparisons in stage 2 A predated the fix that let the export finish after the pilot wrote cells. Area files such as <code>ground.bin</code> still came from the existing exporter. The later <code>tail_test.log</code> covers the 11th alone, at 25.2 s including 4.1 s for the final writes. Only issue times and the date in <code>out/ground_classes.gpkg</code> differed. Phase 0a repeated the four-district comparison with the full export.</aside>
-<h3>Map equality and seams</h3>
-<p>Stage 2 B compares 1,089 files. All 549 meshes, all 549 side digests, the art layer spanning 385 cells and every viewer input matched. The 48 shared edges measured 0 cm apart. The four file exceptions were as follows.</p>
-<ul>
-<li><code>interim/compose.json</code> differed in time, duration and the changed count, 549 versus 395, because the previous record had been moved aside.</li>
-<li><code>interim/issues.json</code> carried different times.</li>
-<li><code>out/ground_classes.gpkg</code> carried a date. Classes and geometries matched at zero tolerance.</li>
-<li><code>interim/railway.json</code> had been rewritten by the existing mini map step. Repeating the same load on the pilot side made the two equal.</li>
-</ul>
-<p>Forced pilot assembly took <strong>7.1 s</strong> from the four stores. A repeat with nothing changed reused all cells in <strong>1.3 s</strong>. Existing composition took <strong>6.5 s</strong> directly or <strong>11.5 s</strong> via the runner. Its later map steps took another 65.7 s. Stage 2 did not time a single cold run of the existing map including every district.</p>
-<h3>Edits through map assembly</h3>
-<p class="small">Stage 2 E · <code>exam_map.log</code> and <code>exam_map_7b.log</code>. Totals include the 11th and composition. They exclude later steps and the viewer build. Both sides ran under load from the viewer checks.</p>
-<div class="scroll" tabindex="0" role="region" aria-label="Change table">
-<table class="wide num">
-<thead><tr><th scope="col">Change</th><th scope="col">Existing s</th><th scope="col">Pilot s</th><th scope="col">Pilot parts made in 11th</th><th scope="col">Map meshes changed</th><th scope="col">Map sides changed</th></tr></thead>
-<tbody>
-<tr><td>One height</td><td>49.8</td><td>30.9</td><td>2</td><td>1</td><td>0</td></tr>
-<tr><td>Tree code</td><td>70.5</td><td>34.2</td><td>688</td><td>207</td><td>206</td></tr>
-<tr><td>Terrain</td><td>159.0</td><td>144.9</td><td>34</td><td>4</td><td>3</td></tr>
-<tr><td>Remodel</td><td>58.3</td><td>38.8</td><td>3</td><td>1</td><td>1</td></tr>
-</tbody>
-</table>
-</div>
-
-<p>The same files changed on both sides for each edit. A rule-wide tree change roughly halved the wait. The two local edits saved about a third. The terrain change cost 113.8 s in pilot composition alone because three neighbours repeated their preparation and made zero parts. The existing composer took 120.0 s for that step.</p>
-<p>For the district alone, stage 2 §1 measured the tree change at 58.3 s existing and 26.5 s pilot, and a comment at 58.7 s and 23.2 s. The deeper porch in §4 took 46.2 s and 33.2 s. The later area-wide work still took 28.4 s. These are separate runs from the map table.</p>
-<h3>Reuse and restoration</h3>
-<dl>
-<dt>Rebuild only what fails validation</dt>
-<dd>The edit comparisons check the changed file sets. A forced recomputation with <code>--audit</code> tests saved hashes within its scope. The stage 1 regional audit found no moved output. It covered 47 cells. A version bump without a drawing change reran 47 tree parts and wrote zero files.</dd>
-<dt>Return to a retained result</dt>
-<dd>The regional undo runs restored every compared file. After removal of an incorrect map sheet, 10,916 parts were recovered from traces in 2.4 s. Reuse depends on a retained trace, an existing object and matching inputs. Preparation still costs time.</dd>
-<dt>Switch a design without changing the baseline</dt>
-<dd>Stage 2 §2 measured district-only <code>build lantern</code> at 29.5 s, serving at 0.84 s and restoring at 0.85 s. Only <code>interim/issues.json</code> differed after restoration. Stage 2 D’s separate map run measured the build at 30.6 s, the complete swap at 33.8 s and the return at 3.2 s. One map cell changed. The only changed viewer files were <code>cells/cell_1_-4.glb</code>, <code>cells/index.json</code> and <code>shade.png</code>. After return only the compose and issues records differed.</dd>
-<dt>Reject the wrong kind of build</dt>
-<dd><code>cells.main</code> exits when the config lists contributing areas. <code>variants.overrides</code> enforces the hand model’s footprint tolerance. These checks are explicit guards in code.</dd>
-</dl>
-<h3>How to read the different figures</h3>
-<p>The stage 1 regional preparation cost 12–13 s. On the full 11th, <code>reach_noop.log</code> records <strong>20.7 s preparing</strong> and 1.7 s checking within <strong>23.3 s total</strong>. Stage 2 A also gives 23.3 s for a no-op. The earlier pooled cold run in <code>pilot_cold_a.log</code> took 64.3 s including 34.0 s of preparation. The final cold run in <code>arr/pilot_cold_paris11.log</code> took 55.5 s including 31.8 s. The notes report the map return as 3.2 s. The listed components of 0.9, 1.7 and 0.5 s do not sum exactly to that total. The table totals above follow the recorded end-to-end times.</p>
-<p>The architecture notes list 8,519 building keys for the 11th. The account of the failed dormer test reports 8,527 reused building traces. The notes do not reconcile those counts. The district lantern test describes five building pieces, a mesh and a side, while the separate map swap records one part made. The measurements belong to different runs. Neither is a fixed cost per swap.</p>
+<h3>What changed on disk?</h3>
+<p>In each of the four districts, editing one height or one door rewrote just one file of element records. Undoing the edit restored the baseline. The map held 186,559 records in 934 cell files, 32.3 MB in all. No ID occurred twice, including for elements known to several districts.</p>
+<h3>What the checks cover</h3>
+<p>The runner’s audit repeated 18 steps in each district and six on the map. All agreed. The cell audits in the 4th and 11th found no differences in parts or preparation nodes. The final run of the <a href="#kept-audit">standing exam</a> checked four edits and their reversals and detected a deliberately missed read.</p>
+<p class="small">Measurements come from “Phase 0b” and “Phase 0, the switch retired” in <code>docs/pilot/notes.md</code>. The viewer checks above ran on the assembled map. The six review viewpoints were outside that run.</p>
 
 <a class="return" href="#contents">↑ Contents</a>
 </section>
@@ -824,25 +778,24 @@ AREA=paris uv run python -m pipeline.review --refine 2 "balconies too heavy"</co
 <section id="limits">
 <h2><span>13 / Verification</span>Limits and failures</h2>
 <p class="lead">When the export gate calls for a check, preparing the whole district still takes most of the time. A change to a shared street can incur that cost in several districts.</p>
-<p>These identifiers follow section E of <code>docs/pilot/notes.md</code>. Some entries describe a remaining restriction after a partial fix. Where the first-stage description predates a code change, the entry below gives the behaviour at <code>87ec936</code>.</p>
+<p>The identifiers below follow section E of <code>docs/pilot/notes.md</code>.</p>
 <div class="scroll" tabindex="0" role="region" aria-label="ID table">
 <table>
 <thead><tr><th scope="col">ID</th><th scope="col">What remains</th></tr></thead>
 <tbody>
-<tr><td>E1 · E28</td><td>Preparation still combines streets, buffers, OSM ways and door placement area-wide. The roof blocks can be reused while the footprints, code and config hold. In stage 2 cold preparation ranged from 14.6 to 50.7 s per district. There is no per-cell index for all these inputs.</td></tr>
-<tr><td>E2</td><td>A DTM change invalidates the whole <code>terrain.ground</code> node. The regional test spent 10.9 s there.</td></tr>
-<tr><td>E5</td><td>A coarse digest can cause identical results to be remade. The first whole-file mesh override read remade 92 parts unchanged. Current <code>foreign_in</code> and <code>foreign_of</code> narrow those reads, but locality still depends on each source.</td></tr>
-<tr><td>E6</td><td><code>gather.write</code> scans every side, measured at 0.3–0.4 s in stage 1.</td></tr>
+<tr><td>E1 · E28</td><td>Preparation still combines streets, buffers, OSM ways and door placement area-wide. The roof blocks can be reused while the footprints, code and config hold. There is no per-cell index for all these inputs.</td></tr>
+<tr><td>E2</td><td>A DTM change invalidates the whole <code>terrain.ground</code> node.</td></tr>
+<tr><td>E5</td><td>A coarse digest can cause identical results to be remade. <code>foreign_in</code> and <code>foreign_of</code> narrow those reads, but locality still depends on each source.</td></tr>
+<tr><td>E6</td><td><code>gather.write</code> scans every side.</td></tr>
 <tr><td>E8</td><td>Review stays outside the part graph. It can reuse stamped views, but a change to drawing code can invalidate pictures across the map.</td></tr>
-<tr><td>E9</td><td>Most checks still exercise the whole build. <code>checks.py</code> suggests checks from side changes. Only parks gained a local filter in the pilot. The planner can miss a mesh-only change with an identical side. Inspect a picture as well. Configurable ports fixed the earlier clashes.</td></tr>
+<tr><td>E9</td><td>Most checks still exercise the whole build. <code>checks.py</code> suggests checks from side changes. The parks check has a local filter. The planner can miss a mesh-only change with an identical side. Inspect a picture as well.</td></tr>
 <tr><td>E10</td><td>Variant shadows have a local patch. Baseline shade, markets and doors still process an area.</td></tr>
-<tr><td>E11</td><td>Some parks, métro entrances, gates and pitches use list positions in hashes. Reordering can invalidate unrelated work.</td></tr>
-<tr><td>E12</td><td>Preparation has side effects. The early pilot redirected graffiti placement to scratch. Wall paint has since moved outside export. Preparing can still write issue records, street-life placement and lettering.</td></tr>
-<tr><td>E13</td><td>Zero entries in the whole-cell exporter’s hand counts can depend on worker history. Parsed comparisons omit zero counts.</td></tr>
+<tr><td>E11</td><td>List order still seeds some paint, including parks, métro entrances, lock gates, pitches and street furniture. Reordering the source can change their appearance while their IDs stay the same.</td></tr>
+<tr><td>E12</td><td>Preparation can write issue records, street-life placement, lettering and wall data even during an audit.</td></tr>
 <tr><td>E14</td><td><code>side_of</code> still includes the whole <code>bank_low</code> geometry. Graffiti reports and settings are broad inputs to the separate layer now.</td></tr>
 <tr><td>E15</td><td>A module cache can hide a file read. The runner reports <code>cache_untapped</code> for an unclassified cache it finds holding values at the end of a run. <a href="#kept-audit">Class new caches</a> when adding them.</td></tr>
 <tr><td>E16</td><td>A single invalid entry can stop validation of a hand file and the whole run.</td></tr>
-<tr><td>E18</td><td>Saint-Ambroise lives in <code>pipeline/church.py</code>. The hand-file remodel tests used the Cirque d’Hiver.</td></tr>
+<tr><td>E18</td><td>Saint-Ambroise lives in <code>pipeline/church.py</code>.</td></tr>
 <tr><td>E19</td><td>The export’s ground-class cache sits outside the build store. A cold store alone cannot test a completely cold pipeline.</td></tr>
 <tr><td>E20</td><td><code>export._one_ground</code> finds street sheets across areas on disk. The building rules observe their effect through sampled heights. A stray map sheet can alter a district margin.</td></tr>
 <tr><td>E21</td><td>A hand variant must keep its footprint within the stated tolerance. Change the underlying landmark and rebuild for a new footprint.</td></tr>
@@ -857,14 +810,6 @@ AREA=paris uv run python -m pipeline.review --refine 2 "balconies too heavy"</co
 </table>
 </div>
 
-<p>Stage 2 closed <strong>E3</strong> for ground-class cache keys, <strong>E4</strong> for helpers reached by name, <strong>E7</strong> for incremental composition and <strong>E17</strong> for the fork pool. E24 and E26 describe the remaining gaps in those fixes.</p>
-<h3>What went wrong during validation</h3>
-<ul>
-<li>An invalid door entry stopped the first test. Checks then exercised unchanged output. The entry was corrected and the edit rerun. In separate stage 1 runs, sound and life failed to start on occupied ports and were not retried there. The later whole-map suite passed. A time limit also interrupted the first group of map checks during quays. The reported run restarted at quays and completed.</li>
-<li>Two dormer edits reused version 20. The second returned the first roofs, changing 7 files where 411 were expected. A distinct version restored agreement. Automatic code fingerprinting followed. A copied store also checked the original checkout’s terrain and made zero parts where 34 were due. Repository-relative node paths fixed that run. The tables use the corrected runs.</li>
-<li>A pilot invocation without <code>AREA</code> selected the default map. An allowed LiDAR index probe sent one request to <code>data.geopf.fr</code> and received 68,537 bytes. The copy’s ledger recorded it. A stray street sheet then caused 8,299 building rebuilds. The run was stopped and the copy restored. Subsequent runs used a dead proxy. The runner now requires an area and the export refuses a map. An earlier <code>pipeline.run --help</code> also reset the copy’s issue record.</li>
-<li>In stage 2, early publication skipped the final area files. Cell comparisons missed the stale-heightfield risk. The fix and the narrower retest are described <a href="#evidence">with the measurements</a>. Photo audits and review were excluded from the cold district comparison. The ten checks were run on the composed result, not after every edit.</li>
-</ul>
 <a class="return" href="#contents">↑ Contents</a>
 </section>
 
@@ -876,12 +821,13 @@ AREA=paris uv run python -m pipeline.review --refine 2 "balconies too heavy"</co
 <thead><tr><th scope="col">I want to change…</th><th scope="col">Start here</th><th scope="col">Then verify</th></tr></thead>
 <tbody>
 <tr><td>An area or data source</td><td><code>config/areas/</code>, <code>pipeline/plan.py</code>, <code>consent.py</code> and <code>common.py</code>. Get the person’s decision on new sources or hosts.</td><td>Plan and obtain agreement. Build a new district alone on the city grid before adding it to <code>paris.yaml</code>. Check seams and walk the borders.</td></tr>
-<tr><td>A roof, tree or other mesh</td><td>Drawing helper in <code>pipeline/export.py</code>. <code>core.reach</code> follows changes to named helpers and plain constants. Exclude incidental run state such as <code>issues.CURRENT</code> in <code>core.VOLATILE</code>.</td><td>Compare a clean result and inspect a close view. For changes invisible to the code fingerprint and reads, bump the rule version. To test a version for one check use <code>MAKE_BUMP=trees:2</code> with <code>pipeline.export</code>.</td></tr>
-<tr><td>A new input or part</td><td>In <code>pipeline/make/rules.py</code> register a source with <code>@core.source(name)</code> and read the slice for the key through <code>ctx.read</code>. Register a new rule with <code>@core.rule(name, version)</code> and put it in <code>CELL_PARTS</code> in drawing order.</td><td><code>glb</code> and <code>side</code> request those parts through <code>ctx.need</code>. Match the drawing in <code>one</code> inside <code>export.run_whole</code> and <a href="#compare">compare the two paths</a>.</td></tr>
+<tr><td>A roof, tree or other mesh</td><td>Drawing helper in <code>pipeline/export.py</code>. <code>core.reach</code> follows changes to named helpers and plain constants. Exclude incidental run state such as <code>issues.CURRENT</code> in <code>core.VOLATILE</code>.</td><td>Compare a clean result and inspect a close view. For changes invisible to the code fingerprint and reads, bump the rule version.</td></tr>
+<tr><td>A new input or part</td><td>Add the value to what <code>export.area_ready</code> hands over. In <code>pipeline/make/rules.py</code> register a source with <code>@core.source(name)</code> and read the slice for the key through <code>ctx.read</code>. Register a new drawing rule with <code>@core.rule(name, version)</code> and add it to <code>CELL_PARTS</code>.</td><td>Its position determines where the part enters the mesh and side file. <a href="#compare">Check the resulting files</a> and inspect the drawing.</td></tr>
+<tr><td>A new kind of element</td><td>In <code>pipeline/make/records.py</code> add the kind to <code>KINDS</code> and its function to <code>ready</code>. Choose an ID independent of list position.</td><td>Look up the record by ID and by point. Settle any <code>id_collision</code> in export, wall paint or composition. Check that neighbours assign the same cell.</td></tr>
 <tr><td>A bridge, station or landmark</td><td><code>config/landmarks/</code>, <code>bridges.py</code>, <code>landmarks.py</code>. For an alternative design use <a href="#variants">variants</a>.</td><td>Run <code>bridges landmarks export</code> as applicable, refresh shade and paths, inspect from several levels.</td></tr>
 <tr><td>A river bank or stair</td><td><code>config/quays.yaml</code>, <code>stairs.yaml</code>, <code>terrain.py</code> and <code>stairs.py</code>.</td><td>Run <code>stairs export</code>, then <code>pathcheck life</code>. Walk the route in both directions with <code>quays.mjs</code> and test edges with <code>bridges.mjs</code>.</td></tr>
 <tr><td>A gate, portal or shop front</td><td><code>config/parks.yaml</code>, <code>doors.yaml</code>, <code>houses.yaml</code> or <code>shopfronts.yaml</code>.</td><td>Run <code>parks export</code> for a garden, <code>export doors</code> or <code>export shopfronts</code> for a front. Check gates or shops open and closed.</td></tr>
-<tr><td>Paint on a wall</td><td><code>config/graffiti.yaml</code>, <code>artworks.yaml</code> and <code>pipeline/graffiti_rule.py</code>.</td><td>Run <code>AREA=paris11 uv run python -m pipeline.graffiti_rule</code>. Use <code>AREA=paris uv run python -m pipeline.make.map</code> for a paint-only change, which can leave the map index current. Inspect pictures, run smoke and check the version.</td></tr>
+<tr><td>Paint on a wall</td><td><code>config/graffiti.yaml</code>, <code>artworks.yaml</code> and <code>pipeline/graffiti_rule.py</code>.</td><td>Run <code>AREA=paris11 uv run python -m pipeline.graffiti_rule</code>. Run <code>uv run python -m pipeline.run --area paris compose</code> even for a paint-only change. Inspect pictures, run smoke and check the version.</td></tr>
 <tr><td>A façade style or lighting</td><td><code>web/src/look.ts</code>, <code>trades.ts</code>, <code>sky.ts</code>, <code>sun.ts</code>.</td><td>Rebuild the viewer, compare fixed shots and regenerate the period review for façade changes.</td></tr>
 <tr><td>Walking, time or traffic</td><td><code>collision.ts</code> and <code>world.ts</code> for movement. <code>clock.ts</code>, <code>hours.ts</code>, <code>life.ts</code> for behaviour. Network geometry comes from <code>pipeline/life.py</code>.</td><td>Check the relevant area files, then use the <a href="#checks">viewer scripts</a> at known times and places.</td></tr>
 </tbody>
@@ -894,35 +840,35 @@ AREA=paris uv run python -m pipeline.review --refine 2 "balconies too heavy"</co
 AREA=paris11 uv run python -m pipeline.export
 AREA=paris11 uv run python -m pipeline.export --at 520,-980 --radius 20
 AREA=paris11 uv run python -m pipeline.export --cells 3_-7,2_-3
-AREA=paris11 uv run python -m pipeline.export --force</code></pre>
+MAKE_NODES=0 AREA=paris11 uv run python -m pipeline.export --force</code></pre>
 <p><code>--at</code> takes viewer coordinates in metres and defaults to a 20 m radius. Both selections remake every part of the selected cells. The gate records the partial check so the next ordinary export checks all cells.</p>
 <h3 id="compare">Compare without publishing over the reference</h3>
-<p>For a full comparison, run the normal export, then run <code>OLD_EXPORT=1 AREA=paris11 uv run python -m pipeline.export --force</code> in a separate copy with the same inputs. Compare the district files, allowing for dated ground data, bookkeeping, graffiti timings and the whole-cell record.</p>
-<p>For a cell comparison alone, run the following in the copy holding the whole-cell output. Use a separate directory for the new meshes and sides. <code>pipeline.make.cells</code> alone updates the store. It defaults to <code>main</code>. Use <code>--variant &lt;name&gt;</code> to select a design. With <code>--publish out</code> only the served design publishes cell files.</p>
+<p>For a full comparison, build in two independent copies with the same inputs. In the second copy start with an empty store and use the last command above to bypass node reuse and remake every part. Compare all of <code>out/</code>, allowing for dated ground data, bookkeeping and graffiti timings and counts.</p>
+<p>For a narrower check, <code>--publish comparison</code> writes meshes, sides and records to a separate directory. <code>--compare</code> checks only mesh bytes and parsed side files. The cell audit also covers the records rule. The default variant is <code>main</code>.</p>
 <pre><code>export AREA=paris11
 uv run python -m pipeline.make.cells --status
 uv run python -m pipeline.make.cells --scope all \
   --publish comparison --compare data/areas/paris11/out
-uv run python -m pipeline.make.cells --scope cell_1_-4 --audit
+uv run python -m pipeline.make.cells --audit
 unset AREA</code></pre>
 <p>Read <code>stale</code>, <code>audit_moved</code> and <code>audit_nodes</code> in the command output. Other builds also save results such as <code>glb_diff</code>, <code>side_diff</code>, <code>why</code> and <code>published</code> in <code>last_build.json</code>. Use <code>--top</code> for the district title and flyover alone.</p>
-<p><code>one_changed</code> means the parsed body of <code>one</code> has changed since the rules were checked against it. Update both drawings and prove them equal before setting <code>rules.ONE_SEEN</code> to the result of <code>cells.one_print()</code>. An edit to the rules alone gives no warning. <code>out_written_elsewhere</code> records a repair when the stamp differed and the export rewrote cell files from the store.</p>
-<aside><strong>Diagnostic limits.</strong> <code>--status</code> uses <code>Build._peek</code> on the newest trace. It checks version and reads, skipping the full code fingerprint, object-presence and older-trace tests. <code>--audit</code> invokes building, cell, mesh and side rules directly in scope. It reports missing records and differences from the latest output hash, without checking why they differ. Its loop does not explicitly audit <code>imported</code>, and dependencies requested via <code>need</code> can still reuse traces. For end-to-end equivalence, compare independent outputs including the area files.</aside>
+<p><code>out_written_elsewhere</code> records a repair when the stamp differed and the export rewrote meshes or sides from the store.</p>
+<aside><strong>Diagnostic limits.</strong> <code>--status</code> uses <code>Build._peek</code> on the newest trace. It checks version and reads, skipping the full code fingerprint, object-presence and older-trace tests. <code>--audit</code> invokes building, cell, mesh, side and record rules directly in scope. It reports missing records and differences from the latest output hash, without checking why they differ. Its loop does not explicitly audit <code>imported</code>, and dependencies requested via <code>need</code> can still reuse traces. For end-to-end equivalence, compare independent outputs including the area files.</aside>
 <p>The cell audit also repeats each preparation node call with empty loaders and no result from the store. It compares with the value saved at the time of the call, before the export could change it.</p>
 <h3 id="kept-audit">Check the steps the runner would keep</h3>
 <p>Class each new module cache in <code>pipeline/caches.py</code>. Put a cache of file reads in <code>KNOWN</code> with its loader. Otherwise give the reason in <code>NOT_FROM_FILES</code>. For a JSON file that changes frequently, <code>kept.read_json_keys(path, keys)</code> records only the named keys. It returns the whole file. Use no other key.</p>
 <p>Use <code>uv run python -m pipeline.run --area paris11 --audit</code> or set <code>KEPT_AUDIT=1</code> to rerun each step the runner would keep. The runner copies <code>interim/</code> and <code>out/</code>, removes recorded outputs and those that allow an early return, and compares the resulting files to the copy. It ignores bookkeeping, temporary files and selected graffiti statistics. A difference opens <code>kept_wrongly</code> against the step and file. The run exits 1.</p>
-<p><strong>Run the standing exam on copies only.</strong> It edits code, configuration and data. Each copy needs its own data and must have no <code>.git</code>. The command below empties the first copy’s stores for the districts tested, compares edits and reversals, and introduces a missed read to test the audit.</p>
-<pre><code>uv run python -m pipeline.make.exams.kept &lt;copy&gt; --switch &lt;second-copy&gt; --fresh-store --fault</code></pre>
-<p>Read <code>data/exams/kept/summary.txt</code> and the logs beside it in the first copy.</p>
+<p><strong>Run the standing exam on a scratch copy only.</strong> It edits code, configuration and data. Give it one copy with its own data and no <code>.git</code>. The command below empties the tested districts’ stores and builds the baseline.</p>
+<pre><code>uv run python -m pipeline.make.exams.kept &lt;copy&gt; --fresh-store --fault</code></pre>
+<p>For every edit the exam compares the ordinary run with the audit, then with a fresh build. It forces the export with <code>MAKE_NODES=0</code>, removes files that allow early returns and reruns the area without review with <code>KEPT_OFF=1 MAKE_NODES=0</code>. Reversing the edit must restore the baseline. Finally it hides a read of the graffiti config to check that the audit catches it. See <code>data/exams/kept/summary.txt</code> in the copy.</p>
+<aside><strong>Look in the viewer.</strong> A drawing rule can repeat the same mistake every time. Even complete agreement between builds cannot tell you whether a gate stands across a path.</aside>
 <h3>Reading order in the repository</h3>
-<p><code>README.md</code> introduces the inputs and viewer. <code>AGENTS.md</code> assigns decisions and describes inspections. <code>docs/PIPELINE.md</code> gives the step and config reference. Read “Phase 0c, second round” in <code>docs/pilot/notes.md</code> alongside <code>pipeline/run.py</code>, <code>kept.py</code>, <code>caches.py</code> and <code>make/prepare.py</code>.</p>
-<p>In <code>pipeline/make/exams/</code>, <code>edits.py</code> defines the trial edits and keeps backups in <code>data/exams/edits/</code>. <code>exam2.py</code> and <code>exam_map.py</code> compare two copies, <code>whole</code> with the switch and <code>parts</code> through the store.</p>
+<p><code>README.md</code> introduces the inputs and viewer. <code>AGENTS.md</code> assigns decisions and describes inspections. <code>docs/PIPELINE.md</code> gives the step and config reference. For the exam, read <code>pipeline/make/exams/kept.py</code> alongside <code>edits.py</code> in the same folder.</p>
 <a class="return" href="#contents">↑ Contents</a>
 </section>
 </main>
 </div>
-<footer><span>Popincourt · Architecture · <code>main</code> · <code>87ec936</code></span><a href="#top">Back to top ↑</a></footer>
+<footer><span>Popincourt · Architecture · <code>main</code> · <code>eac7c78</code></span><a href="#top">Back to top ↑</a></footer>
 </div>
 </body>
 </html>
